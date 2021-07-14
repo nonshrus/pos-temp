@@ -44,7 +44,10 @@ lerna-debug.log*
 # Init ignore
 src/*
 !src/customers
+!src/items
 !src/odoo
+!src/common
+!src/config
 !src/app.*
 !src/main.ts
 

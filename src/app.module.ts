@@ -3,8 +3,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import configuration from './config/configuration';
-// import { TypeOrmModule } from '@nestjs/typeorm';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { CustomersModule } from './customers/customers.module';
+import { ItemsModule } from './items/items.module';
 
 @Module({
   imports: [
@@ -13,13 +14,13 @@ import { CustomersModule } from './customers/customers.module';
       load: [configuration],
       envFilePath: [`.env.${process.env.NODE_ENV || 'local'}`, '.env'],
     }),
-    // TypeOrmModule.forRootAsync({
-    //   imports: [ConfigModule],
-    //   useFactory: (config: ConfigService) => {
-    //     return config.get('databaseRequisitionBranch');
-    //   },
-    //   inject: [ConfigService],
-    // }),
+    TypeOrmModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: (config: ConfigService) => {
+        return config.get('databaseMypos');
+      },
+      inject: [ConfigService],
+    }),
     // OdooModule,
     // UsersModule,
     // OrdersModule,
@@ -30,6 +31,7 @@ import { CustomersModule } from './customers/customers.module';
     // WarehouseModule,
     // LogsModule
     CustomersModule,
+    ItemsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

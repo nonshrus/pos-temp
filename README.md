@@ -4,14 +4,14 @@ Tuenjai Service POS
 
 ## ROADMAP
 
-- customers
-- customer_branches
-- items
-- item_barcodes
-- warehouses
-- bl_headers
-- bl_details
-- bi_headers
-- bi_details
-- rt_headers
-- rt_details
+- [x] customers
+- [0] customer_branches
+- [x] items
+- [0] item_barcodes
+- [0] warehouses
+- [0] bl_headers
+- [0] bl_details
+- [0] bi_headers
+- [0] bi_details
+- [0] rt_headers
+- [0] rt_details
