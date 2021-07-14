@@ -1,2 +1,18 @@
-@hostname=
+@hostname=http://122.155.213.17:10117
+
+
+### Controller Items  ###
+### get item
+GET {{hostname}}/items HTTP/1.1
+
+### get item one
+GET {{hostname}}/items/0000400004 HTTP/1.1
+
+### get item barcode
+GET {{hostname}}/items/0000400004/barcode HTTP/1.1
+
+### search item
+GET {{hostname}}/items/search/0000400 HTTP/1.1
+
+
 
