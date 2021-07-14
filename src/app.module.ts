@@ -6,6 +6,7 @@ import configuration from './config/configuration';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CustomersModule } from './customers/customers.module';
 import { ItemsModule } from './items/items.module';
+import { BillingModule } from './billing/billing.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { ItemsModule } from './items/items.module';
     // LogsModule
     CustomersModule,
     ItemsModule,
+    BillingModule,
   ],
   controllers: [AppController],
   providers: [AppService],

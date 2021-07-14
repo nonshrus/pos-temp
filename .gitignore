@@ -45,6 +45,7 @@ lerna-debug.log*
 src/*
 !src/customers
 !src/items
+!src/billing
 !src/odoo
 !src/common
 !src/config
