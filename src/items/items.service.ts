@@ -26,6 +26,7 @@ export class ItemsService {
     barcode: string,
     option: BaseOptionParam = { take: 10 },
   ): Promise<any> {
+    this.logger.log('search barcode ' + barcode);
     const search = await this.itemRepository
       .createQueryBuilder('item')
       .where('item.iprod like :iprod', { iprod: '%' + barcode + '%' })
