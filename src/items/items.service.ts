@@ -21,4 +21,16 @@ export class ItemsService {
   async getOneItem(barcode: string): Promise<ItemEntity> {
     return this.itemRepository.findOne({ iprod: barcode });
   }
+
+  async searchItemByBarcode(
+    barcode: string,
+    option: BaseOptionParam = { take: 10 },
+  ): Promise<any> {
+    const search = await this.itemRepository
+      .createQueryBuilder('item')
+      .where('item.iprod like :iprod', { iprod: '%' + barcode + '%' })
+      .take(option.take)
+      .getMany();
+    return search;
+  }
 }

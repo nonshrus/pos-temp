@@ -8,6 +8,14 @@ GET {{hostname}}/items HTTP/1.1
 ### get item one
 GET {{hostname}}/items/0000400004 HTTP/1.1
 
+### get item barcode
+GET {{hostname}}/items/0000400004/barcode HTTP/1.1
+
+### search item
+GET {{hostname}}/items/search/0000400 HTTP/1.1
+
+
+
 ### create item
 POST {{hostname}}/items HTTP/1.1
 content-type: application/json
