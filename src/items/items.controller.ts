@@ -28,12 +28,10 @@ export class ItemsController {
     return this.itemsService.getOneItem(barcode);
   }
 
-  @Get('/:masterBarcode/barcode')
-  async getMultiBarcode(
-    @Param('masterBarcode') masterBarcode: string,
-  ): Promise<any> {
+  @Get('/:par_code/barcode')
+  async getMultiBarcode(@Param('par_code') par_code: string): Promise<any> {
     const items = await this.itemBarcodeService.getMultiBarcodeByParcode(
-      masterBarcode,
+      par_code,
     );
     return { items: items };
   }

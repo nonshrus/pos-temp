@@ -44,6 +44,7 @@ lerna-debug.log*
 # Init ignore
 src/*
 !src/customers
+!src/warehouses
 !src/items
 !src/billing
 !src/odoo

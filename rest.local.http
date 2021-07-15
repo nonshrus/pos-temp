@@ -23,3 +23,17 @@ content-type: application/json
 {
     "iprod":"000001"
 }
+
+
+### Controller Warehouses
+### get all warehouses
+GET {{hostname}}/warehouses HTTP/1.1
+
+### get one warehouses
+GET {{hostname}}/warehouses/001 HTTP/1.1
+
+###! get one warehouses wrong
+GET {{hostname}}/warehouses/01 HTTP/1.1
+
+### search warehouses
+GET {{hostname}}/warehouses/search?q=01 HTTP/1.1
