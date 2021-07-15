@@ -8,7 +8,7 @@
     								-- "บุคคลธรรมดา"
     								-- "นิติบุคคล"
     								-- "ชาวต่างชาติ"
-    								-- "อื่นๆ"  
+    								-- "อื่นๆ"
 
    cstadd_no 		varchar (80)	null default '-',		-- ที่อยู่ (เลขที่)	*** MODIFY ***
    cstadd_alley 	varchar (40)	null default '-',		-- ที่อยู่ (ซอย)
@@ -18,10 +18,10 @@
    tmbn_code 		varchar (15)	null,			-- [FK] รหัสตำบล
    ampr_code 		varchar (15)	null,			-- [FK] รหัสอำเภอ
    prvn_code		varchar (15)	null,			-- [FK] รหัสจังหวัด
-  -- 
+  --
    cstline_type		char (1)	null default '1',		-- [NEW] ประเภท Social Media ('1'=Phone No, '2'=Line ID, '3'=Facebook)
    cstline_code		varchar (50)	null,			-- [NEW] รหัส Social Media (Phone No/Line ID)
-   -- 
+   --
    csttel 		varchar (60)	null,			-- โทรศัพท์
    cstfax 		varchar (60)	null,			-- โทรสาร
    cstemail 		varchar (60)	null,			-- Email
@@ -53,7 +53,7 @@
 
 */
 
-enum customerType {
+export enum customerType {
   'บุคคลธรรมดา',
   'นิติบุคคล',
   'ชาวต่างชาติ',
@@ -66,12 +66,12 @@ enum customerType {
 //   '3',
 // }
 
-enum customerActive {
+export enum customerActive {
   'Y',
   'N',
 }
 
-class Customer {
+export class CustomerEntity {
   cstcode: string;          //  not null,		-- [PK] รหัสลูกค้า
   title_code: string;       //  null,			-- [FK] รหัสคำนำหน้า
   cstname: string;          //  null default '-',		-- ชื่อลูกค้า ("CASH"=ลูกค้าเงินสด (Default), "XXXX"=ลูกค้าอื่นๆ)
@@ -80,7 +80,7 @@ class Customer {
                                                 -- "บุคคลธรรมดา"
                                                 -- "นิติบุคคล"
                                                 -- "ชาวต่างชาติ"
-                                                -- "อื่นๆ"  
+                                                -- "อื่นๆ"
   */
   cstadd_no: string;        //  null default '-',		-- ที่อยู่ (เลขที่)	*** MODIFY ***
   cstadd_alley: string;     //  null default '-',		-- ที่อยู่ (ซอย)

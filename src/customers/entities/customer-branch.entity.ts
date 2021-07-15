@@ -1,0 +1,33 @@
+import { Column, PrimaryColumn } from 'typeorm';
+
+export class CustomerBranchEntity {
+  @PrimaryColumn()
+  cstcode: string; // 		    varchar (15)	not null,		-- [PK] รหัสลูกค้า
+  @PrimaryColumn()
+  cstbcode: string; // 		    varchar (10)	not null,		-- [PK] เลขที่สาขา "00000", "00001"
+  @Column()
+  cstbname: string; // 		    varchar (30)	null default '-',		-- ชื่อสาขา
+
+  @Column()
+  cstbadd_no: string; // 		varchar (80)	null default '-',		-- ที่อยู่ (เลขที่)
+  @Column()
+  cstbadd_alley: string; // 	varchar (40)	null default '-',		-- ที่อยู่ (ซอย)
+  @Column()
+  cstbadd_street: string; // 	varchar (45)	null default '-',		-- ที่อยู่ (ถนน)
+  @Column()
+  cstbadd_moo: string; // 	    varchar (5)	null default '-',		-- ที่อยู่ (หมู่ที่)
+
+  @Column()
+  tmbn_code: string; //		    varchar (15)	null,			-- [FK] รหัสตำบล
+  @Column()
+  ampr_code: string; // 		varchar (15)	null,			-- [FK] รหัสอำเภอ
+  @Column()
+  prvn_code: string; //		    varchar (15)	null,			-- [FK] รหัสจังหวัด
+  @Column()
+  cstbtel: string; // 		    varchar (60)	null,			-- โทรศัพท์สาขาลูกค้า
+
+  @Column()
+  cstbupdate: Date; //		    date		null,			-- วันที่ Update แลกแต้มล่าสุด (พ.ศ.)
+  @Column()
+  cstbactive: string; //		char (1)	null default 'Y',		-- สถานะใช้งาน ('Y'=ใช้งานอยู่, 'N'=ไม่ใช้งาน)
+}
