@@ -12,7 +12,7 @@ GET {{hostname}}/items/0000400004 HTTP/1.1
 GET {{hostname}}/items/0000400004/barcode HTTP/1.1
 
 ### search item
-GET {{hostname}}/items/search/0000400 HTTP/1.1
+GET {{hostname}}/items/search?q=0000400001 HTTP/1.1
 
 
 
@@ -51,3 +51,10 @@ GET {{hostname}}/customers/01 HTTP/1.1
 
 ### search customers
 GET {{hostname}}/customers/search?q=01 HTTP/1.1
+
+############################### Controller Customer Branchs ################################
+### get all customer branchs
+GET {{hostname}}/customers/branches HTTP/1.1
+
+### get all branches with one customers
+GET {{hostname}}/customers/001/branches HTTP/1.1

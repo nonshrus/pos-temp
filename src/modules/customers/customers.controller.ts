@@ -9,21 +9,30 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
+import { BaseOptionParam } from 'src/common/query';
 import { CustomersService } from './customers.service';
+import {
+  QueryAllCustomers,
+  QueryAllCustomersBranches,
+} from './dto/request.dto';
+import { CustomerBranchesService } from './services/customer-branches/customer-branches.service';
 
 @Controller('customers')
 export class CustomersController {
   private logger = new Logger(CustomersController.name);
 
-  constructor(private customersService: CustomersService) {}
+  constructor(
+    private customersService: CustomersService,
+    private customerBranchesService: CustomerBranchesService,
+  ) {}
 
   @Get('/')
-  async getAllCustomers(@Query('limit') limit: string) {
-    this.logger.log('get all customer 100 item');
-    const countAllCustomer = 20;
-    // const countAllCustomer = await this.customersService.countAllCustomers();
+  async getAllCustomers(@Query() query: QueryAllCustomers) {
+    const countAllCustomer = 100;
+    this.logger.log('get all customer ' + countAllCustomer + ' item');
+    const option: BaseOptionParam = { take: +query.limit || countAllCustomer };
     const [allCustomers] = await Promise.all([
-      this.customersService.getAllCustomers({ take: countAllCustomer }),
+      this.customersService.getAllCustomers(option),
     ]);
     return { total: countAllCustomer, customers: allCustomers };
   }
@@ -35,6 +44,24 @@ export class CustomersController {
     return { customers: customers };
   }
 
+  @Get('/branches')
+  async getAllCustomersBranches(@Query() query: QueryAllCustomersBranches) {
+    const countAllCustomersBranches = 100;
+    this.logger.log(
+      'get all customer branches' + countAllCustomersBranches + ' item',
+    );
+    const option: BaseOptionParam = {
+      take: +query.limit || countAllCustomersBranches,
+    };
+    const [allCustomersBranches] = await Promise.all([
+      this.customerBranchesService.getAllCustomerBranches(option),
+    ]);
+    return {
+      total: countAllCustomersBranches,
+      branches: allCustomersBranches,
+    };
+  }
+
   @Get('/:customer_code')
   async getOneCustomer(@Param('customer_code') customer_code: string) {
     this.logger.log('get customer code ' + customer_code);
@@ -43,6 +70,22 @@ export class CustomersController {
     }
     const customer = await this.customersService.getOneCustomer(customer_code);
     return customer;
+  }
+
+  @Get('/:customer_code/branches')
+  async getAllCustomersBranchesWithCustomer(
+    @Param('customer_code') customerCode: string,
+  ) {
+    this.logger.log(
+      'get all customer branches with customer code ' + customerCode,
+    );
+    const [allCustomersBranches] = await Promise.all([
+      this.customerBranchesService.getAllBranchesWithCustomer(customerCode),
+    ]);
+    return {
+      total: allCustomersBranches.length,
+      branches: allCustomersBranches,
+    };
   }
 
   @Post('/')

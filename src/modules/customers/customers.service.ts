@@ -1,9 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
-import { Connection, Repository } from 'typeorm';
+import { Connection } from 'typeorm';
 import { CustomerFilter } from './dto/customers.dto';
 import { CustomerEntity } from './entities/customer.entity';
+import { CustomerRepository } from './repositories/customer.repository';
 
 @Injectable()
 export class CustomersService {
@@ -11,8 +11,7 @@ export class CustomersService {
 
   constructor(
     private myposConnection: Connection,
-    @InjectRepository(CustomerEntity)
-    private customerRepository: Repository<CustomerEntity>,
+    private customerRepository: CustomerRepository,
   ) {}
 
   async getAllCustomers(

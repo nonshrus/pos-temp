@@ -1,6 +1,7 @@
 import { Get, Query } from '@nestjs/common';
 import { Controller, Logger, Param } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
+import { QueryAllItems, QuerySearchItem } from './dto/request.dto';
 import { ResAllItems } from './dto/response.dto';
 import { ItemEntity } from './entities/item.entity';
 import { ItemsService } from './items.service';
@@ -16,11 +17,17 @@ export class ItemsController {
   ) {}
 
   @Get('/')
-  async getAllItems(@Query('limit') limit: string): Promise<ResAllItems> {
-    const option: BaseOptionParam = { take: +limit || 100 };
+  async getAllItems(@Query() query: QueryAllItems): Promise<ResAllItems> {
+    const option: BaseOptionParam = { take: +query.limit || 100 };
     const [items] = await Promise.all([this.itemsService.getAllItems(option)]);
 
     return { items: items };
+  }
+
+  @Get('/search')
+  async searchItemByBarcode(@Query() query: QuerySearchItem): Promise<any> {
+    const searchItem = await this.itemsService.searchItemByBarcode(query.q);
+    return { items: searchItem };
   }
 
   @Get('/:barcode')
@@ -34,11 +41,5 @@ export class ItemsController {
       par_code,
     );
     return { items: items };
-  }
-
-  @Get('/search/:barcode')
-  async searchItemByBarcode(@Param('barcode') barcode: string): Promise<any> {
-    const searchItem = await this.itemsService.searchItemByBarcode(barcode);
-    return { items: searchItem };
   }
 }

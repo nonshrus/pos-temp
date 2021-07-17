@@ -1,5 +1,6 @@
-import { Column, PrimaryColumn } from 'typeorm';
+import { Column, Entity, PrimaryColumn } from 'typeorm';
 
+@Entity('customer_branch')
 export class CustomerBranchEntity {
   @PrimaryColumn()
   cstcode: string; // 		    varchar (15)	not null,		-- [PK] รหัสลูกค้า
