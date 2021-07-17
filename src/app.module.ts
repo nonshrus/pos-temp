@@ -5,7 +5,6 @@ import configuration from './config/configuration';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ItemsModule } from './modules/items/items.module';
-import { BillingModule } from './billing/billing.module';
 import { WarehousesModule } from './modules/warehouses/warehouses.module';
 import { CustomersModule } from './modules/customers/customers.module';
 import { BillsModule } from './modules/bills/bills.module';
@@ -31,7 +30,6 @@ import { ReturnsModule } from './modules/returns/returns.module';
       inject: [ConfigService],
     }),
     ItemsModule,
-    BillingModule,
     WarehousesModule,
     CustomersModule,
     BillsModule,
