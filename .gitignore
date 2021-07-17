@@ -52,4 +52,5 @@ src/*
 !src/config
 !src/app.*
 !src/main.ts
+!src/modules
 

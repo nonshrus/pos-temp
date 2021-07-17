@@ -13,5 +13,7 @@ export default () => ({
     //     ? process.env.DATABASE_LOGGER === 'true'
     //     : false,
     entities: ['dist/**/*.entity{.ts,.js}'],
+    dateStrings: true,
+    logger: true,
   },
 });

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
-import { ItemBarcodeEntity } from 'src/items/entities/item-barcode.entity';
+import { ItemBarcodeEntity } from 'src/modules/items/entities/item-barcode.entity';
 import { Connection, Repository } from 'typeorm';
 
 @Injectable()

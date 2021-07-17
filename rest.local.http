@@ -37,3 +37,17 @@ GET {{hostname}}/warehouses/01 HTTP/1.1
 
 ### search warehouses
 GET {{hostname}}/warehouses/search?q=01 HTTP/1.1
+
+
+############################### Controller Customers ################################
+### get all customers
+GET {{hostname}}/customers HTTP/1.1
+
+### get one customers
+GET {{hostname}}/customers/001 HTTP/1.1
+
+###! get one customers wrong
+GET {{hostname}}/customers/01 HTTP/1.1
+
+### search customers
+GET {{hostname}}/customers/search?q=01 HTTP/1.1
