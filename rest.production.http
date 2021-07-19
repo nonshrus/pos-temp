@@ -78,6 +78,8 @@ GET {{hostname}}/locations/tambones/200101 HTTP/1.1
 ### search tambones
 GET {{hostname}}/locations/tambones/search?name=บางปลาสร้อย HTTP/1.1
 
+### search tambones zip_code
+GET {{hostname}}/locations/tambones/search?zip_code=20000 HTTP/1.1
 
 
 ############################### Controller Bills ################################
