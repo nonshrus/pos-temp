@@ -1,4 +1,4 @@
-import { Get, Logger, Param, Query } from '@nestjs/common';
+import { BadRequestException, Get, Logger, Param, Query } from '@nestjs/common';
 import { Controller } from '@nestjs/common';
 import { LocationsService } from './locations.service';
 
@@ -61,9 +61,30 @@ export class LocationsController {
   }
 
   @Get('/tambones/search')
-  async searchOneTambones(@Query('name') name: string) {
-    const tambone = await this.locationService.getOneTambonByName(name);
-    return tambone;
+  async searchOneTambones(
+    @Query('name') name: string,
+    @Query('zip_code') zip_code: string,
+  ) {
+    if (name) {
+      const tambone = await this.locationService.getOneTambonByName(name);
+      return tambone;
+    }
+    if (zip_code) {
+      const tambone = await this.locationService.getOneTambonByZip(zip_code);
+      const amphure = await this.locationService.getOneAmphur(
+        tambone.ampr_code,
+      );
+      const province = await this.locationService.getOneProvince(
+        amphure.prvn_code,
+      );
+      return {
+        ...tambone,
+        amphure: this.locationService.formatAmphur(amphure),
+        province: this.locationService.formatProvince(province),
+      };
+    }
+
+    throw new BadRequestException('Invalid');
   }
 
   @Get('/tambones/:tambon_code')
