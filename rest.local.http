@@ -67,17 +67,26 @@ GET {{hostname}}/locations/provinces HTTP/1.1
 ### get one province
 GET {{hostname}}/locations/provinces/200000 HTTP/1.1
 
+### search province
+GET {{hostname}}/locations/provinces/search?name=ชลบุรี HTTP/1.1
+
 ### get amphures with province
 GET {{hostname}}/locations/provinces/200000/amphures HTTP/1.1
 
 ### get one amphur
 GET {{hostname}}/locations/amphures/200100 HTTP/1.1
 
+### search amphur
+GET {{hostname}}/locations/amphures/search?name=เมืองชลบุรี HTTP/1.1
+
 ### get tambones with amphur
 GET {{hostname}}/locations/amphures/200100/tambones  HTTP/1.1
 
 ### get amphurs with province
 GET {{hostname}}/locations/tambones/200101 HTTP/1.1
+
+### search tambones
+GET {{hostname}}/locations/tambones/search?name=บางปลาสร้อย HTTP/1.1
 
 ############################### Controller Bills ################################
 ### get all bill header

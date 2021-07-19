@@ -1,4 +1,4 @@
-import { Get, Logger, Param } from '@nestjs/common';
+import { Get, Logger, Param, Query } from '@nestjs/common';
 import { Controller } from '@nestjs/common';
 import { LocationsService } from './locations.service';
 
@@ -16,8 +16,17 @@ export class LocationsController {
     };
   }
 
+  @Get('/provinces/search')
+  async searchOneProvince(@Query('name') name: string) {
+    const province = await this.locationService.getOneProvinceByName(name);
+    return province;
+  }
+
   @Get('/provinces/:province_code')
-  async getOneProvince(@Param('province_code') province_code: string) {
+  async getOneProvince(
+    @Param('province_code') province_code: string,
+    @Query('name') name: string,
+  ) {
     const province = await this.locationService.getOneProvince(province_code);
     return province;
   }
@@ -28,6 +37,12 @@ export class LocationsController {
       province_code,
     );
     return { amphures: amphures };
+  }
+
+  @Get('/amphures/search')
+  async searchOneAmphur(@Query('name') name: string) {
+    const amphure = await this.locationService.getOneAmphurByName(name);
+    return amphure;
   }
 
   @Get('/amphures/:amphure_code')
@@ -43,6 +58,12 @@ export class LocationsController {
       amphure_code,
     );
     return { tambones: tambones };
+  }
+
+  @Get('/tambones/search')
+  async searchOneTambones(@Query('name') name: string) {
+    const tambone = await this.locationService.getOneTambonByName(name);
+    return tambone;
   }
 
   @Get('/tambones/:tambon_code')
