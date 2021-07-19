@@ -28,7 +28,7 @@ export class LocationsService {
   }
 
   async getOneAmphur(amphurCode: string) {
-    return this.amphurRepository.find({ ampr_code: amphurCode });
+    return this.amphurRepository.findOne({ ampr_code: amphurCode });
   }
 
   async getTambonesWithAmphur(amphurCode: string) {
@@ -36,6 +36,6 @@ export class LocationsService {
   }
 
   async getOneTambon(tambonCode: string) {
-    return this.tambonRepository.find({ tmbn_code: tambonCode });
+    return this.tambonRepository.findOne({ tmbn_code: tambonCode });
   }
 }

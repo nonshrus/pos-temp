@@ -1,6 +1,6 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
-@Entity('provice')
+@Entity('province')
 export class ProvinceEntity {
   @PrimaryColumn()
   prvn_code: string; // varchar(15) COLLATE utf8_unicode_ci NOT NULL,

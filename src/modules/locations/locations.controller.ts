@@ -31,15 +31,16 @@ export class LocationsController {
   }
 
   @Get('/amphures/:amphure_code')
-  async getOneAmphur(@Param('amphur_code') amphur_code: string) {
-    const amphure = await this.locationService.getOneAmphur(amphur_code);
+  async getOneAmphur(@Param('amphure_code') amphure_code: string) {
+    this.logger.log('get one amphur ' + amphure_code);
+    const amphure = await this.locationService.getOneAmphur(amphure_code);
     return amphure;
   }
 
   @Get('/amphures/:amphure_code/tambones')
-  async getTambones(@Param('amphur_code') amphur_code: string) {
+  async getTambones(@Param('amphure_code') amphure_code: string) {
     const tambones = await this.locationService.getTambonesWithAmphur(
-      amphur_code,
+      amphure_code,
     );
     return { tambones: tambones };
   }
