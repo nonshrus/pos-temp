@@ -1,0 +1,52 @@
+import { Get, Logger, Param } from '@nestjs/common';
+import { Controller } from '@nestjs/common';
+import { LocationsService } from './locations.service';
+
+@Controller('locations')
+export class LocationsController {
+  private logger = new Logger(LocationsController.name);
+
+  constructor(private locationService: LocationsService) {}
+
+  @Get('/provinces')
+  async getAllProvinces() {
+    const provinces = await this.locationService.getAllProvinces();
+    return {
+      provinces: provinces,
+    };
+  }
+
+  @Get('/provinces/:province_code')
+  async getOneProvince(@Param('province_code') province_code: string) {
+    const province = await this.locationService.getOneProvince(province_code);
+    return province;
+  }
+
+  @Get('/provinces/:province_code/amphures')
+  async getAmphures(@Param('province_code') province_code: string) {
+    const amphures = await this.locationService.getAmphuresWithProvince(
+      province_code,
+    );
+    return { amphures: amphures };
+  }
+
+  @Get('/amphures/:amphure_code')
+  async getOneAmphur(@Param('amphur_code') amphur_code: string) {
+    const amphure = await this.locationService.getOneAmphur(amphur_code);
+    return amphure;
+  }
+
+  @Get('/amphures/:amphure_code/tambones')
+  async getTambones(@Param('amphur_code') amphur_code: string) {
+    const tambones = await this.locationService.getTambonesWithAmphur(
+      amphur_code,
+    );
+    return { tambones: tambones };
+  }
+
+  @Get('/tambones/:tambon_code')
+  async getOneTambon(@Param('tambon_code') tambon_code: string) {
+    const tambone = await this.locationService.getOneTambon(tambon_code);
+    return tambone;
+  }
+}

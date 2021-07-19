@@ -14,6 +14,7 @@ import { ConditionsModule } from './modules/conditions/conditions.module';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ReturnsModule } from './modules/returns/returns.module';
+import { LocationsModule } from './modules/locations/locations.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { ReturnsModule } from './modules/returns/returns.module';
     UsersModule,
     AuthModule,
     ReturnsModule,
+    LocationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
