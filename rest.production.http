@@ -15,4 +15,58 @@ GET {{hostname}}/items/0000400004/barcode HTTP/1.1
 GET {{hostname}}/items/search/0000400 HTTP/1.1
 
 
+### Controller Warehouses
+### get all warehouses
+GET {{hostname}}/warehouses HTTP/1.1
+
+### get one warehouses
+GET {{hostname}}/warehouses/001 HTTP/1.1
+
+###! get one warehouses wrong
+GET {{hostname}}/warehouses/01 HTTP/1.1
+
+### search warehouses
+GET {{hostname}}/warehouses/search?q=01 HTTP/1.1
+
+
+############################### Controller Customers ################################
+### get all customers
+GET {{hostname}}/customers HTTP/1.1
+
+### get one customers
+GET {{hostname}}/customers/001 HTTP/1.1
+
+###! get one customers wrong
+GET {{hostname}}/customers/01 HTTP/1.1
+
+### search customers
+GET {{hostname}}/customers/search?q=01 HTTP/1.1
+
+############################### Controller Customer Branchs ################################
+### get all customer branchs
+GET {{hostname}}/customers/branches HTTP/1.1
+
+### get all branches with one customers
+GET {{hostname}}/customers/001/branches HTTP/1.1
+
+
+############################### Controller Location ################################
+### get all province
+GET {{hostname}}/locations/provinces HTTP/1.1
+
+### get one province
+GET {{hostname}}/locations/provinces/200000 HTTP/1.1
+
+### get amphures with province
+GET {{hostname}}/locations/provinces/200000/amphures HTTP/1.1
+
+### get one amphur
+GET {{hostname}}/locations/amphures/200100 HTTP/1.1
+
+### get tambones with amphur
+GET {{hostname}}/locations/amphures/200100/tambones  HTTP/1.1
+
+### get amphurs with province
+GET {{hostname}}/locations/tambones/200101 HTTP/1.1
+
 
