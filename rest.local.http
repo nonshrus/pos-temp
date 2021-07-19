@@ -78,3 +78,15 @@ GET {{hostname}}/locations/amphures/200100/tambones  HTTP/1.1
 
 ### get amphurs with province
 GET {{hostname}}/locations/tambones/200101 HTTP/1.1
+
+############################### Controller Bills ################################
+### get all bill header
+GET {{hostname}}/bills HTTP/1.1
+### get one bill header
+GET {{hostname}}/bills/4198119 HTTP/1.1
+### get one bill header childs
+GET {{hostname}}/bills/4198119/childs HTTP/1.1
+### get all bill deatils
+GET {{hostname}}/bills/details HTTP/1.1
+### get one bill detail
+GET {{hostname}}/bills/details/10837004 HTTP/1.1
