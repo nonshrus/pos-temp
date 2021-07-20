@@ -6,6 +6,6 @@ export interface QueryAllItems {
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
 export interface QueryOneItem {}
 
-export interface QuerySearchItem {
+export interface QuerySearchItem extends QueryAllItems {
   q?: string;
 }

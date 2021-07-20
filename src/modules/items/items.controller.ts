@@ -25,8 +25,12 @@ export class ItemsController {
   }
 
   @Get('/search')
-  async searchItemByBarcode(@Query() query: QuerySearchItem): Promise<any> {
-    const searchItem = await this.itemsService.searchItemByBarcode(query.q);
+  async searchItem(@Query() query: QuerySearchItem): Promise<any> {
+    const option: BaseOptionParam = {
+      take: +query.limit || 10,
+      skip: +query.offset || 0,
+    };
+    const searchItem = await this.itemsService.searchItem(query.q, option);
     return { items: searchItem };
   }
 

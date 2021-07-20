@@ -11,8 +11,12 @@ GET {{hostname}}/items/0000400004 HTTP/1.1
 ### get item barcode
 GET {{hostname}}/items/0000400004/barcode HTTP/1.1
 
-### search item
+### search item from barcode and product name
 GET {{hostname}}/items/search?q=0000400001 HTTP/1.1
+### search item from barcode and product name | default limit 10 and offset 0
+GET {{hostname}}/items/search?q=กล่อง HTTP/1.1
+### search item from barcode and product name
+GET {{hostname}}/items/search?q=กล่อง&limit=100&offset=0 HTTP/1.1
 
 
 

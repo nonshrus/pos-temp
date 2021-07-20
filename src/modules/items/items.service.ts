@@ -34,4 +34,25 @@ export class ItemsService {
       .getMany();
     return search;
   }
+
+  async searchItem(
+    searchQuery: string,
+    option: BaseOptionParam = { take: 10, skip: 0 },
+  ): Promise<any> {
+    this.logger.log('search search query ' + searchQuery);
+    const search = await this.itemRepository
+      .createQueryBuilder('item')
+      .where(
+        '(item.iprod LIKE :iprod) OR (item.idesc LIKE :idesc) AND item.iactive =:iactive',
+        {
+          iprod: '%' + searchQuery + '%',
+          idesc: '%' + searchQuery + '%',
+          iactive: 'Y',
+        },
+      )
+      .take(option.take)
+      .skip(option.skip)
+      .getMany();
+    return search;
+  }
 }
