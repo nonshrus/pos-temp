@@ -38,10 +38,32 @@ export class CustomersController {
   }
 
   @Get('/search')
-  async searchWarehouses(@Query('q') q: string) {
-    this.logger.log('search query ' + q);
-    const customers = await this.customersService.searchCustomers(q);
-    return { customers: customers };
+  async searchWarehouses(
+    @Query('q') q: string,
+    @Query('name') name: string,
+    @Query('personal_id') personal_id: string,
+  ) {
+    if (q) {
+      this.logger.log('search query ' + q);
+      const customers = await this.customersService.searchCustomers(q);
+      return { customers: customers };
+    }
+    if (name) {
+      this.logger.log('search query name ' + name);
+      const customers = await this.customersService.searchCustomerByName(name);
+      return { customers: customers };
+    }
+    if (personal_id) {
+      this.logger.log('search query personal_id ' + personal_id);
+      const customers = await this.customersService.searchCustomerByPersonalId(
+        personal_id,
+      );
+      return { customers: customers };
+    }
+
+    throw new BadRequestException(
+      'query wrong or invalid. query has [q,name, personal_id]',
+    );
   }
 
   @Get('/branches')

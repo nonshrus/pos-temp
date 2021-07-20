@@ -46,7 +46,24 @@ export class CustomersService {
       .getMany();
     return search;
   }
+
   async countAllCustomers() {
     return this.customerRepository.count();
+  }
+
+  async searchCustomerByPersonalId(personalId: string) {
+    return this.customerRepository.find({
+      where: { csttaxid: personalId },
+      take: 1,
+    });
+  }
+
+  async searchCustomerByName(fullname: string) {
+    const customer = await this.customerRepository
+      .createQueryBuilder('customer')
+      .where('customer.cstname LIKE :cstname', { cstname: `%${fullname}%` })
+      .orderBy('customer.cstname')
+      .getMany();
+    return customer;
   }
 }

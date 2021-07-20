@@ -52,6 +52,13 @@ GET {{hostname}}/customers/01 HTTP/1.1
 ### search customers
 GET {{hostname}}/customers/search?q=01 HTTP/1.1
 
+### search customers name
+GET {{hostname}}/customers/search?name=ตรีเพชร HTTP/1.1
+
+### search customers personal_id
+GET {{hostname}}/customers/search?personal_id=3841800068864 HTTP/1.1
+
+
 ############################### Controller Customer Branchs ################################
 ### get all customer branchs
 GET {{hostname}}/customers/branches HTTP/1.1
