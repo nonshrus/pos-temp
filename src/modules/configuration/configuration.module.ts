@@ -1,0 +1,12 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { ConfigurationController } from './configuration.controller';
+import { ConfigurationService } from './configuration.service';
+import { ConfigurationRepository } from './repositories/configuration.repository';
+
+@Module({
+  imports: [TypeOrmModule.forFeature([ConfigurationRepository])],
+  controllers: [ConfigurationController],
+  providers: [ConfigurationService],
+})
+export class ConfigurationModule {}

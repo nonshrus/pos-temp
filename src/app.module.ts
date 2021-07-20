@@ -15,6 +15,7 @@ import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ReturnsModule } from './modules/returns/returns.module';
 import { LocationsModule } from './modules/locations/locations.module';
+import { ConfigurationModule } from './modules/configuration/configuration.module';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { LocationsModule } from './modules/locations/locations.module';
     AuthModule,
     ReturnsModule,
     LocationsModule,
+    ConfigurationModule,
   ],
   controllers: [AppController],
   providers: [AppService],

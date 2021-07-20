@@ -109,3 +109,30 @@ GET {{hostname}}/bills/4198119/childs HTTP/1.1
 GET {{hostname}}/bills/details HTTP/1.1
 ### get one bill detail
 GET {{hostname}}/bills/details/10837004 HTTP/1.1
+
+
+
+############################### Controller Configuration ################################
+### get configuration lasted
+GET {{hostname}}/configuration/current HTTP/1.1
+
+### update configuration by con_code เตือนอย่ากดเล่น มันอัพเดตจริง
+### ส่งค่าทีละเป็น ชุด object
+PUT {{hostname}}/configuration/0001 HTTP/1.1
+Content-Type:  application/json
+
+{
+    "con_print_inv": "Y",
+    "score_start_mem": 160,
+    "score_transfer_payment": 20,
+    "score_from_baht": "25.00",
+    "perc_baht_score": "0.125",
+    "item_return_day": 7,
+    "item_promotion_return_status": "Y",
+    "perc_disc_item": "10.00",
+    "perc_disc_bill": "5.00",
+    "con_rest_bill": "Y",
+    "bill_can_use_score": "200.00",
+    "emp_get_multi_score": 2,
+    "mem_reset_interval_day": 365
+}
