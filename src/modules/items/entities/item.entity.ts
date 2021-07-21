@@ -1,33 +1,12 @@
-/*
-    iprod			varchar (20)	not  null,		-- [PK] รหัสสินค้า / รหัสBarcode
-    idesc			varchar (150)	null,			-- ชื่อสินค้า / รายละเอียดสินค้า
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import { ItemBrandEntity } from './item-brand.entity';
+import { ItemGroupEntity } from './item-group.entity';
+import { ItemUnitEntity } from './item-unit.entity';
 
-    brncode		varchar (15)	null,			-- [FK] รหัสยี่ห้อสินค้า (item_brand)
-    igrcode		varchar (15)	null,			-- [FK] รหัสกลุ่มสินค้า (item_group)
-    untcode		varchar (10)	null,			-- [FK] รหัสหน่วยนับ (item_unit)
-
-    iscst		numeric (8,2)	null default  0.00,	-- ต้นทุนมาตรฐาน / หน่วยหลัก
-    iacst		numeric (8,2)	null default  0.00,	-- ต้นทุนเฉลี่ย / หน่วยหลัก
-    ipunit1		numeric (8,2)	null default  0.00,	-- ราคาขาย / หน่วย (1) - ราคาขายส่ง
-    ipunit2		numeric (8,2)	null default  0.00,	-- ราคาขาย / หน่วย (2) - ราคาขายปลีก (พิเศษ)
-    ipunit3		numeric (8,2)	null default  0.00,	-- ราคาขาย / หน่วย (3) - ราคาขายปลีก1 (สาขา)
---
-    ipunit4		numeric (8,2)	null default  0.00,	-- ราคาขาย / หน่วย (4) - ราคาขายปลีก2 (สาขา)
-    ipunit5		numeric (8,2)	null default  0.00,	-- ราคาขาย / หน่วย (5) - ราคาขายปลีก3 (สาขา)
---
-    itaxtype		char (1)	null default  'Y',	-- ประเภทคิดภาษี VAT (Y=คิดภาษี VAT, N=ไม่คิดภาษี VAT)
-    iupdate		date		null,			-- วันที่ Update
-    iactive		char (1)	null default  'Y',	-- สถานะใช้งาน ('Y'=ใช้งานอยู่, 'N'=ไม่ใช้งาน)
--- -------------------------------------------------------------------------------------------------------------------------------------------------------------
-    itaxrte		numeric (6,2)	null default  0.00,	-- อัตราภาษี
-    istatus		char (1)	null default  'G',	-- สถานะสินค้า
-								-- G = สินค้า
-								-- S = บริการ
-								-- A = สินทรัพย์
-								-- F = สินค้าแจก/แถม ราคาขาย = 0.00
-*/
-
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+export class ItemUnit {
+  untcode: string;
+  untdesc: string;
+}
 
 @Entity({ name: 'item' })
 export class ItemEntity {
@@ -74,4 +53,16 @@ export class ItemEntity {
 								-- A = สินทรัพย์
 								-- F = สินค้าแจก/แถม ราคาขาย = 0.00
 */
+
+  @ManyToOne((type) => ItemUnitEntity)
+  @JoinColumn({ name: 'untcode' })
+  unit: ItemUnitEntity;
+
+  @ManyToOne((type) => ItemBrandEntity)
+  @JoinColumn({ name: 'brncode' })
+  brand: ItemUnitEntity;
+
+  @ManyToOne((type) => ItemGroupEntity)
+  @JoinColumn({ name: 'igrcode' })
+  group: ItemGroupEntity;
 }

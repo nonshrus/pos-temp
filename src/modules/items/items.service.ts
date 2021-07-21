@@ -42,6 +42,9 @@ export class ItemsService {
     this.logger.log('search search query ' + searchQuery);
     const search = await this.itemRepository
       .createQueryBuilder('item')
+      .leftJoinAndSelect('item.unit', 'unit')
+      .leftJoinAndSelect('item.brand', 'brand')
+      .leftJoinAndSelect('item.group', 'group')
       .where(
         '(item.iprod LIKE :iprod) OR (item.idesc LIKE :idesc) AND item.iactive =:iactive',
         {
@@ -50,6 +53,7 @@ export class ItemsService {
           iactive: 'Y',
         },
       )
+
       .take(option.take)
       .skip(option.skip)
       .getMany();
