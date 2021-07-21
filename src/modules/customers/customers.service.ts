@@ -34,6 +34,12 @@ export class CustomersService {
     this.logger.log('search ' + searchQuery);
     const search = await this.customerRepository
       .createQueryBuilder('customer')
+      .leftJoinAndSelect('customer.title', 'title')
+      .leftJoinAndSelect('customer.customer_group', 'customer_group')
+      .leftJoinAndSelect('customer.customer_type', 'customer_type')
+      .leftJoinAndSelect('customer.customer_gender', 'customer.customer_gender')
+      .leftJoinAndSelect('customer.customer_religion', 'customer_religion')
+      .leftJoinAndSelect('customer.customer_occupation', 'customer_occupation')
       .where(
         'customer.cstcode LIKE :cstcode OR customer.cstname LIKE :cstname AND cstactive = :cstactive',
         {
@@ -52,15 +58,33 @@ export class CustomersService {
   }
 
   async searchCustomerByPersonalId(personalId: string) {
-    return this.customerRepository.find({
-      where: { csttaxid: personalId },
-      take: 1,
-    });
+    const customer = await this.customerRepository
+      .createQueryBuilder('customer')
+      .leftJoinAndSelect('customer.title', 'title')
+      .leftJoinAndSelect('customer.customer_group', 'customer_group')
+      .leftJoinAndSelect('customer.customer_type', 'customer_type')
+      .leftJoinAndSelect('customer.customer_gender', 'customer.customer_gender')
+      .leftJoinAndSelect('customer.customer_religion', 'customer_religion')
+      .leftJoinAndSelect('customer.customer_occupation', 'customer_occupation')
+      .where('customer.csttaxid LIKE :csttaxid', { csttaxid: personalId })
+      .limit(1)
+      .getMany();
+    return customer;
+    //   return this.customerRepository.find({
+    //     where: { csttaxid: personalId },
+    //     take: 1,
+    // });
   }
 
   async searchCustomerByName(fullname: string) {
     const customer = await this.customerRepository
       .createQueryBuilder('customer')
+      .leftJoinAndSelect('customer.title', 'title')
+      .leftJoinAndSelect('customer.customer_group', 'customer_group')
+      .leftJoinAndSelect('customer.customer_type', 'customer_type')
+      .leftJoinAndSelect('customer.customer_gender', 'customer_gender')
+      .leftJoinAndSelect('customer.customer_religion', 'customer_religion')
+      .leftJoinAndSelect('customer.customer_occupation', 'customer_occupation')
       .where('customer.cstname LIKE :cstname', { cstname: `%${fullname}%` })
       .orderBy('customer.cstname')
       .getMany();
