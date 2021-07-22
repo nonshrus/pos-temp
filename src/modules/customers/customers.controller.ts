@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Logger,
   Param,
   Post,
@@ -12,6 +13,7 @@ import {
 import { BaseOptionParam } from 'src/common/query';
 import { CustomersService } from './customers.service';
 import {
+  CreateCustomerDto,
   QueryAllCustomers,
   QueryAllCustomersBranches,
 } from './dto/request.dto';
@@ -115,10 +117,13 @@ export class CustomersController {
 
   @Get('/:customer_code')
   async getOneCustomer(@Param('customer_code') customer_code: string) {
-    this.logger.log('get customer code ' + customer_code);
-    if (customer_code.length === 0) {
-      throw new BadRequestException('warehouse code wrong');
+    const numbersOnly = /^[0-9]+$/;
+    if (!customer_code.match(numbersOnly)) {
+      throw new BadRequestException('param wrong');
     }
+
+    this.logger.log('get customer code ' + customer_code);
+
     const customer = await this.customersService.getOneCustomer(customer_code);
     return customer;
   }
@@ -140,8 +145,10 @@ export class CustomersController {
   }
 
   @Post('/')
-  async createCustomer(@Body() body: any) {
+  @HttpCode(201)
+  async createCustomer(@Body() body: CreateCustomerDto) {
     this.logger.log('create customer ' + JSON.stringify(body));
+    return this.customersService.createCustomer(body);
   }
 
   @Put('/')
