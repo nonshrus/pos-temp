@@ -3,6 +3,13 @@ import { BaseOptionParam } from 'src/common/query';
 import { Connection } from 'typeorm';
 import { CustomerFilter } from './dto/customers.dto';
 import { CustomerEntity } from './entities/customer.entity';
+import { CustomerAgeRepository } from './repositories/customer-age.repository';
+import { CustomerGenderRepository } from './repositories/customer-gender.repository';
+import { CustomerGroupRepository } from './repositories/customer-group.repository';
+import { CustomerOccupationRepository } from './repositories/customer-occupation.repository';
+import { CustomerReligionRepository } from './repositories/customer-religion.entity';
+import { CustomerTitleRepository } from './repositories/customer-title.repository';
+import { CustomerTypeRepository } from './repositories/customer-type.repository';
 import { CustomerRepository } from './repositories/customer.repository';
 
 @Injectable()
@@ -12,6 +19,13 @@ export class CustomersService {
   constructor(
     private myposConnection: Connection,
     private customerRepository: CustomerRepository,
+    private customerAgeRepository: CustomerAgeRepository,
+    private customerGenderRepository: CustomerGenderRepository,
+    private customerGroupRepository: CustomerGroupRepository,
+    private customerOccupationRepository: CustomerOccupationRepository,
+    private customerReligionRepository: CustomerReligionRepository,
+    private customerTitleRepository: CustomerTitleRepository,
+    private customerTypeRepository: CustomerTypeRepository,
   ) {}
 
   async getAllCustomers(
@@ -89,5 +103,28 @@ export class CustomersService {
       .orderBy('customer.cstname')
       .getMany();
     return customer;
+  }
+
+  async getAllAge() {
+    return this.customerAgeRepository.find();
+  }
+
+  async getAllGender() {
+    return this.customerGenderRepository.find();
+  }
+  async getAllGroup() {
+    return this.customerGroupRepository.find();
+  }
+  async getAllOccupation() {
+    return this.customerOccupationRepository.find();
+  }
+  async getAllReligion() {
+    return this.customerReligionRepository.find();
+  }
+  async getAllTitle() {
+    return this.customerTitleRepository.find();
+  }
+  async getAllType() {
+    return this.customerTypeRepository.find();
   }
 }

@@ -84,6 +84,35 @@ export class CustomersController {
     };
   }
 
+  @Get('/ages')
+  async getAllAge() {
+    return { ages: await this.customersService.getAllAge() };
+  }
+  @Get('/genders')
+  async getAllGender() {
+    return { genders: await this.customersService.getAllGender() };
+  }
+  @Get('/groups')
+  async getAllGroup() {
+    return { groups: await this.customersService.getAllGroup() };
+  }
+  @Get('/occupations')
+  async getAllOccupation() {
+    return { occupations: await this.customersService.getAllOccupation() };
+  }
+  @Get('/religions')
+  async getAllReligion() {
+    return { religions: await this.customersService.getAllReligion() };
+  }
+  @Get('/titles')
+  async getAllTitle() {
+    return { titles: await this.customersService.getAllTitle() };
+  }
+  @Get('/types')
+  async getAllType() {
+    return { types: await this.customersService.getAllType() };
+  }
+
   @Get('/:customer_code')
   async getOneCustomer(@Param('customer_code') customer_code: string) {
     this.logger.log('get customer code ' + customer_code);
