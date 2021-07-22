@@ -54,6 +54,23 @@ GET {{hostname}}/customers/search?name=ตรีเพชร HTTP/1.1
 ### search customers personal_id
 GET {{hostname}}/customers/search?personal_id=3841800068864 HTTP/1.1
 
+### more option
+
+### /ages
+GET {{hostname}}/customers/ages HTTP/1.1
+### /genders
+GET {{hostname}}/customers/genders HTTP/1.1
+### /groups
+GET {{hostname}}/customers/groups HTTP/1.1
+### /occupations
+GET {{hostname}}/customers/occupations HTTP/1.1
+### /religions
+GET {{hostname}}/customers/religions HTTP/1.1
+### /titles
+GET {{hostname}}/customers/titles HTTP/1.1
+### /types
+GET {{hostname}}/customers/types HTTP/1.1
+
 
 ############################### Controller Customer Branchs ################################
 ### get all customer branchs
