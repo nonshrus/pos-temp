@@ -54,6 +54,12 @@ GET {{hostname}}/customers/search?name=ตรีเพชร HTTP/1.1
 ### search customers personal_id
 GET {{hostname}}/customers/search?personal_id=3841800068864 HTTP/1.1
 
+### search customers employee code
+GET {{hostname}}/customers/search?employee_code=63069 HTTP/1.1
+
+### search customers employee code
+GET {{hostname}}/customers/search?phone_no=0849081380 HTTP/1.1
+
 ### more option
 
 ### /ages
