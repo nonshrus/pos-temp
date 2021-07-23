@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
-import { getDateDC } from 'src/utils/date';
+import { getDateDC } from '../../utils/date';
 import { Connection } from 'typeorm';
 import { CustomerFilter } from './dto/customers.dto';
 import { CreateCustomerDto } from './dto/request.dto';
