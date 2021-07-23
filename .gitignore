@@ -53,4 +53,5 @@ src/*
 !src/app.*
 !src/main.ts
 !src/modules
+!src/utils
 
