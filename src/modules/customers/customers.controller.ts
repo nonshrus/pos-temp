@@ -44,12 +44,64 @@ export class CustomersController {
     @Query('q') q: string,
     @Query('name') name: string,
     @Query('personal_id') personal_id: string,
+    @Query('phone_no') phone_no: string,
+    @Query('employee_code') employee_code: string,
+    @Query() query: QueryAllCustomers,
+    @Query('filter') filter: string,
   ) {
+    const option: BaseOptionParam = {
+      take: +query.limit || 10,
+      skip: +query.offset || 0,
+    };
+
     if (q) {
       this.logger.log('search query ' + q);
-      const customers = await this.customersService.searchCustomers(q);
+
+      if (filter === 'phone_no') {
+        if (q.length === 10) {
+          const customers = await this.customersService.searchCustomersByCode(
+            q,
+            option,
+          );
+          return { customers: customers };
+        }
+      }
+
+      if (filter === 'employee_code') {
+        if (q.length === 5) {
+          const customers = await this.customersService.searchCustomersByCode(
+            q,
+            option,
+          );
+          return { customers: customers };
+        }
+      }
+      const customers = await this.customersService.searchCustomers(q, option);
       return { customers: customers };
     }
+
+    if (phone_no) {
+      if (phone_no.length !== 10) {
+        throw new BadRequestException('phone_no wrong format 10 digit');
+      }
+      const customers = await this.customersService.searchCustomersByCode(
+        phone_no,
+        option,
+      );
+      return { customers: customers };
+    }
+
+    if (employee_code) {
+      if (employee_code.length !== 5) {
+        throw new BadRequestException('employee code wrong format 5 digit');
+      }
+      const customers = await this.customersService.searchCustomersByCode(
+        employee_code,
+        option,
+      );
+      return { customers: customers };
+    }
+
     if (name) {
       this.logger.log('search query name ' + name);
       const customers = await this.customersService.searchCustomerByName(name);
@@ -64,7 +116,7 @@ export class CustomersController {
     }
 
     throw new BadRequestException(
-      'query wrong or invalid. query has [q,name, personal_id]',
+      'query wrong or invalid. query has [q,name, personal_id,employee_code,phone_no]',
     );
   }
 

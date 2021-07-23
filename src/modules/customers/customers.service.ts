@@ -43,7 +43,7 @@ export class CustomersService {
   async searchCustomers(
     searchQuery: string,
     option: BaseOptionParam = { take: 10 },
-    filter: CustomerFilter = { cstactive: 'Y' },
+    filter: CustomerFilter = { active: 'Y' },
   ) {
     // searchQuery: ใช้ค้นหาชื่อหรือเบอร์โทร
 
@@ -61,9 +61,59 @@ export class CustomersService {
         {
           cstcode: '%' + searchQuery + '%',
           cstname: '%' + searchQuery + '%',
-          cstactive: filter.cstactive,
+          cstactive: filter.active,
         },
       )
+      .take(option.take)
+      .getMany();
+    return search;
+  }
+
+  async searchCustomersByCode(
+    searchQuery: string,
+    option: BaseOptionParam = { take: 10 },
+    filter: CustomerFilter = { active: 'Y' },
+  ) {
+    // searchQuery: ใช้ค้นหาชื่อหรือเบอร์โทร
+
+    this.logger.log('search ' + searchQuery);
+    const search = await this.customerRepository
+      .createQueryBuilder('customer')
+      .leftJoinAndSelect('customer.title', 'title')
+      .leftJoinAndSelect('customer.customer_group', 'customer_group')
+      .leftJoinAndSelect('customer.customer_type', 'customer_type')
+      .leftJoinAndSelect('customer.customer_gender', 'customer.customer_gender')
+      .leftJoinAndSelect('customer.customer_religion', 'customer_religion')
+      .leftJoinAndSelect('customer.customer_occupation', 'customer_occupation')
+      .where('customer.cstcode LIKE :cstcode AND cstactive = :cstactive', {
+        cstcode: searchQuery,
+        cstactive: filter.active,
+      })
+      .take(option.take)
+      .getMany();
+    return search;
+  }
+
+  async searchCustomersByPhoneNo(
+    phoneNo: string,
+    option: BaseOptionParam = { take: 10 },
+    filter: CustomerFilter = { active: 'Y' },
+  ) {
+    // phoneNo: เบอร์โทร
+
+    this.logger.log('search ' + phoneNo);
+    const search = await this.customerRepository
+      .createQueryBuilder('customer')
+      .leftJoinAndSelect('customer.title', 'title')
+      .leftJoinAndSelect('customer.customer_group', 'customer_group')
+      .leftJoinAndSelect('customer.customer_type', 'customer_type')
+      .leftJoinAndSelect('customer.customer_gender', 'customer.customer_gender')
+      .leftJoinAndSelect('customer.customer_religion', 'customer_religion')
+      .leftJoinAndSelect('customer.customer_occupation', 'customer_occupation')
+      .where('customer.cstcode = :cstcode AND cstactive = :cstactive', {
+        cstcode: phoneNo,
+        cstactive: filter.active,
+      })
       .take(option.take)
       .getMany();
     return search;
