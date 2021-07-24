@@ -29,7 +29,7 @@ export class LocationsService {
   async getOneProvinceByName(name: string) {
     const province = await this.provinceRepository
       .createQueryBuilder('province')
-      .where('province.prvn_name like :prvn_name', { prvn_name: `%${name}%` })
+      .where('province.prvn_name = :prvn_name', { prvn_name: name })
       .select(['province.prvn_code', 'province.prvn_name'])
       .getOne();
 
@@ -47,7 +47,7 @@ export class LocationsService {
   async getOneAmphurByName(name: string) {
     const amphur = await this.amphurRepository
       .createQueryBuilder('amphur')
-      .where('amphur.ampr_name like :ampr_name', { ampr_name: `%${name}%` })
+      .where('amphur.ampr_name = :ampr_name', { ampr_name: name })
       .select(['amphur.ampr_code', 'amphur.ampr_name', 'amphur.prvn_code'])
       .getOne();
 
@@ -65,7 +65,7 @@ export class LocationsService {
   async getOneTambonByName(name: string) {
     const tambone = await this.tambonRepository
       .createQueryBuilder('tambon')
-      .where('tambon.tmbn_name like :tmbn_name', { tmbn_name: `%${name}%` })
+      .where('tambon.tmbn_name = :tmbn_name', { tmbn_name: name })
       .select([
         'tambon.tmbn_code',
         'tambon.tmbn_name',
@@ -79,8 +79,8 @@ export class LocationsService {
   async getOneTambonByZip(zipCode: string) {
     const tambone = await this.tambonRepository
       .createQueryBuilder('tambon')
-      .where('tambon.tmbn_zipcode like :tmbn_zipcode', {
-        tmbn_zipcode: `%${zipCode}%`,
+      .where('tambon.tmbn_zipcode = :tmbn_zipcode', {
+        tmbn_zipcode: zipCode,
       })
       .select([
         'tambon.tmbn_code',
