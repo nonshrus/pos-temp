@@ -1,6 +1,7 @@
-import { Controller, Get, Logger, Param, Query } from '@nestjs/common';
+import { Controller, Get, Body, Logger, Param, Post, Query } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { BillsService } from './bills.service';
+import { SaveBlHeaderDto } from './dto/save-bl-header-request.dto.js';
 
 @Controller('bills')
 export class BillsController {
@@ -48,5 +49,33 @@ export class BillsController {
       blh_pid: blh_pid,
       childs: childsHeader,
     };
+  }
+
+  // `${
+  //   (date.getMonth()+1).toString().padStart(2, '0')}/${
+  //     date.getDate().toString().padStart(2, '0')}/${
+  //       date.getFullYear().toString().padStart(4, '0')} ${
+  //         date.getHours().toString().padStart(2, '0')}:${
+  //           date.getMinutes().toString().padStart(2, '0')}:${
+  //             date.getSeconds().toString().padStart(2, '0')}`
+
+  @Post('/')
+  async saveBlHeader(
+    @Body() saveBlHeaderDto: SaveBlHeaderDto,
+  ) {
+    const date = new Date();
+    const dateFormat = `${date.getFullYear().toString().substring(2, 4)+(date.getMonth()+1).toString().padStart(2, '0')+date.getDate().toString().padStart(2, '0')}`
+    const countBillToday = await this.billsService.getAllBlHeaderByWHSCode(saveBlHeaderDto.sotowhs)
+    const countBillTodayFormat = countBillToday.toString().padStart(4, '0')
+    const whsCodeFormat = saveBlHeaderDto.sotowhs.toString().padStart(4, '0')
+    saveBlHeaderDto.sono = `BL${whsCodeFormat}-${dateFormat}-${countBillTodayFormat}`
+    saveBlHeaderDto.sodate = date
+    
+    this.logger.log(
+      ' body ' + JSON.stringify(saveBlHeaderDto.sono),
+    );
+    // return this.billsService.saveBlHeader(
+    //   saveBlHeaderDto,
+    // );
   }
 }

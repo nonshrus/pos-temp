@@ -210,6 +210,48 @@ GET {{hostname}}/bills/4198119/childs HTTP/1.1
 GET {{hostname}}/bills/details HTTP/1.1
 ### get one bill detail
 GET {{hostname}}/bills/details/10837004 HTTP/1.1
+### save one bill header
+POST {{hostname}}/bills/ HTTP/1.1
+Content-Type:  application/json
+
+{
+  "sotype": "1",
+  "cstcode": "0000",
+  "cstbcode": "00000",
+ // "sorectype": "",
+  "soamount": 0.00,
+  "sodisc": 0.00,
+  "sodisc_bill": 0.00,
+  "sodisc_score": 0.00,
+  "soafterdisc": 0.00,
+  "soprodamt": 0.00,
+  "sotax": 0.00,
+  "sonetamt": 0.00 ,
+  "sonetamt_cash": 0.00,
+  "sonetamt_credit": 0.00,
+  "sonetamt_transfer": 0.00,
+  "sotowhs": "991",
+  "socashrec": 0.00,
+  "socashret": 0.00,
+  "sobino": "",
+  "sostatus": "N",
+  "socdterm": 1,
+  //"soduedate": "",
+  "sorefbill": "",
+  "soflag": "P",
+  "uname": "ก",
+  //"sotime": "",
+  //"soclosetime": "",
+  "soposno": "01",
+  //"blh_link": "",
+  "score_blf": 0,
+  "score_rec": 0,
+  "score_use": 0,
+  "score_bal": 0,
+  "sototsku": 0,
+  "sototqty": 0,
+  "sototcost": 0.00
+}
 
 
 

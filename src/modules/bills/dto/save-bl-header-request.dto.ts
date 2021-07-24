@@ -1,0 +1,43 @@
+export class SaveBlHeaderDto {
+  'blh_pid': number;
+  'sono': string;
+  'sodate': Date;
+  'sotype': string;
+  'cstcode': string;
+  'cstbcode': string;
+  'soremark': string;
+  'sorectype': string;
+  'soamount': number;
+  'sodisc': number;
+  'sodisc_bill': number;
+  'sodisc_score': number;
+  'soafterdisc': number;
+  'soprodamt': number;
+  'sotax': number;
+  'sonetamt': number; 
+  'sonetamt_cash': number;
+  'sonetamt_credit': number;
+  'sonetamt_transfer': number;
+  'sotowhs': string;
+  'socashrec': number;
+  'socashret': number;
+  'sobino': string;
+  'sostatus': string;
+  'socdterm': number;
+  'soduedate': Date;
+  'sorefbill': string;
+  'soflag': string;
+  'uname': string;
+  'sotime': string;
+  'soclosetime': string;
+  'soposno': string;
+  'blh_link': string;
+  'score_blf': number;
+  'score_rec': number;
+  'score_use': number;
+  'score_bal': number;
+  'sototsku': number;
+  'sototqty': number;
+  'sototcost': number;
+}
+ 
