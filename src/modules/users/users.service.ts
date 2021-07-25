@@ -1,4 +1,27 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { BaseOptionParam } from 'src/common/query';
+import { Connection } from 'typeorm';
+import { UserXunRepository } from './repositories/user-xun.repository';
 
 @Injectable()
-export class UsersService {}
+export class UsersService {
+  private logger = new Logger(UsersService.name);
+
+  constructor(
+    private myposConnection: Connection,
+    private userXunRepository: UserXunRepository,
+  ) {}
+
+  async getOneUser(uname: string) {
+    return this.userXunRepository.findOne({ uname: uname});
+  }
+
+  async getOneUserByLogin(uname: string,upword: string) {
+    return this.userXunRepository.findOne({ uname: uname, upword:upword });
+  }
+
+  async getUsersByWarehouse(uwhs: string) {
+    return this.userXunRepository.find({ uwhs: uwhs });
+  }
+
+}

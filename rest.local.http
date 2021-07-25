@@ -301,3 +301,19 @@ Content-Type:  application/json
     "emp_get_multi_score": 2,
     "mem_reset_interval_day": 365
 }
+
+############################### Controller User ################################
+### get User Detail by user code (employee code)
+GET {{hostname}}/users/10100 HTTP/1.1
+
+### get User By user warehouse code
+GET {{hostname}}/users/000/warehouse HTTP/1.1
+
+### Login User
+POST {{hostname}}/users/ HTTP/1.1
+Content-Type:  application/json
+
+{
+    "uname": "10101",
+    "upword": "10102020"
+}

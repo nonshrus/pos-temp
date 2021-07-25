@@ -11,6 +11,7 @@ import { BillsModule } from './modules/bills/bills.module';
 import { TaxesModule } from './modules/taxes/taxes.module';
 import { PromotionsModule } from './modules/promotions/promotions.module';
 import { ConditionsModule } from './modules/conditions/conditions.module';
+import { CashiersModule } from './modules/cashiers/cashiers.module';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ReturnsModule } from './modules/returns/returns.module';
@@ -38,6 +39,7 @@ import { ConfigurationModule } from './modules/configuration/configuration.modul
     TaxesModule,
     PromotionsModule,
     ConditionsModule,
+    CashiersModule,
     UsersModule,
     AuthModule,
     ReturnsModule,
