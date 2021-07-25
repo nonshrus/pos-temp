@@ -73,10 +73,10 @@ export class BlHeaderEntity {
   soflag: string; //		char(1)		null,			-- ประเภทการขาย (H=wholesale , P=retailsale/piece)
   @Column()
   uname: string; //		varchar(10)	null,			-- ผู้ทำรายการ
-  @Column()
-  sotime: string; //  		time 		null default "00:00:00",	-- เวลาที่เปิดบิลขาย ("hh:mm:dd")
-  @Column()
-  soclosetime: string; //		time		null default "00:00:00",	-- เวลาที่ปิดบิลขาย (Update ตอนพิมพ์บิล)
+  @Column('time', {name: 'sotime'})
+  sotime: Date; //  		time 		null default "00:00:00",	-- เวลาที่เปิดบิลขาย ("hh:mm:dd")
+  @Column('time', {name: 'soclosetime'})
+  soclosetime: Date; //		time		null default "00:00:00",	-- เวลาที่ปิดบิลขาย (Update ตอนพิมพ์บิล)
   @Column()
   soposno: string; //		char(1)		null default "1",		-- หมายเลขเครื่อง POS ที่ขาย
   @Column()

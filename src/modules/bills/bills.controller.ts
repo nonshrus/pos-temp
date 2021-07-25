@@ -1,7 +1,8 @@
-import { Controller, Get, Body, Logger, Param, Post, Query } from '@nestjs/common';
+import { Controller, Get, Body, Logger, Param, Post, Query, Put } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { BillsService } from './bills.service';
 import { SaveBlHeaderDto } from './dto/save-bl-header-request.dto.js';
+import { SaveBlDetailDto } from './dto/save-bl-detail-request.dto.js';
 
 @Controller('bills')
 export class BillsController {
@@ -66,16 +67,67 @@ export class BillsController {
     const date = new Date();
     const dateFormat = `${date.getFullYear().toString().substring(2, 4)+(date.getMonth()+1).toString().padStart(2, '0')+date.getDate().toString().padStart(2, '0')}`
     const countBillToday = await this.billsService.getAllBlHeaderByWHSCode(saveBlHeaderDto.sotowhs)
-    const countBillTodayFormat = countBillToday.toString().padStart(4, '0')
+    const countBillTodayFormat = (parseInt(countBillToday)+1).toString().padStart(4, '0')
     const whsCodeFormat = saveBlHeaderDto.sotowhs.toString().padStart(4, '0')
     saveBlHeaderDto.sono = `BL${whsCodeFormat}-${dateFormat}-${countBillTodayFormat}`
     saveBlHeaderDto.sodate = date
-    
+    saveBlHeaderDto.sotime = date
     this.logger.log(
       ' body ' + JSON.stringify(saveBlHeaderDto.sono),
+    );
+    return this.billsService.saveBlHeader(
+      saveBlHeaderDto,
+    );
+  }
+
+  @Put('/:blh_pid')
+  async updateBlHeader(
+    @Param('blh_pid') blh_pid: string,
+    @Body() saveBlHeaderDto: SaveBlHeaderDto,
+  ) {
+    const date = new Date();
+    if (saveBlHeaderDto.hasOwnProperty('sostatus')===true){
+      if(saveBlHeaderDto.sostatus == "U"){
+        saveBlHeaderDto.soclosetime = date
+      }
+    }
+    this.logger.log(
+      ' updateBlHeader ' + JSON.stringify(saveBlHeaderDto),
+    );
+    return this.billsService.updateBlHeader(
+      blh_pid,
+      saveBlHeaderDto,
+    );
+  }
+
+  @Post('/detail')
+  async saveBlDetail(
+    @Body() saveBlDetailDto: SaveBlDetailDto,
+  ) {
+    const date = new Date();
+    const countBillDetail = await this.billsService.getChildsBlHeader(saveBlDetailDto.blh_pid)
+    const countBillDetailFormat = (countBillDetail.length+1).toString().padStart(3, '0')
+    saveBlDetailDto.soserlno = countBillDetailFormat
+    saveBlDetailDto.soinserttime = date
+    this.logger.log(
+      ' saveBlDetailDto ' + JSON.stringify(saveBlDetailDto),
+    );
+    return this.billsService.saveBlDetail(
+      saveBlDetailDto,
+    );
+  }
+
+  @Put('/detail/:bld_pid')
+  async updateBlDetail(
+    @Param('bld_pid') bld_pid: string,
+    @Body() updateBlDetailDto: SaveBlDetailDto,
+  ) {
+    this.logger.log(
+      ' updateBlDetail ' + JSON.stringify(updateBlDetailDto),
     );
     // return this.billsService.saveBlHeader(
     //   saveBlHeaderDto,
     // );
   }
+
 }

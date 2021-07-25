@@ -28,8 +28,8 @@ export class SaveBlHeaderDto {
   'sorefbill': string;
   'soflag': string;
   'uname': string;
-  'sotime': string;
-  'soclosetime': string;
+  'sotime': Date;
+  'soclosetime': Date;
   'soposno': string;
   'blh_link': string;
   'score_blf': number;

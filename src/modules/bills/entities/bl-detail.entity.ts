@@ -45,10 +45,10 @@ export class BlDetailEntity {
                                      -- "S"= สินค้าชุด/จับคู่
                                      -- "C"= สินค้ายกเลิก  (*** ไม่โอนให้ Odoo ***)
 */
-  @Column()
-  soinserttime: string; //		time		null default "00:00:00",	-- เวลาที่เพิ่มรายการ (hh:mm:ss)
-  @Column()
-  socanceltime: string; //	time		null default "00:00:00",	-- เวลาที่ยกเลิกรายการ (hh:mm:ss)
+  @Column('time', {name: 'soinserttime'})
+  soinserttime: Date; //		time		null default "00:00:00",	-- เวลาที่เพิ่มรายการ (hh:mm:ss)
+  @Column('time', {name: 'socanceltime'})
+  socanceltime: Date; //	time		null default "00:00:00",	-- เวลาที่ยกเลิกรายการ (hh:mm:ss)
   @Column()
   bldstatus: string; //		char(1)		null default "N",		-- สถานะรายการ (N, C, U)
   @Column()

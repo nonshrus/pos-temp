@@ -4,7 +4,9 @@ import { Connection } from 'typeorm';
 import { BlDetailRepository } from './repositories/bl-detail.repository';
 import { BlHeaderRepository } from './repositories/bl-header.repository';
 import { SaveBlHeaderDto } from './dto/save-bl-header-request.dto.js';
+import { SaveBlDetailDto } from './dto/save-bl-detail-request.dto.js';
 import { BlHeaderEntity } from './entities/bl-header.entity';
+import { BlDetailEntity } from './entities/bl-detail.entity';
 
 @Injectable()
 export class BillsService {
@@ -25,10 +27,12 @@ export class BillsService {
   }
 
   async getAllBlHeaderByWHSCode(sotowhs: string) {
+    const date = new Date();
     const { count } = await this.blHeaderRepository
       .createQueryBuilder('item')
       .select("count(item.blh_pid)", "count")
       .where('item.sotowhs = :sotowhs', { sotowhs: "991" })
+      .where('DATE(item.sodate) = DATE(:datenow)', { datenow: date })
       .getRawOne();
     return count;
   }
@@ -47,14 +51,45 @@ export class BillsService {
   }
 
   async saveBlHeader(
-    SaveBlHeaderDto: SaveBlHeaderDto,
+    saveBlHeaderDto: SaveBlHeaderDto,
   ): Promise<any> {
     const insert: BlHeaderEntity = {
-      ...SaveBlHeaderDto,
+      ...saveBlHeaderDto,
     };
-     this.logger.log(
-      ' body ' + JSON.stringify(insert),
-    );
     return this.blHeaderRepository.insert(insert);
   }
+
+  async updateBlHeader(
+    billId: string,
+    updateBlHeaderDto: SaveBlHeaderDto,
+  ): Promise<any> {
+    const update: BlHeaderEntity = {
+      blh_pid: billId,
+      ...updateBlHeaderDto,
+    };
+   
+    return this.blHeaderRepository.save(update);
+  }
+  
+  async saveBlDetail(
+    saveBlDetailDto: SaveBlDetailDto,
+  ): Promise<any> {
+    const insert: BlDetailEntity = {
+      ...saveBlDetailDto,
+    };
+    return this.blDetailRepository.insert(insert);
+  }
+
+  async updateBlDetail(
+    billDetailId: string,
+    updateBlDetailDto: SaveBlDetailDto,
+  ): Promise<any> {
+    const update: BlDetailEntity = {
+      bld_pid: billDetailId,
+      ...updateBlDetailDto,
+    };
+   
+    return this.blDetailRepository.save(update);
+  }
+
 }
