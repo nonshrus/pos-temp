@@ -29,6 +29,9 @@ export class UsersController {
     async getUsersByWarehouse(
         @Param('uwhs') uwhs: string
     ) {
-        return this.usersService.getUsersByWarehouse(uwhs);
+        const users = this.usersService.getUsersByWarehouse(uwhs);
+        return {
+            users: users,
+          };
     }
 }
