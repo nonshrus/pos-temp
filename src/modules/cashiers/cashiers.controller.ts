@@ -12,7 +12,10 @@ export class CashiersController {
 
   @Get('/:ccfhwhs')
   async getAllCashierHeaderByWHSCode(@Param('ccfhwhs') ccfhwhs: string) {
-    return this.cashiersService.getAllCashierHeaderByWHSCode(ccfhwhs);
+    const cashiers = await this.cashiersService.getAllCashierHeaderByWHSCode(ccfhwhs);
+    return {
+      cashiers: cashiers
+    }
   }
 
   @Post('/')
