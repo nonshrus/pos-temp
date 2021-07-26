@@ -227,10 +227,10 @@ Content-Type:  application/json
 
 ############################### Controller User ################################
 ### get User Detail by user code (employee code)
-GET {{hostname}}/users/10100 HTTP/1.1
+GET {{hostname}}/users/10101 HTTP/1.1
 
 ### get User By user warehouse code
-GET {{hostname}}/users/000/warehouse HTTP/1.1
+GET {{hostname}}/users/991/warehouse HTTP/1.1
 
 ### Login User
 POST {{hostname}}/users/ HTTP/1.1
