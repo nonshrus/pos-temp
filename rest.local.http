@@ -304,7 +304,7 @@ Content-Type:  application/json
 
 ############################### Controller User ################################
 ### get User Detail by user code (employee code)
-GET {{hostname}}/users/10100 HTTP/1.1
+GET {{hostname}}/users/99101 HTTP/1.1
 
 ### get User By user warehouse code
 GET {{hostname}}/users/000/warehouse HTTP/1.1

@@ -15,7 +15,7 @@ export class UsersController {
         this.logger.log(
             ' getOneUser ' + JSON.stringify(user),
           );
-        // return this.usersService.getOneUser(uname);
+        return this.usersService.getOneUser(uname);
     }
 
     @Post('/')
