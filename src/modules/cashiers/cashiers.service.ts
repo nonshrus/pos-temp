@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
 import { Connection, Repository } from 'typeorm';
 import { CashierHeaderEntity } from './entities/cashier-header.entity';
+import { CashierHeaderDto } from './dto/cashier-header-request.dto';
 
 @Injectable()
 export class CashiersService {
@@ -11,36 +12,51 @@ export class CashiersService {
   constructor(
     private myposConnection: Connection,
     @InjectRepository(CashierHeaderEntity)
-    private cashiersRepository: Repository<CashierHeaderEntity>,
+    private cashierHeaderRepository: Repository<CashierHeaderEntity>,
   ) {}
 
-  async getAllCashiers(
-    option: BaseOptionParam = { take: 100 },
-  ): Promise<CashierHeaderEntity[]> {
-    return this.cashiersRepository.find(option);
+  async getAllCashierHeaderByWHSCode(ccfhwhs: string) {
+    const date = new Date();
+    const res = await this.cashierHeaderRepository
+      .createQueryBuilder('item')
+      .where('item.ccfhwhs = :ccfhwhs', { ccfhwhs: ccfhwhs })
+      .andWhere('DATE(item.ccfhdate) = DATE(:datenow)', { datenow: date })
+      .getMany();
+    return res;
   }
 
-  // async getOneWarehouse(warehouseCode: string): Promise<WarehouseEntity> {
-  //   return this.cashiersepository.findOne({ wmwhs: warehouseCode });
-  // }
-
-  // async searchWarehouseByCodeOrName(
-  //   searchQuery: string,
-  //   option: BaseOptionParam = { take: 10 },
-  // ): Promise<any> {
-  //   this.logger.log('search ' + searchQuery);
-  //   const search = await this.warehousesRepository
-  //     .createQueryBuilder('warehouse')
-  //     .where('warehouse.wmwhs LIKE :wmwhs OR warehouse.wmdesc LIKE :wmdesc ', {
-  //       wmwhs: '%' + searchQuery + '%',
-  //       wmdesc: '%' + searchQuery + '%',
-  //     })
-  //     .take(option.take)
+  // async getOneCashierHeader(ccfhwhs: string, ccfhuid: string) {
+  //   const date = new Date();
+  //   const res = await this.cashierHeaderRepository
+  //     .createQueryBuilder('item')
+  //     .where('item.ccfhuid = :ccfhuid', { ccfhuid: ccfhuid })
+  //     .where('item.ccfhwhs = :ccfhwhs', { ccfhwhs: ccfhwhs })
+  //     .where('DATE(item.ccfhdate) = DATE(:datenow)', { datenow: date })
   //     .getMany();
-  //   return search;
+  //   return res;
   // }
 
-  // async countAllWarehouses(): Promise<number> {
-  //   return this.warehousesRepository.count();
-  // }
+  async saveCashierHeader(
+    cashierHeaderDto: CashierHeaderDto,
+  ): Promise<any> {
+    const insert: CashierHeaderEntity = {
+      ...cashierHeaderDto,
+    };
+    return this.cashierHeaderRepository.insert(insert);
+  }
+
+  async updateCashierHeader(
+    cashierHeaderDto: CashierHeaderDto,
+  ): Promise<any> {
+    const date = new Date();
+    return this.cashierHeaderRepository
+    .createQueryBuilder('item')
+    .update(CashierHeaderEntity)
+    .set(cashierHeaderDto)
+    .where('DATE(ccfhdate) = DATE(:datenow)', { datenow: date })
+    .andWhere('ccfhuid = :ccfhuid', { ccfhuid: cashierHeaderDto.ccfhuid })
+    .andWhere('ccfhwhs = :ccfhwhs', { ccfhwhs: cashierHeaderDto.ccfhwhs })
+    .execute();
+  }
+
 }
