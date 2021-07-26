@@ -172,11 +172,16 @@ GET {{hostname}}/customers/001/branches HTTP/1.1
 ### get all province
 GET {{hostname}}/locations/provinces HTTP/1.1
 
+
+
 ### get one province
 GET {{hostname}}/locations/provinces/200000 HTTP/1.1
 
 ### search province
 GET {{hostname}}/locations/provinces/search?name=ชลบุรี HTTP/1.1
+
+### get all amphures
+GET {{hostname}}/locations/amphures HTTP/1.1
 
 ### get amphures with province
 GET {{hostname}}/locations/provinces/200000/amphures HTTP/1.1
@@ -186,6 +191,9 @@ GET {{hostname}}/locations/amphures/200100 HTTP/1.1
 
 ### search amphur
 GET {{hostname}}/locations/amphures/search?name=เมืองชลบุรี HTTP/1.1
+
+### get all tambones
+GET {{hostname}}/locations/tambones HTTP/1.1
 
 ### get tambones with amphur
 GET {{hostname}}/locations/amphures/200100/tambones  HTTP/1.1

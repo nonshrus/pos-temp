@@ -36,6 +36,10 @@ export class LocationsService {
     return province;
   }
 
+  async getAllAmphur() {
+    return this.amphurRepository.find();
+  }
+
   async getAmphuresWithProvince(provinceCode: string) {
     return this.amphurRepository.find({ prvn_code: provinceCode });
   }
@@ -56,6 +60,10 @@ export class LocationsService {
 
   async getTambonesWithAmphur(amphurCode: string) {
     return this.tambonRepository.find({ ampr_code: amphurCode });
+  }
+
+  async getAllTambon() {
+    return this.tambonRepository.find();
   }
 
   async getOneTambon(tambonCode: string) {
