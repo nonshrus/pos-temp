@@ -21,6 +21,7 @@ export class CashiersService {
       .createQueryBuilder('item')
       .where('item.ccfhwhs = :ccfhwhs', { ccfhwhs: ccfhwhs })
       .andWhere('DATE(item.ccfhdate) = DATE(:datenow)', { datenow: date })
+      .orderBy("item.ccfhdate", "ASC")
       .getMany();
     return res;
   }
