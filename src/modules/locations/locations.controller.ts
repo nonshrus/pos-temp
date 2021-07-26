@@ -39,6 +39,14 @@ export class LocationsController {
     return { amphures: amphures };
   }
 
+  @Get('/amphures')
+  async getAllAmphur() {
+    const amphures = await this.locationService.getAllAmphur();
+    return {
+      amphures: amphures,
+    };
+  }
+
   @Get('/amphures/search')
   async searchOneAmphur(@Query('name') name: string) {
     const amphure = await this.locationService.getOneAmphurByName(name);
@@ -58,6 +66,14 @@ export class LocationsController {
       amphure_code,
     );
     return { tambones: tambones };
+  }
+
+  @Get('/tambones')
+  async getAllTambon() {
+    const tambones = await this.locationService.getAllTambon();
+    return {
+      tambones: tambones,
+    };
   }
 
   @Get('/tambones/search')
