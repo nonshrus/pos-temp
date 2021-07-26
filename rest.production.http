@@ -258,8 +258,9 @@ Content-Type:  application/json
 {
     "ccfhwhs": "991",
     "ccfhuid": "10101",
+    "ccfhuname": "แคชเชียร์",
     "ccfhamtchng_resve": "3000",
-    "ccfhamtchng": "2000"
+    "ccfhamtchng": "0"
 }
 
 ### update Cashier Header cash
@@ -269,6 +270,7 @@ Content-Type:  application/json
 {
     "ccfhwhs": "991",
     "ccfhuid": "10101",
+    "ccfhuname": "แคชเชียร์",
     "ccfhamtchng_resve": "3000",
     "ccfhamtchng": "0"
 }
