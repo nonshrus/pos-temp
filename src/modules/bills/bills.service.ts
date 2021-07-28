@@ -139,11 +139,5 @@ export class BillsService {
       .where('bl_header.sono LIKE :sono', { sono })
       .getOne();
     return bills;
-    // return this.blHeaderRepository.find({
-    //   where: { sono },
-    //   ...option,
-    //   select: ['childs'],
-    //   relations: ['childs'],
-    // });
   }
 }
