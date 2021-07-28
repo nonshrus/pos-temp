@@ -30,8 +30,8 @@ export class BillsService {
     const date = new Date();
     const { count } = await this.blHeaderRepository
       .createQueryBuilder('item')
-      .select("count(item.blh_pid)", "count")
-      .where('item.sotowhs = :sotowhs', { sotowhs: "991" })
+      .select('count(item.blh_pid)', 'count')
+      .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
       .where('DATE(item.sodate) = DATE(:datenow)', { datenow: date })
       .getRawOne();
     return count;
@@ -39,7 +39,6 @@ export class BillsService {
 
   async getAllBlDetail(option: BaseOptionParam = { take: 100 }) {
     return this.blDetailRepository.find({ ...option });
-    
   }
 
   async getOneBlDetail(bld_pid: number) {
@@ -50,9 +49,7 @@ export class BillsService {
     return this.blDetailRepository.find({ blh_pid: blh_pid });
   }
 
-  async saveBlHeader(
-    saveBlHeaderDto: SaveBlHeaderDto,
-  ): Promise<any> {
+  async saveBlHeader(saveBlHeaderDto: SaveBlHeaderDto): Promise<any> {
     const insert: BlHeaderEntity = {
       ...saveBlHeaderDto,
     };
@@ -67,13 +64,11 @@ export class BillsService {
       blh_pid: billId,
       ...updateBlHeaderDto,
     };
-   
+
     return this.blHeaderRepository.save(update);
   }
-  
-  async saveBlDetail(
-    saveBlDetailDto: SaveBlDetailDto,
-  ): Promise<any> {
+
+  async saveBlDetail(saveBlDetailDto: SaveBlDetailDto): Promise<any> {
     const insert: BlDetailEntity = {
       ...saveBlDetailDto,
     };
@@ -88,8 +83,25 @@ export class BillsService {
       bld_pid: billDetailId,
       ...updateBlDetailDto,
     };
-   
+
     return this.blDetailRepository.save(update);
   }
 
+  async searchBlHeader(fields: BlHeaderEntity, option: BaseOptionParam) {
+    return this.blHeaderRepository.find({ where: fields, ...option });
+  }
+
+  async searchBlHeaderSono(sono: string, option: BaseOptionParam) {
+    // const bills = await this.blHeaderRepository
+    //   .createQueryBuilder('bl_header')
+    //   .leftJoinAndSelect('bl_header.childs', 'childs')
+    //   .where('bl_header.sono LIKE :sono', { sono })
+    //   .getMany();
+    // return bills;
+    return this.blHeaderRepository.find({
+      where: { sono },
+      ...option,
+      relations: ['childs'],
+    });
+  }
 }

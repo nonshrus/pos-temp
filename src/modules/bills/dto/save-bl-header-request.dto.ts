@@ -14,7 +14,7 @@ export class SaveBlHeaderDto {
   'soafterdisc': number;
   'soprodamt': number;
   'sotax': number;
-  'sonetamt': number; 
+  'sonetamt': number;
   'sonetamt_cash': number;
   'sonetamt_credit': number;
   'sonetamt_transfer': number;
@@ -40,4 +40,3 @@ export class SaveBlHeaderDto {
   'sototqty': number;
   'sototcost': number;
 }
- 

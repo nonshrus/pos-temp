@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, OneToMany, PrimaryColumn } from 'typeorm';
+import { BlDetailEntity } from './bl-detail.entity';
 
 @Entity('bl_header')
 export class BlHeaderEntity {
@@ -73,9 +74,9 @@ export class BlHeaderEntity {
   soflag: string; //		char(1)		null,			-- ประเภทการขาย (H=wholesale , P=retailsale/piece)
   @Column()
   uname: string; //		varchar(10)	null,			-- ผู้ทำรายการ
-  @Column('time', {name: 'sotime'})
+  @Column('time', { name: 'sotime' })
   sotime: Date; //  		time 		null default "00:00:00",	-- เวลาที่เปิดบิลขาย ("hh:mm:dd")
-  @Column('time', {name: 'soclosetime'})
+  @Column('time', { name: 'soclosetime' })
   soclosetime: Date; //		time		null default "00:00:00",	-- เวลาที่ปิดบิลขาย (Update ตอนพิมพ์บิล)
   @Column()
   soposno: string; //		char(1)		null default "1",		-- หมายเลขเครื่อง POS ที่ขาย
@@ -98,4 +99,8 @@ export class BlHeaderEntity {
 
   @Column()
   sototcost: number; //		numeric(12,2)	null default 0.00,		-- จำนวนต้นทุนขาย
+
+  @OneToMany((type) => BlDetailEntity, (blDetail) => blDetail.header)
+  @JoinColumn({ name: 'sono', referencedColumnName: 'sono' })
+  childs?: BlDetailEntity[];
 }

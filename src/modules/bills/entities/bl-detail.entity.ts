@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import { BlHeaderEntity } from './bl-header.entity';
 @Entity('bl_detail')
 export class BlDetailEntity {
   @PrimaryColumn()
@@ -45,12 +46,16 @@ export class BlDetailEntity {
                                      -- "S"= สินค้าชุด/จับคู่
                                      -- "C"= สินค้ายกเลิก  (*** ไม่โอนให้ Odoo ***)
 */
-  @Column('time', {name: 'soinserttime'})
+  @Column('time', { name: 'soinserttime' })
   soinserttime: Date; //		time		null default "00:00:00",	-- เวลาที่เพิ่มรายการ (hh:mm:ss)
-  @Column('time', {name: 'socanceltime'})
+  @Column('time', { name: 'socanceltime' })
   socanceltime: Date; //	time		null default "00:00:00",	-- เวลาที่ยกเลิกรายการ (hh:mm:ss)
   @Column()
   bldstatus: string; //		char(1)		null default "N",		-- สถานะรายการ (N, C, U)
   @Column()
   bld_link: string; //		char(1)		null default 'N',			-- Status Link To Odoo
+
+  @ManyToOne((type) => BlHeaderEntity)
+  @JoinColumn({ name: 'sono', referencedColumnName: 'sono' })
+  header?: BlHeaderEntity;
 }

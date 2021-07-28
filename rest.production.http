@@ -130,6 +130,8 @@ GET {{hostname}}/locations/tambones/search?zip_code=20000 HTTP/1.1
 ############################### Controller Bills ################################
 ### get all bill header
 GET {{hostname}}/bills HTTP/1.1
+### search bill header childs
+GET {{hostname}}/bills/search?sono=BL9911-210727-0003 HTTP/1.1
 ### get one bill header
 GET {{hostname}}/bills/4198119 HTTP/1.1
 ### get one bill header childs

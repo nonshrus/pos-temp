@@ -1,4 +1,14 @@
-import { Controller, Get, Body, Logger, Param, Post, Query, Put } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Body,
+  Logger,
+  Param,
+  Post,
+  Query,
+  Put,
+  BadRequestException,
+} from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { BillsService } from './bills.service';
 import { SaveBlHeaderDto } from './dto/save-bl-header-request.dto.js';
@@ -32,6 +42,20 @@ export class BillsController {
     return { bill_details: details };
   }
 
+  @Get('/search')
+  async searchBlHeader(
+    @Query('sono') sono: string,
+    @Query('limit') limit: string,
+    @Query('offset') offset: string,
+  ) {
+    const option: BaseOptionParam = { take: +limit || 1, skip: +offset || 0 };
+    if (sono) {
+      const headers = await this.billsService.searchBlHeaderSono(sono, option);
+      return { bills: headers };
+    }
+    throw new BadRequestException('param wrong');
+  }
+
   @Get('/details/:bld_pid')
   async getOneBlDetail(@Param('bld_pid') bld_pid: string) {
     const detail = await this.billsService.getOneBlDetail(+bld_pid);
@@ -61,23 +85,25 @@ export class BillsController {
   //             date.getSeconds().toString().padStart(2, '0')}`
 
   @Post('/')
-  async saveBlHeader(
-    @Body() saveBlHeaderDto: SaveBlHeaderDto,
-  ) {
+  async saveBlHeader(@Body() saveBlHeaderDto: SaveBlHeaderDto) {
     const date = new Date();
-    const dateFormat = `${date.getFullYear().toString().substring(2, 4)+(date.getMonth()+1).toString().padStart(2, '0')+date.getDate().toString().padStart(2, '0')}`
-    const countBillToday = await this.billsService.getAllBlHeaderByWHSCode(saveBlHeaderDto.sotowhs)
-    const countBillTodayFormat = (parseInt(countBillToday)+1).toString().padStart(4, '0')
-    const whsCodeFormat = saveBlHeaderDto.sotowhs.toString().padStart(4, '0')
-    saveBlHeaderDto.sono = `BL${whsCodeFormat}-${dateFormat}-${countBillTodayFormat}`
-    saveBlHeaderDto.sodate = date
-    saveBlHeaderDto.sotime = date
-    this.logger.log(
-      ' body ' + JSON.stringify(saveBlHeaderDto.sono),
+    const dateFormat = `${
+      date.getFullYear().toString().substring(2, 4) +
+      (date.getMonth() + 1).toString().padStart(2, '0') +
+      date.getDate().toString().padStart(2, '0')
+    }`;
+    const countBillToday = await this.billsService.getAllBlHeaderByWHSCode(
+      saveBlHeaderDto.sotowhs,
     );
-    return this.billsService.saveBlHeader(
-      saveBlHeaderDto,
-    );
+    const countBillTodayFormat = (parseInt(countBillToday) + 1)
+      .toString()
+      .padStart(4, '0');
+    const whsCodeFormat = saveBlHeaderDto.sotowhs.toString().padStart(4, '0');
+    saveBlHeaderDto.sono = `BL${whsCodeFormat}-${dateFormat}-${countBillTodayFormat}`;
+    saveBlHeaderDto.sodate = date;
+    saveBlHeaderDto.sotime = date;
+    this.logger.log(' body ' + JSON.stringify(saveBlHeaderDto.sono));
+    return this.billsService.saveBlHeader(saveBlHeaderDto);
   }
 
   @Put('/:blh_pid')
@@ -86,35 +112,28 @@ export class BillsController {
     @Body() saveBlHeaderDto: SaveBlHeaderDto,
   ) {
     const date = new Date();
-    if (saveBlHeaderDto.hasOwnProperty('sostatus')===true){
-      if(saveBlHeaderDto.sostatus == "U"){
-        saveBlHeaderDto.soclosetime = date
+    if (saveBlHeaderDto.hasOwnProperty('sostatus') === true) {
+      if (saveBlHeaderDto.sostatus == 'U') {
+        saveBlHeaderDto.soclosetime = date;
       }
     }
-    this.logger.log(
-      ' updateBlHeader ' + JSON.stringify(saveBlHeaderDto),
-    );
-    return this.billsService.updateBlHeader(
-      blh_pid,
-      saveBlHeaderDto,
-    );
+    this.logger.log(' updateBlHeader ' + JSON.stringify(saveBlHeaderDto));
+    return this.billsService.updateBlHeader(blh_pid, saveBlHeaderDto);
   }
 
   @Post('/detail')
-  async saveBlDetail(
-    @Body() saveBlDetailDto: SaveBlDetailDto,
-  ) {
+  async saveBlDetail(@Body() saveBlDetailDto: SaveBlDetailDto) {
     const date = new Date();
-    const countBillDetail = await this.billsService.getChildsBlHeader(saveBlDetailDto.blh_pid)
-    const countBillDetailFormat = (countBillDetail.length+1).toString().padStart(3, '0')
-    saveBlDetailDto.soserlno = countBillDetailFormat
-    saveBlDetailDto.soinserttime = date
-    this.logger.log(
-      ' saveBlDetailDto ' + JSON.stringify(saveBlDetailDto),
+    const countBillDetail = await this.billsService.getChildsBlHeader(
+      saveBlDetailDto.blh_pid,
     );
-    return this.billsService.saveBlDetail(
-      saveBlDetailDto,
-    );
+    const countBillDetailFormat = (countBillDetail.length + 1)
+      .toString()
+      .padStart(3, '0');
+    saveBlDetailDto.soserlno = countBillDetailFormat;
+    saveBlDetailDto.soinserttime = date;
+    this.logger.log(' saveBlDetailDto ' + JSON.stringify(saveBlDetailDto));
+    return this.billsService.saveBlDetail(saveBlDetailDto);
   }
 
   @Put('/detail/:bld_pid')
@@ -122,12 +141,9 @@ export class BillsController {
     @Param('bld_pid') bld_pid: string,
     @Body() updateBlDetailDto: SaveBlDetailDto,
   ) {
-    this.logger.log(
-      ' updateBlDetail ' + JSON.stringify(updateBlDetailDto),
-    );
+    this.logger.log(' updateBlDetail ' + JSON.stringify(updateBlDetailDto));
     // return this.billsService.saveBlHeader(
     //   saveBlHeaderDto,
     // );
   }
-
 }
