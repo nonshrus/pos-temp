@@ -15,5 +15,6 @@ export default () => ({
     entities: ['dist/**/*.entity{.ts,.js}'],
     dateStrings: true,
     logger: true,
+    // debugger: true,
   },
 });

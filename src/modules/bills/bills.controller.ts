@@ -13,12 +13,16 @@ import { BaseOptionParam } from 'src/common/query';
 import { BillsService } from './bills.service';
 import { SaveBlHeaderDto } from './dto/save-bl-header-request.dto.js';
 import { SaveBlDetailDto } from './dto/save-bl-detail-request.dto.js';
+import { ItemsService } from '../items/items.service';
 
 @Controller('bills')
 export class BillsController {
   private logger = new Logger(BillsController.name);
 
-  constructor(private billsService: BillsService) {}
+  constructor(
+    private billsService: BillsService,
+    private ItemsService: ItemsService,
+  ) {}
 
   @Get('/')
   async getAllBlHeader(
@@ -51,6 +55,33 @@ export class BillsController {
     const option: BaseOptionParam = { take: +limit || 1, skip: +offset || 0 };
     if (sono) {
       const headers = await this.billsService.searchBlHeaderSono(sono, option);
+      // const childsIds = headers.childs.map((child) => child.iprod);
+      // const c = await this.billsService.getAllBlDetailHasItem(sono);
+
+      // await Promise.all([
+      //   childsIds.map(async (child) => {
+      //     const item = await this.ItemsService.getOneItem(child);
+      //     if (item) {
+      //       // this.logger.log(JSON.stringify(item));
+      //       // const index = headers.childs.indexOf((c) => c.iprod === item.iprod);
+      //       // let currentIndex = -1;
+      //       headers.childs.find((c, i) => {
+      //         // currentIndex = i;
+      //         headers.childs[i].item = item;
+      //         return c.iprod === item.iprod;
+      //       });
+
+      //       // this.logger.log(currentIndex);
+
+      //       // if (currentIndex > -1) {
+      //       //   headers.childs[currentIndex].item = item;
+      //       // }
+      //       // this.logger.log(index);
+      //     }
+      //     // headers.childs[index].item = item;
+      //   }),
+      // ]);
+
       return { bills: headers };
     }
     throw new BadRequestException('param wrong');

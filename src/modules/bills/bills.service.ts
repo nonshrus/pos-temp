@@ -45,6 +45,26 @@ export class BillsService {
     return this.blDetailRepository.findOne({ bld_pid: bld_pid });
   }
 
+  async getOneBlDetailHasItem(iprod: string) {
+    const f = await this.blDetailRepository
+      .createQueryBuilder('detail')
+      .leftJoin('item', 'i')
+      .select('i.idesc')
+      .where({ iprod })
+      .getOne();
+    return f;
+  }
+
+  async getAllBlDetailHasItem(sono: string) {
+    const f = await this.blDetailRepository
+      .createQueryBuilder('bl_detail')
+      .leftJoin('bl_detail.item', 'i')
+      .addSelect('i.idesc')
+      .where('bl_detail.sono = :sono', { sono })
+      .getMany();
+    return f;
+  }
+
   async getChildsBlHeader(blh_pid: number) {
     return this.blDetailRepository.find({ blh_pid: blh_pid });
   }
@@ -92,16 +112,38 @@ export class BillsService {
   }
 
   async searchBlHeaderSono(sono: string, option: BaseOptionParam) {
-    // const bills = await this.blHeaderRepository
-    //   .createQueryBuilder('bl_header')
-    //   .leftJoinAndSelect('bl_header.childs', 'childs')
-    //   .where('bl_header.sono LIKE :sono', { sono })
-    //   .getMany();
-    // return bills;
-    return this.blHeaderRepository.find({
-      where: { sono },
-      ...option,
-      relations: ['childs'],
-    });
+    /**/
+    const bills = await this.blHeaderRepository
+      .createQueryBuilder('bl_header')
+      .leftJoin('bl_header.childs', 'c')
+      .addSelect('c.bld_pid')
+      .addSelect('c.blh_pid')
+      .addSelect('c.iprod')
+      .addSelect('c.soserlno')
+      .addSelect('c.soqty')
+      .addSelect('c.sopricunit')
+      .addSelect('c.sopricdisc')
+      .addSelect('c.solineamt')
+      .addSelect('c.socstunit')
+      .addSelect('c.untcode')
+      .addSelect('c.soqty')
+      .addSelect('c.untconv')
+      .addSelect('c.qty')
+      .addSelect('c.soretflag')
+      .addSelect('c.retqty')
+      .addSelect('c.solinetype')
+      .addSelect('c.soinserttime')
+      .addSelect('c.socanceltime')
+      .leftJoin('c.item', 'i')
+      .addSelect('i.idesc')
+      .where('bl_header.sono LIKE :sono', { sono })
+      .getOne();
+    return bills;
+    // return this.blHeaderRepository.find({
+    //   where: { sono },
+    //   ...option,
+    //   select: ['childs'],
+    //   relations: ['childs'],
+    // });
   }
 }

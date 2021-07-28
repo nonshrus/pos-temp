@@ -1,3 +1,4 @@
+import { ItemEntity } from 'src/modules/items/entities/item.entity';
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { BlHeaderEntity } from './bl-header.entity';
 @Entity('bl_detail')
@@ -58,4 +59,8 @@ export class BlDetailEntity {
   @ManyToOne((type) => BlHeaderEntity)
   @JoinColumn({ name: 'sono', referencedColumnName: 'sono' })
   header?: BlHeaderEntity;
+
+  @ManyToOne((type) => ItemEntity)
+  @JoinColumn({ name: 'iprod', referencedColumnName: 'iprod' })
+  item?: ItemEntity;
 }
