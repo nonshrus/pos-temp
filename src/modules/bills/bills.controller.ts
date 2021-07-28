@@ -87,6 +87,14 @@ export class BillsController {
     throw new BadRequestException('param wrong');
   }
 
+  @Get('/:sotowhs/new')
+  async searchBlHeaderByWarehouse(
+    @Param('sotowhs') sotowhs: string,
+  ) {
+      const newBlHeaders = await this.billsService.searchBlHeaderWarehouse(sotowhs);
+      return { bill: newBlHeaders };    
+  }
+
   @Get('/details/:bld_pid')
   async getOneBlDetail(@Param('bld_pid') bld_pid: string) {
     const detail = await this.billsService.getOneBlDetail(+bld_pid);

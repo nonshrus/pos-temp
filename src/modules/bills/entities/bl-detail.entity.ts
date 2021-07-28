@@ -1,6 +1,8 @@
 import { ItemEntity } from 'src/modules/items/entities/item.entity';
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { BlHeaderEntity } from './bl-header.entity';
+import { ItemUnitEntity } from 'src/modules/items/entities/item-unit.entity';
+
 @Entity('bl_detail')
 export class BlDetailEntity {
   @PrimaryColumn()
@@ -63,4 +65,8 @@ export class BlDetailEntity {
   @ManyToOne((type) => ItemEntity)
   @JoinColumn({ name: 'iprod', referencedColumnName: 'iprod' })
   item?: ItemEntity;
+
+  @ManyToOne((type) => ItemUnitEntity)
+  @JoinColumn({ name: 'untcode', referencedColumnName: 'untcode' })
+  unit?: ItemUnitEntity;
 }

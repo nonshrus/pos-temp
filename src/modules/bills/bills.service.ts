@@ -111,6 +111,39 @@ export class BillsService {
     return this.blHeaderRepository.find({ where: fields, ...option });
   }
 
+  async searchBlHeaderWarehouse(sotowhs: string) {
+    /**/
+    const date = new Date();
+    const bills = await this.blHeaderRepository
+      .createQueryBuilder('bl_header')
+      .leftJoin('bl_header.childs', 'c')
+      .addSelect('c.bld_pid')
+      .addSelect('c.blh_pid')
+      .addSelect('c.iprod')
+      .addSelect('c.soserlno')
+      .addSelect('c.soqty')
+      .addSelect('c.sopricunit')
+      .addSelect('c.sopricdisc')
+      .addSelect('c.solineamt')
+      .addSelect('c.socstunit')
+      .addSelect('c.untcode')
+      .leftJoinAndSelect('c.unit', 'unit')
+      .addSelect('c.soqty')
+      .addSelect('c.untconv')
+      .addSelect('c.qty')
+      .addSelect('c.soretflag')
+      .addSelect('c.retqty')
+      .addSelect('c.solinetype')
+      .addSelect('c.soinserttime')
+      .addSelect('c.socanceltime')
+      .leftJoin('c.item', 'i')
+      .addSelect('i.idesc')
+      .where('bl_header.sotowhs = :sotowhs', { sotowhs })
+      .andWhere('DATE(bl_header.sodate) = DATE(:datenow)', { datenow: date })
+      .getMany();
+    return bills;
+  }
+
   async searchBlHeaderSono(sono: string, option: BaseOptionParam) {
     /**/
     const bills = await this.blHeaderRepository
@@ -126,6 +159,7 @@ export class BillsService {
       .addSelect('c.solineamt')
       .addSelect('c.socstunit')
       .addSelect('c.untcode')
+      .leftJoinAndSelect('c.unit', 'unit')
       .addSelect('c.soqty')
       .addSelect('c.untconv')
       .addSelect('c.qty')
