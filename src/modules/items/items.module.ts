@@ -5,6 +5,9 @@ import { ItemUnitEntity } from './entities/item-unit.entity';
 import { ItemEntity } from './entities/item.entity';
 import { ItemsController } from './items.controller';
 import { ItemsService } from './items.service';
+import { ItemDiscountRepository } from './repositories/item-discount.repository';
+import { ItemExchangeRepository } from './repositories/item-exchange.repository';
+import { ItemSetRepository } from './repositories/item-set.repository';
 import { ItemRepository } from './repositories/item.repository';
 import { ItemBarcodeService } from './services/item-barcode/item-barcode.service';
 
@@ -15,6 +18,9 @@ import { ItemBarcodeService } from './services/item-barcode/item-barcode.service
       ItemBarcodeEntity,
       ItemUnitEntity,
       ItemRepository,
+      ItemDiscountRepository,
+      ItemSetRepository,
+      ItemExchangeRepository,
     ]),
   ],
   controllers: [ItemsController],

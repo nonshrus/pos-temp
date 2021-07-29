@@ -3,6 +3,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
 import { Connection, Repository } from 'typeorm';
 import { ItemEntity } from './entities/item.entity';
+import { ItemDiscountRepository } from './repositories/item-discount.repository';
+import { ItemExchangeRepository } from './repositories/item-exchange.repository';
+import { ItemSetRepository } from './repositories/item-set.repository';
 
 @Injectable()
 export class ItemsService {
@@ -12,6 +15,9 @@ export class ItemsService {
     private myposConnection: Connection,
     @InjectRepository(ItemEntity)
     private itemRepository: Repository<ItemEntity>,
+    private itemDiscountRepository: ItemDiscountRepository,
+    private itemSetRepository: ItemSetRepository,
+    private itemExchangeRepository: ItemExchangeRepository,
   ) {}
 
   async getAllItems(option: BaseOptionParam): Promise<ItemEntity[]> {
@@ -58,5 +64,64 @@ export class ItemsService {
       .skip(option.skip)
       .getMany();
     return search;
+  }
+
+  async getAllDiscountByPromotion(
+    barcode: string,
+    warehouseCode?: string,
+    seq?: string,
+  ) {
+    const queryCommand = this.itemDiscountRepository.createQueryBuilder('d');
+
+    if (barcode) {
+      queryCommand.andWhere('d.idprod = :barcode', { barcode });
+    }
+
+    if (warehouseCode) {
+      queryCommand.andWhere('d.idwhs = :warehouseCode', { warehouseCode });
+    }
+
+    if (seq) {
+      queryCommand.andWhere('d.idseq = :seq', { seq });
+    }
+
+    const discounts = await queryCommand.getMany();
+    return discounts;
+  }
+
+  async getAllSetByPromotion(
+    barcode: string,
+    warehouseCode?: string,
+    setid?: string,
+  ) {
+    const queryCommand = this.itemSetRepository.createQueryBuilder('s');
+    if (barcode) {
+      queryCommand.andWhere('s.setprod = :barcode', { barcode });
+    }
+
+    if (warehouseCode) {
+      queryCommand.andWhere('s.setwhs = :warehouseCode', { warehouseCode });
+    }
+
+    if (setid) {
+      queryCommand.andWhere('s.setid = :setid', { setid });
+    }
+
+    const sets = await queryCommand.getMany();
+    return sets;
+  }
+
+  async getAllExchangeByPromotion(barcode: string, warehouseCode?: string) {
+    const queryCommand = this.itemExchangeRepository.createQueryBuilder('ex');
+    if (barcode) {
+      queryCommand.andWhere('ex.ieiprod = :barcode', { barcode });
+    }
+
+    if (warehouseCode) {
+      queryCommand.andWhere('ex.iewhs = :warehouseCode', { warehouseCode });
+    }
+
+    const exchanges = await queryCommand.getMany();
+    return exchanges;
   }
 }

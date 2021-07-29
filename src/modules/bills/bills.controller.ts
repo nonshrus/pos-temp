@@ -88,11 +88,11 @@ export class BillsController {
   }
 
   @Get('/:sotowhs/new')
-  async searchBlHeaderByWarehouse(
-    @Param('sotowhs') sotowhs: string,
-  ) {
-      const newBlHeaders = await this.billsService.searchBlHeaderWarehouse(sotowhs);
-      return { bill: newBlHeaders };    
+  async searchBlHeaderByWarehouse(@Param('sotowhs') sotowhs: string) {
+    const newBlHeaders = await this.billsService.searchBlHeaderWarehouse(
+      sotowhs,
+    );
+    return { bill: newBlHeaders };
   }
 
   @Get('/details/:bld_pid')
