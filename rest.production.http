@@ -276,3 +276,9 @@ Content-Type:  application/json
     "ccfhamtchng_resve": "3000",
     "ccfhamtchng": "0"
 }
+
+
+
+############################### Controller Promotions ################################
+### get promotion by barcode
+GET {{hostname}}/promotions/product/0601100000333/warehouse/001 HTTP/1.1
