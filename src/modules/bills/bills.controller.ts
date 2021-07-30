@@ -55,33 +55,6 @@ export class BillsController {
     const option: BaseOptionParam = { take: +limit || 1, skip: +offset || 0 };
     if (sono) {
       const headers = await this.billsService.searchBlHeaderSono(sono, option);
-      // const childsIds = headers.childs.map((child) => child.iprod);
-      // const c = await this.billsService.getAllBlDetailHasItem(sono);
-
-      // await Promise.all([
-      //   childsIds.map(async (child) => {
-      //     const item = await this.ItemsService.getOneItem(child);
-      //     if (item) {
-      //       // this.logger.log(JSON.stringify(item));
-      //       // const index = headers.childs.indexOf((c) => c.iprod === item.iprod);
-      //       // let currentIndex = -1;
-      //       headers.childs.find((c, i) => {
-      //         // currentIndex = i;
-      //         headers.childs[i].item = item;
-      //         return c.iprod === item.iprod;
-      //       });
-
-      //       // this.logger.log(currentIndex);
-
-      //       // if (currentIndex > -1) {
-      //       //   headers.childs[currentIndex].item = item;
-      //       // }
-      //       // this.logger.log(index);
-      //     }
-      //     // headers.childs[index].item = item;
-      //   }),
-      // ]);
-
       return { bill: headers };
     }
     throw new BadRequestException('param wrong');

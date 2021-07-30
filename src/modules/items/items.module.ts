@@ -9,6 +9,7 @@ import { ItemDiscountRepository } from './repositories/item-discount.repository'
 import { ItemExchangeRepository } from './repositories/item-exchange.repository';
 import { ItemSetRepository } from './repositories/item-set.repository';
 import { ItemRepository } from './repositories/item.repository';
+import { UnitRepository } from './repositories/unit.repository';
 import { ItemBarcodeService } from './services/item-barcode/item-barcode.service';
 
 @Module({
@@ -21,6 +22,7 @@ import { ItemBarcodeService } from './services/item-barcode/item-barcode.service
       ItemDiscountRepository,
       ItemSetRepository,
       ItemExchangeRepository,
+      UnitRepository,
     ]),
   ],
   controllers: [ItemsController],

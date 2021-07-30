@@ -39,6 +39,12 @@ export class ItemsController {
     return this.itemsService.getOneItem(barcode);
   }
 
+  @Get('/:barcode/units')
+  async getAllUnitByBarcode(@Param('barcode') barcode: string) {
+    const units = await this.itemsService.getAllUnitByBarcode(barcode);
+    return { units: units };
+  }
+
   @Get('/:par_code/barcode')
   async getMultiBarcode(@Param('par_code') par_code: string): Promise<any> {
     const items = await this.itemBarcodeService.getMultiBarcodeByParcode(

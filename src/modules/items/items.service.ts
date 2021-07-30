@@ -6,6 +6,8 @@ import { ItemEntity } from './entities/item.entity';
 import { ItemDiscountRepository } from './repositories/item-discount.repository';
 import { ItemExchangeRepository } from './repositories/item-exchange.repository';
 import { ItemSetRepository } from './repositories/item-set.repository';
+import { ItemRepository } from './repositories/item.repository';
+import { UnitRepository } from './repositories/unit.repository';
 
 @Injectable()
 export class ItemsService {
@@ -13,11 +15,11 @@ export class ItemsService {
 
   constructor(
     private myposConnection: Connection,
-    @InjectRepository(ItemEntity)
-    private itemRepository: Repository<ItemEntity>,
+    private itemRepository: ItemRepository,
     private itemDiscountRepository: ItemDiscountRepository,
     private itemSetRepository: ItemSetRepository,
     private itemExchangeRepository: ItemExchangeRepository,
+    private unitRepository: UnitRepository,
   ) {}
 
   async getAllItems(option: BaseOptionParam): Promise<ItemEntity[]> {
@@ -123,5 +125,19 @@ export class ItemsService {
 
     const exchanges = await queryCommand.getMany();
     return exchanges;
+  }
+
+  async getAllUnitByBarcode(barcode: string) {
+    const queryCommand = this.unitRepository
+      .createQueryBuilder('u')
+      .leftJoin('u.unit_info', 'unit_info')
+      .addSelect('unit_info.untdesc')
+      .leftJoin('u.product', 'product')
+      .addSelect('product.idesc')
+      .andWhere('u.iprod = :barcode', { barcode });
+
+    return await queryCommand.getMany();
+
+    return this.unitRepository.find({ iprod: barcode });
   }
 }

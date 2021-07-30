@@ -148,6 +148,8 @@ export class BillsService {
     /**/
     const bills = await this.blHeaderRepository
       .createQueryBuilder('bl_header')
+      .leftJoin('bl_header.warehouse', 'w')
+      .addSelect('w.wmdesc')
       .leftJoin('bl_header.childs', 'c')
       .addSelect('c.bld_pid')
       .addSelect('c.blh_pid')

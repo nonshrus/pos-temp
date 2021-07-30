@@ -1,4 +1,12 @@
-import { Column, Entity, JoinColumn, OneToMany, PrimaryColumn } from 'typeorm';
+import { WarehouseEntity } from 'src/modules/warehouses/entities/warehouse.entity';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+  PrimaryColumn,
+} from 'typeorm';
 import { BlDetailEntity } from './bl-detail.entity';
 
 @Entity('bl_header')
@@ -10,7 +18,7 @@ export class BlHeaderEntity {
   sono: string; //		varchar(20)	null,			-- เลขที่บิลขาย (BLww-yymmdd-nnnnn) (index)
   @Column()
   sodate: Date; //		datetime	null,			-- วันที่บิลขาย (yyyy-mm-dd 00:00:00)
-  @Column()
+  @Column({ default: '1' })
   sotype: string; //  		char(1) 	null default '1',		-- ประเภทการขาย (1=ขายสด, 2=ขายเชื่อ)
 
   @Column()
@@ -18,53 +26,53 @@ export class BlHeaderEntity {
   @Column()
   cstbcode: string; // 		varchar (10)	null,			-- เลขที่สาขาลูกค้า (customer_branch) [FK]
 
-  @Column()
+  @Column({ default: '-' })
   soremark: string; //		varchar(80)	null default "-",		-- หมายเหตุของบิลขาย
 
-  @Column()
+  @Column({ default: 'C' })
   sorectype: string; //  		char(1) 	null default 'C',		-- ประเภทการชำระ (C=เงินสด, T=โอนเงิน, D=เงินสดและCredit Card)
 
-  @Column()
+  @Column({ default: 0.0 })
   soamount: number; //  		numeric(12,2) 	null default 0.00,	-- มูลค่ารวม
 
-  @Column()
+  @Column({ default: 0.0 })
   sodisc: number; //  		numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลดรวม = (sodisc_bill + sodisc_score)
-  @Column()
+  @Column({ default: 0.0 })
   sodisc_bill: number; //		numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลด_ท้ายบิล
-  @Column()
+  @Column({ default: 0.0 })
   sodisc_score: number; //	numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลด_แต้ม
 
-  @Column()
+  @Column({ default: 0.0 })
   soafterdisc: number; //  		numeric(12,2) 	null default 0.00,	-- มูลค่าหลังส่วนลด
-  @Column()
+  @Column({ default: 0.0 })
   soprodamt: number; //		numeric(12,2) 	null default 0.00,	-- มูลค่าสินค้า
-  @Column()
+  @Column({ default: 0.0 })
   sotax: number; //  		numeric(8,2) 	null default 0.00,	-- ภาษีมูลค่าเพิ่ม
-  @Column()
+  @Column({ default: 0.0 })
   sonetamt: number; //  		numeric(12,2) 	null default 0.00,	-- มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม)
 
-  @Column()
+  @Column({ default: 0.0 })
   sonetamt_cash: number; //  		numeric(12,2) 	null default 0.00,		-- [NEW] มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม) - Cash
-  @Column()
+  @Column({ default: 0.0 })
   sonetamt_credit: number; //  		numeric(12,2) 	null default 0.00,		-- [NEW] มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม) - Credit
-  @Column()
+  @Column({ default: 0.0 })
   sonetamt_transfer: number; //		numeric(12,2) 	null default 0.00,		-- [NEW] มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม) - Transfer
 
   @Column()
   sotowhs: string; //		varchar(4)	null,			-- คลังที่ขาย
 
-  @Column()
+  @Column({ default: 0.0 })
   socashrec: number; //		numeric(12,2)	null default 0.00,	-- จำนวนเงินที่รับ
-  @Column()
+  @Column({ default: 0.0 })
   socashret: number; //		numeric(12,2)	null default 0.00,	-- จำนวนเงินที่ทอน
 
   @Column()
   sobino: string; //		varchar(20) 	null,			-- เลขที่ใบบิล VAT (""=ไม่มีบิล VAT, "BIww-yymmdd-nnnnn"=มีบิล VAT)
 
-  @Column()
+  @Column({ default: 'N' })
   sostatus: string; //  		char(1) 	null default 'N',		-- สถานะบิลขาย (N=New, C=Cancel, U=Update)
 
-  @Column()
+  @Column({ default: 1 })
   socdterm: number; //		integer 		null default 1,		-- ชำระเงินภายใน (วัน)
   @Column()
   soduedate: Date; //		datetime	null,			-- กำหนดชำระเงิน  (วันที่)
@@ -78,29 +86,33 @@ export class BlHeaderEntity {
   sotime: Date; //  		time 		null default "00:00:00",	-- เวลาที่เปิดบิลขาย ("hh:mm:dd")
   @Column('time', { name: 'soclosetime' })
   soclosetime: Date; //		time		null default "00:00:00",	-- เวลาที่ปิดบิลขาย (Update ตอนพิมพ์บิล)
-  @Column()
+  @Column({ default: '1' })
   soposno: string; //		char(1)		null default "1",		-- หมายเลขเครื่อง POS ที่ขาย
-  @Column()
+  @Column({ default: 'N' })
   blh_link: string; //		char(1)		null default 'N',		-- Status Link To Odoo
 
-  @Column()
+  @Column({ default: 0 })
   score_blf: number; //		integer		null default 0,		-- แต้มสะสมยกมา
-  @Column()
+  @Column({ default: 0 })
   score_rec: number; //		integer		null default 0,		-- แต้มที่ได้รับครั้งนี้
-  @Column()
+  @Column({ default: 0 })
   score_use: number; //		integer		null default 0,		-- แต้มที่ใข้ไปครั้งนี้
-  @Column()
+  @Column({ default: 0 })
   score_bal: number; //		integer		null default 0,		-- แต้มสะสมคงเหลือยกไป
 
-  @Column()
+  @Column({ default: 0 })
   sototsku: number; //		integer		null default 0,		-- จำนวนรายการสินค้าในบิล (SKU)
-  @Column()
+  @Column({ default: 0 })
   sototqty: number; //		integer		null default 0,		-- จำนวนชิ้นของสินค้าในบิล (QTY)
 
-  @Column()
+  @Column({ default: 0.0 })
   sototcost: number; //		numeric(12,2)	null default 0.00,		-- จำนวนต้นทุนขาย
 
   @OneToMany((type) => BlDetailEntity, (blDetail) => blDetail.header)
   @JoinColumn({ name: 'sono', referencedColumnName: 'sono' })
   childs?: BlDetailEntity[];
+
+  @ManyToOne((type) => WarehouseEntity)
+  @JoinColumn({ name: 'sotowhs', referencedColumnName: 'wmwhs' })
+  warehouse?: WarehouseEntity;
 }
