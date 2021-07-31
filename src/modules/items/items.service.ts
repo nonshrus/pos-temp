@@ -27,7 +27,20 @@ export class ItemsService {
   }
 
   async getOneItem(barcode: string): Promise<ItemEntity> {
-    return this.itemRepository.findOne({ iprod: barcode });
+    const search = await this.itemRepository
+      .createQueryBuilder('item')
+      .leftJoinAndSelect('item.unit', 'unit')
+      .leftJoinAndSelect('item.brand', 'brand')
+      .leftJoinAndSelect('item.group', 'group')
+      .where(
+        '(item.iprod = :iprod) AND item.iactive =:iactive',
+        {
+          iprod: barcode,
+          iactive: 'Y',
+        },
+      )
+      .getOne();
+    return search
   }
 
   async searchItemByBarcode(

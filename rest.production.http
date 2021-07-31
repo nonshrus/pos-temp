@@ -9,6 +9,10 @@ GET {{hostname}}/items HTTP/1.1
 GET {{hostname}}/items/0000400004 HTTP/1.1
 
 ### get item barcode
+GET {{hostname}}/items/0000400004/units HTTP/1.1
+
+
+### get item barcode
 GET {{hostname}}/items/0000400004/barcode HTTP/1.1
 
 ### search item
@@ -133,6 +137,7 @@ GET {{hostname}}/bills HTTP/1.1
 ### get all bill header New Status
 GET {{hostname}}/bills/991/new HTTP/1.1
 ### search bill header childs
+### !FIXME update warehouse name
 GET {{hostname}}/bills/search?sono=BL9911-210727-0003 HTTP/1.1
 ### get one bill header
 GET {{hostname}}/bills/4198119 HTTP/1.1
