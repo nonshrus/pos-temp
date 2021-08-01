@@ -35,8 +35,9 @@ export class ItemsController {
   }
 
   @Get('/:barcode')
-  async getOneItem(@Param('barcode') barcode: string): Promise<ItemEntity> {
-    return this.itemsService.getOneItem(barcode);
+  async getOneItem(@Param('barcode') barcode: string): Promise<any> {
+    const item =  await this.itemsService.getOneItem(barcode);
+    return { item: item };
   }
 
   @Get('/:barcode/units')
