@@ -89,6 +89,78 @@ GET {{hostname}}/customers/branches HTTP/1.1
 ### get all branches with one customers
 GET {{hostname}}/customers/001/branches HTTP/1.1
 
+### update configuration by con_code เตือนอย่ากดเล่น มันอัพเดตจริง
+### ส่งค่าทีละเป็น ชุด object
+POST {{hostname}}/customers HTTP/1.1
+Content-Type:  application/json
+
+{
+    #รหัส
+    "cstcode": "081011001",
+    #คำนำหน้า
+    "title_code": "นาย",
+    #ชื่อลูกค้า ("CASH"=ลูกค้าเงินสด (Default), "XXXX"=ลูกค้าอื่นๆ)
+    "cstname": "-",
+    #ประเภทลูกค้า (customer type) 'บุคคลธรรมดา'|'นิติบุคคล'|'ชาวต่างชาติ','อื่นๆ'
+    "csttype":  "01",
+    #ที่อยู่ (เลขที่)
+    "cstadd_no": "-",
+    #ที่อยู่ (ซอย)
+    "cstadd_alley": "-",
+    #ที่อยู่ (ถนน)
+    "cstadd_street": "-",
+    #ที่อยู่ (หมู่ที่)
+    "cstadd_moo": "-",
+
+    #รหัสตำบล
+    "tmbn_code": null,
+    #รหัสอำเภอ
+    "ampr_code": null,
+    #รหัสจังหวัด
+    "prvn_code": null,
+
+    #ประเภท Social Media ('1'=Phone No, '2'=Line ID, '3'=Facebook)
+    "cstline_type": "1",
+    #Social Media (Phone No/Line ID)
+    "cstline_code": null,
+    #โทรศัพท์
+    "csttel": null,
+    #โทรสาร
+    "cstfax": null,
+    #Email
+    "cstemail": null,
+
+    #วงเงินเครดิต
+    "cstcdlimit": 0.00,
+    #เงื่อนไขการชำระ
+    "cstcdterm": "",
+    #เลขผู้เสียภาษี
+    "csttaxid": "123456789",
+    #วัน/เดือน/ปี เกิด (พ.ศ.)
+    "cstbthd": "2564-01-01",
+    #เลขบัตรประจำตัวประชาชน
+    "cstnationid": "123456789",
+    #คำนำหน้า (Eng)
+    "csttitle_eng": "Mr",
+    #ชื่อลูกค้า (Eng)
+    "cstname_eng": "tapthai",
+
+    #สถานะใช้งาน ('Y'=ใช้งานอยู่, 'N'=ไม่ใช้งาน)
+    "cstactive": "Y",
+    #กลุ่มลูกค้า (customer_group)
+    "cgrcode": "00",
+    #รหัสประเภทลูกค้า
+    "ctycode": "00",
+    #รหัสเพศลูกค้า
+    "cgdcode": "00",
+    #รหัสศาสนาลูกค้า
+    "crgcode": "00",
+    #รหัสอาชีพลูกค้า
+    "copcode": "00",
+    "owner_code": "001",
+    "score_aval": 0
+}
+
 
 ############################### Controller Location ################################
 ### get all province
