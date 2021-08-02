@@ -6,14 +6,14 @@
 GET {{hostname}}/items HTTP/1.1
 
 ### get item one
-GET {{hostname}}/items/0000400004 HTTP/1.1
+GET {{hostname}}/items/000040000 HTTP/1.1
 
 ### get item barcode
 GET {{hostname}}/items/0000400004/units HTTP/1.1
 
 
 ### get item barcode
-GET {{hostname}}/items/0000400004/barcode HTTP/1.1
+GET {{hostname}}/items/000040000/barcode HTTP/1.1
 
 ### search item
 GET {{hostname}}/items/search?q=0000400 HTTP/1.1
