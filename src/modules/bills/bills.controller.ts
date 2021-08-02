@@ -115,7 +115,8 @@ export class BillsController {
     saveBlHeaderDto.sodate = date;
     saveBlHeaderDto.sotime = date;
     this.logger.log(' body ' + JSON.stringify(saveBlHeaderDto.sono));
-    return this.billsService.saveBlHeader(saveBlHeaderDto);
+    this.billsService.saveBlHeader(saveBlHeaderDto);
+    return true
   }
 
   @Put('/:blh_pid')
