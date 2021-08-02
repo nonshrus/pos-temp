@@ -28,6 +28,7 @@ export class BillsService {
 
   async getAllBlHeaderByWHSCode(sotowhs: string) {
     const date = new Date();
+    date.setHours( date.getHours() + 7 );
     const { count } = await this.blHeaderRepository
       .createQueryBuilder('item')
       .select('count(item.blh_pid)', 'count')
