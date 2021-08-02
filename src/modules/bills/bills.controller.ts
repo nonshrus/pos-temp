@@ -117,7 +117,8 @@ export class BillsController {
     saveBlHeaderDto.sodate = date;
     saveBlHeaderDto.sotime = date;
     this.logger.log(' body ' + JSON.stringify(saveBlHeaderDto.sono));
-    return this.billsService.saveBlHeader(saveBlHeaderDto);
+    const res = this.billsService.saveBlHeader(saveBlHeaderDto);
+    return true
   }
 
   @Put('/:blh_pid')
@@ -147,7 +148,8 @@ export class BillsController {
     saveBlDetailDto.soserlno = countBillDetailFormat;
     saveBlDetailDto.soinserttime = date;
     this.logger.log(' saveBlDetailDto ' + JSON.stringify(saveBlDetailDto));
-    return await this.billsService.saveBlDetail(saveBlDetailDto);
+    await this.billsService.saveBlDetail(saveBlDetailDto);
+    return true
   }
 
   @Put('/detail/:bld_pid')
