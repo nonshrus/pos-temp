@@ -5,13 +5,13 @@ import {
   JoinColumn,
   ManyToOne,
   OneToMany,
-  PrimaryColumn,
+  PrimaryGeneratedColumn,
 } from 'typeorm';
 import { BlDetailEntity } from './bl-detail.entity';
 
 @Entity('bl_header')
 export class BlHeaderEntity {
-  @PrimaryColumn()
+  @PrimaryGeneratedColumn()
   blh_pid: number; //		bigint		not null  auto_increment,	-- New Increment [PK]
 
   @Column()

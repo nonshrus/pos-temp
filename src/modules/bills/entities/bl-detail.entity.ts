@@ -1,11 +1,11 @@
 import { ItemEntity } from 'src/modules/items/entities/item.entity';
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { BlHeaderEntity } from './bl-header.entity';
 import { ItemUnitEntity } from 'src/modules/items/entities/item-unit.entity';
 
 @Entity('bl_detail')
 export class BlDetailEntity {
-  @PrimaryColumn()
+  @PrimaryGeneratedColumn()
   bld_pid: number; //		bigint		not null  auto_increment,	-- New Increment [PK]
   @Column()
   blh_pid: number; //			bigint		null,				-- Link bl_header [FK]
