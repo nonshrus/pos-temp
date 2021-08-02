@@ -101,6 +101,7 @@ export class BillsController {
   @HttpCode(201)
   async saveBlHeader(@Body() saveBlHeaderDto: SaveBlHeaderDto) {
     const date = new Date();
+    date.setHours( date.getHours() + 7 );
     const dateFormat = `${
       date.getFullYear().toString().substring(2, 4) +
       (date.getMonth() + 1).toString().padStart(2, '0') +
