@@ -75,7 +75,7 @@ export class BillsService {
       ...saveBlHeaderDto,
     };
     
-    return await this.blHeaderRepository.save(insert);
+    return this.blHeaderRepository.insert(insert);
   }
 
   async updateBlHeader(
@@ -94,7 +94,7 @@ export class BillsService {
     const insert: BlDetailEntity = {
       ...saveBlDetailDto,
     };
-    return this.blDetailRepository.save(insert);
+    return this.blDetailRepository.insert(insert);
   }
 
   async updateBlDetail(
