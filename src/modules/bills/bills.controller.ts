@@ -6,6 +6,7 @@ import {
   Param,
   Post,
   Query,
+  HttpCode,
   Put,
   BadRequestException,
 } from '@nestjs/common';
@@ -97,6 +98,7 @@ export class BillsController {
   //             date.getSeconds().toString().padStart(2, '0')}`
 
   @Post('/')
+  @HttpCode(201)
   async saveBlHeader(@Body() saveBlHeaderDto: SaveBlHeaderDto) {
     const date = new Date();
     const dateFormat = `${
@@ -115,8 +117,8 @@ export class BillsController {
     saveBlHeaderDto.sodate = date;
     saveBlHeaderDto.sotime = date;
     this.logger.log(' body ' + JSON.stringify(saveBlHeaderDto.sono));
-    this.billsService.saveBlHeader(saveBlHeaderDto);
-    return true
+    
+    return this.billsService.saveBlHeader(saveBlHeaderDto);
   }
 
   @Put('/:blh_pid')

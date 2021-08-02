@@ -111,9 +111,12 @@ export class BillsService {
     return this.blHeaderRepository.find({ where: fields, ...option });
   }
 
+  
+
   async searchBlHeaderWarehouse(sotowhs: string) {
     /**/
     const date = new Date();
+    date.setHours( date.getHours() + 7 );
     const bills = await this.blHeaderRepository
       .createQueryBuilder('bl_header')
       .leftJoin('bl_header.childs', 'c')
