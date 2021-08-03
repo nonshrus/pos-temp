@@ -1,7 +1,7 @@
 export class SaveBlHeaderDto {
   'blh_pid': number;
   'sono': string;
-  'sodate': Date;
+  'sodate': string;
   'sotype': string;
   'cstcode': string;
   'cstbcode': string;
@@ -24,12 +24,12 @@ export class SaveBlHeaderDto {
   'sobino': string;
   'sostatus': string;
   'socdterm': number;
-  'soduedate': Date;
+  'soduedate': string;
   'sorefbill': string;
   'soflag': string;
   'uname': string;
-  'sotime': Date;
-  'soclosetime': Date;
+  'sotime': string;
+  'soclosetime': string;
   'soposno': string;
   'blh_link': string;
   'score_blf': number;

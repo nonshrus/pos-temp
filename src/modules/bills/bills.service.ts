@@ -7,6 +7,7 @@ import { SaveBlHeaderDto } from './dto/save-bl-header-request.dto.js';
 import { SaveBlDetailDto } from './dto/save-bl-detail-request.dto.js';
 import { BlHeaderEntity } from './entities/bl-header.entity';
 import { BlDetailEntity } from './entities/bl-detail.entity';
+import { getDateTZAsiaBangkok } from 'src/utils/date';
 
 @Injectable()
 export class BillsService {
@@ -27,13 +28,27 @@ export class BillsService {
   }
 
   async getAllBlHeaderByWHSCode(sotowhs: string) {
-    const date = new Date();
-    date.setHours( date.getHours() + 7 );
+    // const date = new Date();
+    // date.setHours(date.getHours() + 7);
     const { count } = await this.blHeaderRepository
       .createQueryBuilder('item')
       .select('count(item.blh_pid)', 'count')
       .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
-      .where('DATE(item.sodate) = DATE(:datenow)', { datenow: date })
+      .where('DATE(item.sodate) = DATE(:datenow)', {
+        datenow: getDateTZAsiaBangkok(),
+      })
+      .getRawOne();
+    return count;
+  }
+
+  async countBlHeaderByWHSCode(sotowhs: string) {
+    const { count } = await this.blHeaderRepository
+      .createQueryBuilder('item')
+      .select('count(item.blh_pid)', 'count')
+      .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
+      .where('DATE(item.sodate) = DATE(:datenow)', {
+        datenow: getDateTZAsiaBangkok(),
+      })
       .getRawOne();
     return count;
   }
@@ -72,11 +87,10 @@ export class BillsService {
 
   async saveBlHeader(saveBlHeaderDto: SaveBlHeaderDto): Promise<any> {
     const insert: BlHeaderEntity = {
-      
       ...saveBlHeaderDto,
     };
-    
-    return this.blHeaderRepository.insert(insert);
+
+    return this.blHeaderRepository.save(insert);
   }
 
   async updateBlHeader(
@@ -98,6 +112,18 @@ export class BillsService {
     return this.blDetailRepository.insert(insert);
   }
 
+  async saveListBlDetail(saveBlListDetailDto: SaveBlDetailDto[]) {
+    return (
+      this.blDetailRepository
+        .createQueryBuilder('d')
+        .insert()
+        // .into(BlDetailEntity)
+        .values(saveBlListDetailDto)
+        .execute()
+    );
+    // return this.blHeaderRepository.insert(saveBlListDetailDto);
+  }
+
   async updateBlDetail(
     billDetailId: string,
     updateBlDetailDto: SaveBlDetailDto,
@@ -114,12 +140,11 @@ export class BillsService {
     return this.blHeaderRepository.find({ where: fields, ...option });
   }
 
-  
-
   async searchBlHeaderWarehouse(sotowhs: string) {
     /**/
     const date = new Date();
-    date.setHours( date.getHours() + 7 );
+    date.setHours(date.getHours() + 7);
+    this.logger.debug(date);
     const bills = await this.blHeaderRepository
       .createQueryBuilder('bl_header')
       .leftJoin('bl_header.childs', 'c')
@@ -145,7 +170,10 @@ export class BillsService {
       .leftJoin('c.item', 'i')
       .addSelect('i.idesc')
       .where('bl_header.sotowhs = :sotowhs', { sotowhs })
-      .andWhere('DATE(bl_header.sodate) = DATE(:datenow)', { datenow: date })
+      .andWhere('DATE(bl_header.sodate) = :date', {
+        date: getDateTZAsiaBangkok(),
+      })
+      // .andWhere('DATE(bl_header.sodate) = DATE(:datenow)', { datenow: date })
       .getMany();
     return bills;
   }

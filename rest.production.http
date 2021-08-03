@@ -219,47 +219,87 @@ GET {{hostname}}/bills/28353303/childs HTTP/1.1
 GET {{hostname}}/bills/details HTTP/1.1
 ### get one bill detail
 GET {{hostname}}/bills/details/10837004 HTTP/1.1
-### save one bill header
+### save one bill header  auto default database
 POST {{hostname}}/bills/ HTTP/1.1
 Content-Type:  application/json
 
 {
-  "sotype": "1",
-  "cstcode": "0000",
-  "cstbcode": "00000",
- // "sorectype": "",
-  "soamount": 0.00,
-  "sodisc": 0.00,
-  "sodisc_bill": 0.00,
-  "sodisc_score": 0.00,
-  "soafterdisc": 0.00,
-  "soprodamt": 0.00,
-  "sotax": 0.00,
-  "sonetamt": 0.00 ,
-  "sonetamt_cash": 0.00,
-  "sonetamt_credit": 0.00,
-  "sonetamt_transfer": 0.00,
-  "sotowhs": "991",
-  "socashrec": 0.00,
-  "socashret": 0.00,
-  "sobino": "",
-  "sostatus": "N",
-  "socdterm": 1,
-  //"soduedate": "",
-  "sorefbill": "",
-  "soflag": "P",
-  "uname": "65001",
-  //"sotime": "",
-  //"soclosetime": "",
-  // "soposno": "1",
-  //"blh_link": "",
-  "score_blf": 0,
-  "score_rec": 0,
-  "score_use": 0,
-  "score_bal": 0,
-  "sototsku": 0,
-  "sototqty": 0,
-  "sototcost": 0.00
+    "cstcode": "0000",
+    "cstbcode": "00000",
+    "sotowhs": "991",
+    "soflag": "P",
+    "uname": "65001"
+}
+
+# {
+#   "sotype": "1",
+#   "cstcode": "0000",
+#   "cstbcode": "00000",
+#  // "sorectype": "",
+#   "soamount": 0.00,
+#   "sodisc": 0.00,
+#   "sodisc_bill": 0.00,
+#   "sodisc_score": 0.00,
+#   "soafterdisc": 0.00,
+#   "soprodamt": 0.00,
+#   "sotax": 0.00,
+#   "sonetamt": 0.00 ,
+#   "sonetamt_cash": 0.00,
+#   "sonetamt_credit": 0.00,
+#   "sonetamt_transfer": 0.00,
+#   "sotowhs": "991",
+#   "socashrec": 0.00,
+#   "socashret": 0.00,
+#   "sobino": "",
+#   "sostatus": "N",
+#   "socdterm": 1,
+#   //"soduedate": "",
+#   "sorefbill": "",
+#   "soflag": "P",
+#   "uname": "65001",
+#   //"sotime": "",
+#   //"soclosetime": "",
+#   // "soposno": "1",
+#   //"blh_link": "",
+#   "score_blf": 0,
+#   "score_rec": 0,
+#   "score_use": 0,
+#   "score_bal": 0,
+#   "sototsku": 0,
+#   "sototqty": 0,
+#   "sototcost": 0.00
+# }
+
+### create detail list v1
+POST {{hostname}}/bills/28353448/details HTTP/1.1
+Content-Type:  application/json
+
+{
+    "list": [
+        {
+            "iprod": "8851709016395",
+            "soqty": 1,
+            "solinetype": "N",
+            "untcode": "001",
+            // อัตราส่วน/หน่วยนับหลัก
+            "untconv": 1.00,
+            // ราคาขาย/หน่วยขาย
+            "sopricunit": 20.00,
+            // ต้นทุนเฉลี่ย/หน่วยหลัก
+            "socstunit": 15.00
+        },
+        {
+            "iprod": "8851370160434",
+            "soqty": 2,
+            "solinetype": "N",
+            "untcode": "001",
+            "untconv": 1.00,
+            // ราคาขาย/หน่วยขาย
+            "sopricunit": 20.00,
+            // ต้นทุนเฉลี่ย/หน่วยหลัก
+            "socstunit": 15.00
+        }
+    ]
 }
 
 ### update one bill header
