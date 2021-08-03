@@ -188,7 +188,7 @@ export class CustomersService {
   async createCustomer(createCustomerDto: CreateCustomerDto) {
     createCustomerDto.cstmemdate = getDateDC();
     createCustomerDto.cstupdate = getDateDC();
-    return createCustomerDto;
-    // return this.customerRepository.save(createCustomerDto);
+    // return createCustomerDto;
+    return this.customerRepository.save(createCustomerDto);
   }
 }
