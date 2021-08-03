@@ -1,8 +1,32 @@
-import * as dayjs from 'dayjs';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone';
+dayjs.extend(utc);
+dayjs.extend(timezone);
 dayjs.locale('th-TH');
 
 export function getDateBC() {
   return dayjs().format('YYYY-MM-DD');
+}
+
+export function getDateFormatYYMMDD(date = new Date()) {
+  return dayjs(date).format('YYMMDD');
+}
+
+export function getDateFormat(date = new Date()) {
+  return dayjs(date).format('YYYY-MM-DD');
+}
+
+export function getTimeFormat(date = new Date()) {
+  return dayjs(date).format('HH:mm:ss');
+}
+
+export function getDateTimeFormat(date = new Date()) {
+  return dayjs(date).format('YYYY-MM-DD HH:mm:ss');
+}
+
+export function getDateTimeFormat0(date = new Date()) {
+  return dayjs(date).format('YYYY-MM-DD 00:00:00');
 }
 
 export function getDateDC() {
@@ -10,4 +34,36 @@ export function getDateDC() {
   return dayjs(dayjs().add(base, 'year')).format('YYYY-MM-DD');
 }
 
-export default { getDateBC, getDateDC };
+export function getDateTime() {
+  return dayjs().format('YYYY-MM-DD HH:mm:ss');
+}
+
+export function getDateTimeNoTime() {
+  return dayjs().format('YYYY-MM-DD');
+}
+
+export function getDateTZAsiaBangkok(date = new Date()) {
+  return getDateFormat(dayjs.utc(date).tz('Asia/Bangkok').toDate());
+}
+
+export function getTimeTZAsiaBangkok(date = new Date()) {
+  return getTimeFormat(dayjs.utc(date).tz('Asia/Bangkok').toDate());
+}
+
+export function getDateTimeTZAsiaBangkok(date = new Date()) {
+  return getDateTimeFormat(dayjs.utc(date).tz('Asia/Bangkok').toDate());
+}
+
+export function getDateTimeTZAsiaBangkok0(date = new Date()) {
+  return getDateTimeFormat0(dayjs.utc(date).tz('Asia/Bangkok').toDate());
+}
+
+export default {
+  getDateBC,
+  getDateDC,
+  getDateTime,
+  getDateTimeNoTime,
+  getDateTZAsiaBangkok,
+  getTimeTZAsiaBangkok,
+  getDateTimeTZAsiaBangkok,
+};

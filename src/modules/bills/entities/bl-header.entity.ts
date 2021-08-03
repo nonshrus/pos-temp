@@ -16,8 +16,8 @@ export class BlHeaderEntity {
 
   @Column()
   sono: string; //		varchar(20)	null,			-- เลขที่บิลขาย (BLww-yymmdd-nnnnn) (index)
-  @Column()
-  sodate: Date; //		datetime	null,			-- วันที่บิลขาย (yyyy-mm-dd 00:00:00)
+  @Column({ type: 'datetime' })
+  sodate: string; //		datetime	null,			-- วันที่บิลขาย (yyyy-mm-dd 00:00:00)
   @Column({ default: '1' })
   sotype: string; //  		char(1) 	null default '1',		-- ประเภทการขาย (1=ขายสด, 2=ขายเชื่อ)
 
@@ -74,8 +74,8 @@ export class BlHeaderEntity {
 
   @Column({ default: 1 })
   socdterm: number; //		integer 		null default 1,		-- ชำระเงินภายใน (วัน)
-  @Column()
-  soduedate: Date; //		datetime	null,			-- กำหนดชำระเงิน  (วันที่)
+  @Column({ type: 'datetime' })
+  soduedate: string; //		datetime	null,			-- กำหนดชำระเงิน  (วันที่)
   @Column()
   sorefbill: string; //		varchar(20)	null,			-- เอกสารอ้างอิงบิลขาย
   @Column()
@@ -83,9 +83,9 @@ export class BlHeaderEntity {
   @Column()
   uname: string; //		varchar(10)	null,			-- ผู้ทำรายการ
   @Column('time', { name: 'sotime' })
-  sotime: Date; //  		time 		null default "00:00:00",	-- เวลาที่เปิดบิลขาย ("hh:mm:dd")
+  sotime: string; //  		time 		null default "00:00:00",	-- เวลาที่เปิดบิลขาย ("hh:mm:dd")
   @Column('time', { name: 'soclosetime' })
-  soclosetime: Date; //		time		null default "00:00:00",	-- เวลาที่ปิดบิลขาย (Update ตอนพิมพ์บิล)
+  soclosetime: string; //		time		null default "00:00:00",	-- เวลาที่ปิดบิลขาย (Update ตอนพิมพ์บิล)
   @Column({ default: '1' })
   soposno: string; //		char(1)		null default "1",		-- หมายเลขเครื่อง POS ที่ขาย
   @Column({ default: 'N' })

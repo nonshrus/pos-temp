@@ -15,6 +15,16 @@ import { BillsService } from './bills.service';
 import { SaveBlHeaderDto } from './dto/save-bl-header-request.dto.js';
 import { SaveBlDetailDto } from './dto/save-bl-detail-request.dto.js';
 import { ItemsService } from '../items/items.service';
+import {
+  getDateBC,
+  getDateFormatYYMMDD,
+  getDateTimeFormat0,
+  getDateTimeTZAsiaBangkok,
+  getDateTimeTZAsiaBangkok0,
+  getDateTZAsiaBangkok,
+  getTimeTZAsiaBangkok,
+} from 'src/utils/date';
+import { SaveListBlDetailDto } from './dto/save-list-bl-detail-request.dto';
 
 @Controller('bills')
 export class BillsController {
@@ -23,7 +33,10 @@ export class BillsController {
   constructor(
     private billsService: BillsService,
     private ItemsService: ItemsService,
-  ) {}
+  ) {
+    this.logger.debug(getTimeTZAsiaBangkok());
+    this.logger.debug(getDateBC());
+  }
 
   @Get('/')
   async getAllBlHeader(
@@ -89,37 +102,151 @@ export class BillsController {
     };
   }
 
-  // `${
-  //   (date.getMonth()+1).toString().padStart(2, '0')}/${
-  //     date.getDate().toString().padStart(2, '0')}/${
-  //       date.getFullYear().toString().padStart(4, '0')} ${
-  //         date.getHours().toString().padStart(2, '0')}:${
-  //           date.getMinutes().toString().padStart(2, '0')}:${
-  //             date.getSeconds().toString().padStart(2, '0')}`
-
   @Post('/')
   @HttpCode(201)
   async saveBlHeader(@Body() saveBlHeaderDto: SaveBlHeaderDto) {
-    const date = new Date();
-    date.setHours( date.getHours() + 7 );
-    const dateFormat = `${
-      date.getFullYear().toString().substring(2, 4) +
-      (date.getMonth() + 1).toString().padStart(2, '0') +
-      date.getDate().toString().padStart(2, '0')
-    }`;
-    const countBillToday = await this.billsService.getAllBlHeaderByWHSCode(
+    this.logger.debug('saveBlHeader');
+    this.logger.debug(saveBlHeaderDto);
+
+    if (!saveBlHeaderDto.cstcode) {
+      throw new BadRequestException('Invalid wrong cstcode not empty');
+    }
+    if (!saveBlHeaderDto.cstbcode) {
+      throw new BadRequestException('Invalid wrong cstbcode not empty');
+    }
+    if (!saveBlHeaderDto.sotowhs) {
+      throw new BadRequestException('Invalid wrong sotowhs not empty');
+    }
+    if (!saveBlHeaderDto.soflag) {
+      throw new BadRequestException('Invalid wrong soflag not empty');
+    }
+    if (!saveBlHeaderDto.uname) {
+      throw new BadRequestException('Invalid wrong uname not empty');
+    }
+
+    if (saveBlHeaderDto.uname.length !== 5) {
+      throw new BadRequestException('Invalid wrong uname length invalid');
+    }
+    // const date = new Date();
+    // date.setHours(date.getHours() + 7);
+    const dateFormat = getDateFormatYYMMDD();
+    // const dateFormat = `${
+    //   date.getFullYear().toString().substring(2, 4) +
+    //   (date.getMonth() + 1).toString().padStart(2, '0') +
+    //   date.getDate().toString().padStart(2, '0')
+    // }`;
+    // this.logger.debug(dateFormat)
+    // this.logger.debug(getDateFormatYYMMDD());
+    const countBillToday = await this.billsService.countBlHeaderByWHSCode(
       saveBlHeaderDto.sotowhs,
     );
+    this.logger.debug(countBillToday);
     const countBillTodayFormat = (parseInt(countBillToday) + 1)
       .toString()
       .padStart(4, '0');
     const whsCodeFormat = saveBlHeaderDto.sotowhs.toString().padStart(4, '0');
     saveBlHeaderDto.sono = `BL${whsCodeFormat}-${dateFormat}-${countBillTodayFormat}`;
-    saveBlHeaderDto.sodate = date;
-    saveBlHeaderDto.sotime = date;
+    saveBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
+    saveBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok();
+    saveBlHeaderDto.sotime = getTimeTZAsiaBangkok();
     this.logger.log(' body ' + JSON.stringify(saveBlHeaderDto.sono));
-    const res = this.billsService.saveBlHeader(saveBlHeaderDto);
-    return true
+    this.logger.debug(saveBlHeaderDto);
+    try {
+      await this.billsService.saveBlHeader(saveBlHeaderDto);
+
+      return {
+        message: 'create bl header success',
+      };
+    } catch (error) {
+      throw new Error(error);
+    }
+    // return true;
+  }
+
+  @Post('/:blh_pid/details')
+  async saveListBlDetail(
+    @Body() saveListBlDetailDto: SaveListBlDetailDto,
+    @Param('blh_pid') blh_pid: string,
+  ) {
+    this.logger.debug(saveListBlDetailDto);
+    this.logger.debug(blh_pid);
+    const [blHeader] = await Promise.all([
+      this.billsService.getOneBlHeader(+blh_pid),
+    ]);
+
+    saveListBlDetailDto.list.forEach((d) => {
+      if (!d.iprod) {
+        throw new BadRequestException('Invalid wrong iprod not empty');
+      }
+      if (!d.untcode) {
+        throw new BadRequestException('Invalid wrong untcode not empty');
+      }
+      if (!d.untconv) {
+        throw new BadRequestException('Invalid wrong untconv not empty');
+      }
+      if (!d.soqty) {
+        throw new BadRequestException('Invalid wrong soqty not empty');
+      }
+      if (!d.sopricunit) {
+        throw new BadRequestException('Invalid wrong sopricunit not empty');
+      }
+      if (!d.socstunit) {
+        throw new BadRequestException('Invalid wrong socstunit not empty');
+      }
+    });
+    /*
+  @Column({ default: 0.0 })
+  sopricunit?: number; //		numeric(8,2)	null default 0.00,		-- ราคาขาย/หน่วยขาย
+  @Column({ default: 0.0 })
+  sopricdisc?: number; //		numeric(8,2)	null default 0.00,		-- ส่วนลด/หน่วยขาย
+  @Column({ default: 0.0 })
+  solineamt?: number; //		numeric(10,2)	null default 0.00,		-- มูลค่าสินค้า (soqty * sopricunit)
+  socstunit?: number; //		numeric(8,2)	null default 0.00,		-- ต้นทุนเฉลี่ย/หน่วยหลัก
+  qty?: number; //			numeric(10,2)	null default 0.00,		-- จำนวนตามหน่วยนับหลัก (soqty * untconv)
+    */
+
+    const prepareListToSave = saveListBlDetailDto.list.map((d, index) => ({
+      ...d,
+      blh_pid: +blh_pid,
+      sono: blHeader.sono,
+      qty: d.soqty * d.untconv,
+      solineamt: d.soqty * d.sopricunit,
+      soserlno: (index + 1).toString().padStart(3, '0') || d.soserlno,
+      soinserttime: getTimeTZAsiaBangkok() || d.soinserttime,
+    }));
+    this.logger.debug(JSON.stringify(prepareListToSave));
+
+    /*
+  soamount: number; //  		numeric(12,2) 	null default 0.00,	-- มูลค่ารวม
+
+  @Column({ default: 0.0 })
+  sodisc: number; //  		numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลดรวม = (sodisc_bill + sodisc_score)
+  @Column({ default: 0.0 })
+  sodisc_bill: number; //		numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลด_ท้ายบิล
+  @Column({ default: 0.0 })
+  sodisc_score: number; //	numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลด_แต้ม
+
+    */
+    blHeader.soamount = prepareListToSave.reduce(
+      (sum, d) => d.solineamt + sum,
+      0.0,
+    );
+    // !FIXME ยังไม่มีคะแนนมาเกี่ยวข้อง
+    blHeader.sodisc_bill = 0.0;
+    blHeader.sodisc_score = 0.0;
+    blHeader.sodisc = blHeader.sodisc_bill + blHeader.sodisc_score;
+
+    this.logger.debug(JSON.stringify(blHeader));
+    try {
+      await this.billsService.saveListBlDetail(prepareListToSave);
+      await this.billsService.saveBlHeader(blHeader);
+
+      return { message: 'save detail success' };
+    } catch (error) {
+      this.logger.error(error.code);
+      this.logger.error(error);
+      throw new Error(error);
+    }
   }
 
   @Put('/:blh_pid')
@@ -127,10 +254,10 @@ export class BillsController {
     @Param('blh_pid') blh_pid: string,
     @Body() saveBlHeaderDto: SaveBlHeaderDto,
   ) {
-    const date = new Date();
+    // const date = new Date();
     if (saveBlHeaderDto.hasOwnProperty('sostatus') === true) {
       if (saveBlHeaderDto.sostatus == 'U') {
-        saveBlHeaderDto.soclosetime = date;
+        saveBlHeaderDto.soclosetime = getTimeTZAsiaBangkok();
       }
     }
     this.logger.log(' updateBlHeader ' + JSON.stringify(saveBlHeaderDto));
@@ -139,18 +266,19 @@ export class BillsController {
 
   @Post('/detail')
   async saveBlDetail(@Body() saveBlDetailDto: SaveBlDetailDto) {
-    const date = new Date();
+    // const date = new Date();
     const countBillDetail = await this.billsService.getChildsBlHeader(
       saveBlDetailDto.blh_pid,
     );
     const countBillDetailFormat = (countBillDetail.length + 1)
       .toString()
       .padStart(3, '0');
+
     saveBlDetailDto.soserlno = countBillDetailFormat;
-    saveBlDetailDto.soinserttime = date;
+    saveBlDetailDto.soinserttime = getTimeTZAsiaBangkok();
     this.logger.log(' saveBlDetailDto ' + JSON.stringify(saveBlDetailDto));
     await this.billsService.saveBlDetail(saveBlDetailDto);
-    return true
+    return true;
   }
 
   @Put('/detail/:bld_pid')
