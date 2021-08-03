@@ -214,7 +214,7 @@ GET {{hostname}}/bills/search?sono=BL9911-210727-0003 HTTP/1.1
 ### get one bill header
 GET {{hostname}}/bills/4198119 HTTP/1.1
 ### get one bill header childs
-GET {{hostname}}/bills/4198119/childs HTTP/1.1
+GET {{hostname}}/bills/28353303/childs HTTP/1.1
 ### get all bill deatils
 GET {{hostname}}/bills/details HTTP/1.1
 ### get one bill detail
