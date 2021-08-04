@@ -1,3 +1,4 @@
+import { CustomerBranchEntity } from '../entities/customer-branch.entity';
 import { CustomerEntity } from '../entities/customer.entity';
 
 export interface QueryAllCustomers {
@@ -11,3 +12,5 @@ export interface QueryAllCustomersBranches {
 }
 
 export class CreateCustomerDto extends CustomerEntity {}
+
+export class CreateCustomerBranchDto extends CustomerBranchEntity {}

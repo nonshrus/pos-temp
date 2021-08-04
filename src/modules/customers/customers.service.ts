@@ -3,7 +3,7 @@ import { BaseOptionParam } from 'src/common/query';
 import { getDateDC } from '../../utils/date';
 import { Connection } from 'typeorm';
 import { CustomerFilter } from './dto/customers.dto';
-import { CreateCustomerDto } from './dto/request.dto';
+import { CreateCustomerBranchDto, CreateCustomerDto } from './dto/request.dto';
 import { CustomerEntity } from './entities/customer.entity';
 import { CustomerAgeRepository } from './repositories/customer-age.repository';
 import { CustomerGenderRepository } from './repositories/customer-gender.repository';
@@ -188,7 +188,6 @@ export class CustomersService {
   async createCustomer(createCustomerDto: CreateCustomerDto) {
     createCustomerDto.cstmemdate = getDateDC();
     createCustomerDto.cstupdate = getDateDC();
-    // return createCustomerDto;
     return this.customerRepository.save(createCustomerDto);
   }
 }

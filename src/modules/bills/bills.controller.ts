@@ -217,14 +217,14 @@ export class BillsController {
     this.logger.debug(JSON.stringify(prepareListToSave));
 
     /*
-  soamount: number; //  		numeric(12,2) 	null default 0.00,	-- มูลค่ารวม
+    soamount: number; //  		numeric(12,2) 	null default 0.00,	-- มูลค่ารวม
 
-  @Column({ default: 0.0 })
-  sodisc: number; //  		numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลดรวม = (sodisc_bill + sodisc_score)
-  @Column({ default: 0.0 })
-  sodisc_bill: number; //		numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลด_ท้ายบิล
-  @Column({ default: 0.0 })
-  sodisc_score: number; //	numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลด_แต้ม
+    @Column({ default: 0.0 })
+    sodisc: number; //  		numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลดรวม = (sodisc_bill + sodisc_score)
+    @Column({ default: 0.0 })
+    sodisc_bill: number; //		numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลด_ท้ายบิล
+    @Column({ default: 0.0 })
+    sodisc_score: number; //	numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลด_แต้ม
 
     */
     blHeader.soamount = prepareListToSave.reduce(

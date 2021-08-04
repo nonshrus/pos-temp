@@ -11,8 +11,10 @@ import {
   Query,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
+import { getDateTZAsiaBangkok } from 'src/utils/date';
 import { CustomersService } from './customers.service';
 import {
+  CreateCustomerBranchDto,
   CreateCustomerDto,
   QueryAllCustomers,
   QueryAllCustomersBranches,
@@ -198,13 +200,47 @@ export class CustomersController {
 
   @Post('/')
   @HttpCode(201)
-  async createCustomer(@Body() body: CreateCustomerDto) {
-    this.logger.log('create customer ' + JSON.stringify(body));
-    return this.customersService.createCustomer(body);
+  async createCustomer(@Body() createCustomerDto: CreateCustomerDto) {
+    this.logger.log('create customer ' + JSON.stringify(createCustomerDto));
+    const createCustomerBranchDto: CreateCustomerBranchDto = {
+      cstcode: createCustomerDto.cstcode,
+      cstbcode: '00000',
+      cstbname: 'สำนักงานใหญ่',
+      cstbadd_no: createCustomerDto.cstadd_no || '-',
+      cstbadd_alley: createCustomerDto.cstadd_alley || '-',
+      cstbadd_street: createCustomerDto.cstadd_street || '-',
+      cstbadd_moo: createCustomerDto.cstadd_moo || '-',
+      tmbn_code: createCustomerDto.tmbn_code || '00',
+      ampr_code: createCustomerDto.ampr_code || '00',
+      prvn_code: createCustomerDto.prvn_code || '00',
+      cstbtel: createCustomerDto.csttel || '001',
+      cstbupdate: getDateTZAsiaBangkok(),
+      // cstbactive: 'Y',
+    };
+
+    this.logger.debug(createCustomerBranchDto);
+
+    try {
+      await this.customersService.createCustomer(createCustomerDto);
+      await this.customerBranchesService.createCustomerBranch(
+        createCustomerBranchDto,
+      );
+
+      return {
+        message: 'create customer success',
+      };
+    } catch (error) {
+      this.logger.error(error);
+      throw new Error(error);
+    }
   }
 
-  @Put('/')
-  async updateCustomer(@Body() body: any) {
-    this.logger.log('update customer ' + JSON.stringify(body));
+  @Put('/:customer_code')
+  async updateCustomer(
+    @Body() updateCustomerDto: CreateCustomerDto,
+    @Param('customer_code') customer_code: string,
+  ) {
+    this.logger.log('update customer ' + JSON.stringify(updateCustomerDto));
+    this.logger.log('update customer code ' + customer_code);
   }
 }
