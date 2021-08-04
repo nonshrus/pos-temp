@@ -31,7 +31,9 @@ export function getDateTimeFormat0(date = new Date()) {
 
 export function getDateDC() {
   const base = 543;
-  return dayjs(dayjs().add(base, 'year')).format('YYYY-MM-DD');
+  const date = dayjs().add(base, 'year');
+  const tz = dayjs.utc(date).tz('Asia/Bangkok').toDate();
+  return dayjs(tz).format('YYYY-MM-DD');
 }
 
 export function getDateTime() {

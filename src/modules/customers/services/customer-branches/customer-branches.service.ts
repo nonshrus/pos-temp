@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
+import { getDateTZAsiaBangkok } from 'src/utils/date';
 import { Connection } from 'typeorm';
+import { CreateCustomerBranchDto } from '../../dto/request.dto';
 import { CustomerBranchEntity } from '../../entities/customer-branch.entity';
 import { CustomerBranchRepository } from '../../repositories/customer-branch.repository';
 
@@ -47,5 +49,10 @@ export class CustomerBranchesService {
   async countAllCustomerBranches(): Promise<number> {
     this.logger.log('service count all customer branches with customer');
     return this.customerBranchesRepository.count();
+  }
+
+  async createCustomerBranch(createCustomerBranchDto: CreateCustomerBranchDto) {
+    createCustomerBranchDto.cstbupdate = getDateTZAsiaBangkok();
+    return this.customerBranchesRepository.save(createCustomerBranchDto);
   }
 }

@@ -34,7 +34,7 @@ export class CustomerEntity {
   cstcode: string; //  varchar (15)	not null,		-- [PK] รหัสลูกค้า
   @Column()
   title_code: string; //  varchar (20)	null,			-- [FK] รหัสคำนำหน้า
-  @Column({default: '-'})
+  @Column({ default: '-' })
   cstname: string; //  varchar (80)	null default '-',		-- ชื่อลูกค้า ("CASH"=ลูกค้าเงินสด (Default), "XXXX"=ลูกค้าอื่นๆ)
   @Column()
   csttype: string; //  varchar (30)	not null,		-- ประเภทลูกค้า (customer type)
@@ -44,13 +44,13 @@ export class CustomerEntity {
                                                 -- "ชาวต่างชาติ"
                                                 -- "อื่นๆ"
   */
-  @Column({default: '-'})
+  @Column({ default: '-' })
   cstadd_no: string; //  varchar (80)	null default '-',		-- ที่อยู่ (เลขที่)	*** MODIFY ***
-  @Column({default: '-'})
+  @Column({ default: '-' })
   cstadd_alley: string; //  varchar (40)	null default '-',		-- ที่อยู่ (ซอย)
-  @Column({default: '-'})
+  @Column({ default: '-' })
   cstadd_street: string; //  varchar (45)	null default '-',		-- ที่อยู่ (ถนน)
-  @Column({default: '-'})
+  @Column({ default: '-' })
   cstadd_moo: string; //  varchar (5)	null default '-',		-- ที่อยู่ (หมู่ที่)
 
   @Column()
@@ -60,8 +60,8 @@ export class CustomerEntity {
   @Column()
   prvn_code?: string; //  varchar (15)	null,			-- [FK] รหัสจังหวัด
 
-  @Column({default: '1'})
-  cstline_type: string; //  char (1)	null default '1',		-- [NEW] ประเภท Social Media ('1'=Phone No, '2'=Line ID, '3'=Facebook)
+  @Column({ default: '1' })
+  cstline_type?: string; //  char (1)	null default '1',		-- [NEW] ประเภท Social Media ('1'=Phone No, '2'=Line ID, '3'=Facebook)
   @Column()
   cstline_code?: string; //  varchar (50)	null,			-- [NEW] รหัส Social Media (Phone No/Line ID)
 
@@ -72,9 +72,9 @@ export class CustomerEntity {
   @Column()
   cstemail?: string; //  varchar (60)	null,			-- Email
 
-  @Column({default: 0.00})
+  @Column({ default: 0.0 })
   cstcdlimit: number; //  numeric (12,2)	null default 0.00,	-- วงเงินเครดิต
-  @Column({default: 30})
+  @Column({ default: 30 })
   cstcdterm: number; //  integer		null default 30,		-- เงื่อนไขการชำระ
   @Column()
   csttaxid?: string; //  varchar (20)	null,			-- เลขผู้เสียภาษี
@@ -90,8 +90,8 @@ export class CustomerEntity {
 
   @Column()
   cstupdate?: string; //  date null,			-- วันที่ Update แลกแต้มล่าสุด  (พ.ศ.)
-  @Column({default: 'Y'})
-  cstactive: string; //  null default 'Y',	-- สถานะใช้งาน ('Y'=ใช้งานอยู่, 'N'=ไม่ใช้งาน)
+  @Column({ default: 'Y' })
+  cstactive?: string; //  null default 'Y',	-- สถานะใช้งาน ('Y'=ใช้งานอยู่, 'N'=ไม่ใช้งาน)
 
   @Column()
   cgrcode?: string; //  varchar (10)	null,			-- [FK] กลุ่มลูกค้า (customer_group)
@@ -107,7 +107,7 @@ export class CustomerEntity {
   @Column()
   owner_code?: string; // -- ลงทะเบียน Member ที่สาขา '^^^' =ลง Online,	*** MODIFY ***
   // -- '001','002',..., '999' = ลงตามรหัสสาขา
-  @Column({default: 0})
+  @Column({ default: 0 })
   score_aval?: number; //	integer		null default 0,		-- คะแนนสะสมคงเหลือ
 
   @Column()
