@@ -358,7 +358,7 @@ Content-Type:  application/json
     "list": [
         {
             "iprod": "8851709016395",
-            "soqty": 1,
+            "soqty": 3,
             "solinetype": "N",
             "untcode": "001",
             // อัตราส่วน/หน่วยนับหลัก
