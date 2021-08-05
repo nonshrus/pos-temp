@@ -7,7 +7,7 @@ import { SaveBlHeaderDto } from './dto/save-bl-header-request.dto.js';
 import { SaveBlDetailDto } from './dto/save-bl-detail-request.dto.js';
 import { BlHeaderEntity } from './entities/bl-header.entity';
 import { BlDetailEntity } from './entities/bl-detail.entity';
-import { getDateTZAsiaBangkok } from 'src/utils/date';
+import { getDateTimeTZAsiaBangkok, getDateTZAsiaBangkok } from 'src/utils/date';
 
 @Injectable()
 export class BillsService {
@@ -113,15 +113,15 @@ export class BillsService {
   }
 
   async saveListBlDetail(saveBlListDetailDto: SaveBlDetailDto[]) {
-    return (
-      this.blDetailRepository
-        .createQueryBuilder('d')
-        .insert()
-        // .into(BlDetailEntity)
-        .values(saveBlListDetailDto)
-        .execute()
-    );
-    // return this.blHeaderRepository.insert(saveBlListDetailDto);
+    // return (
+    //   this.blDetailRepository
+    //     .createQueryBuilder('d')
+    //     .insert()
+    //     // .into(BlDetailEntity)
+    //     .values(saveBlListDetailDto)
+    //     .execute()
+    // );
+    return this.blDetailRepository.save(saveBlListDetailDto);
   }
 
   async updateBlDetail(
@@ -142,9 +142,9 @@ export class BillsService {
 
   async searchBlHeaderWarehouse(sotowhs: string) {
     /**/
-    const date = new Date();
-    date.setHours(date.getHours() + 7);
-    this.logger.debug(date);
+    // const date = new Date();
+    // date.setHours(date.getHours() + 7);
+    // this.logger.debug(date);
     const bills = await this.blHeaderRepository
       .createQueryBuilder('bl_header')
       .leftJoin('bl_header.childs', 'c')
@@ -170,8 +170,8 @@ export class BillsService {
       .leftJoin('c.item', 'i')
       .addSelect('i.idesc')
       .where('bl_header.sotowhs = :sotowhs', { sotowhs })
-      .andWhere('DATE(bl_header.sodate) = :date', {
-        date: getDateTZAsiaBangkok(),
+      .andWhere('DATE(bl_header.sodate) = DATE(:datenow)', {
+        datenow: getDateTimeTZAsiaBangkok(),
       })
       // .andWhere('DATE(bl_header.sodate) = DATE(:datenow)', { datenow: date })
       .getMany();
