@@ -355,7 +355,7 @@ Content-Type:  application/json
 # }
 
 ### create detail list v1
-POST {{hostname}}/bills/28353448/details HTTP/1.1
+POST {{hostname}}/bills/28353468/details HTTP/1.1
 Content-Type:  application/json
 
 {

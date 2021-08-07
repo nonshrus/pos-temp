@@ -21,6 +21,7 @@ import {
   getDateTimeFormat0,
   getDateTimeTZAsiaBangkok,
   getDateTimeTZAsiaBangkok0,
+  getDateTimeTZAsiaBangkok0TypeDate,
   getDateTZAsiaBangkok,
   getTimeTZAsiaBangkok,
 } from 'src/utils/date';
@@ -127,16 +128,8 @@ export class BillsController {
     if (saveBlHeaderDto.uname.length !== 5) {
       throw new BadRequestException('Invalid wrong uname length invalid');
     }
-    // const date = new Date();
-    // date.setHours(date.getHours() + 7);
+
     const dateFormat = getDateFormatYYMMDD();
-    // const dateFormat = `${
-    //   date.getFullYear().toString().substring(2, 4) +
-    //   (date.getMonth() + 1).toString().padStart(2, '0') +
-    //   date.getDate().toString().padStart(2, '0')
-    // }`;
-    // this.logger.debug(dateFormat)
-    // this.logger.debug(getDateFormatYYMMDD());
     const countBillToday = await this.billsService.countBlHeaderByWHSCode(
       saveBlHeaderDto.sotowhs,
     );
@@ -144,8 +137,10 @@ export class BillsController {
     const countBillTodayFormat = (parseInt(countBillToday) + 1)
       .toString()
       .padStart(4, '0');
-    const whsCodeFormat = saveBlHeaderDto.sotowhs.toString().padStart(4, '0');
-    saveBlHeaderDto.sono = `BL${whsCodeFormat}-${dateFormat}-${countBillTodayFormat}`;
+    const whsCodeFormat = saveBlHeaderDto.sotowhs.toString().padStart(3, '0');
+    // !FIXME: ทำให้ pos no มาจากระบบ
+    const posNo = 1;
+    saveBlHeaderDto.sono = `BL${whsCodeFormat}${posNo}-${dateFormat}-${countBillTodayFormat}`;
     saveBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
     saveBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok();
     saveBlHeaderDto.sotime = getTimeTZAsiaBangkok();
@@ -170,9 +165,19 @@ export class BillsController {
   ) {
     this.logger.debug(saveListBlDetailDto);
     this.logger.debug(blh_pid);
-    const [blHeader] = await Promise.all([
+    const [blHeader, blChilds] = await Promise.all([
       this.billsService.getOneBlHeader(+blh_pid),
+      this.billsService.getChildsBlHeader(+blh_pid),
     ]);
+
+    this.logger.debug(JSON.stringify(blChilds));
+
+    // const blChildMap = blChilds.reduce(function (map, obj) {
+    //   map[`${obj.sono}-${obj.iprod}-${obj.soserlno}`] = obj;
+    //   return map;
+    // }, {});
+
+    // this.logger.debug(blChildMap);
 
     saveListBlDetailDto.list.forEach((d) => {
       if (!d.iprod) {
@@ -216,6 +221,18 @@ export class BillsController {
     }));
     this.logger.debug(JSON.stringify(prepareListToSave));
 
+    // const newDataBlChildMap = prepareListToSave.reduce(function (map, obj) {
+    //   map[`${obj.sono}-${obj.iprod}-${obj.soserlno}`] = obj;
+    //   return map;
+    // }, {});
+
+    // this.logger.debug(newDataBlChildMap);
+
+    // if (blChilds.length > 0) {
+    //   // blChildMap;
+    //   Object.keys(blChilds).forEach((d) => this.logger.debug(d));
+    // }
+
     /*
     soamount: number; //  		numeric(12,2) 	null default 0.00,	-- มูลค่ารวม
 
@@ -235,6 +252,7 @@ export class BillsController {
     blHeader.sodisc_bill = 0.0;
     blHeader.sodisc_score = 0.0;
     blHeader.sodisc = blHeader.sodisc_bill + blHeader.sodisc_score;
+    blHeader.sodate = getDateTimeTZAsiaBangkok0TypeDate();
 
     this.logger.debug(JSON.stringify(blHeader));
     try {

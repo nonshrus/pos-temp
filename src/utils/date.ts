@@ -60,6 +60,10 @@ export function getDateTimeTZAsiaBangkok0(date = new Date()) {
   return getDateTimeFormat0(dayjs.utc(date).tz('Asia/Bangkok').toDate());
 }
 
+export function getDateTimeTZAsiaBangkok0TypeDate(date = new Date()) {
+  return dayjs.utc(date).tz('Asia/Bangkok').toDate();
+}
+
 export default {
   getDateBC,
   getDateDC,
