@@ -75,12 +75,23 @@ export class BillsController {
     throw new BadRequestException('param wrong');
   }
 
-  @Get('/:sotowhs/new')
-  async searchBlHeaderByWarehouse(@Param('sotowhs') sotowhs: string) {
+  @Get('/:warehouse_code/new')
+  async searchBlHeaderByWarehouse(
+    @Param('warehouse_code') warehouse_code: string,
+  ) {
     const newBlHeaders = await this.billsService.searchBlHeaderWarehouse(
-      sotowhs,
+      warehouse_code,
     );
-    return { bill: newBlHeaders };
+
+    const transformDateTime = newBlHeaders.map((header) => ({
+      ...header,
+      sodate: getDateTimeTZAsiaBangkok0(header.sodate),
+      soduedate: getDateTimeTZAsiaBangkok(header.soduedate),
+    }));
+
+    const createBlHeader = transformDateTime;
+
+    return { bill: createBlHeader };
   }
 
   @Get('/details/:bld_pid')
