@@ -242,5 +242,20 @@ export class CustomersController {
   ) {
     this.logger.log('update customer ' + JSON.stringify(updateCustomerDto));
     this.logger.log('update customer code ' + customer_code);
+
+    const [customer] = await Promise.all([
+      this.customersService.getOneCustomer(customer_code),
+    ]);
+
+    const updateCustomerJson = { ...customer, ...updateCustomerDto };
+
+    try {
+      const updateCustomer = await this.customersService.updateCustomer(
+        updateCustomerJson,
+      );
+      return { message: 'update customer success', customer: updateCustomer };
+    } catch (error) {
+      this.logger.error(error);
+    }
   }
 }

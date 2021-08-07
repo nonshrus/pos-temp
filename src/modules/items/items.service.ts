@@ -59,7 +59,7 @@ export class ItemsService {
     productName: string,
     option: BaseOptionParam = { take: 10 },
   ): Promise<any> {
-    this.logger.log('search name ' + name);
+    this.logger.log('search name ' + productName);
     const search = await this.itemRepository
       .createQueryBuilder('item')
       .leftJoinAndSelect('item.unit', 'unit')
