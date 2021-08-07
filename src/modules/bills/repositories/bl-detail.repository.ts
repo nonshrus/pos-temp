@@ -1,4 +1,4 @@
-import { EntityRepository, Repository } from 'typeorm';
+import { AfterLoad, EntityRepository, Repository } from 'typeorm';
 import { BlDetailEntity } from '../entities/bl-detail.entity';
 
 @EntityRepository(BlDetailEntity)

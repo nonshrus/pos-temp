@@ -1,5 +1,13 @@
+import { Logger } from '@nestjs/common';
+import { CustomerEntity } from 'src/modules/customers/entities/customer.entity';
+import { UserXunEntity } from 'src/modules/users/entities/user-xun.entity';
 import { WarehouseEntity } from 'src/modules/warehouses/entities/warehouse.entity';
 import {
+  getDateTimeFormat0,
+  getDateTimeTZAsiaBangkok0TypeDate,
+} from 'src/utils/date';
+import {
+  AfterLoad,
   Column,
   Entity,
   JoinColumn,
@@ -16,8 +24,8 @@ export class BlHeaderEntity {
 
   @Column()
   sono: string; //		varchar(20)	null,			-- เลขที่บิลขาย (BLww-yymmdd-nnnnn) (index)
-  @Column({ type: 'datetime' })
-  sodate: string; //		datetime	null,			-- วันที่บิลขาย (yyyy-mm-dd 00:00:00)
+  @Column({ name: 'sodate', type: 'datetime' })
+  sodate: Date; //		datetime	null,			-- วันที่บิลขาย (yyyy-mm-dd 00:00:00)
   @Column({ default: '1' })
   sotype?: string; //  		char(1) 	null default '1',		-- ประเภทการขาย (1=ขายสด, 2=ขายเชื่อ)
 
@@ -81,7 +89,7 @@ export class BlHeaderEntity {
   @Column()
   soflag?: string; //		char(1)		null,			-- ประเภทการขาย (H=wholesale , P=retailsale/piece)
   @Column()
-  uname: string; //		varchar(10)	null,			-- ผู้ทำรายการ
+  uname?: string; //		varchar(10)	null,			-- ผู้ทำรายการ
   @Column('time', { name: 'sotime' })
   sotime?: string; //  		time 		null default "00:00:00",	-- เวลาที่เปิดบิลขาย ("hh:mm:dd")
   @Column('time', { name: 'soclosetime' })
@@ -115,4 +123,21 @@ export class BlHeaderEntity {
   @ManyToOne((type) => WarehouseEntity)
   @JoinColumn({ name: 'sotowhs', referencedColumnName: 'wmwhs' })
   warehouse?: WarehouseEntity;
+
+  @ManyToOne((type) => UserXunEntity)
+  @JoinColumn({ name: 'uname', referencedColumnName: 'uname' })
+  user?: UserXunEntity;
+
+  @ManyToOne((type) => CustomerEntity)
+  @JoinColumn({ name: 'cstcode', referencedColumnName: 'cstcode' })
+  customer?: CustomerEntity;
+
+  // @AfterLoad()
+  // public transformDateTime() {
+  //   console.log('setting parent value'); // Printed 2nd
+  //   // this.logger.debug(getDateTimeFormat0(this.sodate));
+  //   this.sodate = getDateTimeTZAsiaBangkok0TypeDate(this.sodate);
+  //   // console.log('child Value: ', this.child.val); // Printed 3rd and this.child.val is undefined
+  //   // this.val = this.child.val * 2; // Errors as this.child.val is undefined
+  // }
 }

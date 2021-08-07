@@ -85,8 +85,9 @@ export class BillsService {
     return this.blDetailRepository.find({ blh_pid: blh_pid });
   }
 
-  async saveBlHeader(saveBlHeaderDto: SaveBlHeaderDto): Promise<any> {
-    const insert: BlHeaderEntity = {
+  async saveBlHeader(saveBlHeaderDto: any): Promise<any> {
+    // !FIXME: SaveBlHeaderDto
+    const insert: any = {
       ...saveBlHeaderDto,
     };
 
@@ -97,7 +98,8 @@ export class BillsService {
     billId: string,
     updateBlHeaderDto: SaveBlHeaderDto,
   ): Promise<any> {
-    const update: BlHeaderEntity = {
+    // !FIXME: updateBLHeaderDto
+    const update: any = {
       blh_pid: billId,
       ...updateBlHeaderDto,
     };
@@ -140,14 +142,26 @@ export class BillsService {
     return this.blHeaderRepository.find({ where: fields, ...option });
   }
 
-  async searchBlHeaderWarehouse(sotowhs: string) {
-    /**/
-    // const date = new Date();
-    // date.setHours(date.getHours() + 7);
-    // this.logger.debug(date);
+  async searchBlHeaderWarehouse(warehouseCode: string) {
+    const currentDate = getDateTimeTZAsiaBangkok();
+    this.logger.log('search blHeader by warehouse code ' + warehouseCode);
+    this.logger.debug(currentDate);
     const bills = await this.blHeaderRepository
-      .createQueryBuilder('bl_header')
-      .leftJoin('bl_header.childs', 'c')
+      .createQueryBuilder('blh')
+      .leftJoin('blh.user', 'u')
+      .addSelect('u.uname')
+      .addSelect('u.ufname')
+      .addSelect('u.uwhs')
+      .leftJoin('blh.warehouse', 'w')
+      .addSelect('w.wmwhs')
+      .addSelect('w.wmdesc')
+      .addSelect('w.wmbrnno')
+      .addSelect('w.wmbrnname')
+      .leftJoin('blh.customer', 'cus')
+      .addSelect('cus.title_code')
+      .addSelect('cus.cstname')
+      .addSelect('cus.csttype')
+      .leftJoin('blh.childs', 'c')
       .addSelect('c.bld_pid')
       .addSelect('c.blh_pid')
       .addSelect('c.iprod')
@@ -168,10 +182,12 @@ export class BillsService {
       .addSelect('c.soinserttime')
       .addSelect('c.socanceltime')
       .leftJoin('c.item', 'i')
+      .addSelect('i.iprod')
       .addSelect('i.idesc')
-      .where('bl_header.sotowhs = :sotowhs', { sotowhs })
-      .andWhere('DATE(bl_header.sodate) = DATE(:datenow)', {
-        datenow: getDateTimeTZAsiaBangkok(),
+
+      .where('blh.sotowhs = :warehouse_code', { warehouse_code: warehouseCode })
+      .andWhere('DATE(blh.sodate) = DATE(:current_date)', {
+        current_date: currentDate,
       })
       // .andWhere('DATE(bl_header.sodate) = DATE(:datenow)', { datenow: date })
       .getMany();
