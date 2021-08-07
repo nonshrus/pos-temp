@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
-import { Connection, Repository } from 'typeorm';
+import { Connection } from 'typeorm';
 import { ItemEntity } from './entities/item.entity';
 import { ItemDiscountRepository } from './repositories/item-discount.repository';
 import { ItemExchangeRepository } from './repositories/item-exchange.repository';
@@ -32,15 +31,12 @@ export class ItemsService {
       .leftJoinAndSelect('item.unit', 'unit')
       .leftJoinAndSelect('item.brand', 'brand')
       .leftJoinAndSelect('item.group', 'group')
-      .where(
-        '(item.iprod = :iprod) AND item.iactive =:iactive',
-        {
-          iprod: barcode,
-          iactive: 'Y',
-        },
-      )
+      .where('(item.iprod = :iprod) AND item.iactive =:iactive', {
+        iprod: barcode,
+        iactive: 'Y',
+      })
       .getOne();
-    return search
+    return search;
   }
 
   async searchItemByBarcode(
@@ -50,7 +46,28 @@ export class ItemsService {
     this.logger.log('search barcode ' + barcode);
     const search = await this.itemRepository
       .createQueryBuilder('item')
+      .leftJoinAndSelect('item.unit', 'unit')
+      .leftJoinAndSelect('item.brand', 'brand')
+      .leftJoinAndSelect('item.group', 'group')
       .where('item.iprod like :iprod', { iprod: '%' + barcode + '%' })
+      .take(option.take)
+      .getMany();
+    return search;
+  }
+
+  async searchItemByProductName(
+    productName: string,
+    option: BaseOptionParam = { take: 10 },
+  ): Promise<any> {
+    this.logger.log('search name ' + name);
+    const search = await this.itemRepository
+      .createQueryBuilder('item')
+      .leftJoinAndSelect('item.unit', 'unit')
+      .leftJoinAndSelect('item.brand', 'brand')
+      .leftJoinAndSelect('item.group', 'group')
+      .where('item.idesc like :product_name', {
+        product_name: '%' + productName + '%',
+      })
       .take(option.take)
       .getMany();
     return search;
@@ -150,7 +167,5 @@ export class ItemsService {
       .andWhere('u.iprod = :barcode', { barcode });
 
     return await queryCommand.getMany();
-
-    return this.unitRepository.find({ iprod: barcode });
   }
 }

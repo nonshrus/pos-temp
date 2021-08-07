@@ -8,4 +8,6 @@ export interface QueryOneItem {}
 
 export interface QuerySearchItem extends QueryAllItems {
   q?: string;
+  barcode?: string;
+  product_name?: string;
 }

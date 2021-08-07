@@ -1,4 +1,4 @@
-import { Get, Query } from '@nestjs/common';
+import { BadRequestException, Get, Query } from '@nestjs/common';
 import { Controller, Logger, Param } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { QueryAllItems, QuerySearchItem } from './dto/request.dto';
@@ -24,19 +24,59 @@ export class ItemsController {
     return { items: items };
   }
 
+  /**
+   *
+   * @param q ภาครวม
+   * @param barcode บาร์โค๊ด
+   * @param product_name ชื่อสินค้า
+   * @returns JSON items
+   */
   @Get('/search')
   async searchItem(@Query() query: QuerySearchItem): Promise<any> {
     const option: BaseOptionParam = {
-      take: +query.limit || 10,
+      take: +query.limit || 20,
       skip: +query.offset || 0,
     };
-    const searchItem = await this.itemsService.searchItem(query.q, option);
-    return { items: searchItem };
+
+    if (query?.q) {
+      try {
+        const searchItem = await this.itemsService.searchItem(query.q, option);
+        return { items: searchItem };
+      } catch (error) {
+        this.logger.error(error);
+      }
+    }
+
+    if (query?.barcode) {
+      try {
+        const searchItem = await this.itemsService.searchItemByBarcode(
+          query.barcode,
+          option,
+        );
+        return { items: searchItem };
+      } catch (error) {
+        this.logger.error(error);
+      }
+    }
+
+    if (query?.product_name) {
+      try {
+        const searchItem = await this.itemsService.searchItemByProductName(
+          query.product_name,
+          option,
+        );
+        return { items: searchItem };
+      } catch (error) {
+        this.logger.error(error);
+      }
+    }
+
+    throw new BadRequestException('Invalid wrong search query');
   }
 
   @Get('/:barcode')
   async getOneItem(@Param('barcode') barcode: string): Promise<any> {
-    const item =  await this.itemsService.getOneItem(barcode);
+    const item = await this.itemsService.getOneItem(barcode);
     return { item: item };
   }
 
