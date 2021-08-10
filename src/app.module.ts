@@ -8,6 +8,7 @@ import { ItemsModule } from './modules/items/items.module';
 import { WarehousesModule } from './modules/warehouses/warehouses.module';
 import { CustomersModule } from './modules/customers/customers.module';
 import { BillsModule } from './modules/bills/bills.module';
+import { AmountModule } from './modules/amount/amount.module';
 import { TaxesModule } from './modules/taxes/taxes.module';
 import { PromotionsModule } from './modules/promotions/promotions.module';
 import { ConditionsModule } from './modules/conditions/conditions.module';
@@ -40,6 +41,7 @@ import { ConfigurationModule } from './modules/configuration/configuration.modul
     PromotionsModule,
     ConditionsModule,
     CashiersModule,
+    AmountModule,
     UsersModule,
     AuthModule,
     ReturnsModule,

@@ -83,7 +83,7 @@ export class BlHeaderEntity {
   @Column({ default: 1 })
   socdterm?: number; //		integer 		null default 1,		-- ชำระเงินภายใน (วัน)
   @Column({ type: 'datetime' })
-  soduedate?: string; //		datetime	null,			-- กำหนดชำระเงิน  (วันที่)
+  soduedate?: Date; //		datetime	null,			-- กำหนดชำระเงิน  (วันที่)
   @Column()
   sorefbill?: string; //		varchar(20)	null,			-- เอกสารอ้างอิงบิลขาย
   @Column()

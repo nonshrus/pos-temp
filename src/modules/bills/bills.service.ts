@@ -184,7 +184,6 @@ export class BillsService {
       .leftJoin('c.item', 'i')
       .addSelect('i.iprod')
       .addSelect('i.idesc')
-
       .where('blh.sotowhs = :warehouse_code', { warehouse_code: warehouseCode })
       .andWhere('DATE(blh.sodate) = DATE(:current_date)', {
         current_date: currentDate,
