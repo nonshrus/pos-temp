@@ -474,3 +474,8 @@ Content-Type:  application/json
 ############################### Controller Promotions ################################
 ### get promotion by barcode
 GET {{hostname}}/promotions/product/0601100000333/warehouse/001 HTTP/1.1
+
+
+############################### Controller Amount Bath Rate ################################
+### get all amount Bath
+GET {{hostname}}/amount/ HTTP/1.1
