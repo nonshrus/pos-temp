@@ -29,8 +29,36 @@ export class CustomerBranchesService {
     option: BaseOptionParam = { take: 20 },
   ): Promise<CustomerBranchEntity[]> {
     this.logger.log('service get all customer branches with customer');
-    const filterBy = { cstcode: customerCode };
+    const filterBy = { customerCode: customerCode, active: 'Y' };
+    return this.customerBranchesRepository
+      .createQueryBuilder('cb')
+      .select('cb.cstcode')
+      .addSelect('cb.cstbcode')
+      .addSelect('cb.cstbname')
+      .addSelect('cb.cstbadd_no')
+      .addSelect('cb.cstbadd_alley')
+      .addSelect('cb.cstbadd_street')
+      .addSelect('cb.cstbadd_moo')
+      .addSelect('cb.tmbn_code')
+      .addSelect('cb.ampr_code')
+      .addSelect('cb.prvn_code')
+      .addSelect('cb.cstbtel')
+      .addSelect('cb.cstbactive')
+      .leftJoin('cb.tambon', 'tambon')
+      .addSelect('tambon.tmbn_code')
+      .addSelect('tambon.tmbn_name')
+      .addSelect('tambon.tmbn_zipcode')
+      .leftJoin('cb.amphur', 'amphur')
+      .addSelect('amphur.ampr_code')
+      .addSelect('amphur.ampr_name')
+      .leftJoin('cb.province', 'province')
+      .addSelect('province.prvn_code')
+      .addSelect('province.prvn_name')
+      .where('cb.cstcode = :customerCode AND cb.cstbactive = :active', filterBy)
+      .getMany();
+
     return this.customerBranchesRepository.find({
+      relations: ['tambon'],
       where: filterBy,
       ...option,
     });

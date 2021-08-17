@@ -1,6 +1,9 @@
 ### UPDATE LOG
 
 #
+- update search product name get multibar
+- update get all branches with one customers fix: v2
+#
 - update search item by only barcode
 - update search item by only product name
 
