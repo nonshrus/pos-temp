@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { Connection } from 'typeorm';
 import { ItemEntity } from './entities/item.entity';
+import { ItemBarcodeRepository } from './repositories/item-barcode.repository';
 import { ItemDiscountRepository } from './repositories/item-discount.repository';
 import { ItemExchangeRepository } from './repositories/item-exchange.repository';
 import { ItemSetRepository } from './repositories/item-set.repository';
@@ -18,6 +19,7 @@ export class ItemsService {
     private itemDiscountRepository: ItemDiscountRepository,
     private itemSetRepository: ItemSetRepository,
     private itemExchangeRepository: ItemExchangeRepository,
+    private itemBarcodeRepository: ItemBarcodeRepository,
     private unitRepository: UnitRepository,
   ) {}
 
@@ -62,12 +64,43 @@ export class ItemsService {
     this.logger.log('search name ' + productName);
     const search = await this.itemRepository
       .createQueryBuilder('item')
+      // .leftJoinAndSelect('item.unit', 'unit')
+      // .leftJoinAndSelect('item.brand', 'brand')
+      // .leftJoinAndSelect('item.group', 'group')
+      .leftJoin('item.multi_barcode', 'multi_barcode')
+      .addSelect('multi_barcode.barcode')
+      .addSelect('multi_barcode.parcode')
+      .where('item.idesc like :product_name', {
+        product_name: '%' + productName + '%',
+      })
+      .take(option.take)
+      .addOrderBy('item.idesc', 'ASC')
+      .getMany();
+    return search;
+  }
+
+  async searchMultiItemByProductName(
+    productName: string,
+    option: BaseOptionParam = { take: 10 },
+  ): Promise<any> {
+    this.logger.log('search name ' + productName);
+    const search = await this.itemBarcodeRepository
+      .createQueryBuilder('item_barcode')
+      // .select('childs.barcode')
+      // .leftJoin('item_barcode.childs', 'childs')
+      .select('item_barcode.parcode')
+      .addSelect('item_barcode.barcode')
+      .addSelect('item.iprod')
+      .addSelect('item.idesc')
+      .leftJoin('item_barcode.item', 'item')
       .leftJoinAndSelect('item.unit', 'unit')
       .leftJoinAndSelect('item.brand', 'brand')
       .leftJoinAndSelect('item.group', 'group')
       .where('item.idesc like :product_name', {
         product_name: '%' + productName + '%',
       })
+      .groupBy('item_barcode.parcode')
+      .addOrderBy('item.idesc', 'ASC')
       .take(option.take)
       .getMany();
     return search;
@@ -167,5 +200,25 @@ export class ItemsService {
       .andWhere('u.iprod = :barcode', { barcode });
 
     return await queryCommand.getMany();
+  }
+
+  async getMultiBarcodeByParcode(
+    parcode: string,
+    // option: BaseOptionParam = {},
+  ) {
+    this.logger.log('find parcode ' + parcode);
+    return (
+      this.itemBarcodeRepository
+        .createQueryBuilder('item_barcode')
+        .select('item_barcode.barcode')
+        // .addSelect('item_barcode.parcode')
+        .where('item_barcode.parcode = :parcode', { parcode: parcode })
+        .getMany()
+    );
+    // return this.itemBarcodeRepository.find({
+    //   select: ['barcode'],
+    //   where: { parcode: parcode },
+    //   // ...option,
+    // });
   }
 }

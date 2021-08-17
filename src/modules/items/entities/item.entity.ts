@@ -1,4 +1,12 @@
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+  PrimaryColumn,
+} from 'typeorm';
+import { ItemBarcodeEntity } from './item-barcode.entity';
 import { ItemBrandEntity } from './item-brand.entity';
 import { ItemGroupEntity } from './item-group.entity';
 import { ItemUnitEntity } from './item-unit.entity';
@@ -56,13 +64,17 @@ export class ItemEntity {
 
   @ManyToOne((type) => ItemUnitEntity)
   @JoinColumn({ name: 'untcode' })
-  unit: ItemUnitEntity;
+  unit?: ItemUnitEntity;
 
   @ManyToOne((type) => ItemBrandEntity)
   @JoinColumn({ name: 'brncode' })
-  brand: ItemUnitEntity;
+  brand?: ItemUnitEntity;
 
   @ManyToOne((type) => ItemGroupEntity)
   @JoinColumn({ name: 'igrcode' })
-  group: ItemGroupEntity;
+  group?: ItemGroupEntity;
+
+  @OneToMany((type) => ItemBarcodeEntity, (itemBarcode) => itemBarcode.item)
+  @JoinColumn({ name: 'iprod', referencedColumnName: 'parcode' })
+  multi_barcode?: ItemBarcodeEntity[];
 }

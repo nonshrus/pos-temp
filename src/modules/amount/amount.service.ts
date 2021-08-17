@@ -6,9 +6,7 @@ import { AmountRepository } from './repositories/amount.repository';
 export class AmountService {
   private logger = new Logger(AmountService.name);
 
-  constructor(
-    private amountRepository: AmountRepository,
-  ) {}
+  constructor(private amountRepository: AmountRepository) {}
 
   async getAllAmount(option: BaseOptionParam = { take: 100 }) {
     return this.amountRepository.find({ ...option });

@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { CustomerBranchEntity } from 'src/modules/customers/entities/customer-branch.entity';
 import { CustomerEntity } from 'src/modules/customers/entities/customer.entity';
 import { UserXunEntity } from 'src/modules/users/entities/user-xun.entity';
 import { WarehouseEntity } from 'src/modules/warehouses/entities/warehouse.entity';
@@ -131,6 +132,10 @@ export class BlHeaderEntity {
   @ManyToOne((type) => CustomerEntity)
   @JoinColumn({ name: 'cstcode', referencedColumnName: 'cstcode' })
   customer?: CustomerEntity;
+
+  @ManyToOne((type) => CustomerBranchEntity)
+  @JoinColumn({ name: 'cstbcode', referencedColumnName: 'cstbcode' })
+  customer_branch?: CustomerBranchEntity;
 
   // @AfterLoad()
   // public transformDateTime() {

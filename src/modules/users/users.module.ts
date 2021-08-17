@@ -8,5 +8,6 @@ import { UserXunRepository } from './repositories/user-xun.repository';
   imports: [TypeOrmModule.forFeature([UserXunRepository])],
   controllers: [UsersController],
   providers: [UsersService],
+  exports: [UsersService],
 })
 export class UsersModule {}

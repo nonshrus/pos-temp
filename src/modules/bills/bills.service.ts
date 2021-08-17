@@ -20,7 +20,12 @@ export class BillsService {
   ) {}
 
   async getAllBlHeader(option: BaseOptionParam = { take: 100 }) {
-    return this.blHeaderRepository.find({ ...option });
+    return this.blHeaderRepository.find({
+      ...option,
+      order: {
+        blh_pid: 'DESC',
+      },
+    });
   }
 
   async getOneBlHeader(blh_pid: number) {
@@ -54,7 +59,12 @@ export class BillsService {
   }
 
   async getAllBlDetail(option: BaseOptionParam = { take: 100 }) {
-    return this.blDetailRepository.find({ ...option });
+    return this.blDetailRepository.find({
+      ...option,
+      order: {
+        bld_pid: 'DESC',
+      },
+    });
   }
 
   async getOneBlDetail(bld_pid: number) {
@@ -159,8 +169,12 @@ export class BillsService {
       .addSelect('w.wmbrnname')
       .leftJoin('blh.customer', 'cus')
       .addSelect('cus.title_code')
+      .addSelect('cus.cstcode')
       .addSelect('cus.cstname')
       .addSelect('cus.csttype')
+      // .leftJoin('blh.customer_branch', 'cus_b')
+      // .addSelect('cus_b.cstbcode')
+      // .addSelect('cus_b.cstbname')
       .leftJoin('blh.childs', 'c')
       .addSelect('c.bld_pid')
       .addSelect('c.blh_pid')
@@ -224,5 +238,21 @@ export class BillsService {
       .where('bl_header.sono LIKE :sono', { sono })
       .getOne();
     return bills;
+  }
+
+  async getOneReturnBill() {
+    return '';
+  }
+
+  async getAllReturnBill() {
+    return '';
+  }
+
+  async createReturnBill() {
+    return '';
+  }
+
+  async updateReturnBill() {
+    return '';
   }
 }

@@ -26,6 +26,10 @@ GET {{hostname}}/items/search?q=กล่อง&limit=100&offset=0 HTTP/1.1
 GET {{hostname}}/items/search?barcode=333 HTTP/1.1
 ### search item by only product name | default limit 20 and offset 0
 GET {{hostname}}/items/search?product_name=333 HTTP/1.1
+### search item by only product name | default limit 20 and offset 0 ไม้แขวน
+GET {{hostname}}/items/search?product_name=ไม้แขวน&limit=20 HTTP/1.1
+### search item by only product name | default limit 20 and offset 0 ไม้แขวน
+GET {{hostname}}/items/1110002250/barcode HTTP/1.1
 
 
 ### create item
