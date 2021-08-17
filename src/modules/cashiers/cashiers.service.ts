@@ -4,6 +4,7 @@ import { BaseOptionParam } from 'src/common/query';
 import { Connection, Repository } from 'typeorm';
 import { CashierHeaderEntity } from './entities/cashier-header.entity';
 import { CashierHeaderDto } from './dto/cashier-header-request.dto';
+import { getDateTimeNow } from 'src/utils/date';
 
 @Injectable()
 export class CashiersService {
@@ -16,12 +17,12 @@ export class CashiersService {
   ) {}
 
   async getAllCashierHeaderByWHSCode(ccfhwhs: string) {
-    const date = new Date();
+    const date = getDateTimeNow();
     const res = await this.cashierHeaderRepository
       .createQueryBuilder('item')
       .where('item.ccfhwhs = :ccfhwhs', { ccfhwhs: ccfhwhs })
       .andWhere('DATE(item.ccfhdate) = DATE(:datenow)', { datenow: date })
-      .orderBy("item.ccfhdate", "ASC")
+      .orderBy('item.ccfhdate', 'ASC')
       .getMany();
     return res;
   }
@@ -37,27 +38,28 @@ export class CashiersService {
   //   return res;
   // }
 
-  async saveCashierHeader(
-    cashierHeaderDto: CashierHeaderDto,
-  ): Promise<any> {
+  async saveCashierHeader(cashierHeaderDto: CashierHeaderDto): Promise<any> {
     const insert: CashierHeaderEntity = {
       ...cashierHeaderDto,
     };
-    return this.cashierHeaderRepository.insert(insert);
+    return this.cashierHeaderRepository.save(insert);
   }
 
-  async updateCashierHeader(
-    cashierHeaderDto: CashierHeaderDto,
-  ): Promise<any> {
+  async updateCashierHeader(cashierHeaderDto: CashierHeaderDto): Promise<any> {
     const date = new Date();
     return this.cashierHeaderRepository
-    .createQueryBuilder('item')
-    .update(CashierHeaderEntity)
-    .set(cashierHeaderDto)
-    .where('DATE(ccfhdate) = DATE(:datenow)', { datenow: date })
-    .andWhere('ccfhuid = :ccfhuid', { ccfhuid: cashierHeaderDto.ccfhuid })
-    .andWhere('ccfhwhs = :ccfhwhs', { ccfhwhs: cashierHeaderDto.ccfhwhs })
-    .execute();
+      .createQueryBuilder('item')
+      .update(CashierHeaderEntity)
+      .set(cashierHeaderDto)
+      .where('DATE(ccfhdate) = DATE(:datenow)', { datenow: date })
+      .andWhere('ccfhuid = :ccfhuid', { ccfhuid: cashierHeaderDto.ccfhuid })
+      .andWhere('ccfhwhs = :ccfhwhs', { ccfhwhs: cashierHeaderDto.ccfhwhs })
+      .execute();
   }
 
+  async shiftSurveyByCashier() {}
+
+  async createWarehouseCCF() {}
+
+  async getOneWarehouseCCF() {}
 }

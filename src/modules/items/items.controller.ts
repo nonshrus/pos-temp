@@ -3,18 +3,13 @@ import { Controller, Logger, Param } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { QueryAllItems, QuerySearchItem } from './dto/request.dto';
 import { ResAllItems } from './dto/response.dto';
-import { ItemEntity } from './entities/item.entity';
 import { ItemsService } from './items.service';
-import { ItemBarcodeService } from './services/item-barcode/item-barcode.service';
 
 @Controller('items')
 export class ItemsController {
   private logger = new Logger(ItemsController.name);
 
-  constructor(
-    private itemsService: ItemsService,
-    private itemBarcodeService: ItemBarcodeService,
-  ) {}
+  constructor(private itemsService: ItemsService) {}
 
   @Get('/')
   async getAllItems(@Query() query: QueryAllItems): Promise<ResAllItems> {
@@ -61,11 +56,25 @@ export class ItemsController {
 
     if (query?.product_name) {
       try {
-        const searchItem = await this.itemsService.searchItemByProductName(
+        const searchItem = await this.itemsService.searchMultiItemByProductName(
           query.product_name,
           option,
         );
-        return { items: searchItem };
+
+        const calculated = searchItem.map(async (prepareItem: any) => {
+          const multiBarcode = await this.itemsService.getMultiBarcodeByParcode(
+            prepareItem.parcode,
+          );
+
+          return {
+            ...prepareItem,
+            multi_barcode: multiBarcode,
+          };
+        });
+
+        const s = await Promise.all(calculated);
+
+        return { items: s };
       } catch (error) {
         this.logger.error(error);
       }
@@ -88,9 +97,7 @@ export class ItemsController {
 
   @Get('/:par_code/barcode')
   async getMultiBarcode(@Param('par_code') par_code: string): Promise<any> {
-    const items = await this.itemBarcodeService.getMultiBarcodeByParcode(
-      par_code,
-    );
+    const items = await this.itemsService.getMultiBarcodeByParcode(par_code);
     return { items: items };
   }
 }

@@ -29,6 +29,14 @@ export function getDateTimeFormat0(date = new Date()) {
   return dayjs(date).format('YYYY-MM-DD 00:00:00');
 }
 
+export function formatDateTimeYYYYMMDD(date = new Date()) {
+  return dayjs(date).format('YYYY-MM-DD HH:mm:ss');
+}
+
+export function formatDateTimeYYYYMMDD0(date = new Date()) {
+  return dayjs(date).format('YYYY-MM-DD 00:00:00');
+}
+
 export function getDateDC() {
   const base = 543;
   const date = dayjs().add(base, 'year');
@@ -62,6 +70,10 @@ export function getDateTimeTZAsiaBangkok0(date = new Date()) {
 
 export function getDateTimeTZAsiaBangkok0TypeDate(date = new Date()) {
   return dayjs.utc(date).tz('Asia/Bangkok').toDate();
+}
+
+export function getDateTimeNow(date = new Date(), tz = 'Asia/Bangkok') {
+  return dayjs.utc(date).tz(tz).toDate();
 }
 
 export default {

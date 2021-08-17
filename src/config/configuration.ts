@@ -14,7 +14,7 @@ export default () => ({
     //     : false,
     entities: ['dist/**/*.entity{.ts,.js}'],
     dateStrings: true,
-    logger: true,
+    logging: process.env.NODE_ENV !== 'production',
     // debugger: true,
   },
 });

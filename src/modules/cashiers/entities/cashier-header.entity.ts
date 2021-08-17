@@ -42,12 +42,11 @@ export class CashierHeaderEntity {
 
   @Column()
   ccfhstatus: string; //		char (1)		null  default 'N',		-- สถานะรายการ
-                      //-- 'N' = Cashier ใหม่
-                      //-- 'C' = ยกเลิก Cashier
-                      //-- 'U' = มีการดึงเงินแล้ว และ ปรับปรุงรายการ
-                      //-- 'F' = ปิดการขายแล้ว (รวม Link1, Link2, Li nk3)
+  //-- 'N' = Cashier ใหม่
+  //-- 'C' = ยกเลิก Cashier
+  //-- 'U' = มีการดึงเงินแล้ว และ ปรับปรุงรายการ
+  //-- 'F' = ปิดการขายแล้ว (รวม Link1, Link2, Li nk3)
 
   @Column()
   ccfh_link: string; //	char (1)		null  default 'N',		-- Status Link To Odoo
-  
 }
