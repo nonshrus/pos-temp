@@ -57,6 +57,31 @@ export class ItemsService {
     return search;
   }
 
+  async getParcodeItemByBarcode(
+    barcode: string,
+    // option: BaseOptionParam = { take: 10 },
+  ): Promise<any> {
+    this.logger.log('get parcode item by barcode ' + barcode);
+    const search = await this.itemBarcodeRepository
+      .createQueryBuilder('item_barcode')
+      .select('item_barcode.parcode')
+      .addSelect('item_barcode.barcode')
+      .addSelect('item.iprod')
+      .addSelect('item.idesc')
+      .leftJoin('item_barcode.item', 'item')
+      .leftJoinAndSelect('item.unit', 'unit')
+      .leftJoinAndSelect('item.brand', 'brand')
+      .leftJoinAndSelect('item.group', 'group')
+      .where('item_barcode.barcode = :barcode', {
+        barcode: barcode,
+      })
+      .groupBy('item_barcode.parcode')
+      // .addOrderBy('item.idesc', 'ASC')
+      // .take(option.take)
+      .getOne();
+    return search;
+  }
+
   async searchItemByProductName(
     productName: string,
     option: BaseOptionParam = { take: 10 },

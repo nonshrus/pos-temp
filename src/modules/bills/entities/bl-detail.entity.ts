@@ -10,6 +10,7 @@ import {
 } from 'typeorm';
 import { BlHeaderEntity } from './bl-header.entity';
 import { ItemUnitEntity } from 'src/modules/items/entities/item-unit.entity';
+import { ItemBarcodeEntity } from 'src/modules/items/entities/item-barcode.entity';
 
 @Entity('bl_detail')
 @Index(['sono', 'iprod', 'soserlno'], { unique: true })
@@ -74,9 +75,13 @@ export class BlDetailEntity {
   @JoinColumn({ name: 'sono', referencedColumnName: 'sono' })
   header?: BlHeaderEntity;
 
-  @ManyToOne((type) => ItemEntity)
-  @JoinColumn({ name: 'iprod', referencedColumnName: 'iprod' })
-  item?: ItemEntity;
+  // @ManyToOne((type) => ItemEntity)
+  // @JoinColumn({ name: 'iprod', referencedColumnName: 'iprod' })
+  // item?: ItemEntity;
+
+  @ManyToOne((type) => ItemBarcodeEntity)
+  @JoinColumn({ name: 'iprod', referencedColumnName: 'barcode' })
+  item_barcode?: ItemBarcodeEntity;
 
   @ManyToOne((type) => ItemUnitEntity)
   @JoinColumn({ name: 'untcode', referencedColumnName: 'untcode' })

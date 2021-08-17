@@ -33,7 +33,7 @@ export class BillsController {
 
   constructor(
     private billsService: BillsService,
-    private ItemsService: ItemsService,
+    private itemsService: ItemsService,
   ) {
     this.logger.debug(getTimeTZAsiaBangkok());
     this.logger.debug(getDateBC());
@@ -70,7 +70,23 @@ export class BillsController {
     const option: BaseOptionParam = { take: +limit || 1, skip: +offset || 0 };
     if (sono) {
       const headers = await this.billsService.searchBlHeaderSono(sono, option);
-      return { bill: headers };
+
+      const getChildsAndParcode = headers.childs.map(async (child) => {
+        const parcode = await this.itemsService.getParcodeItemByBarcode(
+          child.iprod,
+        );
+
+        return {
+          ...child,
+          item: parcode.item,
+        };
+      });
+
+      const childs = await Promise.all(getChildsAndParcode);
+
+      const item = { ...headers, childs };
+
+      return { bill: item };
     }
     throw new BadRequestException('param wrong');
   }

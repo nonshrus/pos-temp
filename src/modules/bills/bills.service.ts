@@ -233,8 +233,12 @@ export class BillsService {
       .addSelect('c.solinetype')
       .addSelect('c.soinserttime')
       .addSelect('c.socanceltime')
-      .leftJoin('c.item', 'i')
-      .addSelect('i.idesc')
+      // .leftJoin('c.item_barcode', 'ib')
+      // .leftJoin('ib.item', 'i')
+      // .addSelect('ib.barcode')
+      // .addSelect('ib.parcode')
+      // .leftJoin('c.item', 'i')
+      // .addSelect('i.idesc')
       .where('bl_header.sono LIKE :sono', { sono })
       .getOne();
     return bills;

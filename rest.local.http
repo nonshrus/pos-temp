@@ -22,14 +22,14 @@ GET {{hostname}}/items/search?q=กล่อง HTTP/1.1
 ### search item from barcode and product name
 GET {{hostname}}/items/search?q=กล่อง&limit=100&offset=0 HTTP/1.1
 
-### search item by only barcode  | default limit 20 and offset 0
-GET {{hostname}}/items/search?barcode=333 HTTP/1.1
+### search item by only barcode  | default limit 20 and offset 0 1110008644 333
+GET {{hostname}}/items/search?barcode=1110002250 HTTP/1.1
 ### search item by only product name | default limit 20 and offset 0
 GET {{hostname}}/items/search?product_name=333 HTTP/1.1
 ### search item by only product name | default limit 20 and offset 0 ไม้แขวน
 GET {{hostname}}/items/search?product_name=ไม้แขวน&limit=20 HTTP/1.1
-### find multibar code by parcode
-GET {{hostname}}/items/1110002250/barcode HTTP/1.1
+### find multibar code by parcode 1110008644 1110002250
+GET {{hostname}}/items/1110008644/barcode HTTP/1.1
 
 
 ### create item
@@ -297,6 +297,7 @@ GET {{hostname}}/bills HTTP/1.1
 GET {{hostname}}/bills/991/new HTTP/1.1
 ### search bill header childs
 ### !FIXME update warehouse name
+### !FIX2 update item barcode
 GET {{hostname}}/bills/search?sono=BL9911-210727-0003 HTTP/1.1
 ### get one bill header
 GET {{hostname}}/bills/4198119 HTTP/1.1
