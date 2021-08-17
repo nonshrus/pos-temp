@@ -86,8 +86,6 @@ export class ItemsService {
     this.logger.log('search name ' + productName);
     const search = await this.itemBarcodeRepository
       .createQueryBuilder('item_barcode')
-      // .select('childs.barcode')
-      // .leftJoin('item_barcode.childs', 'childs')
       .select('item_barcode.parcode')
       .addSelect('item_barcode.barcode')
       .addSelect('item.iprod')
