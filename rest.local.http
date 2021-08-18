@@ -245,7 +245,7 @@ Content-Type:  application/json
 GET {{hostname}}/customers/branches HTTP/1.1
 
 ### get all branches with one customers
-### fix: v2
+### fix: v2 | 001
 GET {{hostname}}/customers/001/branches HTTP/1.1
 
 

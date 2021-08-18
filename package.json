@@ -33,11 +33,11 @@
     "cross-env": "^7.0.3",
     "dayjs": "^1.10.6",
     "helmet": "^4.6.0",
-    "mysql2": "^2.2.5",
+    "mysql2": "^2.3.0",
     "reflect-metadata": "^0.1.13",
     "rimraf": "^3.0.2",
     "rxjs": "^7.2.0",
-    "typeorm": "^0.2.34",
+    "typeorm": "^0.2.37",
     "xmlrpc": "^1.3.2"
   },
   "devDependencies": {
