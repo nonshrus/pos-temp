@@ -2,6 +2,10 @@
 
 # 2021-08-19
 - fix: error bill new warehouse
+- add: save cash pull out
+- update: save cashier
+- add: get cash pull out
+- update: get all cashier
 #
 - update search product name get multibar
 - update get all branches with one customers fix: v2

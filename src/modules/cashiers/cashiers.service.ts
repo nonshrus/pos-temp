@@ -4,7 +4,10 @@ import { BaseOptionParam } from 'src/common/query';
 import { Connection, Repository } from 'typeorm';
 import { CashierHeaderEntity } from './entities/cashier-header.entity';
 import { CashierHeaderDto } from './dto/cashier-header-request.dto';
-import { getDateTimeNow } from 'src/utils/date';
+import { getDate, getDateTimeNow, getMonth, getYear } from 'src/utils/date';
+import { CashierDetailRepository } from './repositories/cashier-detail.repository';
+import { CashierHeaderRepository } from './repositories/cashier-header.repository';
+import { CreateCashPullOutDto } from './dto/create-cash-pullout.dto';
 
 @Injectable()
 export class CashiersService {
@@ -12,17 +15,30 @@ export class CashiersService {
 
   constructor(
     private myposConnection: Connection,
-    @InjectRepository(CashierHeaderEntity)
-    private cashierHeaderRepository: Repository<CashierHeaderEntity>,
+    private cashierHeaderRepository: CashierHeaderRepository,
+    private cashierDetailRepository: CashierDetailRepository,
   ) {}
 
   async getAllCashierHeaderByWHSCode(ccfhwhs: string) {
-    const date = getDateTimeNow();
     const res = await this.cashierHeaderRepository
-      .createQueryBuilder('item')
-      .where('item.ccfhwhs = :ccfhwhs', { ccfhwhs: ccfhwhs })
-      .andWhere('DATE(item.ccfhdate) = DATE(:datenow)', { datenow: date })
-      .orderBy('item.ccfhdate', 'ASC')
+      .createQueryBuilder('ch')
+      .where('ch.ccfhwhs = :ccfhwhs', { ccfhwhs: ccfhwhs })
+      .andWhere('ch.ccfhyyyy = :yyyy', { yyyy: getYear() })
+      .andWhere('ch.ccfhmm = :mm', { mm: getMonth() })
+      .andWhere('ch.ccfhdd = :dd', { dd: getDate() })
+      .orderBy('ch.ccfhdate', 'ASC')
+      .getMany();
+    return res;
+  }
+
+  async getAllCashierDetailByWHSCode(ccfHeaderWhs: string) {
+    const res = await this.cashierDetailRepository
+      .createQueryBuilder('cd')
+      .where('cd.ccfdwhs = :ccfdwhs', { ccfdwhs: ccfHeaderWhs })
+      .andWhere('cd.ccfdyyyy = :yyyy', { yyyy: getYear() })
+      .andWhere('cd.ccfdmm = :mm', { mm: getMonth() })
+      .andWhere('cd.ccfddd = :dd', { dd: getDate() })
+      .orderBy('cd.ccfdpickdt', 'ASC')
       .getMany();
     return res;
   }
@@ -39,22 +55,27 @@ export class CashiersService {
   // }
 
   async saveCashierHeader(cashierHeaderDto: CashierHeaderDto): Promise<any> {
-    const insert: CashierHeaderEntity = {
-      ...cashierHeaderDto,
-    };
-    return this.cashierHeaderRepository.save(insert);
+    return this.cashierHeaderRepository.insert(cashierHeaderDto);
   }
 
   async updateCashierHeader(cashierHeaderDto: CashierHeaderDto): Promise<any> {
-    const date = new Date();
+    // const date = new Date();
     return this.cashierHeaderRepository
-      .createQueryBuilder('item')
+      .createQueryBuilder('ch')
       .update(CashierHeaderEntity)
       .set(cashierHeaderDto)
-      .where('DATE(ccfhdate) = DATE(:datenow)', { datenow: date })
-      .andWhere('ccfhuid = :ccfhuid', { ccfhuid: cashierHeaderDto.ccfhuid })
-      .andWhere('ccfhwhs = :ccfhwhs', { ccfhwhs: cashierHeaderDto.ccfhwhs })
+      .where('ch.ccfhwhs = :ccfhwhs', { ccfhwhs: cashierHeaderDto.ccfhwhs })
+      .andWhere('ch.ccfdyyyy = :yyyy', { yyyy: getYear() })
+      .andWhere('ch.ccfdmm = :mm', { mm: getMonth() })
+      .andWhere('ch.ccfddd = :dd', { dd: getDate() })
+      .andWhere('ch.ccfhuid = :ccfhuid', {
+        ccfhuid: cashierHeaderDto.ccfhuid,
+      })
       .execute();
+  }
+
+  async createCashPullOut(createCashPullOutDto: CreateCashPullOutDto) {
+    return this.cashierDetailRepository.insert(createCashPullOutDto);
   }
 
   async shiftSurveyByCashier() {}

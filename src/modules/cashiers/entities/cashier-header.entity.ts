@@ -13,7 +13,7 @@ export class CashierHeaderEntity {
   @PrimaryColumn()
   ccfhcashno: string; // 	char (2)		not  null,			-- [PK] Cashier ลำดับที่ ("01", "02", )
   @Column()
-  ccfhdate: Date; // 	Date		not  null,			-- วันที่-เวลาปิดการขาย 2021-07-02 0:00:00
+  ccfhdate: string; // 	Date		not  null,			-- วันที่-เวลาปิดการขาย 2021-07-02 0:00:00
 
   @Column()
   ccfhuid: string; // 	varchar (10)	null,			-- User Id. (รหัสพนักงาน = "61001")
@@ -38,7 +38,7 @@ export class CashierHeaderEntity {
   @Column()
   ccfhcloseby: string; //	  varchar (50)	null,			-- ชื่อผู้ปิดการขาด
   @Column()
-  ccfhclosedt: Date; //		datetime		null,			-- วันที่-เวลาปิดการขาย
+  ccfhclosedt: string; //		datetime		null,			-- วันที่-เวลาปิดการขาย
 
   @Column()
   ccfhstatus: string; //		char (1)		null  default 'N',		-- สถานะรายการ

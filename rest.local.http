@@ -459,15 +459,45 @@ Content-Type:  application/json
 ### get Cashier by warehouse code
 GET {{hostname}}/cashiers/991 HTTP/1.1
 
+### get detail Cashier by warehouse code
+### WARNING: for put out cash
+GET {{hostname}}/cashiers/991/details HTTP/1.1
+
+
 ### save Cashier Header
 POST {{hostname}}/cashiers/ HTTP/1.1
 Content-Type:  application/json
 
 {
+    // รหัสคลัง
     "ccfhwhs": "991",
-    "ccfhuid": "10101",
-    "ccfhamtchng_resve": "3000",
-    "ccfhamtchng": "2000"
+    // รหัสผู้ดึงเงิน
+    "ccfhuid": "99101",
+    // ชื่อผู้ทำรายการ
+    "ccfhuname": "ผู้จัดการ1",
+    // จำนวนเงินสำรองทอน
+    "ccfhamtchng_resve": "5000",
+    // จำนวนเงินทอน
+    "ccfhamtchng": "2500"
+}
+
+### save cash pull out
+POST {{hostname}}/cashiers/cash_pull_out/ HTTP/1.1
+Content-Type:  application/json
+
+{
+    // รหัสคลัง
+    "ccfdwhs": "991",
+    // Cashier ลำดับที่ ("01", "02", )
+    "ccfdcashno": "11",
+    // ครั้งที่ดึงเงิน ("01", "02", )
+    "ccfdseqno": "02",
+    // ทำรายการดึงเงินโดย
+    "ccfdpickby": "ผู้จัดการ1",
+    // รหัสผู้ดึงเงิน
+    "ccfduid": "99101",
+    // จำนวนเงินที่ดึงครั้งนี้
+    "ccfdamtpick": "2500.00"
 }
 
 ### update Cashier Header cash

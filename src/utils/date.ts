@@ -76,6 +76,25 @@ export function getDateTimeNow(date = new Date(), tz = 'Asia/Bangkok') {
   return dayjs.utc(date).tz(tz).toDate();
 }
 
+export function getDateTimeNowFormat(date = new Date(), tz = 'Asia/Bangkok') {
+  return dayjs.utc(date).tz(tz).format('YYYY-MM-DD HH:mm:ss');
+}
+
+export function getDateTimeNowTypeDate(date = new Date(), tz = 'Asia/Bangkok') {
+  return dayjs.utc(date).tz(tz).toDate();
+}
+
+export function getYear(date = new Date(), tz = 'Asia/Bangkok') {
+  return dayjs.utc(date).tz(tz).format('YYYY');
+}
+
+export function getMonth(date = new Date(), tz = 'Asia/Bangkok') {
+  return dayjs.utc(date).tz(tz).format('MM');
+}
+export function getDate(date = new Date(), tz = 'Asia/Bangkok') {
+  return dayjs.utc(date).tz(tz).format('DD');
+}
+
 export default {
   getDateBC,
   getDateDC,

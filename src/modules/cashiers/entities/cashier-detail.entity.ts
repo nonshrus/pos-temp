@@ -22,9 +22,11 @@ export class CashierDetailEntity {
   @Column({ default: 0.0 })
   ccfdamtpick?: number; //   		numeric (10,2)	null  default '0.00',		-- จำนวนเงินที่ดึงครั้งนี้
   @Column()
+  ccfduid?: string; //  		varchar (10)	null,			-- รหัสผู้ทำรายการดึงเงิน
+  @Column()
   ccfdpickby?: string; //  		varchar (50)	null,			-- ทำรายการดึงเงินโดย
   @Column()
-  ccfdpickdt?: Date; // 		datetime		null,			-- วันที่-เวลาดึงเงิน
+  ccfdpickdt?: string; // 		datetime		null,			-- วันที่-เวลาดึงเงิน
 
   @Column({ default: 'N' })
   ccfdstatus: string; //  		char (1)		null  default 'N',		-- สถานะรายการ
