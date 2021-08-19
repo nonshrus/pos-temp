@@ -44,11 +44,25 @@ export class ItemsController {
 
     if (query?.barcode) {
       try {
-        const searchItem = await this.itemsService.searchItemByBarcode(
+        const searchItem = await this.itemsService.searchMultiItemByBarcode(
           query.barcode,
           option,
         );
-        return { items: searchItem };
+
+        const calculated = searchItem.map(async (prepareItem: any) => {
+          const multiBarcode = await this.itemsService.getMultiBarcodeByParcode(
+            prepareItem.parcode,
+          );
+
+          return {
+            ...prepareItem,
+            multi_barcode: multiBarcode,
+          };
+        });
+
+        const s = await Promise.all(calculated);
+
+        return { items: s };
       } catch (error) {
         this.logger.error(error);
       }
