@@ -1,5 +1,7 @@
 ### UPDATE LOG
 
+# 2021-08-19
+- fix: error bill new warehouse
 #
 - update search product name get multibar
 - update get all branches with one customers fix: v2

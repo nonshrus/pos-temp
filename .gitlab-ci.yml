@@ -48,4 +48,4 @@ deploy_production:
     - sudo docker image prune -f
   environment:
     name: production
-  when: manual
+  # when: manual

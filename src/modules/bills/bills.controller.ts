@@ -100,18 +100,16 @@ export class BillsController {
     );
 
     const transformDateTime = newBlHeaders.map(async (header) => {
-      const getChildsAndParcode = transformDateTime.childs.map(
-        async (child) => {
-          const parcode = await this.itemsService.getParcodeItemByBarcode(
-            child.iprod,
-          );
+      const getChildsAndParcode = header.childs.map(async (child) => {
+        const parcode = await this.itemsService.getParcodeItemByBarcode(
+          child.iprod,
+        );
 
-          return {
-            ...child,
-            item: parcode.item,
-          };
-        },
-      );
+        return {
+          ...child,
+          item: parcode.item,
+        };
+      });
 
       const childs = await Promise.all(getChildsAndParcode);
       // items = { ...transformDateTime, childs };
@@ -123,12 +121,9 @@ export class BillsController {
       };
     });
 
-    // let items = [];
-    // if (transformDateTime.length > 0) {
+    const newTransformDateTime = await Promise.all(transformDateTime);
 
-    // }
-
-    const createBlHeader = transformDateTime;
+    const createBlHeader = newTransformDateTime;
 
     return { bill: createBlHeader };
   }
