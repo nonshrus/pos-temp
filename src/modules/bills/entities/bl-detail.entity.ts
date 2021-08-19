@@ -75,13 +75,13 @@ export class BlDetailEntity {
   @JoinColumn({ name: 'sono', referencedColumnName: 'sono' })
   header?: BlHeaderEntity;
 
-  // @ManyToOne((type) => ItemEntity)
-  // @JoinColumn({ name: 'iprod', referencedColumnName: 'iprod' })
-  // item?: ItemEntity;
+  @ManyToOne((type) => ItemEntity)
+  @JoinColumn({ name: 'iprod', referencedColumnName: 'iprod' })
+  item?: ItemEntity;
 
-  @ManyToOne((type) => ItemBarcodeEntity)
-  @JoinColumn({ name: 'iprod', referencedColumnName: 'barcode' })
-  item_barcode?: ItemBarcodeEntity;
+  // @ManyToOne((type) => ItemBarcodeEntity)
+  // @JoinColumn({ name: 'iprod', referencedColumnName: 'barcode' })
+  // item_barcode?: ItemBarcodeEntity;
 
   @ManyToOne((type) => ItemUnitEntity)
   @JoinColumn({ name: 'untcode', referencedColumnName: 'untcode' })

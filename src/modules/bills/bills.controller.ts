@@ -95,15 +95,38 @@ export class BillsController {
   async searchBlHeaderByWarehouse(
     @Param('warehouse_code') warehouse_code: string,
   ) {
-    const newBlHeaders = await this.billsService.searchBlHeaderWarehouse(
+    const newBlHeaders: any = await this.billsService.searchBlHeaderWarehouse(
       warehouse_code,
     );
 
-    const transformDateTime = newBlHeaders.map((header) => ({
-      ...header,
-      sodate: getDateTimeTZAsiaBangkok0(header.sodate),
-      soduedate: getDateTimeTZAsiaBangkok(header.soduedate),
-    }));
+    const transformDateTime = newBlHeaders.map(async (header) => {
+      const getChildsAndParcode = transformDateTime.childs.map(
+        async (child) => {
+          const parcode = await this.itemsService.getParcodeItemByBarcode(
+            child.iprod,
+          );
+
+          return {
+            ...child,
+            item: parcode.item,
+          };
+        },
+      );
+
+      const childs = await Promise.all(getChildsAndParcode);
+      // items = { ...transformDateTime, childs };
+      return {
+        ...header,
+        sodate: getDateTimeTZAsiaBangkok0(header.sodate),
+        soduedate: getDateTimeTZAsiaBangkok(header.soduedate),
+        childs,
+      };
+    });
+
+    // let items = [];
+    // if (transformDateTime.length > 0) {
+
+    // }
 
     const createBlHeader = transformDateTime;
 
