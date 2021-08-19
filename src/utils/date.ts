@@ -53,20 +53,19 @@ export function getDateTimeNoTime() {
 }
 
 export function getDateTZAsiaBangkok(date = new Date()) {
-  return getDateFormat(dayjs.utc(date).tz('Asia/Bangkok').toDate());
+  return dayjs.utc(date).tz('Asia/Bangkok').format('YYYY-MM-DD');
 }
 
 export function getTimeTZAsiaBangkok(date = new Date()) {
-  return getTimeFormat(dayjs.utc(date).tz('Asia/Bangkok').toDate());
+  return dayjs.utc(date).tz('Asia/Bangkok').format('HH:mm:ss');
 }
 
 export function getDateTimeTZAsiaBangkok(date = new Date()) {
   return dayjs.utc(date).tz('Asia/Bangkok').format('YYYY-MM-DD HH:mm:ss');
-  // return getDateTimeFormat(dayjs.utc(date).tz('Asia/Bangkok').toDate());
 }
 
 export function getDateTimeTZAsiaBangkok0(date = new Date()) {
-  return getDateTimeFormat0(dayjs.utc(date).tz('Asia/Bangkok').toDate());
+  return dayjs.utc(date).tz('Asia/Bangkok').format('YYYY-MM-DD 00:00:00');
 }
 
 export function getDateTimeTZAsiaBangkok0TypeDate(date = new Date()) {
