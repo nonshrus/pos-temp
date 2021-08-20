@@ -6,6 +6,7 @@
 - update: save cashier
 - add: get cash pull out
 - update: get all cashier
+- update: search barcode refactor code to format data like search product name
 #
 - update search product name get multibar
 - update get all branches with one customers fix: v2
