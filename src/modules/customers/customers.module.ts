@@ -11,7 +11,6 @@ import { CustomerReligionRepository } from './repositories/customer-religion.ent
 import { CustomerTitleRepository } from './repositories/customer-title.repository';
 import { CustomerTypeRepository } from './repositories/customer-type.repository';
 import { CustomerRepository } from './repositories/customer.repository';
-import { CustomerBranchesService } from './services/customer-branches/customer-branches.service';
 
 @Module({
   imports: [
@@ -28,6 +27,6 @@ import { CustomerBranchesService } from './services/customer-branches/customer-b
     ]),
   ],
   controllers: [CustomersController],
-  providers: [CustomersService, CustomerBranchesService],
+  providers: [CustomersService],
 })
 export class CustomersModule {}
