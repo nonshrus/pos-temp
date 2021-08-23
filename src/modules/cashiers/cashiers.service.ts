@@ -35,7 +35,7 @@ export class CashiersService {
     const res = await this.cashierDetailRepository
       .createQueryBuilder('cd')
       .where('cd.ccfdwhs = :ccfdwhs', { ccfdwhs: ccfHeaderWhs })
-      .andWhere('cd.ccfhuid = :ccfhuid', { ccfhuid: ccfHeaderUid })
+      .andWhere('cd.ccfduid = :ccfduid', { ccfduid: ccfHeaderUid })
       .andWhere('cd.ccfdyyyy = :yyyy', { yyyy: getYear() })
       .andWhere('cd.ccfdmm = :mm', { mm: getMonth() })
       .andWhere('cd.ccfddd = :dd', { dd: getDate() })
