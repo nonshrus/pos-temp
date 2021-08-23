@@ -34,12 +34,13 @@ export class CashiersController {
   }
 
   // get cashier put out
-  @Get('/:ccf_header_whs/details')
+  @Get('/:ccf_header_whs/details/:ccfhuid')
   async getAllCashPullOutByWHSCode(
     @Param('ccf_header_whs') ccf_header_whs: string,
+    @Param('ccfhuid') ccfhuid: string,
   ) {
-    const details = await this.cashiersService.getAllCashierDetailByWHSCode(
-      ccf_header_whs,
+    const details = await this.cashiersService.getAllCashierDetailByWHSCodeUid(
+      ccf_header_whs,ccfhuid
     );
     return {
       ccf_details: details,

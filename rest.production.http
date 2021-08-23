@@ -454,7 +454,7 @@ GET {{hostname}}/cashiers/991 HTTP/1.1
 
 ### get detail Cashier by warehouse code
 ### WARNING: for put out cash
-GET {{hostname}}/cashiers/991/details HTTP/1.1
+GET {{hostname}}/cashiers/991/details/99101 HTTP/1.1
 
 ### save Cashier Header
 POST {{hostname}}/cashiers/ HTTP/1.1

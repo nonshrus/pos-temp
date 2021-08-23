@@ -31,10 +31,11 @@ export class CashiersService {
     return res;
   }
 
-  async getAllCashierDetailByWHSCode(ccfHeaderWhs: string) {
+  async getAllCashierDetailByWHSCodeUid(ccfHeaderWhs: string, ccfHeaderUid: string) {
     const res = await this.cashierDetailRepository
       .createQueryBuilder('cd')
       .where('cd.ccfdwhs = :ccfdwhs', { ccfdwhs: ccfHeaderWhs })
+      .andWhere('cd.ccfduid = :ccfduid', { ccfduid: ccfHeaderUid })
       .andWhere('cd.ccfdyyyy = :yyyy', { yyyy: getYear() })
       .andWhere('cd.ccfdmm = :mm', { mm: getMonth() })
       .andWhere('cd.ccfddd = :dd', { dd: getDate() })
