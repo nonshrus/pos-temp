@@ -81,6 +81,6 @@ export class CustomerBranchesService {
 
   async createCustomerBranch(createCustomerBranchDto: CreateCustomerBranchDto) {
     createCustomerBranchDto.cstbupdate = getDateTZAsiaBangkok();
-    return this.customerBranchesRepository.save(createCustomerBranchDto);
+    return this.customerBranchesRepository.insert(createCustomerBranchDto);
   }
 }

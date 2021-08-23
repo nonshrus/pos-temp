@@ -245,9 +245,66 @@ Content-Type:  application/json
 GET {{hostname}}/customers/branches HTTP/1.1
 
 ### get all branches with one customers
-### fix: v2 | 001
-GET {{hostname}}/customers/001/branches HTTP/1.1
+### fix: v2 | 001  081011002
+GET {{hostname}}/customers/081011002/branches HTTP/1.1
 
+### create one customer branchs 081011002
+POST {{hostname}}/customers/081011002/branches HTTP/1.1
+Content-Type: application/json
+
+{
+    // เลขที่สาขา "00000", "00001"
+    "cstbcode": "00002",
+    //ชื่อสาขา
+    "cstbname": "ที่อยู่ 2",
+    // ที่อยู่ (เลขที่)
+    "cstbadd_no": "74/1",
+    // ที่อยู่ (ซอย)
+    "cstbadd_alley": "-",
+    // ที่อยู่ (ถนน)
+    "cstbadd_street": "-",
+    // ที่อยู่ (หมู่ที่)
+    "cstbadd_moo": "6",
+
+    // รหัสตำบล
+    "tmbn_code": "840102" ,
+    // รหัสอำเภอ
+    "ampr_code": "840100",
+    // รหัสจังหวัด
+    "prvn_code": "840000",
+    // โทรศัพท์สาขาลูกค้า
+    "cstbtel": "00",
+    // active ค่าเริ่มต้น Y
+    "cstbactive": "Y"
+}
+
+### update one customer branchs 00002 at 081011002
+PUT {{hostname}}/customers/081011002/branches/00002 HTTP/1.1
+Content-Type: application/json
+
+{
+    //ชื่อสาขา
+    "cstbname": "ที่อยู่ 4",
+    // ที่อยู่ (เลขที่)
+    "cstbadd_no": "74/1",
+    // ที่อยู่ (ซอย)
+    "cstbadd_alley": "-",
+    // ที่อยู่ (ถนน)
+    "cstbadd_street": "-",
+    // ที่อยู่ (หมู่ที่)
+    "cstbadd_moo": "6",
+
+    // รหัสตำบล
+    "tmbn_code": "840102" ,
+    // รหัสอำเภอ
+    "ampr_code": "840100",
+    // รหัสจังหวัด
+    "prvn_code": "840000",
+    // โทรศัพท์สาขาลูกค้า
+    "cstbtel": "00",
+    // active ค่าเริ่มต้น Y
+    "cstbactive": "Y"
+}
 
 ############################### Controller Location ################################
 ### get all province

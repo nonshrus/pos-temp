@@ -4,14 +4,16 @@ import {
   Controller,
   Get,
   HttpCode,
+  InternalServerErrorException,
   Logger,
+  NotFoundException,
   Param,
   Post,
   Put,
   Query,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
-import { getDateTZAsiaBangkok } from 'src/utils/date';
+import { getDateDC, getDateTZAsiaBangkok } from 'src/utils/date';
 import { CustomersService } from './customers.service';
 import {
   CreateCustomerBranchDto,
@@ -19,16 +21,12 @@ import {
   QueryAllCustomers,
   QueryAllCustomersBranches,
 } from './dto/request.dto';
-import { CustomerBranchesService } from './services/customer-branches/customer-branches.service';
 
 @Controller('customers')
 export class CustomersController {
   private logger = new Logger(CustomersController.name);
 
-  constructor(
-    private customersService: CustomersService,
-    private customerBranchesService: CustomerBranchesService,
-  ) {}
+  constructor(private customersService: CustomersService) {}
 
   @Get('/')
   async getAllCustomers(@Query() query: QueryAllCustomers) {
@@ -132,7 +130,7 @@ export class CustomersController {
       take: +query.limit || countAllCustomersBranches,
     };
     const [allCustomersBranches] = await Promise.all([
-      this.customerBranchesService.getAllCustomerBranches(option),
+      this.customersService.getAllCustomerBranches(option),
     ]);
     return {
       total: countAllCustomersBranches,
@@ -190,7 +188,7 @@ export class CustomersController {
       'get all customer branches with customer code ' + customerCode,
     );
     const [allCustomersBranches] = await Promise.all([
-      this.customerBranchesService.getAllBranchesWithCustomer(customerCode),
+      this.customersService.getAllBranchesWithCustomer(customerCode),
     ]);
     return {
       total: allCustomersBranches.length,
@@ -214,7 +212,7 @@ export class CustomersController {
       ampr_code: createCustomerDto.ampr_code || '00',
       prvn_code: createCustomerDto.prvn_code || '00',
       cstbtel: createCustomerDto.csttel || '001',
-      cstbupdate: getDateTZAsiaBangkok(),
+      cstbupdate: getDateDC(),
       // cstbactive: 'Y',
     };
 
@@ -222,9 +220,7 @@ export class CustomersController {
 
     try {
       await this.customersService.createCustomer(createCustomerDto);
-      await this.customerBranchesService.createCustomerBranch(
-        createCustomerBranchDto,
-      );
+      await this.customersService.createCustomerBranch(createCustomerBranchDto);
 
       return {
         message: 'create customer success',
@@ -232,6 +228,47 @@ export class CustomersController {
     } catch (error) {
       this.logger.error(error);
       throw new Error(error);
+    }
+  }
+
+  @Post('/:customer_code/branches')
+  @HttpCode(201)
+  async createCustomerBranch(
+    @Param('customer_code') customerCode: string,
+    @Body() createCustomerBranchDto: CreateCustomerBranchDto,
+  ) {
+    const [customer] = await Promise.all([
+      this.customersService.getOneCustomer(customerCode),
+    ]);
+
+    if (!createCustomerBranchDto.cstcode && !customer) {
+      throw new BadRequestException(
+        'Invalid wrong cstcode or param customer_code not empty',
+      );
+    }
+
+    createCustomerBranchDto = {
+      ...createCustomerBranchDto,
+      cstcode: customer.cstcode,
+      cstbupdate: getDateDC(),
+    };
+
+    this.logger.log(
+      'create customer branch' + JSON.stringify(createCustomerBranchDto),
+    );
+
+    try {
+      await this.customersService.createCustomerBranch(createCustomerBranchDto);
+
+      return {
+        message: 'create customer branch success',
+      };
+    } catch (error) {
+      this.logger.error(error);
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new InternalServerErrorException(error.message);
+      }
+      throw new BadRequestException(error.message);
     }
   }
 
@@ -256,6 +293,80 @@ export class CustomersController {
       return { message: 'update customer success', customer: updateCustomer };
     } catch (error) {
       this.logger.error(error);
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new InternalServerErrorException(error.message);
+      }
+      throw new BadRequestException(error.message);
+    }
+  }
+
+  @Put('/:customer_code/branches/:customer_branch_code')
+  async updateCustomerBranch(
+    @Body() updateCustomerBranchDto: CreateCustomerBranchDto,
+    @Param('customer_code') customerCode: string,
+    @Param('customer_branch_code') customerBranchCode: string,
+  ) {
+    this.logger.log('update customer code ' + customerCode);
+    this.logger.log(
+      'update customer ' + JSON.stringify(updateCustomerBranchDto),
+    );
+
+    const [customer, customerBranch] = await Promise.all([
+      this.customersService.getOneCustomer(customerCode),
+      this.customersService.getOneBranchesWithCustomer(
+        customerCode,
+        customerBranchCode,
+      ),
+    ]);
+
+    if (!updateCustomerBranchDto.cstcode && !customer) {
+      throw new BadRequestException(
+        'Invalid wrong cstcode or param customer_code not empty',
+      );
+    }
+    if (!customerBranch) {
+      throw new NotFoundException('Invalid wrong customer branch not found');
+    }
+
+    updateCustomerBranchDto = {
+      ...updateCustomerBranchDto,
+      cstcode: customer.cstcode,
+      cstbcode: customerBranch.cstbcode,
+      cstbupdate: getDateDC(),
+    };
+
+    try {
+      const updateCustomer = await this.customersService.updateCustomerBranch(
+        customer.cstcode,
+        customerBranchCode,
+        updateCustomerBranchDto,
+      );
+
+      const getNewCustomerBranch =
+        await this.customersService.getOneBranchesWithCustomer(
+          customer.cstcode,
+          customerBranchCode,
+        );
+
+      if (updateCustomer.affected < 1) {
+        throw new BadRequestException('customer branch not change');
+      }
+
+      return {
+        message: 'update customer branch success',
+        customer_branch: getNewCustomerBranch,
+      };
+    } catch (error) {
+      this.logger.error(error);
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new InternalServerErrorException(error.message);
+      }
+
+      if (error.code === 404) {
+        throw new NotFoundException(error.message);
+      }
+
+      throw new BadRequestException(error.message);
     }
   }
 }
