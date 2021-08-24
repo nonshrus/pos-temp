@@ -520,6 +520,35 @@ GET {{hostname}}/cashiers/991 HTTP/1.1
 ### WARNING: for put out cash
 GET {{hostname}}/cashiers/991/details/99101 HTTP/1.1
 
+### get Cashier Shift Survey by warehouse code ans cash no
+GET {{hostname}}/cashiers/991/shift_survey/11 HTTP/1.1
+
+
+### save Cashier Shift Survey
+POST {{hostname}}/cashiers/shift_survey/ HTTP/1.1
+Content-Type:  application/json
+
+{
+    // รหัสคลัง
+    "shsrywhs": "991",
+    // Cashier ลำดับที่
+    "shsrycashno": "11",
+    //  ครั้งที่ Shift Survey
+    "shsryseqno": "01",
+    // จำนวนเงินสำรองทอน
+    "shsryamt_chng_resve": "3000",
+    // จำนวนเงินทอน
+    "shsryamt_chng": "2000",
+    // รหัสผู้ดึงเงิน
+    "shsryamt_pick": "3000",
+    // ชื่อผู้ทำรายการ
+    "shsryamt_drawer": "189",
+    // จำนวนเงินสำรองทอน
+    "shsryamt_com": "189",
+    // จำนวนเงินทอน
+    "shsryshiftby": "ผู้จัดการ1"
+}
+
 
 ### save Cashier Header
 POST {{hostname}}/cashiers/ HTTP/1.1
@@ -556,6 +585,8 @@ Content-Type:  application/json
     // จำนวนเงินที่ดึงครั้งนี้
     "ccfdamtpick": "2500.00"
 }
+
+
 
 ### update Cashier Header cash
 PUT {{hostname}}/cashiers/ HTTP/1.1

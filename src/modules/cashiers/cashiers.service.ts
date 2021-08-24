@@ -7,7 +7,9 @@ import { CashierHeaderDto } from './dto/cashier-header-request.dto';
 import { getDate, getDateTimeNow, getMonth, getYear } from 'src/utils/date';
 import { CashierDetailRepository } from './repositories/cashier-detail.repository';
 import { CashierHeaderRepository } from './repositories/cashier-header.repository';
+import { CashierShiftSurveyRepository } from './repositories/cashier-shift-survey.repository';
 import { CreateCashPullOutDto } from './dto/create-cash-pullout.dto';
+import { CreateShiftSurveyDto } from './dto/create-shift-survey.dto';
 
 @Injectable()
 export class CashiersService {
@@ -17,6 +19,7 @@ export class CashiersService {
     private myposConnection: Connection,
     private cashierHeaderRepository: CashierHeaderRepository,
     private cashierDetailRepository: CashierDetailRepository,
+    private cashierShiftSurveyRepository: CashierShiftSurveyRepository,
   ) {}
 
   async getAllCashierHeaderByWHSCode(ccfhwhs: string) {
@@ -40,6 +43,19 @@ export class CashiersService {
       .andWhere('cd.ccfdmm = :mm', { mm: getMonth() })
       .andWhere('cd.ccfddd = :dd', { dd: getDate() })
       .orderBy('cd.ccfdpickdt', 'ASC')
+      .getMany();
+    return res;
+  }
+
+  async getAllCashShiftSurveyByWHSCodeUid(whs: string, cashno: string) {
+    const res = await this.cashierShiftSurveyRepository
+      .createQueryBuilder('css')
+      .where('css.shsrywhs = :shsrywhs', { shsrywhs: whs })
+      .andWhere('css.shsrycashno = :shsrycashno', { shsrycashno: cashno })
+      .andWhere('css.shsryyyyy = :yyyy', { yyyy: getYear() })
+      .andWhere('css.shsrymm = :mm', { mm: getMonth() })
+      .andWhere('css.shsrydd = :dd', { dd: getDate() })
+      .orderBy('css.shsryshiftdt', 'ASC')
       .getMany();
     return res;
   }
@@ -77,6 +93,10 @@ export class CashiersService {
 
   async createCashPullOut(createCashPullOutDto: CreateCashPullOutDto) {
     return this.cashierDetailRepository.insert(createCashPullOutDto);
+  }
+
+  async createShiftSurvey(createShiftSurveyDto: CreateShiftSurveyDto) {
+    return this.cashierShiftSurveyRepository.insert(createShiftSurveyDto);
   }
 
   async shiftSurveyByCashier() {}

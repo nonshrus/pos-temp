@@ -6,12 +6,13 @@ import { CashiersService } from './cashiers.service';
 import { UsersModule } from '../users/users.module';
 import { CashierHeaderRepository } from './repositories/cashier-header.repository';
 import { CashierDetailRepository } from './repositories/cashier-detail.repository';
-
+import { CashierShiftSurveyRepository } from './repositories/cashier-shift-survey.repository';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
       CashierHeaderRepository,
       CashierDetailRepository,
+      CashierShiftSurveyRepository
     ]),
     UsersModule,
   ],

@@ -38,7 +38,7 @@ export class CashierShiftSurveyEntity {
   @Column()
   shsryshiftby?: string; //  		varchar (50)	null,			-- ทำรายการ Shift โดย
   @Column()
-  shsryshiftdt?: Date; //   		datetime		null,			-- วันที่-เวลา Shift
+  shsryshiftdt?: string; //   		datetime		null,			-- วันที่-เวลา Shift
 
   @Column({ default: 'N' })
   shsrystatus: string; //  		char (1)		null  default 'N',		-- สถานะรายการ

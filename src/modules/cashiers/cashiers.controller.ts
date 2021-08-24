@@ -12,6 +12,7 @@ import { UsersService } from '../users/users.service';
 import { CashiersService } from './cashiers.service';
 import { CashierHeaderDto } from './dto/cashier-header-request.dto';
 import { CreateCashPullOutDto } from './dto/create-cash-pullout.dto';
+import { CreateShiftSurveyDto } from './dto/create-shift-survey.dto';
 
 @Controller('cashiers')
 export class CashiersController {
@@ -160,5 +161,79 @@ export class CashiersController {
   async updateCashierHeader(@Body() cashierHeaderDto: CashierHeaderDto) {
     this.logger.log(' updateCashierHeader ' + JSON.stringify(cashierHeaderDto));
     return this.cashiersService.updateCashierHeader(cashierHeaderDto);
+  }
+
+  // get cashier shift survey
+  @Get('/:whs/shift_survey/:cashno')
+  async getAllCashShiftSurveyByWHSCode(
+    @Param('whs') whs: string,
+    @Param('cashno') cashno: string,
+  ) {
+    const details = await this.cashiersService.getAllCashShiftSurveyByWHSCodeUid(
+      whs,cashno
+    );
+    return {
+      details: details,
+    };
+  }
+
+  // post cashier shift survey
+  @Post('/shift_survey')
+  async createShiftSurvey(
+    @Body() createShiftSurvey: CreateShiftSurveyDto,
+  ) {
+    //! shsrywhs - รหัสคลัง
+    //! shsrycashno - Cashier ลำดับที่ ("01", "02", )
+    //! shsryseqno - ครั้งที่ดึงเงิน ("01", "02", )
+    //! shsryamt_chng_resve - จำนวนเงินสำรองทอนของ,
+    //! shsryamt_chng - เงินทอนประจำ
+    //! shsryamt_pick - จำนวนเงินที่ดึงทั้งหมด
+    //! shsryamt_drawer - จำนวนเงินในลิ้นชักทั้งหมด
+    //! shsryamt_com - จำนวนเงินขายสดตาม
+    //! shsryshiftby - ทำรายการโดย
+    if (!createShiftSurvey.shsrywhs) {
+      throw new BadRequestException('Invalid wrong shsrywhs not empty');
+    }
+    if (!createShiftSurvey.shsrycashno) {
+      throw new BadRequestException('Invalid wrong shsrycashno not empty');
+    }
+    if (!createShiftSurvey.shsryseqno) {
+      throw new BadRequestException('Invalid wrong ccfdseqno not empty');
+    }
+    if (!createShiftSurvey.shsryamt_chng_resve) {
+      throw new BadRequestException('Invalid wrong shsryamt_chng_resve not empty');
+    }
+    if (!createShiftSurvey.shsryamt_chng) {
+      throw new BadRequestException('Invalid wrong shsryamt_chng not empty');
+    }
+    if (!createShiftSurvey.shsryamt_pick) {
+      throw new BadRequestException('Invalid wrong shsryamt_pick not empty');
+    }
+    if (!createShiftSurvey.shsryamt_drawer) {
+      throw new BadRequestException('Invalid wrong shsryamt_drawer not empty');
+    }
+    if (!createShiftSurvey.shsryamt_com) {
+      throw new BadRequestException('Invalid wrong shsryamt_com not empty');
+    }
+    if (!createShiftSurvey.shsryshiftby) {
+      throw new BadRequestException('Invalid wrong shsryshiftby not empty');
+    }
+    createShiftSurvey.shsryyyyy = getYear();
+    createShiftSurvey.shsrymm = getMonth();
+    createShiftSurvey.shsrydd = getDate();
+    createShiftSurvey.shsryshiftdt = getDateTimeNowFormat();
+
+    try {
+      await this.cashiersService.createShiftSurvey(createShiftSurvey);
+
+      return {
+        msg: 'create shift survey success',
+      };
+    } catch (error) {
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new InternalServerErrorException(error.message);
+      }
+      throw new BadRequestException(error.message);
+    }
   }
 }
