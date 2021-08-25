@@ -297,7 +297,7 @@ export class BillsController {
     blHeader.sodisc_bill = 0.0;
     blHeader.sodisc_score = 0.0;
     blHeader.sodisc = blHeader.sodisc_bill + blHeader.sodisc_score;
-    blHeader.sodate = getDateTimeTZAsiaBangkok0TypeDate();
+    // blHeader.sodate = getDateTimeTZAsiaBangkok0TypeDate();
 
     this.logger.debug(JSON.stringify(blHeader));
     try {
@@ -323,6 +323,7 @@ export class BillsController {
         saveBlHeaderDto.soclosetime = getTimeTZAsiaBangkok();
       }
     }
+    saveBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
     this.logger.log(' updateBlHeader ' + JSON.stringify(saveBlHeaderDto));
     return await this.billsService.updateBlHeader(blh_pid, saveBlHeaderDto);
   }
