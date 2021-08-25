@@ -18,7 +18,7 @@ import { ItemsService } from '../items/items.service';
 import {
   getDateBC,
   getDateFormatYYMMDD,
-  getDateTimeFormat0,
+  getDateTHFormatYYMMDD,
   getDateTimeTZAsiaBangkok,
   getDateTimeTZAsiaBangkok0,
   getDateTimeTZAsiaBangkok0TypeDate,
@@ -174,7 +174,7 @@ export class BillsController {
       throw new BadRequestException('Invalid wrong uname length invalid');
     }
 
-    const dateFormat = getDateFormatYYMMDD();
+    const dateFormat = getDateTHFormatYYMMDD();
     const countBillToday = await this.billsService.countBlHeaderByWHSCode(
       saveBlHeaderDto.sotowhs,
     );

@@ -363,11 +363,12 @@ POST {{hostname}}/bills/ HTTP/1.1
 Content-Type:  application/json
 
 {
-    "cstcode": "0000",
-    "cstbcode": "00000",
-    "sotowhs": "991",
-    "soflag": "P",
-    "uname": "65001"
+      "uname": "99101",
+      "soposno": "1",
+      "sotowhs": "991",
+      "soflag": "P",
+      "cstcode": "0000",
+      "cstbcode": "00000"
 }
 
 # {
