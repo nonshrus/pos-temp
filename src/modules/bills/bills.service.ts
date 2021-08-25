@@ -199,6 +199,7 @@ export class BillsService {
       .addSelect('i.iprod')
       .addSelect('i.idesc')
       .where('blh.sotowhs = :warehouse_code', { warehouse_code: warehouseCode })
+      .andWhere('blh.sostatus = "N"')
       .andWhere('DATE(blh.sodate) = DATE(:current_date)', {
         current_date: currentDate,
       })
