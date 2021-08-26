@@ -597,7 +597,7 @@ Content-Type:  application/json
 
 {
     "ccfhwhs": "991",
-    "ccfhuid": "10101",
+    "ccfhuid": "99102",
     "ccfhamtchng_resve": "3000",
     "ccfhamtchng": "0"
 }
@@ -608,7 +608,7 @@ Content-Type:  application/json
 
 {
     "ccfhwhs": "991",
-    "ccfhuid": "99102",
+    "ccfhuid": "99102"
 }
 
 
