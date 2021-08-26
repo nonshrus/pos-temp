@@ -112,8 +112,11 @@ export class CashiersController {
   // get cashier put out
   @Post('/cash_pull_out')
   async createCashPutOutByWHSCode(
-    @Body() createCashPullOut: CreateCashPullOutDto,
+    @Body() createCashPullOut: CreateCashPullOutDto
   ) {
+    const cashPullLists = await this.cashiersService.getAllCashierDetailByWHSCodeUid(
+      createCashPullOut.ccfdwhs,createCashPullOut.ccfduid
+    );
     //! ccfdwhs - รหัสคลัง
     //! ccfdcashno - Cashier ลำดับที่ ("01", "02", )
     //! ccfdseqno - ครั้งที่ดึงเงิน ("01", "02", )
@@ -142,10 +145,24 @@ export class CashiersController {
     createCashPullOut.ccfdmm = getMonth();
     createCashPullOut.ccfddd = getDate();
     createCashPullOut.ccfdpickdt = getDateTimeNowFormat();
-
+    createCashPullOut.ccfdstatus = 'U';
+    const sumPick = cashPullLists.reduce(
+      (sum, d) =>  Number(d.ccfdamtpick) + sum,
+      0.0,
+    );
+    var cashierHeaderDto: CashierHeaderDto = {
+      ...cashierHeaderDto,
+      "ccfhstatus": "U",
+      "ccfhwhs": createCashPullOut.ccfdwhs,
+      "ccfhuid": createCashPullOut.ccfduid,
+      "ccfhamtpick":sumPick+Number(createCashPullOut.ccfdamtpick),
+      
+    };
+   
+  
     try {
       await this.cashiersService.createCashPullOut(createCashPullOut);
-
+      await this.cashiersService.updateCashierHeader(cashierHeaderDto);
       return {
         msg: 'create cash pull out success',
       };

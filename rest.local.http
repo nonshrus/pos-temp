@@ -561,7 +561,7 @@ Content-Type:  application/json
     // รหัสคลัง
     "ccfhwhs": "991",
     // รหัสผู้ดึงเงิน
-    "ccfhuid": "99102",
+    "ccfhuid": "99101",
     // ชื่อผู้ทำรายการ
     "ccfhuname": "ผู้จัดการ1",
     // จำนวนเงินสำรองทอน
@@ -580,13 +580,13 @@ Content-Type:  application/json
     // Cashier ลำดับที่ ("01", "02", )
     "ccfdcashno": "11",
     // ครั้งที่ดึงเงิน ("01", "02", )
-    "ccfdseqno": "02",
+    "ccfdseqno": "06",
     // ทำรายการดึงเงินโดย
     "ccfdpickby": "ผู้จัดการ1",
     // รหัสผู้ดึงเงิน
     "ccfduid": "99101",
     // จำนวนเงินที่ดึงครั้งนี้
-    "ccfdamtpick": "2500.00"
+    "ccfdamtpick": "2500.50"
 }
 
 
