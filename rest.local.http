@@ -428,7 +428,7 @@ Content-Type:  application/json
             "bld_pid": "81463260",
             "iprod": "8851709016395",
             "soqty": 5,
-            "solinetype": "N",
+            "solinetype": "C",
             "untcode": "001",
             // อัตราส่วน/หน่วยนับหลัก
             "untconv": 1.00,
@@ -561,7 +561,7 @@ Content-Type:  application/json
     // รหัสคลัง
     "ccfhwhs": "991",
     // รหัสผู้ดึงเงิน
-    "ccfhuid": "99101",
+    "ccfhuid": "99102",
     // ชื่อผู้ทำรายการ
     "ccfhuname": "ผู้จัดการ1",
     // จำนวนเงินสำรองทอน
@@ -600,6 +600,15 @@ Content-Type:  application/json
     "ccfhuid": "10101",
     "ccfhamtchng_resve": "3000",
     "ccfhamtchng": "0"
+}
+
+### delete Cashier Header cash
+DELETE  {{hostname}}/cashiers/ HTTP/1.1
+Content-Type:  application/json
+
+{
+    "ccfhwhs": "991",
+    "ccfhuid": "99102",
 }
 
 

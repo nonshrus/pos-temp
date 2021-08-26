@@ -1,4 +1,4 @@
-import { Body, Param, Patch, Post, Put } from '@nestjs/common';
+import { Body, Param, Patch, Post, Put, Delete  } from '@nestjs/common';
 import { InternalServerErrorException } from '@nestjs/common';
 import { BadRequestException } from '@nestjs/common';
 import { Controller, Get, Logger, Query } from '@nestjs/common';
@@ -161,6 +161,12 @@ export class CashiersController {
   async updateCashierHeader(@Body() cashierHeaderDto: CashierHeaderDto) {
     this.logger.log(' updateCashierHeader ' + JSON.stringify(cashierHeaderDto));
     return this.cashiersService.updateCashierHeader(cashierHeaderDto);
+  }
+
+  @Delete('/')
+  async deleteCashierHeader(@Body() cashierHeaderDto: CashierHeaderDto) {
+    this.logger.log(' deleteCashierHeader ' + JSON.stringify(cashierHeaderDto));
+    return this.cashiersService.deleteCashierHeader(cashierHeaderDto);
   }
 
   // get cashier shift survey

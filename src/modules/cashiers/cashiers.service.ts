@@ -81,11 +81,27 @@ export class CashiersService {
       .createQueryBuilder('ch')
       .update(CashierHeaderEntity)
       .set(cashierHeaderDto)
-      .where('ch.ccfhwhs = :ccfhwhs', { ccfhwhs: cashierHeaderDto.ccfhwhs })
-      .andWhere('ch.ccfdyyyy = :yyyy', { yyyy: getYear() })
-      .andWhere('ch.ccfdmm = :mm', { mm: getMonth() })
-      .andWhere('ch.ccfddd = :dd', { dd: getDate() })
-      .andWhere('ch.ccfhuid = :ccfhuid', {
+      .where('ccfhwhs = :ccfhwhs', { ccfhwhs: cashierHeaderDto.ccfhwhs })
+      .andWhere('ccfhyyyy = :yyyy', { yyyy: getYear() })
+      .andWhere('ccfhmm = :mm', { mm: getMonth() })
+      .andWhere('ccfhdd = :dd', { dd: getDate() })
+      .andWhere('ccfhuid = :ccfhuid', {
+        ccfhuid: cashierHeaderDto.ccfhuid,
+      })
+      .execute();
+  }
+
+  async deleteCashierHeader(cashierHeaderDto: CashierHeaderDto): Promise<any> {
+    // const date = new Date();
+    return this.cashierHeaderRepository
+      .createQueryBuilder()
+      .delete()
+      .from(CashierHeaderEntity)
+      .where('ccfhwhs = :ccfhwhs', { ccfhwhs: cashierHeaderDto.ccfhwhs })
+      .andWhere('ccfhyyyy = :yyyy', { yyyy: getYear() })
+      .andWhere('ccfhmm = :mm', { mm: getMonth() })
+      .andWhere('ccfhdd = :dd', { dd: getDate() })
+      .andWhere('ccfhuid = :ccfhuid', {
         ccfhuid: cashierHeaderDto.ccfhuid,
       })
       .execute();
