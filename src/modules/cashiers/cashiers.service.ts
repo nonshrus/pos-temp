@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
 import { Connection, Repository } from 'typeorm';
 import { CashierHeaderEntity } from './entities/cashier-header.entity';
+import { CashierShiftSurveyEntity } from './entities/cashier-shift-survey.entity';
 import { CashierHeaderDto } from './dto/cashier-header-request.dto';
 import { getDate, getDateTimeNow, getMonth, getYear } from 'src/utils/date';
 import { CashierDetailRepository } from './repositories/cashier-detail.repository';
@@ -123,16 +124,16 @@ export class CashiersService {
     return this.cashierShiftSurveyRepository
       .createQueryBuilder()
       .delete()
-      .from(CreateShiftSurveyDto)
-      .where('shsrywhs = :shsrywhs', { ccfhwhs: createShiftSurveyDto.shsrywhs })
+      .from(CashierShiftSurveyEntity)
+      .where('shsrywhs = :shsrywhs', { shsrywhs: createShiftSurveyDto.shsrywhs })
       .andWhere('shsryyyyy = :yyyy', { yyyy: getYear() })
       .andWhere('shsrymm = :mm', { mm: getMonth() })
       .andWhere('shsrydd = :dd', { dd: getDate() })
       .andWhere('shsrycashno = :shsrycashno', {
-        ccfhuid: createShiftSurveyDto.shsrycashno,
+        shsrycashno: createShiftSurveyDto.shsrycashno,
       })
       .andWhere('shsryseqno = :shsryseqno', {
-        ccfhuid: createShiftSurveyDto.shsryseqno,
+        shsryseqno: createShiftSurveyDto.shsryseqno,
       })
       .execute();
   }
