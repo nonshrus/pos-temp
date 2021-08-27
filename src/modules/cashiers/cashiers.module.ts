@@ -6,6 +6,7 @@ import { CashiersService } from './cashiers.service';
 import { UsersModule } from '../users/users.module';
 import { BillsService } from '../bills/bills.service';
 import { BillsModule } from '../bills/bills.module';
+import { CashierReceiveRepository } from './repositories/cashier-receive.repository';
 import { CashierHeaderRepository } from './repositories/cashier-header.repository';
 import { CashierDetailRepository } from './repositories/cashier-detail.repository';
 import { CashierShiftSurveyRepository } from './repositories/cashier-shift-survey.repository';
@@ -19,7 +20,8 @@ import { BlDetailRepository } from '../bills//repositories/bl-detail.repository'
       CashierDetailRepository,
       CashierShiftSurveyRepository,
       BlHeaderRepository,
-      BlDetailRepository
+      BlDetailRepository,
+      CashierReceiveRepository
     ]),
     UsersModule,
     BillsModule

@@ -646,6 +646,9 @@ Content-Type:  application/json
     "ccfhuid": "99102"
 }
 
+### get date cash receive
+GET {{hostname}}/cashiers/991/receive/ HTTP/1.1
+
 
 ############################### Controller Promotions ################################
 ### get promotion by barcode

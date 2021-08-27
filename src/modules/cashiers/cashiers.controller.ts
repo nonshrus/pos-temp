@@ -288,4 +288,17 @@ export class CashiersController {
     return this.cashiersService.deleteShiftSurvey(createShiftSurvey);
   }
 
+  // get cashier receive
+  @Get('/:whs/receive')
+  async getDateCashReceiveByWHSCode(
+    @Param('whs') whs: string
+  ) {
+    const details = await this.cashiersService.getDateCashierReceiveByWHSCode(
+      whs
+    );
+    return {
+      details: details,
+    };
+  }
+
 }

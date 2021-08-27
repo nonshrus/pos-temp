@@ -6,6 +6,7 @@ import { CashierHeaderEntity } from './entities/cashier-header.entity';
 import { CashierShiftSurveyEntity } from './entities/cashier-shift-survey.entity';
 import { CashierHeaderDto } from './dto/cashier-header-request.dto';
 import { getDate, getDateTimeNow, getMonth, getYear } from 'src/utils/date';
+import { CashierReceiveRepository } from './repositories/cashier-receive.repository';
 import { CashierDetailRepository } from './repositories/cashier-detail.repository';
 import { CashierHeaderRepository } from './repositories/cashier-header.repository';
 import { CashierShiftSurveyRepository } from './repositories/cashier-shift-survey.repository';
@@ -18,10 +19,22 @@ export class CashiersService {
 
   constructor(
     private myposConnection: Connection,
+    private cashierReceiveRepository: CashierReceiveRepository,
     private cashierHeaderRepository: CashierHeaderRepository,
     private cashierDetailRepository: CashierDetailRepository,
     private cashierShiftSurveyRepository: CashierShiftSurveyRepository,
   ) {}
+
+  async getDateCashierReceiveByWHSCode(ccfhwhs: string) {
+    const res = await this.cashierReceiveRepository
+      .createQueryBuilder('ch')
+      .where('ch.whsddno = :ccfhwhs', { ccfhwhs: ccfhwhs })
+      .andWhere('DATE(ch.whsdddate) BETWEEN (NOW() - INTERVAL 4 DAY) AND DATE(NOW())')
+      .andWhere('ch.whsddstatus = "N"')
+      .orderBy('ch.whsdddate', 'DESC')
+      .getMany();
+    return res;
+  }
 
   async getAllCashierHeaderByWHSCode(ccfhwhs: string) {
     const res = await this.cashierHeaderRepository

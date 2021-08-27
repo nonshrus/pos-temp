@@ -587,11 +587,22 @@ Content-Type:  application/json
 
 {
     "ccfhwhs": "991",
-    "ccfhuid": "10101",
-    "ccfhuname": "แคชเชียร์",
+    "ccfhuid": "99102",
     "ccfhamtchng_resve": "3000",
     "ccfhamtchng": "0"
 }
+
+### delete Cashier Header cash
+DELETE  {{hostname}}/cashiers/ HTTP/1.1
+Content-Type:  application/json
+
+{
+    "ccfhwhs": "991",
+    "ccfhuid": "99102"
+}
+
+### get date cash receive
+GET {{hostname}}/cashiers/991/receive/ HTTP/1.1
 
 
 
