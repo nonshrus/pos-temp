@@ -582,9 +582,9 @@ Content-Type:  application/json
 {
     "shsrywhs": "991",
     // Cashier ลำดับที่
-    "shsrycashno": "11",
+    "shsrycashno": "12",
     //  ครั้งที่ Shift Survey
-    "shsryseqno": "01",
+    "shsryseqno": "01"
 }
 
 
