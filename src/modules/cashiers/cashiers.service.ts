@@ -119,6 +119,24 @@ export class CashiersService {
     return this.cashierShiftSurveyRepository.save(createShiftSurveyDto);
   }
 
+  async deleteShiftSurvey(createShiftSurveyDto: CreateShiftSurveyDto): Promise<any> {
+    return this.cashierShiftSurveyRepository
+      .createQueryBuilder()
+      .delete()
+      .from(CreateShiftSurveyDto)
+      .where('shsrywhs = :shsrywhs', { ccfhwhs: createShiftSurveyDto.shsrywhs })
+      .andWhere('shsryyyyy = :yyyy', { yyyy: getYear() })
+      .andWhere('shsrymm = :mm', { mm: getMonth() })
+      .andWhere('shsrydd = :dd', { dd: getDate() })
+      .andWhere('shsrycashno = :shsrycashno', {
+        ccfhuid: createShiftSurveyDto.shsrycashno,
+      })
+      .andWhere('shsryseqno = :shsryseqno', {
+        ccfhuid: createShiftSurveyDto.shsryseqno,
+      })
+      .execute();
+  }
+
   async shiftSurveyByCashier() {}
 
   async createWarehouseCCF() {}

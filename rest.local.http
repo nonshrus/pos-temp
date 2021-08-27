@@ -552,6 +552,29 @@ Content-Type:  application/json
     "shsryshiftby": "ผู้จัดการ1"
 }
 
+### save Cashier Shift Survey
+PUT {{hostname}}/cashiers/shift_survey/99101 HTTP/1.1
+Content-Type:  application/json
+
+{
+    // สถานะ
+    "shsrystatus": "U",
+    // รหัสคลัง
+    "shsrywhs": "991",
+    // Cashier ลำดับที่
+    "shsrycashno": "11",
+    //  ครั้งที่ Shift Survey
+    "shsryseqno": "01",
+    // จำนวนเงินสำรองทอน
+    "shsryamt_chng_resve": "3000",
+    // จำนวนเงินทอน
+    "shsryamt_chng": "2000",
+    // รหัสผู้ดึงเงิน
+    "shsryamt_pick": "3000",
+    // ชื่อผู้ทำรายการ
+    "shsryamt_drawer": "189"
+}
+
 
 ### save Cashier Header
 POST {{hostname}}/cashiers/ HTTP/1.1

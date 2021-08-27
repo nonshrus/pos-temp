@@ -4,19 +4,27 @@ import { CashierHeaderEntity } from './entities/cashier-header.entity';
 import { CashiersController } from './cashiers.controller';
 import { CashiersService } from './cashiers.service';
 import { UsersModule } from '../users/users.module';
+import { BillsService } from '../bills/bills.service';
+import { BillsModule } from '../bills/bills.module';
 import { CashierHeaderRepository } from './repositories/cashier-header.repository';
 import { CashierDetailRepository } from './repositories/cashier-detail.repository';
 import { CashierShiftSurveyRepository } from './repositories/cashier-shift-survey.repository';
+import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
+import { BlDetailRepository } from '../bills//repositories/bl-detail.repository';
+
 @Module({
   imports: [
     TypeOrmModule.forFeature([
       CashierHeaderRepository,
       CashierDetailRepository,
-      CashierShiftSurveyRepository
+      CashierShiftSurveyRepository,
+      BlHeaderRepository,
+      BlDetailRepository
     ]),
     UsersModule,
+    BillsModule
   ],
   controllers: [CashiersController],
-  providers: [CashiersService],
+  providers: [CashiersService,BillsService],
 })
 export class CashiersModule {}

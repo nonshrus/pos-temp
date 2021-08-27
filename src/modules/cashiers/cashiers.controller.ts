@@ -9,6 +9,7 @@ import {
   getYear,
 } from 'src/utils/date';
 import { UsersService } from '../users/users.service';
+import { BillsService } from '../bills/bills.service';
 import { CashiersService } from './cashiers.service';
 import { CashierHeaderDto } from './dto/cashier-header-request.dto';
 import { CreateCashPullOutDto } from './dto/create-cash-pullout.dto';
@@ -21,6 +22,7 @@ export class CashiersController {
   constructor(
     private cashiersService: CashiersService,
     private userService: UsersService,
+    private billService: BillsService,
   ) {}
 
   // get all cashier
@@ -260,13 +262,30 @@ export class CashiersController {
     }
   }
 
-  @Put('/shift_survey')
-  async updateShiftSurvey(@Body() createShiftSurvey: CreateShiftSurveyDto) {
+  @Put('/shift_survey/:uid')
+  async updateShiftSurvey(
+    @Body() createShiftSurvey: CreateShiftSurveyDto,
+  @Param('uid') uid: string) {
     this.logger.log(' updateShiftSurvey ' + JSON.stringify(createShiftSurvey));
     createShiftSurvey.shsryyyyy = getYear();
     createShiftSurvey.shsrymm = getMonth();
     createShiftSurvey.shsrydd = getDate();
+    if(createShiftSurvey.shsrystatus == "U"){
+     const bills = await this.billService.getAllBlHeaderByWHSCodeAndCashier(createShiftSurvey.shsrywhs,uid)
+     const sumCash = bills.reduce(
+      (sum, d) =>  Number(d.sonetamt_cash) + sum,
+      0.0,
+    );
+    createShiftSurvey.shsryamt_com = sumCash
+    
+    }
     return this.cashiersService.updateShiftSurvey(createShiftSurvey);
+  }
+
+  @Delete('/shift_survey')
+  async deleteShiftSurvey(@Body() createShiftSurvey: CreateShiftSurveyDto) {
+    this.logger.log(' deleteShiftSurvey ' + JSON.stringify(createShiftSurvey));
+    return this.cashiersService.deleteShiftSurvey(createShiftSurvey);
   }
 
 }
