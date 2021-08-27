@@ -285,6 +285,9 @@ export class CashiersController {
   @Delete('/shift_survey')
   async deleteShiftSurvey(@Body() createShiftSurvey: CreateShiftSurveyDto) {
     this.logger.log(' deleteShiftSurvey ' + JSON.stringify(createShiftSurvey));
+    createShiftSurvey.shsryyyyy = getYear();
+    createShiftSurvey.shsrymm = getMonth();
+    createShiftSurvey.shsrydd = getDate();
     return this.cashiersService.deleteShiftSurvey(createShiftSurvey);
   }
 
