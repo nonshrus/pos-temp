@@ -276,8 +276,7 @@ export class CashiersController {
       (sum, d) =>  Number(d.sonetamt_cash) + sum,
       0.0,
     );
-    createShiftSurvey.shsryamt_com = sumCash
-    
+    createShiftSurvey.shsryamt_com = sumCash    
     }
     return this.cashiersService.updateShiftSurvey(createShiftSurvey);
   }
@@ -299,6 +298,71 @@ export class CashiersController {
     return {
       details: details,
     };
+  }
+ 
+  @Put('/cash_com')
+  async updateCashCom(
+    @Body() cashierHeaderDto: CashierHeaderDto
+  ) {
+      var sumCom = 0.00;
+      var sumNonCash = 0.00;
+      const date = cashierHeaderDto.ccfhdate.split('-'); 
+      const bills = await this.billService.getAllBlHeaderByWHSCodeAndCashierAndDate(cashierHeaderDto.ccfhwhs,cashierHeaderDto.ccfhuid,cashierHeaderDto.ccfhdate)
+      const rtBills = await this.billService.getAllRtHeaderByWHSCodeAndCashierAndDate(cashierHeaderDto.ccfhwhs,cashierHeaderDto.ccfhuid,cashierHeaderDto.ccfhdate)
+      
+      const sumRtCash = rtBills.reduce(
+       (sum, d) =>  Number(d.rtnetamt) + sum,
+       0.0,
+     );
+     
+     bills.forEach(e => {
+      sumCom+=Number(e.sonetamt);
+      sumNonCash+=Number(e.sonetamt_credit)+Number(e.sonetamt_transfer);
+     });
+     cashierHeaderDto.ccfhamtcom = sumCom;
+     cashierHeaderDto.ccfhamtcom_noncash = sumNonCash;
+     cashierHeaderDto.ccfhrtnetamt_com = sumRtCash;
+     cashierHeaderDto.ccfhyyyy = date[0];
+     cashierHeaderDto.ccfhmm = date[1];
+     cashierHeaderDto.ccfhdd = date[2];
+     cashierHeaderDto.ccfhstatus = "F";
+     cashierHeaderDto.ccfh_link = "U"
+
+     var createShiftSurvey: CreateShiftSurveyDto = {
+      ...createShiftSurvey,
+      "shsrywhs": cashierHeaderDto.ccfhwhs,
+      "shsryyyyy": date[0],
+      "shsrymm": date[1],
+      "shsrydd": date[2],
+      "shsrycashno": cashierHeaderDto.ccfhcashno,
+      "shsrystatus": "F",
+      "shsry_link": "U",
+    };
+
+    var createCashPullOutDto: CreateCashPullOutDto = {
+      ...createCashPullOutDto,
+      "ccfdwhs": cashierHeaderDto.ccfhwhs,
+      "ccfdyyyy": date[0],
+      "ccfdmm": date[1],
+      "ccfddd": date[2],
+      "ccfdcashno": cashierHeaderDto.ccfhcashno,
+      "ccfdstatus": "F",
+      "ccfd_link": "U",
+    };
+     try {
+      await this.cashiersService.updateCashierHeaderByDate(cashierHeaderDto);
+      await this.cashiersService.updateShiftSurveyByDate(createShiftSurvey);
+      await this.cashiersService.updateCashPullOutByDate(createCashPullOutDto);
+      
+      return {
+        msg: 'update cash com success',
+      };
+    } catch (error) {
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new InternalServerErrorException(error.message);
+      }
+      throw new BadRequestException(error.message);
+    }
   }
 
 }

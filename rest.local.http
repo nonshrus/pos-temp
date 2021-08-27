@@ -649,6 +649,16 @@ Content-Type:  application/json
 ### get date cash receive
 GET {{hostname}}/cashiers/991/receive/ HTTP/1.1
 
+### update Cashier Header cash
+PUT {{hostname}}/cashiers/cash_com HTTP/1.1
+Content-Type:  application/json
+
+{
+    "ccfhwhs": "991",
+    "ccfhuid": "99101",
+    "ccfhdate": "2021-08-27",
+    "ccfhcashno": "11"
+}
 
 ############################### Controller Promotions ################################
 ### get promotion by barcode

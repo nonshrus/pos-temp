@@ -3,6 +3,7 @@ import { BaseOptionParam } from 'src/common/query';
 import { Connection } from 'typeorm';
 import { BlDetailRepository } from './repositories/bl-detail.repository';
 import { BlHeaderRepository } from './repositories/bl-header.repository';
+import { RtHeaderRepository } from './repositories/rt-header.repository';
 import { SaveBlHeaderDto } from './dto/save-bl-header-request.dto.js';
 import { SaveBlDetailDto } from './dto/save-bl-detail-request.dto.js';
 import { BlHeaderEntity } from './entities/bl-header.entity';
@@ -17,6 +18,7 @@ export class BillsService {
     private myposConnection: Connection,
     private blHeaderRepository: BlHeaderRepository,
     private blDetailRepository: BlDetailRepository,
+    private rtHeaderRepository: RtHeaderRepository,
   ) {}
 
   async getAllBlHeader(option: BaseOptionParam = { take: 100 }) {
@@ -54,6 +56,32 @@ export class BillsService {
       .andWhere('item.uname = :uname', { uname: uname })
       .andWhere('DATE(item.sodate) = DATE(:datenow)', {
         datenow: getDateTZAsiaBangkok(),
+      })
+      .getMany();
+    return bill;
+  }
+
+  async getAllBlHeaderByWHSCodeAndCashierAndDate(sotowhs: string, uname: string, date: string) {
+    const bill = await this.blHeaderRepository
+      .createQueryBuilder('item')
+      .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
+      .andWhere('item.sostatus = "U"')
+      .andWhere('item.uname = :uname', { uname: uname })
+      .andWhere('DATE(item.sodate) = DATE(:datenow)', {
+        datenow: date,
+      })
+      .getMany();
+    return bill;
+  }
+
+  async getAllRtHeaderByWHSCodeAndCashierAndDate(rttowhs: string, uname: string, date: string) {
+    const bill = await this.rtHeaderRepository
+      .createQueryBuilder('item')
+      .where('item.rttowhs = :rttowhs', { rttowhs: '991' })
+      .andWhere('item.rtstatus = "U"')
+      .andWhere('item.rtuname = :uname', { uname: uname })
+      .andWhere('DATE(item.rtdate) = DATE(:datenow)', {
+        datenow: date,
       })
       .getMany();
     return bill;

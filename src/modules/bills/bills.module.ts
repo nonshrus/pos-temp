@@ -5,10 +5,11 @@ import { BillsController } from './bills.controller';
 import { BillsService } from './bills.service';
 import { BlDetailRepository } from './repositories/bl-detail.repository';
 import { BlHeaderRepository } from './repositories/bl-header.repository';
+import { RtHeaderRepository } from './repositories/rt-header.repository';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([BlHeaderRepository, BlDetailRepository]),
+    TypeOrmModule.forFeature([BlHeaderRepository, BlDetailRepository,RtHeaderRepository]),
     ItemsModule,
   ],
   controllers: [BillsController],

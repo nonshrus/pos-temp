@@ -12,7 +12,7 @@ import { CashierDetailRepository } from './repositories/cashier-detail.repositor
 import { CashierShiftSurveyRepository } from './repositories/cashier-shift-survey.repository';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
 import { BlDetailRepository } from '../bills//repositories/bl-detail.repository';
-
+import { RtHeaderRepository } from '../bills//repositories/rt-header.repository';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -21,7 +21,8 @@ import { BlDetailRepository } from '../bills//repositories/bl-detail.repository'
       CashierShiftSurveyRepository,
       BlHeaderRepository,
       BlDetailRepository,
-      CashierReceiveRepository
+      CashierReceiveRepository,
+      RtHeaderRepository
     ]),
     UsersModule,
     BillsModule
