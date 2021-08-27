@@ -115,6 +115,10 @@ export class CashiersService {
     return this.cashierShiftSurveyRepository.insert(createShiftSurveyDto);
   }
 
+  async updateShiftSurvey(createShiftSurveyDto: CreateShiftSurveyDto) {
+    return this.cashierShiftSurveyRepository.save(createShiftSurveyDto);
+  }
+
   async shiftSurveyByCashier() {}
 
   async createWarehouseCCF() {}

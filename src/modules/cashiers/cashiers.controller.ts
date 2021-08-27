@@ -259,4 +259,14 @@ export class CashiersController {
       throw new BadRequestException(error.message);
     }
   }
+
+  @Put('/shift_survey')
+  async updateShiftSurvey(@Body() createShiftSurvey: CreateShiftSurveyDto) {
+    this.logger.log(' updateShiftSurvey ' + JSON.stringify(createShiftSurvey));
+    createShiftSurvey.shsryyyyy = getYear();
+    createShiftSurvey.shsrymm = getMonth();
+    createShiftSurvey.shsrydd = getDate();
+    return this.cashiersService.updateShiftSurvey(createShiftSurvey);
+  }
+
 }
