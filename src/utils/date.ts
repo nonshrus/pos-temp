@@ -13,6 +13,10 @@ export function getDateFormatYYMMDD(date = new Date()) {
   return dayjs(date).format('YYMMDD');
 }
 
+export function getDateTHFormatYYMMDD(date = new Date()) {
+  return dayjs(date).tz('Asia/Bangkok').format('YYMMDD');
+}
+
 export function getDateFormat(date = new Date()) {
   return dayjs(date).format('YYYY-MM-DD');
 }

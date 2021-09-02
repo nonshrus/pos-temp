@@ -22,6 +22,7 @@ import {
   getDateFormatYYMMDD,
   getDateTimeFormat0,
   getDateTimeNowFormat,
+  getDateTHFormatYYMMDD,
   getDateTimeTZAsiaBangkok,
   getDateTimeTZAsiaBangkok0,
   getDateTimeTZAsiaBangkok0TypeDate,
@@ -198,7 +199,7 @@ export class BillsController {
       throw new BadRequestException('Invalid wrong uname length invalid');
     }
 
-    const dateFormat = getDateFormatYYMMDD();
+    const dateFormat = getDateTHFormatYYMMDD();
     const countBillToday = await this.billsService.countBlHeaderByWHSCode(
       saveBlHeaderDto.sotowhs,
     );
@@ -321,7 +322,7 @@ export class BillsController {
     blHeader.sodisc_bill = 0.0;
     blHeader.sodisc_score = 0.0;
     blHeader.sodisc = blHeader.sodisc_bill + blHeader.sodisc_score;
-    blHeader.sodate = getDateTimeTZAsiaBangkok0TypeDate();
+    // blHeader.sodate = getDateTimeTZAsiaBangkok0TypeDate();
 
     this.logger.debug(JSON.stringify(blHeader));
     try {
@@ -399,6 +400,7 @@ export class BillsController {
         saveBlHeaderDto.soclosetime = getTimeTZAsiaBangkok();
       }
     }
+    saveBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
     this.logger.log(' updateBlHeader ' + JSON.stringify(saveBlHeaderDto));
     return await this.billsService.updateBlHeader(blh_pid, saveBlHeaderDto);
   }

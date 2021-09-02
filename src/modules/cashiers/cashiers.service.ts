@@ -3,11 +3,16 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
 import { Connection, Repository } from 'typeorm';
 import { CashierHeaderEntity } from './entities/cashier-header.entity';
+import { CashierDetailEntity } from './entities/cashier-detail.entity';
+import { CashierShiftSurveyEntity } from './entities/cashier-shift-survey.entity';
 import { CashierHeaderDto } from './dto/cashier-header-request.dto';
 import { getDate, getDateTimeNow, getMonth, getYear } from 'src/utils/date';
+import { CashierReceiveRepository } from './repositories/cashier-receive.repository';
 import { CashierDetailRepository } from './repositories/cashier-detail.repository';
 import { CashierHeaderRepository } from './repositories/cashier-header.repository';
+import { CashierShiftSurveyRepository } from './repositories/cashier-shift-survey.repository';
 import { CreateCashPullOutDto } from './dto/create-cash-pullout.dto';
+import { CreateShiftSurveyDto } from './dto/create-shift-survey.dto';
 
 @Injectable()
 export class CashiersService {
@@ -15,9 +20,22 @@ export class CashiersService {
 
   constructor(
     private myposConnection: Connection,
+    private cashierReceiveRepository: CashierReceiveRepository,
     private cashierHeaderRepository: CashierHeaderRepository,
     private cashierDetailRepository: CashierDetailRepository,
+    private cashierShiftSurveyRepository: CashierShiftSurveyRepository,
   ) {}
+
+  async getDateCashierReceiveByWHSCode(ccfhwhs: string) {
+    const res = await this.cashierReceiveRepository
+      .createQueryBuilder('ch')
+      .where('ch.whsddno = :ccfhwhs', { ccfhwhs: ccfhwhs })
+      .andWhere('DATE(ch.whsdddate) BETWEEN (NOW() - INTERVAL 4 DAY) AND DATE(NOW())')
+      .andWhere('ch.whsddstatus = "N"')
+      .orderBy('ch.whsdddate', 'DESC')
+      .getMany();
+    return res;
+  }
 
   async getAllCashierHeaderByWHSCode(ccfhwhs: string) {
     const res = await this.cashierHeaderRepository
@@ -44,6 +62,19 @@ export class CashiersService {
     return res;
   }
 
+  async getAllCashShiftSurveyByWHSCodeUid(whs: string, cashno: string) {
+    const res = await this.cashierShiftSurveyRepository
+      .createQueryBuilder('css')
+      .where('css.shsrywhs = :shsrywhs', { shsrywhs: whs })
+      .andWhere('css.shsrycashno = :shsrycashno', { shsrycashno: cashno })
+      .andWhere('css.shsryyyyy = :yyyy', { yyyy: getYear() })
+      .andWhere('css.shsrymm = :mm', { mm: getMonth() })
+      .andWhere('css.shsrydd = :dd', { dd: getDate() })
+      .orderBy('css.shsryshiftdt', 'ASC')
+      .getMany();
+    return res;
+  }
+
   // async getOneCashierHeader(ccfhwhs: string, ccfhuid: string) {
   //   const date = new Date();
   //   const res = await this.cashierHeaderRepository
@@ -65,11 +96,43 @@ export class CashiersService {
       .createQueryBuilder('ch')
       .update(CashierHeaderEntity)
       .set(cashierHeaderDto)
-      .where('ch.ccfhwhs = :ccfhwhs', { ccfhwhs: cashierHeaderDto.ccfhwhs })
-      .andWhere('ch.ccfdyyyy = :yyyy', { yyyy: getYear() })
-      .andWhere('ch.ccfdmm = :mm', { mm: getMonth() })
-      .andWhere('ch.ccfddd = :dd', { dd: getDate() })
-      .andWhere('ch.ccfhuid = :ccfhuid', {
+      .where('ccfhwhs = :ccfhwhs', { ccfhwhs: cashierHeaderDto.ccfhwhs })
+      .andWhere('ccfhyyyy = :yyyy', { yyyy: getYear() })
+      .andWhere('ccfhmm = :mm', { mm: getMonth() })
+      .andWhere('ccfhdd = :dd', { dd: getDate() })
+      .andWhere('ccfhuid = :ccfhuid', {
+        ccfhuid: cashierHeaderDto.ccfhuid,
+      })
+      .execute();
+  }
+
+  async updateCashierHeaderByDate(cashierHeaderDto: CashierHeaderDto): Promise<any> {
+    // const date = new Date();
+    return this.cashierHeaderRepository
+      .createQueryBuilder('ch')
+      .update(CashierHeaderEntity)
+      .set(cashierHeaderDto)
+      .where('ccfhwhs = :ccfhwhs', { ccfhwhs: cashierHeaderDto.ccfhwhs })
+      .andWhere('ccfhyyyy = :yyyy', { yyyy: cashierHeaderDto.ccfhyyyy })
+      .andWhere('ccfhmm = :mm', { mm: cashierHeaderDto.ccfhmm })
+      .andWhere('ccfhdd = :dd', { dd: cashierHeaderDto.ccfhdd })
+      .andWhere('ccfhcashno = :ccfhcashno', {
+        ccfhcashno: cashierHeaderDto.ccfhcashno,
+      })
+      .execute();
+  }
+
+  async deleteCashierHeader(cashierHeaderDto: CashierHeaderDto): Promise<any> {
+    // const date = new Date();
+    return this.cashierHeaderRepository
+      .createQueryBuilder()
+      .delete()
+      .from(CashierHeaderEntity)
+      .where('ccfhwhs = :ccfhwhs', { ccfhwhs: cashierHeaderDto.ccfhwhs })
+      .andWhere('ccfhyyyy = :yyyy', { yyyy: getYear() })
+      .andWhere('ccfhmm = :mm', { mm: getMonth() })
+      .andWhere('ccfhdd = :dd', { dd: getDate() })
+      .andWhere('ccfhuid = :ccfhuid', {
         ccfhuid: cashierHeaderDto.ccfhuid,
       })
       .execute();
@@ -77,6 +140,69 @@ export class CashiersService {
 
   async createCashPullOut(createCashPullOutDto: CreateCashPullOutDto) {
     return this.cashierDetailRepository.insert(createCashPullOutDto);
+  }
+
+  async updateCashPullOut(createCashPullOutDto: CreateCashPullOutDto) {
+    return this.cashierDetailRepository.save(createCashPullOutDto);
+  }
+
+  async updateCashPullOutByDate(createCashPullOutDto: CreateCashPullOutDto) {
+    return this.cashierHeaderRepository
+    .createQueryBuilder('ch')
+    .update(CashierDetailEntity)
+    .set(createCashPullOutDto)
+    .where('ccfdwhs = :ccfdwhs', { ccfdwhs: createCashPullOutDto.ccfdwhs })
+    .andWhere('ccfdyyyy = :yyyy', { yyyy: createCashPullOutDto.ccfdyyyy })
+    .andWhere('ccfdmm = :mm', { mm: createCashPullOutDto.ccfdmm })
+    .andWhere('ccfddd = :dd', { dd: createCashPullOutDto.ccfddd })
+    .andWhere('ccfdcashno = :ccfdcashno', {
+      ccfdcashno: createCashPullOutDto.ccfdcashno,
+    })
+    .execute();
+  }
+
+
+
+  async createShiftSurvey(createShiftSurveyDto: CreateShiftSurveyDto) {
+    return this.cashierShiftSurveyRepository.insert(createShiftSurveyDto);
+  }
+
+  async updateShiftSurvey(createShiftSurveyDto: CreateShiftSurveyDto) {
+    return this.cashierShiftSurveyRepository.save(createShiftSurveyDto);
+  }
+
+  async updateShiftSurveyByDate(createShiftSurveyDto: CreateShiftSurveyDto) {
+    return this.cashierShiftSurveyRepository
+    .createQueryBuilder('ch')
+    .update(CashierShiftSurveyEntity)
+    .set(createShiftSurveyDto)
+    .where('shsrywhs = :shsrywhs', { shsrywhs: createShiftSurveyDto.shsrywhs })
+    .andWhere('shsryyyyy = :yyyy', { yyyy: createShiftSurveyDto.shsryyyyy })
+    .andWhere('shsrymm = :mm', { mm: createShiftSurveyDto.shsrymm })
+    .andWhere('shsrydd = :dd', { dd: createShiftSurveyDto.shsrydd })
+    .andWhere('shsrycashno = :shsrycashno', {
+      shsrycashno: createShiftSurveyDto.shsrycashno,
+    })
+    .andWhere('shsrystatus = "U"')
+    .execute();
+  }
+
+  async deleteShiftSurvey(createShiftSurveyDto: CreateShiftSurveyDto): Promise<any> {
+    return this.cashierShiftSurveyRepository
+      .createQueryBuilder()
+      .delete()
+      .from(CashierShiftSurveyEntity)
+      .where('shsrywhs = :shsrywhs', { shsrywhs: createShiftSurveyDto.shsrywhs })
+      .andWhere('shsryyyyy = :yyyy', { yyyy: getYear() })
+      .andWhere('shsrymm = :mm', { mm: getMonth() })
+      .andWhere('shsrydd = :dd', { dd: getDate() })
+      .andWhere('shsrycashno = :shsrycashno', {
+        shsrycashno: createShiftSurveyDto.shsrycashno,
+      })
+      .andWhere('shsryseqno = :shsryseqno', {
+        shsryseqno: createShiftSurveyDto.shsryseqno,
+      })
+      .execute();
   }
 
   async shiftSurveyByCashier() {}

@@ -66,6 +66,53 @@ export class BillsService {
     return count;
   }
 
+  async getAllBlHeaderByWHSCodeAndCashier(sotowhs: string, uname: string) {
+    const bill = await this.blHeaderRepository
+      .createQueryBuilder('item')
+      .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
+      .andWhere('item.sostatus = "U"')
+      .andWhere('item.uname = :uname', { uname: uname })
+      .andWhere('DATE(item.sodate) = DATE(:datenow)', {
+        datenow: getDateTZAsiaBangkok(),
+      })
+      .getMany();
+    return bill;
+  }
+
+  async getAllBlHeaderByWHSCodeAndCashierAndDate(
+    sotowhs: string,
+    uname: string,
+    date: string,
+  ) {
+    const bill = await this.blHeaderRepository
+      .createQueryBuilder('item')
+      .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
+      .andWhere('item.sostatus = "U"')
+      .andWhere('item.uname = :uname', { uname: uname })
+      .andWhere('DATE(item.sodate) = DATE(:datenow)', {
+        datenow: date,
+      })
+      .getMany();
+    return bill;
+  }
+
+  async getAllRtHeaderByWHSCodeAndCashierAndDate(
+    rttowhs: string,
+    uname: string,
+    date: string,
+  ) {
+    const bill = await this.rtHeaderRepository
+      .createQueryBuilder('item')
+      .where('item.rttowhs = :rttowhs', { rttowhs: '991' })
+      .andWhere('item.rtstatus = "U"')
+      .andWhere('item.rtuname = :uname', { uname: uname })
+      .andWhere('DATE(item.rtdate) = DATE(:datenow)', {
+        datenow: date,
+      })
+      .getMany();
+    return bill;
+  }
+
   async countBlHeaderByWHSCode(sotowhs: string) {
     const { count } = await this.blHeaderRepository
       .createQueryBuilder('item')
@@ -239,6 +286,7 @@ export class BillsService {
       .addSelect('i.iprod')
       .addSelect('i.idesc')
       .where('blh.sotowhs = :warehouse_code', { warehouse_code: warehouseCode })
+      .andWhere('blh.sostatus = "N"')
       .andWhere('DATE(blh.sodate) = DATE(:current_date)', {
         current_date: currentDate,
       })
@@ -494,9 +542,9 @@ export class BillsService {
       );
 
       const { rth_pid } = createRtHeader.generatedMaps[0];
-       const r = undefined
+      const r = undefined;
       if (!r) {
-      // if (!rth_pid) {
+        // if (!rth_pid) {
         throw new InternalServerErrorException('something wrong header id');
       }
 
