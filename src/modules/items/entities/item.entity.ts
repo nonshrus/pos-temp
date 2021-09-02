@@ -77,4 +77,8 @@ export class ItemEntity {
   @OneToMany((type) => ItemBarcodeEntity, (itemBarcode) => itemBarcode.item)
   @JoinColumn({ name: 'iprod', referencedColumnName: 'parcode' })
   multi_barcode?: ItemBarcodeEntity[];
+
+  @ManyToOne((type) => ItemBarcodeEntity)
+  @JoinColumn({ name: 'iprod', referencedColumnName: 'parcode' })
+  item_barcode?: ItemBarcodeEntity;
 }

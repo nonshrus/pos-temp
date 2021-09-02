@@ -95,6 +95,10 @@ export function getDate(date = new Date(), tz = 'Asia/Bangkok') {
   return dayjs.utc(date).tz(tz).format('DD');
 }
 
+export function getCurrentTime(date = new Date(), tz = 'Asia/Bangkok') {
+  return dayjs.utc(date).tz(tz).format('HH:mm:ss');
+}
+
 export default {
   getDateBC,
   getDateDC,

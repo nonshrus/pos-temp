@@ -1,0 +1,20 @@
+import numberFormat from 'number-format.js';
+
+export const numberFormat2digit = (number: number) =>
+  numberFormat('#.##', number);
+export const numberFormatPrefix000 = (number: number) =>
+  numberFormat('00#', number);
+export const numberFormatPrefix0000 = (number: number) =>
+  numberFormat('000#', number);
+
+export default class NumberUtils {
+  static numberFormat2digit(number: number) {
+    return numberFormat2digit(number);
+  }
+  static numberFormatPrefix000(number: number) {
+    return numberFormatPrefix000(number);
+  }
+  static numberFormatPrefix0000(number: number) {
+    return numberFormatPrefix0000(number);
+  }
+}
