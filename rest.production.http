@@ -465,6 +465,33 @@ Content-Type:  application/json
     "solinetype": "N"
 }
 
+############################### Bill Return Controller  ################################
+
+### get all header return bill
+GET {{hostname}}/bills/return HTTP/1.1
+
+### get one header return bill by rth_pid
+GET {{hostname}}/bills/return/14852 HTTP/1.1
+
+### search all header return bill by rtno
+GET {{hostname}}/bills/return/search?rtno=RT9911-210823-0005 HTTP/1.1
+
+### search all header return bill by rth_pid
+GET {{hostname}}/bills/return/search?rth_pid=14852 HTTP/1.1
+
+### create one return bill by rtsono
+POST {{hostname}}/bills/28353540/return HTTP/1.1
+Content-Type:  application/json
+
+{
+    "rtuname": "99101",
+    // หมายเหตุของใบรับคืน/ลดหนี้
+    "rtremark": "",
+    "items": [
+        "8851709016395",
+        "8851370160434"
+    ]
+}
 
 
 ############################### Controller Configuration ################################

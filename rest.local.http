@@ -491,8 +491,14 @@ Content-Type:  application/json
 ### get all header return bill
 GET {{hostname}}/bills/return HTTP/1.1
 
-### get one header return bill by rtno
-GET {{hostname}}/bills/return/RT9911-210823-0005 HTTP/1.1
+### get one header return bill by rth_pid
+GET {{hostname}}/bills/return/14852 HTTP/1.1
+
+### search all header return bill by rtno
+GET {{hostname}}/bills/return/search?rtno=RT9911-210823-0005 HTTP/1.1
+
+### search all header return bill by rth_pid
+GET {{hostname}}/bills/return/search?rth_pid=14852 HTTP/1.1
 
 ### create one return bill by rtsono
 POST {{hostname}}/bills/28353540/return HTTP/1.1

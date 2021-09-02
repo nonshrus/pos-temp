@@ -12,29 +12,19 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
-import numberFormat from 'number-format.js';
 import { BillsService } from './bills.service';
 import { SaveBlHeaderDto } from './dto/save-bl-header-request.dto.js';
 import { SaveBlDetailDto } from './dto/save-bl-detail-request.dto.js';
 import { ItemsService } from '../items/items.service';
 import {
   getDateBC,
-  getDateFormatYYMMDD,
-  getDateTimeFormat0,
-  getDateTimeNowFormat,
   getDateTHFormatYYMMDD,
   getDateTimeTZAsiaBangkok,
   getDateTimeTZAsiaBangkok0,
-  getDateTimeTZAsiaBangkok0TypeDate,
-  getDateTZAsiaBangkok,
   getTimeTZAsiaBangkok,
-  getYear,
 } from 'src/utils/date';
 import { SaveListBlDetailDto } from './dto/save-list-bl-detail-request.dto';
 import { CreateRTHeaderDto } from './dto/create-rt-header-request.dto';
-
-const numberFormat2digit = (number: number) => numberFormat('#.##', number);
-const numberFormatPrefix0 = (number: number) => numberFormat('00#', number);
 
 @Controller('bills')
 export class BillsController {
@@ -108,11 +98,36 @@ export class BillsController {
     };
   }
 
-  @Get('/return/:rtno')
-  async getAOneSaleBillReturn(@Param('rtno') rtno: string) {
-    const headerBillReturn = await this.billsService.getOneReturnBill(rtno);
+  @Get('/return/search')
+  async searchReturnSaleBill(
+    @Query('rth_pid') rth_pid: string,
+    @Query('rtno') rtno: string,
+  ) {
+    if (rth_pid) {
+      const headerBillReturn =
+        await this.billsService.searchAllReturnBillByRthPid(+rth_pid);
+      return {
+        return_bills: headerBillReturn,
+      };
+    }
+
+    if (rtno) {
+      const headerBillReturn =
+        await this.billsService.searchAllReturnBillByRtNo(rtno);
+      return {
+        return_bills: headerBillReturn,
+      };
+    }
+  }
+
+  @Get('/return/:rth_pid')
+  async getAOneSaleReturnBill(@Param('rth_pid') rth_pid: string) {
+    const headerReturnBill = await this.billsService.getOneReturnBillByRthPid(
+      +rth_pid,
+    );
+
     return {
-      bill_return: headerBillReturn,
+      return_bill: headerReturnBill,
     };
   }
 

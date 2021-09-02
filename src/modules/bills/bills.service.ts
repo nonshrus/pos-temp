@@ -4,7 +4,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
-import { Connection } from 'typeorm';
+import { Connection, Like } from 'typeorm';
 import { BlDetailRepository } from './repositories/bl-detail.repository';
 import { BlHeaderRepository } from './repositories/bl-header.repository';
 import { SaveBlHeaderDto } from './dto/save-bl-header-request.dto.js';
@@ -332,9 +332,57 @@ export class BillsService {
     return bills;
   }
 
-  async getOneReturnBill(rtno: string) {
+  async getOneReturnBill(rth_pid: number) {
+    return this.rtHeaderRepository.findOne({
+      where: { rth_pid: rth_pid },
+    });
+  }
+
+  async getOneReturnBillByRthPid(rth_pid: number) {
+    return this.rtHeaderRepository.findOne({
+      where: { rth_pid: rth_pid },
+    });
+  }
+
+  async getOneReturnBillByRtNo(rtno: string) {
     return this.rtHeaderRepository.findOne({
       where: { rtno: rtno },
+    });
+  }
+
+  async getAllReturnBillByRthPid(rth_pid: number) {
+    return this.rtHeaderRepository.find({
+      where: { rth_pid: rth_pid },
+      order: {
+        rth_pid: 'DESC',
+      },
+    });
+  }
+
+  async getAllReturnBillByRtNo(rtno: string) {
+    return this.rtHeaderRepository.find({
+      where: { rtno: rtno },
+      order: {
+        rtno: 'DESC',
+      },
+    });
+  }
+
+  async searchAllReturnBillByRthPid(rth_pid: number) {
+    return this.rtHeaderRepository.find({
+      where: { rth_pid: Like(`%${rth_pid}%`) },
+      order: {
+        rth_pid: 'DESC',
+      },
+    });
+  }
+
+  async searchAllReturnBillByRtNo(rtno: string) {
+    return this.rtHeaderRepository.find({
+      where: { rtno: Like(`%${rtno}%`) },
+      order: {
+        rtno: 'DESC',
+      },
     });
   }
 
