@@ -1,4 +1,12 @@
-import { Column, Entity, PrimaryColumn, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  OneToMany,
+  PrimaryColumn,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+import { RtDetailEntity } from './rt-detail.entity';
 
 @Entity('rt_header')
 export class RtHeaderEntity {
@@ -56,4 +64,12 @@ export class RtHeaderEntity {
   rttime: string; //  		time 		null default '00:00:00',		-- เวลาที่ทำรายการ ("hh:mm:dd")
   @Column({ default: 'N' })
   rth_link: string; //		char (1)	null default 'N',			-- Status Link To Odoo
+
+  @OneToMany((type) => RtDetailEntity, (rtDetail) => rtDetail.header)
+  @JoinColumn({ name: 'rth_pid', referencedColumnName: 'rth_pid' })
+  childs?: RtDetailEntity[];
+
+  @OneToMany((type) => RtDetailEntity, (rtDetail) => rtDetail.rt_header)
+  @JoinColumn({ name: 'rth_pid', referencedColumnName: 'rth_pid' })
+  items?: RtDetailEntity[];
 }

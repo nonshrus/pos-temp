@@ -1,4 +1,6 @@
-import { RtHeaderEntity } from '../entities/rt-header.entity';
+class RtItem {
+  iprod: string;
+}
 
 export class CreateRTHeaderDto {
   rtno: string; //  			varchar (20) 	null,				-- เลขที่ใบรับคืน/ลดหนี้ (RTwwwc-yymmdd-nnnn)
@@ -27,5 +29,5 @@ export class CreateRTHeaderDto {
   rttime: string; //  		time 		null default '00:00:00',		-- เวลาที่ทำรายการ ("hh:mm:dd")
   rth_link: string; //
 
-  items: string[];
+  items: RtItem[];
 }

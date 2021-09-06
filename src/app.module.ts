@@ -14,7 +14,6 @@ import { PromotionsModule } from './modules/promotions/promotions.module';
 import { CashiersModule } from './modules/cashiers/cashiers.module';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
-import { ReturnsModule } from './modules/returns/returns.module';
 import { LocationsModule } from './modules/locations/locations.module';
 import { ConfigurationModule } from './modules/configuration/configuration.module';
 
@@ -42,7 +41,6 @@ import { ConfigurationModule } from './modules/configuration/configuration.modul
     AmountModule,
     UsersModule,
     AuthModule,
-    ReturnsModule,
     LocationsModule,
     ConfigurationModule,
   ],

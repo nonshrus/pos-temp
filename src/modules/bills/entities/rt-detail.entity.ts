@@ -1,4 +1,11 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+import { RtHeaderEntity } from './rt-header.entity';
 
 @Entity('rt_detail')
 export class RtDetailEntity {
@@ -49,4 +56,12 @@ export class RtDetailEntity {
   rtdstatus: string; //		char(1)		null default "N",		-- สถานะรายการ (N, C, U)
   @Column()
   rtd_link: string; //		char (1)	null default 'N',			-- Status Link To Odoo
+
+  @ManyToOne((type) => RtHeaderEntity)
+  @JoinColumn({ name: 'rth_pid', referencedColumnName: 'rth_pid' })
+  header?: RtHeaderEntity;
+
+  @ManyToOne((type) => RtHeaderEntity, (rtHeader) => rtHeader.items)
+  @JoinColumn({ name: 'rth_pid', referencedColumnName: 'rth_pid' })
+  rt_header?: RtHeaderEntity;
 }

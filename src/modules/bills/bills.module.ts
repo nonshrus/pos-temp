@@ -7,6 +7,8 @@ import { BlDetailRepository } from './repositories/bl-detail.repository';
 import { BlHeaderRepository } from './repositories/bl-header.repository';
 import { RtDetailRepository } from './repositories/rt-detail.repository';
 import { RtHeaderRepository } from './repositories/rt-header.repository';
+import { OrderReturnsController } from './order-returns.controller';
+import { OrderReturnsService } from './order-returns.service';
 
 @Module({
   imports: [
@@ -18,7 +20,7 @@ import { RtHeaderRepository } from './repositories/rt-header.repository';
     ]),
     ItemsModule,
   ],
-  controllers: [BillsController],
-  providers: [BillsService],
+  controllers: [BillsController, OrderReturnsController],
+  providers: [BillsService, OrderReturnsService],
 })
 export class BillsModule {}

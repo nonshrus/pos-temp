@@ -25,6 +25,7 @@ import {
 } from 'src/utils/date';
 import { SaveListBlDetailDto } from './dto/save-list-bl-detail-request.dto';
 import { CreateRTHeaderDto } from './dto/create-rt-header-request.dto';
+import { UpdateRTHeaderDto } from './dto/update-rt-header-request.dto';
 
 @Controller('bills')
 export class BillsController {
@@ -90,46 +91,46 @@ export class BillsController {
     throw new BadRequestException('param wrong');
   }
 
-  @Get('/return')
-  async getAllSaleBillReturn() {
-    const headerBillReturn = await this.billsService.getAllReturnBill();
-    return {
-      bill_returns: headerBillReturn,
-    };
-  }
+  // @Get('/return')
+  // async getAllSaleBillReturn() {
+  //   const headerBillReturn = await this.billsService.getAllReturnBill();
+  //   return {
+  //     bill_returns: headerBillReturn,
+  //   };
+  // }
 
-  @Get('/return/search')
-  async searchReturnSaleBill(
-    @Query('rth_pid') rth_pid: string,
-    @Query('rtno') rtno: string,
-  ) {
-    if (rth_pid) {
-      const headerBillReturn =
-        await this.billsService.searchAllReturnBillByRthPid(+rth_pid);
-      return {
-        return_bills: headerBillReturn,
-      };
-    }
+  // @Get('/return/search')
+  // async searchReturnSaleBill(
+  //   @Query('rth_pid') rth_pid: string,
+  //   @Query('rtno') rtno: string,
+  // ) {
+  //   if (rth_pid) {
+  //     const headerBillReturn =
+  //       await this.billsService.searchAllReturnBillByRthPid(+rth_pid);
+  //     return {
+  //       return_bills: headerBillReturn,
+  //     };
+  //   }
 
-    if (rtno) {
-      const headerBillReturn =
-        await this.billsService.searchAllReturnBillByRtNo(rtno);
-      return {
-        return_bills: headerBillReturn,
-      };
-    }
-  }
+  //   if (rtno) {
+  //     const headerBillReturn =
+  //       await this.billsService.searchAllReturnBillByRtNo(rtno);
+  //     return {
+  //       return_bills: headerBillReturn,
+  //     };
+  //   }
+  // }
 
-  @Get('/return/:rth_pid')
-  async getAOneSaleReturnBill(@Param('rth_pid') rth_pid: string) {
-    const headerReturnBill = await this.billsService.getOneReturnBillByRthPid(
-      +rth_pid,
-    );
+  // @Get('/return/:rth_pid')
+  // async getAOneSaleReturnBill(@Param('rth_pid') rth_pid: string) {
+  //   const headerReturnBill = await this.billsService.getOneReturnBillByRthPid(
+  //     +rth_pid,
+  //   );
 
-    return {
-      return_bill: headerReturnBill,
-    };
-  }
+  //   return {
+  //     return_bill: headerReturnBill,
+  //   };
+  // }
 
   @Get('/:warehouse_code/new')
   async searchBlHeaderByWarehouse(
@@ -352,9 +353,9 @@ export class BillsController {
     }
   }
 
-  @Post('/:blh_pid/return')
+  @Post('/:blh_pid/returns')
   @HttpCode(201)
-  async createBillReturn(
+  async createReturnBill(
     @Param('blh_pid') blh_pid: string,
     @Body() createRtHeaderDto: CreateRTHeaderDto,
   ) {
@@ -364,14 +365,12 @@ export class BillsController {
       throw new BadRequestException('Invalid wrong blh_pid not is number');
     }
 
+    const itemIds = createRtHeaderDto.items.map((item) => item.iprod);
+
     try {
       const [saleOrderHeader, saleOrderChildren] = await Promise.all([
         this.billsService.getOneBlHeader(+blh_pid),
-        this.billsService.getAllChildrenByListBarcode(
-          +blh_pid,
-          createRtHeaderDto.items,
-        ),
-        // this.itemsService.getItemFromListBarcode(createRtHeaderDto.items),
+        this.billsService.getAllChildrenByListBarcode(+blh_pid, itemIds),
       ]);
 
       if (!saleOrderHeader) {
@@ -379,7 +378,7 @@ export class BillsController {
       }
 
       const createNewRtHeader =
-        await this.billsService.createBillReturnWithTransaction(
+        await this.billsService.createReturnBillWithTransaction(
           createRtHeaderDto,
           saleOrderHeader,
           saleOrderChildren,
@@ -388,7 +387,7 @@ export class BillsController {
       return {
         msg: 'create bill return success',
         // items: items,
-        return: createNewRtHeader,
+        order_returns: createNewRtHeader,
         // return: createNewRtHeader,
         // createRtHeaderDto,
         // newRtDetail,
@@ -419,6 +418,49 @@ export class BillsController {
     this.logger.log(' updateBlHeader ' + JSON.stringify(saveBlHeaderDto));
     return await this.billsService.updateBlHeader(blh_pid, saveBlHeaderDto);
   }
+
+  // @Put('/:blh_pid/return/:rth_pid')
+  // async updateReturnBill(
+  //   @Param('blh_pid') blh_pid: string,
+  //   @Param('rth_pid') rth_pid: string,
+  //   @Body() updateRtHeaderDto: UpdateRTHeaderDto,
+  // ) {
+  //   this.logger.log(`update sale order return at blh_pid ${blh_pid}`);
+  //   this.logger.log(`update sale order return at rth_pid ${rth_pid}`);
+
+  //   if (isNaN(+blh_pid)) {
+  //     throw new BadRequestException('Invalid wrong blh_pid not is number');
+  //   }
+
+  //   if (isNaN(+rth_pid)) {
+  //     throw new BadRequestException('Invalid wrong rth_pid not is number');
+  //   }
+
+  //   try {
+  //     const update = await this.billsService.updateReturnBillWithTransaction(
+  //       +blh_pid,
+  //       +rth_pid,
+  //       updateRtHeaderDto,
+  //     );
+  //     return {
+  //       message: 'update return bill success',
+  //       update,
+  //     };
+  //   } catch (error) {
+  //     this.logger.error(error.code);
+  //     this.logger.error(error.message);
+
+  //     if (error.code === 'ER_DUP_ENTRY') {
+  //       throw new InternalServerErrorException('Dupclicate');
+  //     }
+
+  //     if (error.code === 400) {
+  //       throw new BadRequestException('Invalid wrong');
+  //     }
+
+  //     throw new InternalServerErrorException('Somgthing wrong');
+  //   }
+  // }
 
   @Post('/detail')
   async saveBlDetail(@Body() saveBlDetailDto: SaveBlDetailDto) {

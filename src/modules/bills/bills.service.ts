@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -26,6 +27,7 @@ import { CreateRTHeaderDto } from './dto/create-rt-header-request.dto';
 import NumberUtils from 'src/utils/number';
 import { RtHeaderEntity } from './entities/rt-header.entity';
 import { RtDetailEntity } from './entities/rt-detail.entity';
+import { UpdateRTHeaderDto } from './dto/update-rt-header-request.dto';
 
 @Injectable()
 export class BillsService {
@@ -395,9 +397,16 @@ export class BillsService {
     });
   }
 
-  async saveBillReturn(createRtHeaderDto: CreateRTHeaderDto) {
-    return this.rtHeaderRepository.save(createRtHeaderDto);
+  async getAllDetailReturnBillByRthPid(rth_pid: number) {
+    return this.rtDetailRepository.find({
+      where: { rth_pid: rth_pid },
+      order: { rth_pid: 'ASC' },
+    });
   }
+
+  // async saveBillReturn(createRtHeaderDto: CreateRTHeaderDto) {
+  //   return this.rtHeaderRepository.save(createRtHeaderDto);
+  // }
 
   async updateBillReturn() {
     return '';
@@ -407,7 +416,7 @@ export class BillsService {
     createRtHeaderDto: CreateRTHeaderDto,
     saleOrderHeader,
     saleOrderChildren,
-  ): Promise<CreateRTHeaderDto> {
+  ) {
     const dateFormat = getDateFormatYYMMDD();
     const countBillToday = await this.countRtHeaderByWHSCode(
       saleOrderHeader.sotowhs,
@@ -451,10 +460,18 @@ export class BillsService {
       const amount = +saleOrder.solineamt;
       return sum + amount;
     }, 0.0);
-    createRtHeaderDto = {
-      ...createRtHeaderDto,
+
+    const { items, ...extractItems } = createRtHeaderDto;
+
+    let prepareCreateRtHeader = {
+      ...extractItems,
       rtamount: NumberUtils.numberFormat2digit(rtamount),
     };
+
+    // createRtHeaderDto = {
+    //   ...createRtHeaderDto,
+    //   rtamount: NumberUtils.numberFormat2digit(rtamount),
+    // };
 
     // B
     // createRtHeaderDto.rtdisc = 0.0; //  			-- มูลค่าส่วนลด (ต้องเทียบสัดส่วนจาก Invoice เดิม) (B)
@@ -462,16 +479,16 @@ export class BillsService {
       const discount = +saleOrder.sopricdisc;
       return sum + discount;
     }, 0.0);
-    createRtHeaderDto = {
-      ...createRtHeaderDto,
+    prepareCreateRtHeader = {
+      ...prepareCreateRtHeader,
       rtdisc: NumberUtils.numberFormat2digit(rtdisc),
     };
 
     // C
     // createRtHeaderDto.rtafterdisc = 0.0; //  				-- ยอดหลังหักส่วนลด (C = A - B)
     const rtafterdisc = rtamount - rtdisc;
-    createRtHeaderDto = {
-      ...createRtHeaderDto,
+    prepareCreateRtHeader = {
+      ...prepareCreateRtHeader,
       rtafterdisc: NumberUtils.numberFormat2digit(rtafterdisc),
     };
 
@@ -479,32 +496,32 @@ export class BillsService {
     // createRtHeaderDto.rtsoamount_org = 0.0; //			-- มูลค่าสินค้าตามใบกำกับภาษีเดิม (D)
     // ? FIXME: ไม่แน่ใจ สูตรคำนวนนี้มาจากค่าไหน
     const rtsoamount_org = saleOrderHeader.soamount;
-    createRtHeaderDto = {
-      ...createRtHeaderDto,
+    prepareCreateRtHeader = {
+      ...prepareCreateRtHeader,
       rtsoamount_org: NumberUtils.numberFormat2digit(rtsoamount_org),
     };
 
     // E
     // createRtHeaderDto.rttax = 0.0; //  			-- ภาษีมูลค่าเพิ่ม VAT (E = (7.00 * C)/107.00))
     const rttax = (7.0 * rtafterdisc) / 107.0;
-    createRtHeaderDto = {
-      ...createRtHeaderDto,
+    prepareCreateRtHeader = {
+      ...prepareCreateRtHeader,
       rttax: NumberUtils.numberFormat2digit(rttax),
     };
 
     // F
     // createRtHeaderDto.rtprodamt = 0.0; //				-- ผลต่าง (มูลค่าสินค้า) (F = C - E)
     const rtprodamt = rtafterdisc - rttax;
-    createRtHeaderDto = {
-      ...createRtHeaderDto,
+    prepareCreateRtHeader = {
+      ...prepareCreateRtHeader,
       rtprodamt: NumberUtils.numberFormat2digit(rtprodamt),
     };
 
     // G
     // createRtHeaderDto.rtsoamount_act = 0.0; //			-- มูลค่าสินค้าที่ถูกต้อง (G = D - F)
     const rtsoamount_act = rtsoamount_org - rtprodamt;
-    createRtHeaderDto = {
-      ...createRtHeaderDto,
+    prepareCreateRtHeader = {
+      ...prepareCreateRtHeader,
       rtsoamount_act: NumberUtils.numberFormat2digit(rtsoamount_act),
     };
 
@@ -512,8 +529,8 @@ export class BillsService {
     // createRtHeaderDto.rtnetamt = 0.0; //			-- จำนวนเงินรวมทั้งสิ้น (H = E + F)
     // ! FIXME:
     const rtnetamt = rttax + rtprodamt;
-    createRtHeaderDto = {
-      ...createRtHeaderDto,
+    prepareCreateRtHeader = {
+      ...prepareCreateRtHeader,
       rtnetamt: NumberUtils.numberFormat2digit(rtnetamt),
     };
 
@@ -522,12 +539,12 @@ export class BillsService {
       const cost = +saleOrder.socstunit;
       return sum + cost;
     }, 0.0);
-    createRtHeaderDto = {
-      ...createRtHeaderDto,
+    prepareCreateRtHeader = {
+      ...prepareCreateRtHeader,
       rttotcost: NumberUtils.numberFormat2digit(rttotcost),
     };
 
-    return createRtHeaderDto;
+    return prepareCreateRtHeader;
   }
 
   async prepareCreateRtDetail(saleOrderChildren, newRtHeader) {
@@ -567,7 +584,7 @@ export class BillsService {
     return newRtDetail;
   }
 
-  async createBillReturnWithTransaction(
+  async createReturnBillWithTransaction(
     createRtHeaderDto: CreateRTHeaderDto,
     saleOrderHeader: BlHeaderEntity,
     saleOrderChildren: BlDetailEntity[],
@@ -578,7 +595,7 @@ export class BillsService {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
-      createRtHeaderDto = await this.prepareCreateRtHeader(
+      const prepareCreateRtHeaderDto = await this.prepareCreateRtHeader(
         createRtHeaderDto,
         saleOrderHeader,
         saleOrderChildren,
@@ -586,17 +603,14 @@ export class BillsService {
 
       const createRtHeader = await queryRunner.manager.insert(
         RtHeaderEntity,
-        createRtHeaderDto,
+        prepareCreateRtHeaderDto,
       );
 
       const { rth_pid } = createRtHeader.generatedMaps[0];
-      const r = undefined;
-      if (!r) {
-        // if (!rth_pid) {
+
+      if (!rth_pid) {
         throw new InternalServerErrorException('something wrong header id');
       }
-
-      // this.logger.debug(createRtHeader.generatedMaps[0]);
 
       const getRtHeader = await queryRunner.manager.findOneOrFail(
         RtHeaderEntity,
@@ -610,21 +624,96 @@ export class BillsService {
         getRtHeader,
       );
 
-      // this.logger.debug({ ...prepareRtDetail });
-
       await queryRunner.manager.insert(RtDetailEntity, prepareRtDetail);
-
-      // this.logger.debug({ ...createRtDetail });
 
       const getRtDetail = await queryRunner.manager.find(RtDetailEntity, {
         rth_pid: rth_pid,
       });
 
-      // this.logger.debug({ ...getRtDetail });
-
       await queryRunner.commitTransaction();
 
       return { ...getRtHeader, childs: getRtDetail };
+    } catch (error) {
+      this.logger.error(error.code);
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException('something wrong');
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  async prepareUpdateOrderReturn(updateRtHeader) {}
+
+  async updateReturnBillWithTransaction(
+    saleOrderId: number,
+    returnOrderId: number,
+    updateRtHeaderDto: UpdateRTHeaderDto,
+  ) {
+    const itemIds = updateRtHeaderDto.items.map((item) => item.iprod);
+
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const [
+        saleOrderHeader,
+        saleOrderChildren,
+        saleOrderReturnHeader,
+        saleOrderReturnChildren,
+      ] = await Promise.all([
+        this.getOneBlHeader(saleOrderId),
+        this.getAllChildrenByListBarcode(saleOrderId, itemIds),
+        this.getOneReturnBillByRthPid(returnOrderId),
+        this.getAllDetailReturnBillByRthPid(returnOrderId),
+      ]);
+
+      if (!saleOrderHeader) {
+        throw new BadRequestException('Invalid wrong blh_pid');
+      }
+      if (!saleOrderReturnHeader) {
+        throw new BadRequestException('Invalid wrong rth_pid');
+      }
+
+      // updateRtHeaderDto = await this.prepareCreateRtHeader(
+      //   updateRtHeaderDto,
+      //   saleOrderHeader,
+      //   saleOrderChildren,
+      // );
+
+      // const createRtHeader = await queryRunner.manager.insert(
+      //   RtHeaderEntity,
+      //   updateRtHeaderDto,
+      // );
+
+      // const { rth_pid } = createRtHeader.generatedMaps[0];
+
+      // if (!rth_pid) {
+      //   throw new InternalServerErrorException('something wrong header id');
+      // }
+
+      // const getRtHeader = await queryRunner.manager.findOneOrFail(
+      //   RtHeaderEntity,
+      //   {
+      //     rth_pid: rth_pid,
+      //   },
+      // );
+
+      // const prepareRtDetail = await this.prepareCreateRtDetail(
+      //   saleOrderChildren,
+      //   getRtHeader,
+      // );
+
+      // await queryRunner.manager.insert(RtDetailEntity, prepareRtDetail);
+
+      // const getRtDetail = await queryRunner.manager.find(RtDetailEntity, {
+      //   rth_pid: rth_pid,
+      // });
+
+      await queryRunner.commitTransaction();
+
+      // return { ...getRtHeader, childs: getRtDetail };
     } catch (error) {
       this.logger.error(error.code);
       await queryRunner.rollbackTransaction();
