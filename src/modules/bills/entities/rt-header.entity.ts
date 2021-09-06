@@ -1,15 +1,15 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { Column, Entity, PrimaryColumn, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('rt_header')
 export class RtHeaderEntity {
-  @PrimaryColumn()
+  @PrimaryGeneratedColumn()
   rth_pid: number; //		bigint		not null  auto_increment,	-- New Increment [PK]
 
-  @Column()
+  @Column({ unique: true })
   rtno: string; //  			varchar (20) 	null,				-- เลขที่ใบรับคืน/ลดหนี้ (RTwwwc-yymmdd-nnnn)
   @Column()
-  rtdate: Date; //  		datetime 	null,				-- วันที่ใบรับคืน/ลดหนี้ (yyyy-mm-dd 00:00:00)
-  @Column()
+  rtdate: string; //  		datetime 	null,				-- วันที่ใบรับคืน/ลดหนี้ (yyyy-mm-dd 00:00:00)
+  @Column({ default: '1' })
   rttype: string; //  		char (1) 	null default '1',			-- ประเภทการขาย (1=ขายสด, 2=ขายเชื่อ)
 
   @Column()
@@ -20,24 +20,24 @@ export class RtHeaderEntity {
   @Column()
   rtremark: string; //  		varchar (80) 	null,				-- หมายเหตุของใบรับคืน/ลดหนี้
 
-  @Column()
-  rtamount: number; //  		numeric (12,2) null default 0.00,		-- รวมเงินค่าสินค้า (A)
-  @Column()
-  rtdisc: number; //  		numeric (8,2) 	null default 0.00,		-- มูลค่าส่วนลด (ต้องเทียบสัดส่วนจาก Invoice เดิม) (B)
-  @Column()
-  rtafterdisc: number; //  		numeric (12,2) null default 0.00,		-- ยอดหลังหักส่วนลด (C = A - B)
-  @Column()
-  rtsoamount_org: number; //	numeric (12,2) null default 0.00,		-- มูลค่าสินค้าตามใบกำกับภาษีเดิม (D)
-  @Column()
-  rtsoamount_act: number; //	numeric (12,2) null default 0.00,		-- มูลค่าสินค้าที่ถูกต้อง (G = D - F)
-  @Column()
-  rtprodamt: number; //			numeric (12,2) null default 0.00,		-- ผลต่าง (มูลค่าสินค้า) (F = C - E)
-  @Column()
-  rttax: number; //  		numeric (8,2) 	null default 0.00,		-- ภาษีมูลค่าเพิ่ม VAT (E = (7.00 * C)/107.00))
-  @Column()
-  rtnetamt: number; //		numeric (12,2) null default 0.00,		-- จำนวนเงินรวมทั้งสิ้น (H = E + F)
-  @Column()
-  rttotcost: number; //		numeric (12,2) null default 0.00,		-- จำนวนต้นทุนรับคืน
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: 0.0 })
+  rtamount: string; //  		numeric (12,2) null default 0.00,		-- รวมเงินค่าสินค้า (A)
+  @Column({ type: 'decimal', precision: 8, scale: 2, default: 0.0 })
+  rtdisc: string; //  		numeric (8,2) 	null default 0.00,		-- มูลค่าส่วนลด (ต้องเทียบสัดส่วนจาก Invoice เดิม) (B)
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: 0.0 })
+  rtafterdisc: string; //  		numeric (12,2) null default 0.00,		-- ยอดหลังหักส่วนลด (C = A - B)
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: 0.0 })
+  rtsoamount_org: string; //	numeric (12,2) null default 0.00,		-- มูลค่าสินค้าตามใบกำกับภาษีเดิม (D)
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: 0.0 })
+  rtsoamount_act: string; //	numeric (12,2) null default 0.00,		-- มูลค่าสินค้าที่ถูกต้อง (G = D - F)
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: 0.0 })
+  rtprodamt: string; //			numeric (12,2) null default 0.00,		-- ผลต่าง (มูลค่าสินค้า) (F = C - E)
+  @Column({ type: 'decimal', precision: 8, scale: 2, default: 0.0 })
+  rttax: string; //  		numeric (8,2) 	null default 0.00,		-- ภาษีมูลค่าเพิ่ม VAT (E = (7.00 * C)/107.00))
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: 0.0 })
+  rtnetamt: string; //		numeric (12,2) null default 0.00,		-- จำนวนเงินรวมทั้งสิ้น (H = E + F)
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: 0.0 })
+  rttotcost: string; //		numeric (12,2) null default 0.00,		-- จำนวนต้นทุนรับคืน
 
   @Column()
   rttowhs: string; //  		varchar (4) 	null,				-- คลังที่ขาย
@@ -45,15 +45,15 @@ export class RtHeaderEntity {
   @Column()
   rtsono: string; //		varchar (20) 	null,				-- เลขที่ใบบิลอย่างย่อ vat (bl_header.sono)
   @Column()
-  rtsodate: Date; //		datetime	null,				-- วันที่ใบบิลอย่างย่อ vat (bl_header.sodate)
+  rtsodate: string; //		datetime	null,				-- วันที่ใบบิลอย่างย่อ vat (bl_header.sodate)
 
-  @Column()
+  @Column({ default: 'N' })
   rtstatus: string; //  		char (1) 	null default 'N',			-- สถานะเอกสาร (N=New, C=Cancel, U=Update)
 
   @Column()
   rtuname: string; //  		varchar (10) 	null,				-- ชื่อผู้ทำรายการ
-  @Column()
+  @Column({ default: '00:00:00' })
   rttime: string; //  		time 		null default '00:00:00',		-- เวลาที่ทำรายการ ("hh:mm:dd")
-  @Column()
+  @Column({ default: 'N' })
   rth_link: string; //		char (1)	null default 'N',			-- Status Link To Odoo
 }

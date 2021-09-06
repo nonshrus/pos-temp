@@ -274,4 +274,29 @@ export class ItemsService {
     //   // ...option,
     // });
   }
+
+  async getItemFromBarcode(barcode: string) {
+    return this.itemRepository
+      .createQueryBuilder('i')
+      .select('iprod')
+      .addSelect('idesc')
+      .addSelect('ib.barcode', 'barcode')
+      .addSelect('ib.parcode', 'parcode')
+      .leftJoin('item_barcode', 'ib', 'ib.parcode = i.iprod')
+      .where('ib.barcode = :barcode', { barcode: barcode })
+      .groupBy('ib.parcode')
+      .execute();
+  }
+
+  async getItemFromListBarcode(list_barcode: string[]) {
+    return this.itemBarcodeRepository
+      .createQueryBuilder('ib')
+      .select('ib.barcode', 'barcode')
+      .addSelect('ib.parcode', 'parcode')
+      .addSelect('iprod')
+      .addSelect('idesc')
+      .leftJoin('item', 'i', 'ib.parcode = i.iprod')
+      .where('ib.barcode in (:list_barcode)', { list_barcode: list_barcode })
+      .execute();
+  }
 }

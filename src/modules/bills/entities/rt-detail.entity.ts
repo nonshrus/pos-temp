@@ -1,8 +1,8 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('rt_detail')
 export class RtDetailEntity {
-  @PrimaryColumn()
+  @PrimaryGeneratedColumn()
   rtd_pid: number; //		bigint		not null  auto_increment,	-- New Increment [PK]
   @Column()
   rth_pid: number; //		bigint		null,				-- Link rt_header [FK]
@@ -14,24 +14,24 @@ export class RtDetailEntity {
   @Column()
   rtserlno: string; //  		varchar (6) 	null,				-- Line No Sequence ("###")
 
-  @Column()
-  rtqty: number; //  		numeric (10,2) null default 0.00,		-- จำนวนรับคืน ตามหน่วยขาย
-  @Column()
-  rtpricunit: number; //  		numeric (8,2) 	null default 0.00,		-- ราคาขาย/หน่วยขาย
-  @Column()
-  rtpricdisc: number; //		numeric (8,2)	null default 0.00,		-- ส่วนลด/หน่วยขาย (ส่วนลดเป็นบาท)
-  @Column()
-  rtlineamt: number; //  		numeric (10,2) null default 0.00,		-- มูลค่าสินค้า (rtqty * rtpricunit)
+  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0.0 })
+  rtqty: string; //  		numeric (10,2) null default 0.00,		-- จำนวนรับคืน ตามหน่วยขาย
+  @Column({ type: 'decimal', precision: 8, scale: 2, default: 0.0 })
+  rtpricunit: string; //  		numeric (8,2) 	null default 0.00,		-- ราคาขาย/หน่วยขาย
+  @Column({ type: 'decimal', precision: 8, scale: 2, default: 0.0 })
+  rtpricdisc: string; //		numeric (8,2)	null default 0.00,		-- ส่วนลด/หน่วยขาย (ส่วนลดเป็นบาท)
+  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0.0 })
+  rtlineamt: string; //  		numeric (10,2) null default 0.00,		-- มูลค่าสินค้า (rtqty * rtpricunit)
 
-  @Column()
-  rtcstunit: number; //  		numeric (8,2) 	null default 0.00,		-- ต้นทุนเฉลี่ย/หน่วยหลัก
+  @Column({ type: 'decimal', precision: 8, scale: 2, default: 0.0 })
+  rtcstunit: string; //  		numeric (8,2) 	null default 0.00,		-- ต้นทุนเฉลี่ย/หน่วยหลัก
 
   @Column()
   untcode: string; //  		varchar (10) 	null,				-- หน่วยนับขาย
-  @Column()
-  untconv: number; //  		numeric (8,2) 	null default 0.00,		-- อัตราส่วน/หน่วยนับหลัก
-  @Column()
-  qty: number; //  			numeric (10,2) null default 0.00,		-- จำนวนตามหน่วยนับหลัก (rtqty * untconv)
+  @Column({ type: 'decimal', precision: 8, scale: 2, default: 0.0 })
+  untconv: string; //  		numeric (8,2) 	null default 0.00,		-- อัตราส่วน/หน่วยนับหลัก
+  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0.0 })
+  qty: string; //  			numeric (10,2) null default 0.00,		-- จำนวนตามหน่วยนับหลัก (rtqty * untconv)
 
   @Column()
   rtlinetype: string; //		char (1)	null default 'N',			-- ประเภทรายการขาย
@@ -42,6 +42,9 @@ export class RtDetailEntity {
                  -- "S"= สินค้าชุด/จับคู่
                  -- "C"= สินค้ายกเลิก (*** ไม่โอนให้ Odoo ***)
   */
+  @Column()
+  // @Column({ default: '01' })
+  rtrcode: string; // char(2) -- เหตุผลการคืน
   @Column()
   rtdstatus: string; //		char(1)		null default "N",		-- สถานะรายการ (N, C, U)
   @Column()

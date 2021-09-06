@@ -34,6 +34,7 @@
     "dayjs": "^1.10.6",
     "helmet": "^4.6.0",
     "mysql2": "^2.3.0",
+    "number-format.js": "^2.0.9",
     "reflect-metadata": "^0.1.13",
     "rimraf": "^3.0.2",
     "rxjs": "^7.2.0",

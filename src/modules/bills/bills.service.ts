@@ -1,14 +1,31 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
-import { Connection } from 'typeorm';
+import { Connection, Like } from 'typeorm';
 import { BlDetailRepository } from './repositories/bl-detail.repository';
 import { BlHeaderRepository } from './repositories/bl-header.repository';
-import { RtHeaderRepository } from './repositories/rt-header.repository';
 import { SaveBlHeaderDto } from './dto/save-bl-header-request.dto.js';
 import { SaveBlDetailDto } from './dto/save-bl-detail-request.dto.js';
 import { BlHeaderEntity } from './entities/bl-header.entity';
 import { BlDetailEntity } from './entities/bl-detail.entity';
-import { getDateTimeTZAsiaBangkok, getDateTZAsiaBangkok } from 'src/utils/date';
+import {
+  getCurrentTime,
+  getDateFormatYYMMDD,
+  getDateTimeNowFormat,
+  getDateTimeTZAsiaBangkok,
+  getDateTimeTZAsiaBangkok0,
+  getDateTZAsiaBangkok,
+  getTimeTZAsiaBangkok,
+} from 'src/utils/date';
+import { RtHeaderRepository } from './repositories/rt-header.repository';
+import { RtDetailRepository } from './repositories/rt-detail.repository';
+import { CreateRTHeaderDto } from './dto/create-rt-header-request.dto';
+import NumberUtils from 'src/utils/number';
+import { RtHeaderEntity } from './entities/rt-header.entity';
+import { RtDetailEntity } from './entities/rt-detail.entity';
 
 @Injectable()
 export class BillsService {
@@ -19,6 +36,7 @@ export class BillsService {
     private blHeaderRepository: BlHeaderRepository,
     private blDetailRepository: BlDetailRepository,
     private rtHeaderRepository: RtHeaderRepository,
+    private rtDetailRepository: RtDetailRepository,
   ) {}
 
   async getAllBlHeader(option: BaseOptionParam = { take: 100 }) {
@@ -61,7 +79,11 @@ export class BillsService {
     return bill;
   }
 
-  async getAllBlHeaderByWHSCodeAndCashierAndDate(sotowhs: string, uname: string, date: string) {
+  async getAllBlHeaderByWHSCodeAndCashierAndDate(
+    sotowhs: string,
+    uname: string,
+    date: string,
+  ) {
     const bill = await this.blHeaderRepository
       .createQueryBuilder('item')
       .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
@@ -74,7 +96,11 @@ export class BillsService {
     return bill;
   }
 
-  async getAllRtHeaderByWHSCodeAndCashierAndDate(rttowhs: string, uname: string, date: string) {
+  async getAllRtHeaderByWHSCodeAndCashierAndDate(
+    rttowhs: string,
+    uname: string,
+    date: string,
+  ) {
     const bill = await this.rtHeaderRepository
       .createQueryBuilder('item')
       .where('item.rttowhs = :rttowhs', { rttowhs: '991' })
@@ -93,6 +119,18 @@ export class BillsService {
       .select('count(item.blh_pid)', 'count')
       .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
       .where('DATE(item.sodate) = DATE(:datenow)', {
+        datenow: getDateTZAsiaBangkok(),
+      })
+      .getRawOne();
+    return count;
+  }
+
+  async countRtHeaderByWHSCode(sotowhs: string) {
+    const { count } = await this.rtHeaderRepository
+      .createQueryBuilder('rth')
+      .select('count(rth.rth_pid)', 'count')
+      .where('rth.sotowhs = :sotowhs', { sotowhs: sotowhs })
+      .where('DATE(rth.rtdate) = DATE(:datenow)', {
         datenow: getDateTZAsiaBangkok(),
       })
       .getRawOne();
@@ -134,6 +172,14 @@ export class BillsService {
 
   async getChildsBlHeader(blh_pid: number) {
     return this.blDetailRepository.find({ blh_pid: blh_pid });
+  }
+
+  async getAllChildrenByListBarcode(blh_pid: number, list_barcode: string[]) {
+    return this.blDetailRepository
+      .createQueryBuilder('bld')
+      .where('blh_pid = :blh_pid', { blh_pid })
+      .andWhere('iprod in (:list_barcode)', { list_barcode })
+      .getMany();
   }
 
   async saveBlHeader(saveBlHeaderDto: any): Promise<any> {
@@ -286,19 +332,305 @@ export class BillsService {
     return bills;
   }
 
-  async getOneReturnBill() {
+  async getOneReturnBill(rth_pid: number) {
+    return this.rtHeaderRepository.findOne({
+      where: { rth_pid: rth_pid },
+    });
+  }
+
+  async getOneReturnBillByRthPid(rth_pid: number) {
+    return this.rtHeaderRepository.findOne({
+      where: { rth_pid: rth_pid },
+    });
+  }
+
+  async getOneReturnBillByRtNo(rtno: string) {
+    return this.rtHeaderRepository.findOne({
+      where: { rtno: rtno },
+    });
+  }
+
+  async getAllReturnBillByRthPid(rth_pid: number) {
+    return this.rtHeaderRepository.find({
+      where: { rth_pid: rth_pid },
+      order: {
+        rth_pid: 'DESC',
+      },
+    });
+  }
+
+  async getAllReturnBillByRtNo(rtno: string) {
+    return this.rtHeaderRepository.find({
+      where: { rtno: rtno },
+      order: {
+        rtno: 'DESC',
+      },
+    });
+  }
+
+  async searchAllReturnBillByRthPid(rth_pid: number) {
+    return this.rtHeaderRepository.find({
+      where: { rth_pid: Like(`%${rth_pid}%`) },
+      order: {
+        rth_pid: 'DESC',
+      },
+    });
+  }
+
+  async searchAllReturnBillByRtNo(rtno: string) {
+    return this.rtHeaderRepository.find({
+      where: { rtno: Like(`%${rtno}%`) },
+      order: {
+        rtno: 'DESC',
+      },
+    });
+  }
+
+  async getAllReturnBill(option: BaseOptionParam = { take: 100 }) {
+    return this.rtHeaderRepository.find({
+      ...option,
+      order: {
+        rtno: 'DESC',
+      },
+    });
+  }
+
+  async saveBillReturn(createRtHeaderDto: CreateRTHeaderDto) {
+    return this.rtHeaderRepository.save(createRtHeaderDto);
+  }
+
+  async updateBillReturn() {
     return '';
   }
 
-  async getAllReturnBill() {
-    return '';
+  async prepareCreateRtHeader(
+    createRtHeaderDto: CreateRTHeaderDto,
+    saleOrderHeader,
+    saleOrderChildren,
+  ): Promise<CreateRTHeaderDto> {
+    const dateFormat = getDateFormatYYMMDD();
+    const countBillToday = await this.countRtHeaderByWHSCode(
+      saleOrderHeader.sotowhs,
+    );
+    this.logger.debug(countBillToday);
+    const countBillTodayFormat = (parseInt(countBillToday) + 1)
+      .toString()
+      .padStart(4, '0');
+    const whsCodeFormat = saleOrderHeader.sotowhs.toString().padStart(3, '0');
+
+    const c = '1';
+    const rtno = `RT${whsCodeFormat}${c}-${dateFormat}-${countBillTodayFormat}`;
+    //  					-- เลขที่ใบรับคืน/ลดหนี้ (RTwwwc-yymmdd-nnnn)
+    // createRtHeaderDto.rtno = rtno;
+
+    createRtHeaderDto = {
+      ...createRtHeaderDto,
+      // เลขที่ใบรับคืน/ลดหนี้ (RTwwwc-yymmdd-nnnn)
+      rtno: rtno,
+      // วันที่ใบรับคืน/ลดหนี้ (yyyy-mm-dd 00=00=00)
+      rtdate: getDateTimeTZAsiaBangkok0(),
+      // รหัสลูกค้า (customer_branch)
+      cstcode: saleOrderHeader.cstcode,
+      // เลขที่สาขาลูกค้า (customer_branch)
+      cstbcode: saleOrderHeader.cstbcode,
+      // เลขที่ใบบิลอย่างย่อ vat (bl_header.sono)
+      rtsono: saleOrderHeader.sono,
+      // วันที่ใบบิลอย่างย่อ vat (bl_header.sodate)
+      rtsodate: getDateTimeNowFormat(saleOrderHeader.sodate),
+      // คลังที่ขาย
+      rttowhs: saleOrderHeader.sotowhs,
+      // ประเภทการขาย (1=ขายสด, 2=ขายเชื่อ)
+      rttype: saleOrderHeader.sotype,
+      // เวลา คืนสินค้า
+      rttime: getCurrentTime(),
+    };
+
+    // A
+    // createRtHeaderDto.rtamount = 0.0; //  				-- รวมเงินค่าสินค้า (A)
+    const rtamount = saleOrderChildren.reduce((sum, saleOrder) => {
+      const amount = +saleOrder.solineamt;
+      return sum + amount;
+    }, 0.0);
+    createRtHeaderDto = {
+      ...createRtHeaderDto,
+      rtamount: NumberUtils.numberFormat2digit(rtamount),
+    };
+
+    // B
+    // createRtHeaderDto.rtdisc = 0.0; //  			-- มูลค่าส่วนลด (ต้องเทียบสัดส่วนจาก Invoice เดิม) (B)
+    const rtdisc = saleOrderChildren.reduce((sum, saleOrder) => {
+      const discount = +saleOrder.sopricdisc;
+      return sum + discount;
+    }, 0.0);
+    createRtHeaderDto = {
+      ...createRtHeaderDto,
+      rtdisc: NumberUtils.numberFormat2digit(rtdisc),
+    };
+
+    // C
+    // createRtHeaderDto.rtafterdisc = 0.0; //  				-- ยอดหลังหักส่วนลด (C = A - B)
+    const rtafterdisc = rtamount - rtdisc;
+    createRtHeaderDto = {
+      ...createRtHeaderDto,
+      rtafterdisc: NumberUtils.numberFormat2digit(rtafterdisc),
+    };
+
+    // D
+    // createRtHeaderDto.rtsoamount_org = 0.0; //			-- มูลค่าสินค้าตามใบกำกับภาษีเดิม (D)
+    // ? FIXME: ไม่แน่ใจ สูตรคำนวนนี้มาจากค่าไหน
+    const rtsoamount_org = saleOrderHeader.soamount;
+    createRtHeaderDto = {
+      ...createRtHeaderDto,
+      rtsoamount_org: NumberUtils.numberFormat2digit(rtsoamount_org),
+    };
+
+    // E
+    // createRtHeaderDto.rttax = 0.0; //  			-- ภาษีมูลค่าเพิ่ม VAT (E = (7.00 * C)/107.00))
+    const rttax = (7.0 * rtafterdisc) / 107.0;
+    createRtHeaderDto = {
+      ...createRtHeaderDto,
+      rttax: NumberUtils.numberFormat2digit(rttax),
+    };
+
+    // F
+    // createRtHeaderDto.rtprodamt = 0.0; //				-- ผลต่าง (มูลค่าสินค้า) (F = C - E)
+    const rtprodamt = rtafterdisc - rttax;
+    createRtHeaderDto = {
+      ...createRtHeaderDto,
+      rtprodamt: NumberUtils.numberFormat2digit(rtprodamt),
+    };
+
+    // G
+    // createRtHeaderDto.rtsoamount_act = 0.0; //			-- มูลค่าสินค้าที่ถูกต้อง (G = D - F)
+    const rtsoamount_act = rtsoamount_org - rtprodamt;
+    createRtHeaderDto = {
+      ...createRtHeaderDto,
+      rtsoamount_act: NumberUtils.numberFormat2digit(rtsoamount_act),
+    };
+
+    // H
+    // createRtHeaderDto.rtnetamt = 0.0; //			-- จำนวนเงินรวมทั้งสิ้น (H = E + F)
+    // ! FIXME:
+    const rtnetamt = rttax + rtprodamt;
+    createRtHeaderDto = {
+      ...createRtHeaderDto,
+      rtnetamt: NumberUtils.numberFormat2digit(rtnetamt),
+    };
+
+    // createRtHeaderDto.rttotcost = 0.0; //			-- จำนวนต้นทุนรับคืน
+    const rttotcost = saleOrderChildren.reduce((sum, saleOrder) => {
+      const cost = +saleOrder.socstunit;
+      return sum + cost;
+    }, 0.0);
+    createRtHeaderDto = {
+      ...createRtHeaderDto,
+      rttotcost: NumberUtils.numberFormat2digit(rttotcost),
+    };
+
+    return createRtHeaderDto;
   }
 
-  async createReturnBill() {
-    return '';
+  async prepareCreateRtDetail(saleOrderChildren, newRtHeader) {
+    // initial detail
+
+    const newRtDetail = saleOrderChildren.map((child, index) => {
+      const rtserlno = NumberUtils.numberFormatPrefix000(index + 1);
+      return {
+        // rt_header [FK]
+        rth_pid: newRtHeader.rth_pid,
+        // เลขที่ใบรับคืน
+        rtno: newRtHeader.rtno,
+        // รหัสสินค้า (item)
+        iprod: child.iprod,
+        //  Line No Sequence ("###")
+        rtserlno: rtserlno,
+        //  		จำนวนรับคืน ตามหน่วยขาย
+        rtqty: child.soqty,
+        //  		ราคาขาย/หน่วยขาย
+        rtpricunit: child.sopricunit,
+        //		ส่วนลด/หน่วยขาย (ส่วนลดเป็นบาท)
+        rtpricdisc: child.sopricdisc,
+        //  		มูลค่าสินค้า (rtqty * rtpricunit)
+        rtlineamt: child.soqty * child.sopricunit,
+        // ต้นทุนเฉลี่ย/หน่วยหลัก
+        rtcstunit: child.socstunit,
+        // หน่วยนับขาย
+        untcode: child.untcode,
+        //  		อัตราส่วน/หน่วยนับหลัก
+        untconv: child.untconv,
+        // จำนวนตามหน่วยนับหลัก (rtqty * untconv)}
+        qty: child.soqty * child.untconv,
+        rtrcode: '01',
+      };
+    });
+
+    return newRtDetail;
   }
 
-  async updateReturnBill() {
-    return '';
+  async createBillReturnWithTransaction(
+    createRtHeaderDto: CreateRTHeaderDto,
+    saleOrderHeader: BlHeaderEntity,
+    saleOrderChildren: BlDetailEntity[],
+  ) {
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      createRtHeaderDto = await this.prepareCreateRtHeader(
+        createRtHeaderDto,
+        saleOrderHeader,
+        saleOrderChildren,
+      );
+
+      const createRtHeader = await queryRunner.manager.insert(
+        RtHeaderEntity,
+        createRtHeaderDto,
+      );
+
+      const { rth_pid } = createRtHeader.generatedMaps[0];
+      const r = undefined;
+      if (!r) {
+        // if (!rth_pid) {
+        throw new InternalServerErrorException('something wrong header id');
+      }
+
+      // this.logger.debug(createRtHeader.generatedMaps[0]);
+
+      const getRtHeader = await queryRunner.manager.findOneOrFail(
+        RtHeaderEntity,
+        {
+          rth_pid: rth_pid,
+        },
+      );
+
+      const prepareRtDetail = await this.prepareCreateRtDetail(
+        saleOrderChildren,
+        getRtHeader,
+      );
+
+      // this.logger.debug({ ...prepareRtDetail });
+
+      await queryRunner.manager.insert(RtDetailEntity, prepareRtDetail);
+
+      // this.logger.debug({ ...createRtDetail });
+
+      const getRtDetail = await queryRunner.manager.find(RtDetailEntity, {
+        rth_pid: rth_pid,
+      });
+
+      // this.logger.debug({ ...getRtDetail });
+
+      await queryRunner.commitTransaction();
+
+      return { ...getRtHeader, childs: getRtDetail };
+    } catch (error) {
+      this.logger.error(error.code);
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException('something wrong');
+    } finally {
+      await queryRunner.release();
+    }
   }
 }

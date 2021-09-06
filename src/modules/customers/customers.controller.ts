@@ -13,7 +13,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
-import { getDateDC, getDateTZAsiaBangkok } from 'src/utils/date';
+import { getDateDC } from 'src/utils/date';
 import { CustomersService } from './customers.service';
 import {
   CreateCustomerBranchDto,

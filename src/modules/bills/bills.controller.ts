@@ -9,6 +9,7 @@ import {
   HttpCode,
   Put,
   BadRequestException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { BillsService } from './bills.service';
@@ -17,15 +18,13 @@ import { SaveBlDetailDto } from './dto/save-bl-detail-request.dto.js';
 import { ItemsService } from '../items/items.service';
 import {
   getDateBC,
-  getDateFormatYYMMDD,
   getDateTHFormatYYMMDD,
   getDateTimeTZAsiaBangkok,
   getDateTimeTZAsiaBangkok0,
-  getDateTimeTZAsiaBangkok0TypeDate,
-  getDateTZAsiaBangkok,
   getTimeTZAsiaBangkok,
 } from 'src/utils/date';
 import { SaveListBlDetailDto } from './dto/save-list-bl-detail-request.dto';
+import { CreateRTHeaderDto } from './dto/create-rt-header-request.dto';
 
 @Controller('bills')
 export class BillsController {
@@ -89,6 +88,47 @@ export class BillsController {
       return { bill: item };
     }
     throw new BadRequestException('param wrong');
+  }
+
+  @Get('/return')
+  async getAllSaleBillReturn() {
+    const headerBillReturn = await this.billsService.getAllReturnBill();
+    return {
+      bill_returns: headerBillReturn,
+    };
+  }
+
+  @Get('/return/search')
+  async searchReturnSaleBill(
+    @Query('rth_pid') rth_pid: string,
+    @Query('rtno') rtno: string,
+  ) {
+    if (rth_pid) {
+      const headerBillReturn =
+        await this.billsService.searchAllReturnBillByRthPid(+rth_pid);
+      return {
+        return_bills: headerBillReturn,
+      };
+    }
+
+    if (rtno) {
+      const headerBillReturn =
+        await this.billsService.searchAllReturnBillByRtNo(rtno);
+      return {
+        return_bills: headerBillReturn,
+      };
+    }
+  }
+
+  @Get('/return/:rth_pid')
+  async getAOneSaleReturnBill(@Param('rth_pid') rth_pid: string) {
+    const headerReturnBill = await this.billsService.getOneReturnBillByRthPid(
+      +rth_pid,
+    );
+
+    return {
+      return_bill: headerReturnBill,
+    };
   }
 
   @Get('/:warehouse_code/new')
@@ -312,6 +352,58 @@ export class BillsController {
     }
   }
 
+  @Post('/:blh_pid/return')
+  @HttpCode(201)
+  async createBillReturn(
+    @Param('blh_pid') blh_pid: string,
+    @Body() createRtHeaderDto: CreateRTHeaderDto,
+  ) {
+    this.logger.log(blh_pid);
+
+    if (isNaN(+blh_pid)) {
+      throw new BadRequestException('Invalid wrong blh_pid not is number');
+    }
+
+    try {
+      const [saleOrderHeader, saleOrderChildren] = await Promise.all([
+        this.billsService.getOneBlHeader(+blh_pid),
+        this.billsService.getAllChildrenByListBarcode(
+          +blh_pid,
+          createRtHeaderDto.items,
+        ),
+        // this.itemsService.getItemFromListBarcode(createRtHeaderDto.items),
+      ]);
+
+      if (!saleOrderHeader) {
+        throw new BadRequestException('Invalid wrong blh_pid');
+      }
+
+      const createNewRtHeader =
+        await this.billsService.createBillReturnWithTransaction(
+          createRtHeaderDto,
+          saleOrderHeader,
+          saleOrderChildren,
+        );
+
+      return {
+        msg: 'create bill return success',
+        // items: items,
+        return: createNewRtHeader,
+        // return: createNewRtHeader,
+        // createRtHeaderDto,
+        // newRtDetail,
+      };
+    } catch (error) {
+      this.logger.error(error.code);
+
+      if (error.code === 400) {
+        throw new BadRequestException(error.message);
+      }
+
+      throw new InternalServerErrorException(error.message);
+    }
+  }
+
   @Put('/:blh_pid')
   async updateBlHeader(
     @Param('blh_pid') blh_pid: string,
@@ -330,7 +422,6 @@ export class BillsController {
 
   @Post('/detail')
   async saveBlDetail(@Body() saveBlDetailDto: SaveBlDetailDto) {
-    // const date = new Date();
     const countBillDetail = await this.billsService.getChildsBlHeader(
       saveBlDetailDto.blh_pid,
     );
