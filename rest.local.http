@@ -709,7 +709,8 @@ Content-Type:  application/json
     "ccfhwhs": "991",
     "ccfhuid": "99101",
     "ccfhdate": "2021-08-27",
-    "ccfhcashno": "11"
+    "ccfhcashno": "11",
+    "ccfhamtclose": "1000"
 }
 
 ############################### Controller Promotions ################################
@@ -719,3 +720,7 @@ GET {{hostname}}/promotions/product/0601100000333/warehouse/001 HTTP/1.1
 ############################### Controller Amount Bath Rate ################################
 ### get all amount Bath
 GET {{hostname}}/amount/ HTTP/1.1
+
+############################### Controller Cashiers CCF ################################
+### get Cashier by warehouse code
+GET {{hostname}}/cashiers/991/ccf?whsddyyyy=2020&whsddmm=11 HTTP/1.1
