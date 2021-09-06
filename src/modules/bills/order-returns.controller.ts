@@ -17,6 +17,7 @@ import { BillsService } from './bills.service';
 import { GetAllOrderReturnQuery } from './dto/get-all-order-return-query';
 import { GetOneOrderReturnParam } from './dto/get-one-order-return-param';
 import { UpdateRtDetailDto } from './dto/update-rt-detail.dto';
+import { UpdateRtHeaderItemsDto } from './dto/update-rt-header-items.dto';
 import { OrderReturnsService } from './order-returns.service';
 
 @Controller('order_returns')
@@ -90,8 +91,6 @@ export class OrderReturnsController {
     }
   }
 
-
-
   @Put('/details/:order_return_detail_id')
   async updateOrderReturnDetail(
     @Param('order_return_detail_id') orderReturnDetailId: string,
@@ -127,9 +126,33 @@ export class OrderReturnsController {
   @Put('/:order_return_header_id')
   async updateOrderReturn(
     @Param('order_return_header_id') orderReturnHeaderId: string,
+    @Body() updateRtHeaderItemsDto: UpdateRtHeaderItemsDto,
   ) {
-    return {
-      message: 'Coming soon',
-    };
+    const headerId = +orderReturnHeaderId;
+
+    this.logger.log('update order return');
+    this.logger.debug({ ...updateRtHeaderItemsDto });
+
+    try {
+      const update =
+        await this.orderReturnsService.updateOrderReturnWithTransaction(
+          headerId,
+          updateRtHeaderItemsDto,
+        );
+
+      return update;
+    } catch (error) {
+      this.logger.error(error);
+
+      if (error.code === 400) {
+        throw new BadRequestException('Wrong Param');
+      }
+
+      if (error.code === 404 || error.code === undefined) {
+        throw new NotFoundException('Not Found');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    }
   }
 }

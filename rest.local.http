@@ -524,6 +524,37 @@ Content-Type: application/json
     "rtrcode": "02"
 }
 
+### update order return by order return header id
+### 14883
+PUT {{hostname}}/order_returns/14883 HTTP/1.1
+Content-Type: application/json
+
+{
+    // return status
+    "rtstatus": "C",
+    // update link
+    "rth_link": "U",
+
+    "items": [
+        {
+        // detail id: ที่จะอัพเดค
+        "rtd_pid": 52031723,
+        // เหตุผลการยกเลิก
+        "rtrcode": "01",
+        "rtlinetype": "R",
+        "rtd_link": "U"
+        },
+        {
+        // detail id: ที่จะอัพเดค
+        "rtd_pid": 52031724,
+         // เหตุผลการยกเลิก
+        "rtrcode": "02",
+        "rtlinetype": "R",
+        "rtd_link": "U"
+        }
+    ]
+}
+
 
 
 ############################### Controller Configuration ################################

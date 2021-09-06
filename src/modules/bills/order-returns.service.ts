@@ -21,6 +21,9 @@ import {
 import { RtHeaderRepository } from './repositories/rt-header.repository';
 import { RtDetailRepository } from './repositories/rt-detail.repository';
 import { UpdateRtDetailDto } from './dto/update-rt-detail.dto';
+import { UpdateRtHeaderItemsDto } from './dto/update-rt-header-items.dto';
+import { RtHeaderEntity } from './entities/rt-header.entity';
+import { RtDetailEntity } from './entities/rt-detail.entity';
 
 @Injectable()
 export class OrderReturnsService {
@@ -62,7 +65,81 @@ export class OrderReturnsService {
 
   async updateOrderReturn() {}
 
-  async updateOrderReturnWithTransaction() {}
+  async updateOrderReturnWithTransaction(
+    orderReturnId: number,
+    updateRtHeaderItemsDto: UpdateRtHeaderItemsDto,
+  ) {
+    const { items, childs, ...orderReturnHeader } = updateRtHeaderItemsDto;
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const [orderReturn, orderReturnDetail] = await Promise.all([
+        this.getOneOrderReturn(orderReturnId),
+        this.getAllDetailOrderReturn(orderReturnId),
+      ]);
+
+      // let updateReturnDetail = [];
+      // orderReturnDetail.map((item) => {
+      //   const orderReturnDetailInstance = queryRunner.manager.create(
+      //     RtDetailEntity,
+      //     item,
+      //   );
+      //   return orderReturnDetailInstance;
+      // });
+
+      if (items && items.length > 0) {
+        const updateReturnDetail = orderReturnDetail.map(async (itemFormDb) => {
+          const getItemForUpdate = items.find((i) => {
+            return i.rtd_pid == itemFormDb.rtd_pid;
+          });
+
+          const { rtd_pid, ...itemUpdate } = getItemForUpdate;
+
+          await queryRunner.manager.update(
+            RtDetailEntity,
+            { rtd_pid: rtd_pid },
+            itemUpdate,
+          );
+        });
+
+        await Promise.all(updateReturnDetail);
+      }
+
+      // await queryRunner.manager.save(RtDetailEntity, updateReturnDetail);
+
+      const updateOrderReturn = { ...orderReturn, ...orderReturnHeader };
+
+      await queryRunner.manager.save(RtHeaderEntity, updateOrderReturn);
+
+      const getOrderReturnLastAfterUpdate = await queryRunner.manager.findOne(
+        RtHeaderEntity,
+        {
+          rth_pid: orderReturnId,
+        },
+        { relations: ['items'] },
+      );
+
+      await queryRunner.commitTransaction();
+
+      return getOrderReturnLastAfterUpdate;
+    } catch (error) {
+      this.logger.error(error.code);
+      this.logger.error(error);
+
+      await queryRunner.rollbackTransaction();
+
+      if (error.code === undefined || error.code === 404) {
+        throw new NotFoundException('Id wrong');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      this.logger.log('update order return end process');
+      await queryRunner.release();
+    }
+  }
 
   async updateOrderReturnDetail(
     orderReturnDetailId: number,
@@ -80,7 +157,7 @@ export class OrderReturnsService {
 
       this.logger.debug(`OrderDetail: ${orderReturnDetail} `);
       this.logger.debug({ ...orderReturnDetail });
-      this.logger.debug('Update Rt Detail Dto')
+      this.logger.debug('Update Rt Detail Dto');
       this.logger.debug({ ...updateRtDetailDto });
 
       const prepareParams = { ...orderReturnDetail, ...updateRtDetailDto };
