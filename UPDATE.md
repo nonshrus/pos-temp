@@ -5,6 +5,7 @@
 - get all order return
 - get all order return details
 - get one order return
+- update order return per detail
 
 # 2021-08-19
 - fix: error bill new warehouse

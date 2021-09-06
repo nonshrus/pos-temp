@@ -10,11 +10,13 @@ import {
   Put,
   BadRequestException,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { ItemsService } from '../items/items.service';
 import { BillsService } from './bills.service';
 import { GetAllOrderReturnQuery } from './dto/get-all-order-return-query';
 import { GetOneOrderReturnParam } from './dto/get-one-order-return-param';
+import { UpdateRtDetailDto } from './dto/update-rt-detail.dto';
 import { OrderReturnsService } from './order-returns.service';
 
 @Controller('order_returns')
@@ -88,24 +90,46 @@ export class OrderReturnsController {
     }
   }
 
+
+
+  @Put('/details/:order_return_detail_id')
+  async updateOrderReturnDetail(
+    @Param('order_return_detail_id') orderReturnDetailId: string,
+    @Body() updateRtDetailDto: UpdateRtDetailDto,
+  ) {
+    const detailId: number = +orderReturnDetailId;
+
+    this.logger.debug('update rt detail dto');
+    this.logger.debug({ ...updateRtDetailDto });
+
+    try {
+      const update = await this.orderReturnsService.updateOrderReturnDetail(
+        detailId,
+        updateRtDetailDto,
+      );
+
+      return update;
+    } catch (error) {
+      this.logger.error(error);
+
+      if (error.code === 400) {
+        throw new BadRequestException('Wrong Param');
+      }
+
+      if (error.code === 404 || error.code === undefined) {
+        throw new NotFoundException('Not Found');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    }
+  }
+
   @Put('/:order_return_header_id')
   async updateOrderReturn(
     @Param('order_return_header_id') orderReturnHeaderId: string,
   ) {
     return {
-      id: 1,
-      items: [],
-    };
-  }
-
-  @Put('/:order_return_header_id/details/:order_return_detail_id')
-  async updateOrderReturnDetail(
-    @Param('order_return_header_id') orderReturnHeaderId: string,
-    @Param('order_return_detail_id') orderReturnDetailId: string,
-  ) {
-    return {
-      id: 1,
-      items: [],
+      message: 'Coming soon',
     };
   }
 }

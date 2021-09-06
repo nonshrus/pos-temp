@@ -3,6 +3,7 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { Connection, Like } from 'typeorm';
@@ -19,6 +20,7 @@ import {
 } from 'src/utils/date';
 import { RtHeaderRepository } from './repositories/rt-header.repository';
 import { RtDetailRepository } from './repositories/rt-detail.repository';
+import { UpdateRtDetailDto } from './dto/update-rt-detail.dto';
 
 @Injectable()
 export class OrderReturnsService {
@@ -61,4 +63,44 @@ export class OrderReturnsService {
   async updateOrderReturn() {}
 
   async updateOrderReturnWithTransaction() {}
+
+  async updateOrderReturnDetail(
+    orderReturnDetailId: number,
+    updateRtDetailDto: UpdateRtDetailDto,
+  ) {
+    this.logger.log(`Update ${orderReturnDetailId}`);
+    try {
+      const orderReturnDetail = await this.rtDetailRepository.findOneOrFail({
+        where: { rtd_pid: orderReturnDetailId },
+      });
+
+      if (!orderReturnDetail) {
+        throw new NotFoundException('Id wrong');
+      }
+
+      this.logger.debug(`OrderDetail: ${orderReturnDetail} `);
+      this.logger.debug({ ...orderReturnDetail });
+      this.logger.debug('Update Rt Detail Dto')
+      this.logger.debug({ ...updateRtDetailDto });
+
+      const prepareParams = { ...orderReturnDetail, ...updateRtDetailDto };
+
+      this.logger.debug(prepareParams);
+
+      const responseUpdate = await this.rtDetailRepository.save(prepareParams);
+
+      return responseUpdate;
+    } catch (error) {
+      this.logger.error(error.code);
+      this.logger.error(error);
+
+      if (error.code === undefined || error.code === 404) {
+        throw new NotFoundException('Id wrong');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      this.logger.log('update order return detail end process');
+    }
+  }
 }
