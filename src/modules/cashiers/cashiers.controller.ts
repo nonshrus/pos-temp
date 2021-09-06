@@ -14,6 +14,7 @@ import { CashiersService } from './cashiers.service';
 import { CashierHeaderDto } from './dto/cashier-header-request.dto';
 import { CreateCashPullOutDto } from './dto/create-cash-pullout.dto';
 import { CreateShiftSurveyDto } from './dto/create-shift-survey.dto';
+import { CashierReceiveDto } from './dto/cashier-receive.dto';
 
 @Controller('cashiers')
 export class CashiersController {
@@ -294,6 +295,27 @@ export class CashiersController {
   ) {
     const details = await this.cashiersService.getDateCashierReceiveByWHSCode(
       whs
+    );
+    return {
+      details: details,
+    };
+  }
+
+  // get cashier receive ccf
+  @Get('/:whs/ccf')
+  async getDateCashReceiveByWHSCodeAndDate(
+    @Param('whs') whs: string,
+    @Query('whsddyyyy') whsddyyyy: string,
+    @Query('whsddmm') whsddmm: string,
+  ) {
+    var cashReceive: CashierReceiveDto = {
+      ...cashReceive,
+      "whsddno": whs,
+      "whsddyyyy": whsddyyyy,
+      "whsddmm": whsddmm,
+    };
+    const details = await this.cashiersService.getDateCashierReceiveByWHSCodeAndDate(
+      cashReceive
     );
     return {
       details: details,

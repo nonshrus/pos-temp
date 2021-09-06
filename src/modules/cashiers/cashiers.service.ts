@@ -8,6 +8,7 @@ import { CashierShiftSurveyEntity } from './entities/cashier-shift-survey.entity
 import { CashierHeaderDto } from './dto/cashier-header-request.dto';
 import { getDate, getDateTimeNow, getMonth, getYear } from 'src/utils/date';
 import { CashierReceiveRepository } from './repositories/cashier-receive.repository';
+import { CashierReceiveDto } from './dto/cashier-receive.dto';
 import { CashierDetailRepository } from './repositories/cashier-detail.repository';
 import { CashierHeaderRepository } from './repositories/cashier-header.repository';
 import { CashierShiftSurveyRepository } from './repositories/cashier-shift-survey.repository';
@@ -25,6 +26,18 @@ export class CashiersService {
     private cashierDetailRepository: CashierDetailRepository,
     private cashierShiftSurveyRepository: CashierShiftSurveyRepository,
   ) {}
+
+  async getDateCashierReceiveByWHSCodeAndDate(cashierReceiveDto: CashierReceiveDto): Promise<any> {
+    const res = await this.cashierReceiveRepository
+      .createQueryBuilder('ch')
+      .where('ch.whsddno = :whsddno', { whsddno: cashierReceiveDto.whsddno })
+      .andWhere('ch.whsddyyyy = :whsddyyyy', { whsddyyyy: cashierReceiveDto.whsddyyyy })
+      .andWhere('ch.whsddmm = :whsddmm', { whsddmm: cashierReceiveDto.whsddmm })
+      .andWhere('ch.whsddstatus = "F"')
+      .orderBy('ch.whsdddate', 'ASC')
+      .getMany();
+    return res;
+  }
 
   async getDateCashierReceiveByWHSCode(ccfhwhs: string) {
     const res = await this.cashierReceiveRepository

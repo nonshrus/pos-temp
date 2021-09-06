@@ -707,3 +707,7 @@ GET {{hostname}}/promotions/product/0601100000333/warehouse/001 HTTP/1.1
 ############################### Controller Amount Bath Rate ################################
 ### get all amount Bath
 GET {{hostname}}/amount/ HTTP/1.1
+
+############################### Controller Cashiers CCF ################################
+### get Cashier by warehouse code
+GET {{hostname}}/cashiers/991/ccf?whsddyyyy=2020&whsddmm=11 HTTP/1.1
