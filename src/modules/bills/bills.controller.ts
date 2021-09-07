@@ -28,6 +28,7 @@ import { SaveListBlDetailDto } from './dto/save-list-bl-detail-request.dto';
 import { CreateRTHeaderDto } from './dto/create-rt-header-request.dto';
 import { UpdateRTHeaderDto } from './dto/update-rt-header-request.dto';
 import { UpdateBlDetailDto } from './dto/update-bl-detail.dto';
+import { UpdateBlHeaderDto } from './dto/update-bl-header.dto';
 
 @Controller('bills')
 export class BillsController {
@@ -298,7 +299,6 @@ export class BillsController {
     }));
     this.logger.debug(JSON.stringify(prepareListToSave));
 
-
     /*
     soamount: number; //  		numeric(12,2) 	null default 0.00,	-- มูลค่ารวม
 
@@ -417,16 +417,38 @@ export class BillsController {
   @Put('/:blh_pid')
   async updateBlHeader(
     @Param('blh_pid') blh_pid: string,
-    @Body() saveBlHeaderDto: SaveBlHeaderDto,
+    @Body() updateBlHeaderDto: UpdateBlHeaderDto,
   ) {
-    // const date = new Date();
-    if (saveBlHeaderDto.hasOwnProperty('sostatus') === true) {
-      if (saveBlHeaderDto.sostatus == 'U') {
-        saveBlHeaderDto.soclosetime = getTimeTZAsiaBangkok();
+    if (updateBlHeaderDto.hasOwnProperty('sostatus') === true) {
+      if (updateBlHeaderDto.sostatus == 'U') {
+        updateBlHeaderDto.soclosetime = getTimeTZAsiaBangkok();
       }
     }
-    saveBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
-    this.logger.log(' updateBlHeader ' + JSON.stringify(saveBlHeaderDto));
-    return await this.billsService.updateBlHeader(blh_pid, saveBlHeaderDto);
+    updateBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
+    this.logger.log(' updateBlHeader ' + JSON.stringify(updateBlHeaderDto));
+    try {
+      const update = await this.billsService.updateOrderSaleWithTransaction(
+        +blh_pid,
+        updateBlHeaderDto,
+      );
+
+      return {
+        message: 'update order sale success',
+        order: update,
+      };
+    } catch (error) {
+      this.logger.error(error);
+
+      if (error.code === 400) {
+        throw new BadRequestException('Wrong Param');
+      }
+
+      if (error.code === 404 || error.code === undefined) {
+        throw new NotFoundException('Not Found');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    }
+    // return await this.billsService.updateBlHeader(blh_pid, updateBlHeaderDto);
   }
 }

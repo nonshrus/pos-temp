@@ -26,7 +26,7 @@ export class BlHeaderEntity {
   @Column()
   sono: string; //		varchar(20)	null,			-- เลขที่บิลขาย (BLww-yymmdd-nnnnn) (index)
   @Column({ name: 'sodate', type: 'datetime' })
-  sodate: Date; //		datetime	null,			-- วันที่บิลขาย (yyyy-mm-dd 00:00:00)
+  sodate: string; //		datetime	null,			-- วันที่บิลขาย (yyyy-mm-dd 00:00:00)
   @Column({ default: '1' })
   sotype?: string; //  		char(1) 	null default '1',		-- ประเภทการขาย (1=ขายสด, 2=ขายเชื่อ)
 
@@ -84,7 +84,7 @@ export class BlHeaderEntity {
   @Column({ default: 1 })
   socdterm?: number; //		integer 		null default 1,		-- ชำระเงินภายใน (วัน)
   @Column({ type: 'datetime' })
-  soduedate?: Date; //		datetime	null,			-- กำหนดชำระเงิน  (วันที่)
+  soduedate?: string; //		datetime	null,			-- กำหนดชำระเงิน  (วันที่)
   @Column()
   sorefbill?: string; //		varchar(20)	null,			-- เอกสารอ้างอิงบิลขาย
   @Column()
