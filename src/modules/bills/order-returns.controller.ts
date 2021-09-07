@@ -51,6 +51,24 @@ export class OrderReturnsController {
     }
   }
 
+  @Get('/reasons')
+  async getAllReasons() {
+    try {
+      const reasons = await this.orderReturnsService.getAllReasons();
+      return {
+        reasons: reasons,
+      };
+    } catch (error) {
+      this.logger.error(error);
+
+      if (error.code === 400) {
+        throw new BadRequestException('Wrong Param');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    }
+  }
+
   // !FIXME: test params number
   @Get('/:order_return_id')
   async getOneOrderReturn(@Param() orderReturnParam: GetOneOrderReturnParam) {

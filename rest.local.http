@@ -564,6 +564,10 @@ Content-Type: application/json
 }
 
 
+###### return reason  ########
+### get all return reason
+GET {{hostname}}/order_returns/reasons HTTP/1.1
+
 
 ############################### Controller Configuration ################################
 ### get configuration lasted

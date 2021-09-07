@@ -24,6 +24,7 @@ import { UpdateRtDetailDto } from './dto/update-rt-detail.dto';
 import { UpdateRtHeaderItemsDto } from './dto/update-rt-header-items.dto';
 import { RtHeaderEntity } from './entities/rt-header.entity';
 import { RtDetailEntity } from './entities/rt-detail.entity';
+import { RtReasonRepository } from './repositories/rt-reason.repository';
 
 @Injectable()
 export class OrderReturnsService {
@@ -33,6 +34,7 @@ export class OrderReturnsService {
     private myposConnection: Connection,
     private rtHeaderRepository: RtHeaderRepository,
     private rtDetailRepository: RtDetailRepository,
+    private rtReasonRepository: RtReasonRepository,
   ) {}
 
   async getAllOrderReturn(option: BaseOptionParam = { take: 100, skip: 0 }) {
@@ -161,5 +163,9 @@ export class OrderReturnsService {
     } finally {
       this.logger.log('update order return detail end process');
     }
+  }
+
+  async getAllReasons() {
+    return this.rtReasonRepository.find();
   }
 }

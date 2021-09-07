@@ -9,6 +9,7 @@ import { RtDetailRepository } from './repositories/rt-detail.repository';
 import { RtHeaderRepository } from './repositories/rt-header.repository';
 import { OrderReturnsController } from './order-returns.controller';
 import { OrderReturnsService } from './order-returns.service';
+import { RtReasonRepository } from './repositories/rt-reason.repository';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { OrderReturnsService } from './order-returns.service';
       BlDetailRepository,
       RtHeaderRepository,
       RtDetailRepository,
+      RtReasonRepository,
     ]),
     ItemsModule,
   ],
