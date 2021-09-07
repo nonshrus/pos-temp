@@ -30,6 +30,7 @@ import { RtHeaderEntity } from './entities/rt-header.entity';
 import { RtDetailEntity } from './entities/rt-detail.entity';
 import { UpdateRTHeaderDto } from './dto/update-rt-header-request.dto';
 import { UpdateBlDetailDto } from './dto/update-bl-detail.dto';
+import { UpdateBlHeaderDto } from './dto/update-bl-header.dto';
 
 @Injectable()
 export class BillsService {
@@ -141,6 +142,13 @@ export class BillsService {
     return count;
   }
 
+  async getAllDetailOrderSale(orderSaleId: number) {
+    return this.blDetailRepository.find({
+      where: { blh_pid: orderSaleId },
+      order: { sono: 'DESC' },
+    });
+  }
+
   async getAllBlDetail(option: BaseOptionParam = { take: 100 }) {
     return this.blDetailRepository.find({
       ...option,
@@ -206,6 +214,104 @@ export class BillsService {
     };
 
     return this.blHeaderRepository.save(update);
+  }
+
+  async updateOrderSaleWithTransaction(
+    orderSaleId: number,
+    updateBlHeaderDto: UpdateBlHeaderDto,
+  ) {
+    const { items, ...orderSaleHeader } = updateBlHeaderDto;
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const [orderSale, orderSaleDetails] = await Promise.all([
+        this.getOneBlHeader(orderSaleId),
+        this.getAllDetailOrderSale(orderSaleId),
+      ]);
+
+      if (items && items.length > 0) {
+        // update bl detail
+        const updateDetail = orderSaleDetails.map(async (itemFormDb) => {
+          const getItemForUpdate = items.find((i) => {
+            return i.bld_pid == itemFormDb.bld_pid;
+          });
+
+          const { bld_pid, ...itemUpdate } = getItemForUpdate;
+
+          let processItemUpdate = {
+            ...itemUpdate,
+          };
+
+          if (itemUpdate.soqty) {
+            const untconv = itemUpdate.untconv || itemFormDb.untconv;
+            const sopricunit = itemUpdate.sopricunit || itemFormDb.sopricunit;
+            processItemUpdate = {
+              ...process,
+              qty: itemUpdate.soqty * untconv,
+              solineamt: itemUpdate.soqty * sopricunit,
+            };
+          }
+
+          await queryRunner.manager.update(
+            BlDetailEntity,
+            { bld_pid: bld_pid },
+            processItemUpdate,
+          );
+        });
+
+        await Promise.all(updateDetail);
+      }
+
+      const [orderSaleDetailsAfterUpdate] = await Promise.all([
+        this.getAllDetailOrderSale(orderSaleId),
+      ]);
+
+      const orderSaleAmount = orderSaleDetailsAfterUpdate.reduce(
+        (sum, d) => d.solineamt + sum,
+        0.0,
+      );
+      const orderSaleDisc =
+        orderSaleHeader.sodisc_bill + orderSaleHeader.sodisc_score;
+
+      const updateOrderSale = {
+        ...orderSale,
+        ...orderSaleHeader,
+        soamount: orderSaleAmount,
+        // มูลค่าส่วนลดรวม
+        sodisc: orderSaleDisc,
+      };
+
+      await queryRunner.manager.save(BlHeaderEntity, updateOrderSale);
+
+      const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
+        BlHeaderEntity,
+        {
+          blh_pid: orderSaleId,
+        },
+        { relations: ['items'] },
+      );
+
+      await queryRunner.commitTransaction();
+
+      return getOrderSaleLastAfterUpdate;
+    } catch (error) {
+      this.logger.error(error.code);
+      this.logger.error(error);
+
+      await queryRunner.rollbackTransaction();
+
+      if (error.code === undefined || error.code === 404) {
+        throw new NotFoundException('Id wrong');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      this.logger.log('update order sale end process');
+      await queryRunner.release();
+    }
   }
 
   async saveBlDetail(saveBlDetailDto: SaveBlDetailDto): Promise<any> {
@@ -643,8 +749,6 @@ export class BillsService {
       await queryRunner.release();
     }
   }
-
-  async prepareUpdateOrderReturn(updateRtHeader) {}
 
   async updateReturnBillWithTransaction(
     saleOrderId: number,

@@ -36,10 +36,7 @@ export class BillsController {
   constructor(
     private billsService: BillsService,
     private itemsService: ItemsService,
-  ) {
-    this.logger.debug(getTimeTZAsiaBangkok());
-    this.logger.debug(getDateBC());
-  }
+  ) {}
 
   @Get('/')
   async getAllBlHeader(
@@ -92,47 +89,6 @@ export class BillsController {
     }
     throw new BadRequestException('param wrong');
   }
-
-  // @Get('/return')
-  // async getAllSaleBillReturn() {
-  //   const headerBillReturn = await this.billsService.getAllReturnBill();
-  //   return {
-  //     bill_returns: headerBillReturn,
-  //   };
-  // }
-
-  // @Get('/return/search')
-  // async searchReturnSaleBill(
-  //   @Query('rth_pid') rth_pid: string,
-  //   @Query('rtno') rtno: string,
-  // ) {
-  //   if (rth_pid) {
-  //     const headerBillReturn =
-  //       await this.billsService.searchAllReturnBillByRthPid(+rth_pid);
-  //     return {
-  //       return_bills: headerBillReturn,
-  //     };
-  //   }
-
-  //   if (rtno) {
-  //     const headerBillReturn =
-  //       await this.billsService.searchAllReturnBillByRtNo(rtno);
-  //     return {
-  //       return_bills: headerBillReturn,
-  //     };
-  //   }
-  // }
-
-  // @Get('/return/:rth_pid')
-  // async getAOneSaleReturnBill(@Param('rth_pid') rth_pid: string) {
-  //   const headerReturnBill = await this.billsService.getOneReturnBillByRthPid(
-  //     +rth_pid,
-  //   );
-
-  //   return {
-  //     return_bill: headerReturnBill,
-  //   };
-  // }
 
   @Get('/:warehouse_code/new')
   async searchBlHeaderByWarehouse(
@@ -246,6 +202,39 @@ export class BillsController {
     // return true;
   }
 
+  // ! delicate 2021-09-07
+  @Post('/detail')
+  async saveBlDetail(@Body() saveBlDetailDto: SaveBlDetailDto) {
+    const countBillDetail = await this.billsService.getChildsBlHeader(
+      saveBlDetailDto.blh_pid,
+    );
+    const countBillDetailFormat = (countBillDetail.length + 1)
+      .toString()
+      .padStart(3, '0');
+
+    saveBlDetailDto.soserlno = countBillDetailFormat;
+    saveBlDetailDto.soinserttime = getTimeTZAsiaBangkok();
+    this.logger.log(' saveBlDetailDto ' + JSON.stringify(saveBlDetailDto));
+    await this.billsService.saveBlDetail(saveBlDetailDto);
+    return true;
+  }
+
+  @Post('/details')
+  async createBlDetail(@Body() saveBlDetailDto: SaveBlDetailDto) {
+    const countBillDetail = await this.billsService.getChildsBlHeader(
+      saveBlDetailDto.blh_pid,
+    );
+    const countBillDetailFormat = (countBillDetail.length + 1)
+      .toString()
+      .padStart(3, '0');
+
+    saveBlDetailDto.soserlno = countBillDetailFormat;
+    saveBlDetailDto.soinserttime = getTimeTZAsiaBangkok();
+    this.logger.log(' saveBlDetailDto ' + JSON.stringify(saveBlDetailDto));
+    await this.billsService.saveBlDetail(saveBlDetailDto);
+    return true;
+  }
+
   @Post('/:blh_pid/details')
   async saveListBlDetail(
     @Body() saveListBlDetailDto: SaveListBlDetailDto,
@@ -309,17 +298,6 @@ export class BillsController {
     }));
     this.logger.debug(JSON.stringify(prepareListToSave));
 
-    // const newDataBlChildMap = prepareListToSave.reduce(function (map, obj) {
-    //   map[`${obj.sono}-${obj.iprod}-${obj.soserlno}`] = obj;
-    //   return map;
-    // }, {});
-
-    // this.logger.debug(newDataBlChildMap);
-
-    // if (blChilds.length > 0) {
-    //   // blChildMap;
-    //   Object.keys(blChilds).forEach((d) => this.logger.debug(d));
-    // }
 
     /*
     soamount: number; //  		numeric(12,2) 	null default 0.00,	-- มูลค่ารวม
@@ -388,11 +366,7 @@ export class BillsController {
 
       return {
         msg: 'create bill return success',
-        // items: items,
         order_returns: createNewRtHeader,
-        // return: createNewRtHeader,
-        // createRtHeaderDto,
-        // newRtDetail,
       };
     } catch (error) {
       this.logger.error(error.code);
@@ -421,7 +395,10 @@ export class BillsController {
         updateBlDetailDto,
       );
 
-      return update;
+      return {
+        message: 'Update Order sale detail success',
+        order_item: update,
+      };
     } catch (error) {
       this.logger.error(error);
 
@@ -451,75 +428,5 @@ export class BillsController {
     saveBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
     this.logger.log(' updateBlHeader ' + JSON.stringify(saveBlHeaderDto));
     return await this.billsService.updateBlHeader(blh_pid, saveBlHeaderDto);
-  }
-
-  // @Put('/:blh_pid/return/:rth_pid')
-  // async updateReturnBill(
-  //   @Param('blh_pid') blh_pid: string,
-  //   @Param('rth_pid') rth_pid: string,
-  //   @Body() updateRtHeaderDto: UpdateRTHeaderDto,
-  // ) {
-  //   this.logger.log(`update sale order return at blh_pid ${blh_pid}`);
-  //   this.logger.log(`update sale order return at rth_pid ${rth_pid}`);
-
-  //   if (isNaN(+blh_pid)) {
-  //     throw new BadRequestException('Invalid wrong blh_pid not is number');
-  //   }
-
-  //   if (isNaN(+rth_pid)) {
-  //     throw new BadRequestException('Invalid wrong rth_pid not is number');
-  //   }
-
-  //   try {
-  //     const update = await this.billsService.updateReturnBillWithTransaction(
-  //       +blh_pid,
-  //       +rth_pid,
-  //       updateRtHeaderDto,
-  //     );
-  //     return {
-  //       message: 'update return bill success',
-  //       update,
-  //     };
-  //   } catch (error) {
-  //     this.logger.error(error.code);
-  //     this.logger.error(error.message);
-
-  //     if (error.code === 'ER_DUP_ENTRY') {
-  //       throw new InternalServerErrorException('Dupclicate');
-  //     }
-
-  //     if (error.code === 400) {
-  //       throw new BadRequestException('Invalid wrong');
-  //     }
-
-  //     throw new InternalServerErrorException('Somgthing wrong');
-  //   }
-  // }
-
-  @Post('/detail')
-  async saveBlDetail(@Body() saveBlDetailDto: SaveBlDetailDto) {
-    const countBillDetail = await this.billsService.getChildsBlHeader(
-      saveBlDetailDto.blh_pid,
-    );
-    const countBillDetailFormat = (countBillDetail.length + 1)
-      .toString()
-      .padStart(3, '0');
-
-    saveBlDetailDto.soserlno = countBillDetailFormat;
-    saveBlDetailDto.soinserttime = getTimeTZAsiaBangkok();
-    this.logger.log(' saveBlDetailDto ' + JSON.stringify(saveBlDetailDto));
-    await this.billsService.saveBlDetail(saveBlDetailDto);
-    return true;
-  }
-
-  @Put('/detail/:bld_pid')
-  async updateBlDetail(
-    @Param('bld_pid') bld_pid: string,
-    @Body() updateBlDetailDto: SaveBlDetailDto,
-  ) {
-    this.logger.log(' updateBlDetail ' + JSON.stringify(updateBlDetailDto));
-    // return this.billsService.saveBlHeader(
-    //   saveBlHeaderDto,
-    // );
   }
 }

@@ -75,6 +75,10 @@ export class BlDetailEntity {
   @JoinColumn({ name: 'sono', referencedColumnName: 'sono' })
   header?: BlHeaderEntity;
 
+  @ManyToOne((type) => BlHeaderEntity)
+  @JoinColumn({ name: 'sono', referencedColumnName: 'sono' })
+  bl_header?: BlHeaderEntity;
+
   @ManyToOne((type) => ItemEntity)
   @JoinColumn({ name: 'iprod', referencedColumnName: 'iprod' })
   item?: ItemEntity;

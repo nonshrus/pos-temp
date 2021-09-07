@@ -121,6 +121,10 @@ export class BlHeaderEntity {
   @JoinColumn({ name: 'sono', referencedColumnName: 'sono' })
   childs?: BlDetailEntity[];
 
+  @OneToMany((type) => BlDetailEntity, (blDetail) => blDetail.bl_header)
+  @JoinColumn({ name: 'sono', referencedColumnName: 'sono' })
+  items?: BlDetailEntity[];
+
   @ManyToOne((type) => WarehouseEntity)
   @JoinColumn({ name: 'sotowhs', referencedColumnName: 'wmwhs' })
   warehouse?: WarehouseEntity;
