@@ -63,10 +63,6 @@ export class OrderReturnsService {
     });
   }
 
-  async updateOneDetailOrderReturn() {}
-
-  async updateOrderReturn() {}
-
   async updateOrderReturnWithTransaction(
     orderReturnId: number,
     updateRtHeaderItemsDto: UpdateRtHeaderItemsDto,

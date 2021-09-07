@@ -1,5 +1,11 @@
 ### UPDATE LOG
 
+
+#
+- update order sale per detail
+- search bill by sono add customer and customer_branch
+- get all return reasons
+
 #
 - create order return
 - get all order return
