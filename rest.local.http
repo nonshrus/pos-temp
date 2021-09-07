@@ -355,6 +355,7 @@ GET {{hostname}}/bills/991/new HTTP/1.1
 ### search bill header childs
 ### !FIXME update warehouse name
 ### !FIX2 update item barcode
+### !FIX3 update customer and customer branch
 ### BL9911-210826-0020 28353540
 GET {{hostname}}/bills/search?sono=BL9911-210826-0020 HTTP/1.1
 ### get one bill header
@@ -528,6 +529,13 @@ Content-Type: application/json
 ### 14883
 PUT {{hostname}}/order_returns/14883 HTTP/1.1
 Content-Type: application/json
+
+# {
+#     // return status
+#     "rtstatus": "N",
+#     // update link
+#     "rth_link": "U"
+# }
 
 {
     // return status

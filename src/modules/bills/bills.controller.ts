@@ -10,6 +10,7 @@ import {
   Put,
   BadRequestException,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { BillsService } from './bills.service';
@@ -26,6 +27,7 @@ import {
 import { SaveListBlDetailDto } from './dto/save-list-bl-detail-request.dto';
 import { CreateRTHeaderDto } from './dto/create-rt-header-request.dto';
 import { UpdateRTHeaderDto } from './dto/update-rt-header-request.dto';
+import { UpdateBlDetailDto } from './dto/update-bl-detail.dto';
 
 @Controller('bills')
 export class BillsController {
@@ -400,6 +402,38 @@ export class BillsController {
       }
 
       throw new InternalServerErrorException(error.message);
+    }
+  }
+
+  @Put('/details/:order_sale_detail_id')
+  async updateOrderSaleDetail(
+    @Param('order_sale_detail_id') orderSaleDetailId: string,
+    @Body() updateBlDetailDto: UpdateBlDetailDto,
+  ) {
+    const detailId: number = +orderSaleDetailId;
+
+    this.logger.debug('update rt detail dto');
+    this.logger.debug({ ...updateBlDetailDto });
+
+    try {
+      const update = await this.billsService.updateOrderSaleDetail(
+        detailId,
+        updateBlDetailDto,
+      );
+
+      return update;
+    } catch (error) {
+      this.logger.error(error);
+
+      if (error.code === 400) {
+        throw new BadRequestException('Wrong Param');
+      }
+
+      if (error.code === 404 || error.code === undefined) {
+        throw new NotFoundException('Not Found');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
     }
   }
 

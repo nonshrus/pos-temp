@@ -349,6 +349,7 @@ GET {{hostname}}/bills/991/new HTTP/1.1
 ### search bill header childs
 ### !FIXME update warehouse name
 ### !FIX2 update item barcode
+### !FIX3 update customer and customer branch
 GET {{hostname}}/bills/search?sono=BL9911-210727-0003 HTTP/1.1
 ### get one bill header
 GET {{hostname}}/bills/4198119 HTTP/1.1

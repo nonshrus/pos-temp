@@ -3,6 +3,7 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { Connection, Like } from 'typeorm';
@@ -28,6 +29,7 @@ import NumberUtils from 'src/utils/number';
 import { RtHeaderEntity } from './entities/rt-header.entity';
 import { RtDetailEntity } from './entities/rt-detail.entity';
 import { UpdateRTHeaderDto } from './dto/update-rt-header-request.dto';
+import { UpdateBlDetailDto } from './dto/update-bl-detail.dto';
 
 @Injectable()
 export class BillsService {
@@ -323,12 +325,12 @@ export class BillsService {
       .addSelect('c.solinetype')
       .addSelect('c.soinserttime')
       .addSelect('c.socanceltime')
-      // .leftJoin('c.item_barcode', 'ib')
-      // .leftJoin('ib.item', 'i')
-      // .addSelect('ib.barcode')
-      // .addSelect('ib.parcode')
-      // .leftJoin('c.item', 'i')
-      // .addSelect('i.idesc')
+      .leftJoinAndSelect('bl_header.customer', 'customer')
+      .leftJoinAndSelect(
+        'bl_header.customer_branch',
+        'customer_branch',
+        'bl_header.cstcode = customer_branch.cstcode',
+      )
       .where('bl_header.sono LIKE :sono', { sono })
       .getOne();
     return bills;
@@ -720,6 +722,39 @@ export class BillsService {
       throw new InternalServerErrorException('something wrong');
     } finally {
       await queryRunner.release();
+    }
+  }
+
+  async updateOrderSaleDetail(
+    orderSaleDetailId: number,
+    updateBlDetailDto: UpdateBlDetailDto,
+  ) {
+    this.logger.log(`Update ${orderSaleDetailId}`);
+    try {
+      const orderSaleDetail = await this.blDetailRepository.findOneOrFail({
+        where: { bld_pid: orderSaleDetailId },
+      });
+
+      if (!orderSaleDetail) {
+        throw new NotFoundException('Id wrong');
+      }
+
+      const prepareParams = { ...orderSaleDetail, ...updateBlDetailDto };
+
+      const responseUpdate = await this.blDetailRepository.save(prepareParams);
+
+      return responseUpdate;
+    } catch (error) {
+      this.logger.error(error.code);
+      this.logger.error(error);
+
+      if (error.code === undefined || error.code === 404) {
+        throw new NotFoundException('Id wrong');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      this.logger.log('update order return detail end process');
     }
   }
 }

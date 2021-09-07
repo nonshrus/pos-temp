@@ -80,15 +80,6 @@ export class OrderReturnsService {
         this.getAllDetailOrderReturn(orderReturnId),
       ]);
 
-      // let updateReturnDetail = [];
-      // orderReturnDetail.map((item) => {
-      //   const orderReturnDetailInstance = queryRunner.manager.create(
-      //     RtDetailEntity,
-      //     item,
-      //   );
-      //   return orderReturnDetailInstance;
-      // });
-
       if (items && items.length > 0) {
         const updateReturnDetail = orderReturnDetail.map(async (itemFormDb) => {
           const getItemForUpdate = items.find((i) => {
@@ -106,8 +97,6 @@ export class OrderReturnsService {
 
         await Promise.all(updateReturnDetail);
       }
-
-      // await queryRunner.manager.save(RtDetailEntity, updateReturnDetail);
 
       const updateOrderReturn = { ...orderReturn, ...orderReturnHeader };
 
@@ -155,14 +144,7 @@ export class OrderReturnsService {
         throw new NotFoundException('Id wrong');
       }
 
-      this.logger.debug(`OrderDetail: ${orderReturnDetail} `);
-      this.logger.debug({ ...orderReturnDetail });
-      this.logger.debug('Update Rt Detail Dto');
-      this.logger.debug({ ...updateRtDetailDto });
-
       const prepareParams = { ...orderReturnDetail, ...updateRtDetailDto };
-
-      this.logger.debug(prepareParams);
 
       const responseUpdate = await this.rtDetailRepository.save(prepareParams);
 
