@@ -20,11 +20,11 @@ export class UsersService {
     return this.userXunRepository.findOne({ uname: uname, ulevel: 'M' });
   }
 
-  async getOneUserByLogin(uname: string, upword: string) {
-    return this.userXunRepository.findOne({ uname: uname, upword: upword });
+  async getOneUserByLogin(uname: string, upword: string, uwhs: string) {
+    return this.userXunRepository.findOne({ uname: uname, upword: upword, uwhs: uwhs, uactive: 'Y' });
   }
 
   async getUsersByWarehouse(uwhs: string) {
-    return this.userXunRepository.find({ uwhs: uwhs });
+    return this.userXunRepository.find({ uwhs: uwhs, uactive: 'Y' });
   }
 }
