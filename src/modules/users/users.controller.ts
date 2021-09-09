@@ -34,4 +34,14 @@ export class UsersController {
             users: users,
           };
     }
+
+    @Get('/employee/:uwhs/warehouse')
+    async getEmployeesByWarehouse(
+        @Param('uwhs') uwhs: string
+    ) {
+        const users = await this.usersService.getEmployeesByWarehouse(uwhs);
+        return {
+            employee: users,
+          };
+    }
 }

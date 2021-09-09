@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { Connection } from 'typeorm';
 import { UserXunRepository } from './repositories/user-xun.repository';
+import { EmployeeRepository } from './repositories/employee.repository';
 
 @Injectable()
 export class UsersService {
@@ -10,6 +11,7 @@ export class UsersService {
   constructor(
     private myposConnection: Connection,
     private userXunRepository: UserXunRepository,
+    private employeeRepository: EmployeeRepository,
   ) {}
 
   async getOneUser(uname: string) {
@@ -26,5 +28,9 @@ export class UsersService {
 
   async getUsersByWarehouse(uwhs: string) {
     return this.userXunRepository.find({ uwhs: uwhs, uactive: 'Y' });
+  }
+
+  async getEmployeesByWarehouse(uwhs: string) {
+    return this.employeeRepository.find({ where:{zw_code: uwhs}, select: ["ze_code", "ze_name", "ze_level"] });
   }
 }
