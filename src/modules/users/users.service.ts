@@ -25,6 +25,6 @@ export class UsersService {
   }
 
   async getUsersByWarehouse(uwhs: string) {
-    return this.userXunRepository.find({ uwhs: uwhs });
+    return this.userXunRepository.find({ uwhs: uwhs, uactive: 'Y' });
   }
 }
