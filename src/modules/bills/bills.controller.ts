@@ -204,37 +204,37 @@ export class BillsController {
   }
 
   // ! delicate 2021-09-07
-  @Post('/detail')
-  async saveBlDetail(@Body() saveBlDetailDto: SaveBlDetailDto) {
-    const countBillDetail = await this.billsService.getChildsBlHeader(
-      saveBlDetailDto.blh_pid,
-    );
-    const countBillDetailFormat = (countBillDetail.length + 1)
-      .toString()
-      .padStart(3, '0');
+  // @Post('/detail')
+  // async saveBlDetail(@Body() saveBlDetailDto: SaveBlDetailDto) {
+  //   const countBillDetail = await this.billsService.getChildsBlHeader(
+  //     saveBlDetailDto.blh_pid,
+  //   );
+  //   const countBillDetailFormat = (countBillDetail.length + 1)
+  //     .toString()
+  //     .padStart(3, '0');
 
-    saveBlDetailDto.soserlno = countBillDetailFormat;
-    saveBlDetailDto.soinserttime = getTimeTZAsiaBangkok();
-    this.logger.log(' saveBlDetailDto ' + JSON.stringify(saveBlDetailDto));
-    await this.billsService.saveBlDetail(saveBlDetailDto);
-    return true;
-  }
+  //   saveBlDetailDto.soserlno = countBillDetailFormat;
+  //   saveBlDetailDto.soinserttime = getTimeTZAsiaBangkok();
+  //   this.logger.log(' saveBlDetailDto ' + JSON.stringify(saveBlDetailDto));
+  //   await this.billsService.saveBlDetail(saveBlDetailDto);
+  //   return true;
+  // }
 
-  @Post('/details')
-  async createBlDetail(@Body() saveBlDetailDto: SaveBlDetailDto) {
-    const countBillDetail = await this.billsService.getChildsBlHeader(
-      saveBlDetailDto.blh_pid,
-    );
-    const countBillDetailFormat = (countBillDetail.length + 1)
-      .toString()
-      .padStart(3, '0');
+  // @Post('/details')
+  // async createBlDetail(@Body() saveBlDetailDto: SaveBlDetailDto) {
+  //   const countBillDetail = await this.billsService.getChildsBlHeader(
+  //     saveBlDetailDto.blh_pid,
+  //   );
+  //   const countBillDetailFormat = (countBillDetail.length + 1)
+  //     .toString()
+  //     .padStart(3, '0');
 
-    saveBlDetailDto.soserlno = countBillDetailFormat;
-    saveBlDetailDto.soinserttime = getTimeTZAsiaBangkok();
-    this.logger.log(' saveBlDetailDto ' + JSON.stringify(saveBlDetailDto));
-    await this.billsService.saveBlDetail(saveBlDetailDto);
-    return true;
-  }
+  //   saveBlDetailDto.soserlno = countBillDetailFormat;
+  //   saveBlDetailDto.soinserttime = getTimeTZAsiaBangkok();
+  //   this.logger.log(' saveBlDetailDto ' + JSON.stringify(saveBlDetailDto));
+  //   await this.billsService.saveBlDetail(saveBlDetailDto);
+  //   return true;
+  // }
 
   @Post('/:blh_pid/details')
   async saveListBlDetail(
@@ -249,13 +249,6 @@ export class BillsController {
     ]);
 
     this.logger.debug(JSON.stringify(blChilds));
-
-    // const blChildMap = blChilds.reduce(function (map, obj) {
-    //   map[`${obj.sono}-${obj.iprod}-${obj.soserlno}`] = obj;
-    //   return map;
-    // }, {});
-
-    // this.logger.debug(blChildMap);
 
     saveListBlDetailDto.list.forEach((d) => {
       if (!d.iprod) {
@@ -277,16 +270,6 @@ export class BillsController {
         throw new BadRequestException('Invalid wrong socstunit not empty');
       }
     });
-    /*
-  @Column({ default: 0.0 })
-  sopricunit?: number; //		numeric(8,2)	null default 0.00,		-- ราคาขาย/หน่วยขาย
-  @Column({ default: 0.0 })
-  sopricdisc?: number; //		numeric(8,2)	null default 0.00,		-- ส่วนลด/หน่วยขาย
-  @Column({ default: 0.0 })
-  solineamt?: number; //		numeric(10,2)	null default 0.00,		-- มูลค่าสินค้า (soqty * sopricunit)
-  socstunit?: number; //		numeric(8,2)	null default 0.00,		-- ต้นทุนเฉลี่ย/หน่วยหลัก
-  qty?: number; //			numeric(10,2)	null default 0.00,		-- จำนวนตามหน่วยนับหลัก (soqty * untconv)
-    */
 
     const prepareListToSave = saveListBlDetailDto.list.map((d, index) => ({
       ...d,
@@ -299,22 +282,11 @@ export class BillsController {
     }));
     this.logger.debug(JSON.stringify(prepareListToSave));
 
-    /*
-    soamount: number; //  		numeric(12,2) 	null default 0.00,	-- มูลค่ารวม
-
-    @Column({ default: 0.0 })
-    sodisc: number; //  		numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลดรวม = (sodisc_bill + sodisc_score)
-    @Column({ default: 0.0 })
-    sodisc_bill: number; //		numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลด_ท้ายบิล
-    @Column({ default: 0.0 })
-    sodisc_score: number; //	numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลด_แต้ม
-
-    */
     blHeader.soamount = prepareListToSave.reduce(
       (sum, d) => d.solineamt + sum,
       0.0,
     );
-    // !FIXME ยังไม่มีคะแนนมาเกี่ยวข้อง
+
     blHeader.sodisc_bill = 0.0;
     blHeader.sodisc_score = 0.0;
     blHeader.sodisc = blHeader.sodisc_bill + blHeader.sodisc_score;
@@ -327,15 +299,23 @@ export class BillsController {
 
       return { message: 'save detail success' };
     } catch (error) {
-      this.logger.error(error.code);
       this.logger.error(error);
-      throw new Error(error);
+
+      if (error.code === 400) {
+        throw new BadRequestException('Wrong Param');
+      }
+
+      if (error.code === 404 || error.code === undefined) {
+        throw new NotFoundException('Not Found');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
     }
   }
 
   @Post('/:blh_pid/returns')
   @HttpCode(201)
-  async createReturnBill(
+  async createOrderReturn(
     @Param('blh_pid') blh_pid: string,
     @Body() createRtHeaderDto: CreateRTHeaderDto,
   ) {
@@ -358,7 +338,7 @@ export class BillsController {
       }
 
       const createNewRtHeader =
-        await this.billsService.createReturnBillWithTransaction(
+        await this.billsService.createOrderReturnWithTransaction(
           createRtHeaderDto,
           saleOrderHeader,
           saleOrderChildren,
@@ -424,7 +404,35 @@ export class BillsController {
         updateBlHeaderDto.soclosetime = getTimeTZAsiaBangkok();
       }
     }
+
     updateBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
+
+    if (updateBlHeaderDto.hasOwnProperty('items')) {
+      updateBlHeaderDto.items.forEach((d) => {
+        if (!d.bld_pid) {
+          throw new BadRequestException('Invalid wrong bld_pid not empty');
+        }
+        if (!d.iprod) {
+          throw new BadRequestException('Invalid wrong iprod not empty');
+        }
+        if (!d.untcode) {
+          throw new BadRequestException('Invalid wrong untcode not empty');
+        }
+        if (!d.untconv) {
+          throw new BadRequestException('Invalid wrong untconv not empty');
+        }
+        if (!d.soqty) {
+          throw new BadRequestException('Invalid wrong soqty not empty');
+        }
+        if (!d.sopricunit) {
+          throw new BadRequestException('Invalid wrong sopricunit not empty');
+        }
+        if (!d.socstunit) {
+          throw new BadRequestException('Invalid wrong socstunit not empty');
+        }
+      });
+    }
+
     this.logger.log(' updateBlHeader ' + JSON.stringify(updateBlHeaderDto));
     try {
       const update = await this.billsService.updateOrderSaleWithTransaction(
@@ -449,6 +457,5 @@ export class BillsController {
 
       throw new InternalServerErrorException('Something wrong');
     }
-    // return await this.billsService.updateBlHeader(blh_pid, updateBlHeaderDto);
   }
 }
