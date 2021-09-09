@@ -1,4 +1,5 @@
-@hostname=http://122.155.213.17:10117
+@hostname=http://api-pos.tjinternal.work
+# @hostname=http://122.155.213.17:10117
 
 
 ### Controller Items  ###
