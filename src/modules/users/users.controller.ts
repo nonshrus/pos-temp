@@ -22,7 +22,7 @@ export class UsersController {
     async getUserByLogin(
         @Body() user: Array<any>,
     ) {
-        return this.usersService.getOneUserByLogin(user['uname'],user['upword']);
+        return this.usersService.getOneUserByLogin(user['uname'],user['upword'],user['uwhs']);
     }
 
     @Get('/:uwhs/warehouse')
