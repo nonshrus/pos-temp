@@ -85,12 +85,17 @@ export class OrderReturnsService {
             return i.rtd_pid == itemFormDb.rtd_pid;
           });
 
-          const { rtd_pid, ...itemUpdate } = getItemForUpdate;
+          const { rtd_pid } = getItemForUpdate;
+
+          const prepareParams = this.calculateQtyAndAmount(
+            itemFormDb,
+            getItemForUpdate,
+          );
 
           await queryRunner.manager.update(
             RtDetailEntity,
             { rtd_pid: rtd_pid },
-            itemUpdate,
+            prepareParams,
           );
         });
 
@@ -146,21 +151,10 @@ export class OrderReturnsService {
       let prepareParams = { ...orderReturnDetail, ...updateRtDetailDto };
 
       if (updateRtDetailDto.rtqty) {
-        const { rtqty } = updateRtDetailDto;
-        const { rtpricunit, untconv } = orderReturnDetail;
-        const rtlineamt = NumberUtils.numberFormat2digit(
-          parseFloat(rtqty) * parseFloat(rtpricunit),
+        prepareParams = this.calculateQtyAndAmount(
+          orderReturnDetail,
+          updateRtDetailDto,
         );
-        const qty = NumberUtils.numberFormat2digit(
-          parseFloat(rtqty) * parseFloat(untconv),
-        );
-
-        prepareParams = {
-          ...orderReturnDetail,
-          ...updateRtDetailDto,
-          rtlineamt: rtlineamt,
-          qty: qty,
-        };
       }
 
       const responseUpdate = await this.rtDetailRepository.save(prepareParams);
@@ -182,5 +176,26 @@ export class OrderReturnsService {
 
   async getAllReasons() {
     return this.rtReasonRepository.find();
+  }
+
+  private calculateQtyAndAmount(
+    orderReturnDetail: RtDetailEntity,
+    updateRtDetailDto: RtDetailEntity,
+  ) {
+    const { rtqty } = updateRtDetailDto;
+    const { rtpricunit, untconv } = orderReturnDetail;
+    const rtlineamt = NumberUtils.numberFormat2digit(
+      parseFloat(rtqty) * parseFloat(rtpricunit),
+    );
+    const qty = NumberUtils.numberFormat2digit(
+      parseFloat(rtqty) * parseFloat(untconv),
+    );
+
+    return {
+      ...orderReturnDetail,
+      ...updateRtDetailDto,
+      rtlineamt: rtlineamt,
+      qty: qty,
+    };
   }
 }
