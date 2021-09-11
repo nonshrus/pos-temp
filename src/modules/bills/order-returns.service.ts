@@ -142,6 +142,29 @@ export class OrderReturnsService {
         throw new NotFoundException('Id wrong');
       }
 
+      // if(updateRtDetailDto.rtqty) {
+      //   updateRtDetailDto = {...updateRtDetailDto, {
+      //   }}
+      // }
+      // return {
+      //   rtqty: child.soqty,
+      //   //  		ราคาขาย/หน่วยขาย
+      //   rtpricunit: child.sopricunit,
+      //   //		ส่วนลด/หน่วยขาย (ส่วนลดเป็นบาท)
+      //   rtpricdisc: child.sopricdisc,
+      //   //  		มูลค่าสินค้า (rtqty * rtpricunit)
+      //   rtlineamt: child.soqty * child.sopricunit,
+      //   // ต้นทุนเฉลี่ย/หน่วยหลัก
+      //   rtcstunit: child.socstunit,
+      //   // หน่วยนับขาย
+      //   untcode: child.untcode,
+      //   //  		อัตราส่วน/หน่วยนับหลัก
+      //   untconv: child.untconv,
+      //   // จำนวนตามหน่วยนับหลัก (rtqty * untconv)}
+      //   qty: child.soqty * child.untconv,
+      //   rtrcode: '01',
+      // };
+
       const prepareParams = { ...orderReturnDetail, ...updateRtDetailDto };
 
       const responseUpdate = await this.rtDetailRepository.save(prepareParams);
