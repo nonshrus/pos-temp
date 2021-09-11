@@ -31,6 +31,7 @@ import { RtDetailEntity } from './entities/rt-detail.entity';
 import { UpdateRTHeaderDto } from './dto/update-rt-header-request.dto';
 import { UpdateBlDetailDto } from './dto/update-bl-detail.dto';
 import { UpdateBlHeaderDto } from './dto/update-bl-header.dto';
+import { CreateBlDetailDto } from './dto/create-bl-detail.dto';
 
 @Injectable()
 export class BillsService {
@@ -314,6 +315,22 @@ export class BillsService {
     }
   }
 
+  async createOrderSaleDetail(
+    createBlDetailDto: CreateBlDetailDto,
+  ): Promise<number> {
+    try {
+      const createDetail = await this.blDetailRepository.insert(
+        createBlDetailDto,
+      );
+      const { rtd_pid } = createDetail.generatedMaps[0];
+      return rtd_pid;
+    } catch (error) {
+      this.logger.error(error.code);
+      this.logger.error(error);
+      throw new InternalServerErrorException(error);
+    }
+  }
+
   async saveBlDetail(saveBlDetailDto: SaveBlDetailDto): Promise<any> {
     const insert: BlDetailEntity = {
       ...saveBlDetailDto,
@@ -321,7 +338,7 @@ export class BillsService {
     return this.blDetailRepository.insert(insert);
   }
 
-  async saveListBlDetail(saveBlListDetailDto: SaveBlDetailDto[]) {
+  async saveListBlDetail(saveBlListDetailDto: CreateBlDetailDto[]) {
     return this.blDetailRepository.save(saveBlListDetailDto);
   }
 
@@ -502,6 +519,65 @@ export class BillsService {
       where: { rth_pid: rth_pid },
       order: { rth_pid: 'ASC' },
     });
+  }
+
+  async createOrderSaleDetailWithTransaction(
+    orderId: number,
+    createBlDetailDto: CreateBlDetailDto,
+    // saleOrderHeader: BlHeaderEntity,
+    // saleOrderChildren: BlDetailEntity[],
+  ) {
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      // const prepareCreateRtHeaderDto = await this.prepareCreateRtHeader(
+      //   createRtHeaderDto,
+      //   saleOrderHeader,
+      //   saleOrderChildren,
+      // );
+
+      // const createRtHeader = await queryRunner.manager.insert(
+      //   RtHeaderEntity,
+      //   prepareCreateRtHeaderDto,
+      // );
+
+      // const { rth_pid } = createRtHeader.generatedMaps[0];
+
+      // if (!rth_pid) {
+      //   throw new InternalServerErrorException('something wrong header id');
+      // }
+
+      // const getRtHeader = await queryRunner.manager.findOneOrFail(
+      //   RtHeaderEntity,
+      //   {
+      //     rth_pid: rth_pid,
+      //   },
+      // );
+
+      // const prepareRtDetail = await this.prepareCreateRtDetail(
+      //   saleOrderChildren,
+      //   getRtHeader,
+      // );
+
+      // await queryRunner.manager.insert(RtDetailEntity, prepareRtDetail);
+
+      // const getRtDetail = await queryRunner.manager.find(RtDetailEntity, {
+      //   rth_pid: rth_pid,
+      // });
+
+      await queryRunner.commitTransaction();
+
+      // return { ...getRtHeader, items: getRtDetail };
+    } catch (error) {
+      this.logger.error(error.code);
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException('something wrong');
+    } finally {
+      await queryRunner.release();
+    }
   }
 
   async prepareCreateRtHeader(
