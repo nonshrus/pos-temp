@@ -314,7 +314,6 @@ export class BillsController {
   }
 
   @Post('/:blh_pid/returns')
-  @HttpCode(201)
   async createOrderReturn(
     @Param('blh_pid') blh_pid: string,
     @Body() createRtHeaderDto: CreateRTHeaderDto,
