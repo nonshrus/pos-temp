@@ -537,7 +537,8 @@ Content-Type: application/json
 
 {
     // เหตุผลการยกเลิก
-    "rtrcode": "02"
+    "rtrcode": "02",
+    "rtqty": 4,
 }
 
 ### update order return by order return header id

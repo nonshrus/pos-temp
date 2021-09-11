@@ -603,6 +603,8 @@ export class BillsService {
 
   async prepareCreateRtDetail(saleOrderChildren, newRtHeader) {
     // initial detail
+    const initialRtRCode = '01';
+    const initialRtQty = '1.00';
 
     const newRtDetail = saleOrderChildren.map((child, index) => {
       const rtserlno = NumberUtils.numberFormatPrefix000(index + 1);
@@ -616,13 +618,13 @@ export class BillsService {
         //  Line No Sequence ("###")
         rtserlno: rtserlno,
         //  		จำนวนรับคืน ตามหน่วยขาย
-        rtqty: child.soqty,
+        rtqty: initialRtQty,
         //  		ราคาขาย/หน่วยขาย
         rtpricunit: child.sopricunit,
         //		ส่วนลด/หน่วยขาย (ส่วนลดเป็นบาท)
         rtpricdisc: child.sopricdisc,
         //  		มูลค่าสินค้า (rtqty * rtpricunit)
-        rtlineamt: child.soqty * child.sopricunit,
+        rtlineamt: parseFloat(initialRtQty) * child.sopricunit,
         // ต้นทุนเฉลี่ย/หน่วยหลัก
         rtcstunit: child.socstunit,
         // หน่วยนับขาย
@@ -630,8 +632,8 @@ export class BillsService {
         //  		อัตราส่วน/หน่วยนับหลัก
         untconv: child.untconv,
         // จำนวนตามหน่วยนับหลัก (rtqty * untconv)}
-        qty: child.soqty * child.untconv,
-        rtrcode: '01',
+        qty: parseFloat(initialRtQty) * child.untconv,
+        rtrcode: initialRtRCode,
       };
     });
 

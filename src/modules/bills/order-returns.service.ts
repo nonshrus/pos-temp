@@ -25,6 +25,7 @@ import { UpdateRtHeaderItemsDto } from './dto/update-rt-header-items.dto';
 import { RtHeaderEntity } from './entities/rt-header.entity';
 import { RtDetailEntity } from './entities/rt-detail.entity';
 import { RtReasonRepository } from './repositories/rt-reason.repository';
+import NumberUtils from 'src/utils/number';
 
 @Injectable()
 export class OrderReturnsService {
@@ -142,7 +143,25 @@ export class OrderReturnsService {
         throw new NotFoundException('Id wrong');
       }
 
-      const prepareParams = { ...orderReturnDetail, ...updateRtDetailDto };
+      let prepareParams = { ...orderReturnDetail, ...updateRtDetailDto };
+
+      if (updateRtDetailDto.rtqty) {
+        const { rtqty } = updateRtDetailDto;
+        const { rtpricunit, untconv } = orderReturnDetail;
+        const rtlineamt = NumberUtils.numberFormat2digit(
+          parseFloat(rtqty) * parseFloat(rtpricunit),
+        );
+        const qty = NumberUtils.numberFormat2digit(
+          parseFloat(rtqty) * parseFloat(untconv),
+        );
+
+        prepareParams = {
+          ...orderReturnDetail,
+          ...updateRtDetailDto,
+          rtlineamt: rtlineamt,
+          qty: qty,
+        };
+      }
 
       const responseUpdate = await this.rtDetailRepository.save(prepareParams);
 
