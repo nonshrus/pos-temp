@@ -118,6 +118,19 @@ export class BillsService {
     return bill;
   }
 
+  async countBlHeaderByWHSCodeAndUname(sotowhs: string,uname: string) {
+    const { count } = await this.blHeaderRepository
+      .createQueryBuilder('item')
+      .select('count(item.blh_pid)', 'count')
+      .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
+      .andWhere('item.uname = :uname', { uname: uname })
+      .andWhere('DATE(item.sodate) = DATE(:datenow)', {
+        datenow: getDateTZAsiaBangkok(),
+      })
+      .getRawOne();
+    return count;
+  }
+
   async countBlHeaderByWHSCode(sotowhs: string) {
     const { count } = await this.blHeaderRepository
       .createQueryBuilder('item')
