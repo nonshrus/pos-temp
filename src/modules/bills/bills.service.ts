@@ -354,7 +354,7 @@ export class BillsService {
     return this.blHeaderRepository.find({ where: fields, ...option });
   }
 
-  async searchBlHeaderWarehouse(warehouseCode: string) {
+  async searchBlHeaderWarehouse(warehouseCode: string, uname: string) {
     const currentDate = getDateTimeTZAsiaBangkok();
     this.logger.log('search blHeader by warehouse code ' + warehouseCode);
     this.logger.debug(currentDate);
@@ -401,6 +401,7 @@ export class BillsService {
       .addSelect('i.iprod')
       .addSelect('i.idesc')
       .where('blh.sotowhs = :warehouse_code', { warehouse_code: warehouseCode })
+      .andWhere('blh.uname = :uname', { uname: uname })
       .andWhere('blh.sostatus = "N"')
       .andWhere('DATE(blh.sodate) = DATE(:current_date)', {
         current_date: currentDate,
