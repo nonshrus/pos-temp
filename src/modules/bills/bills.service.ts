@@ -63,7 +63,7 @@ export class BillsService {
     const { count } = await this.blHeaderRepository
       .createQueryBuilder('item')
       .select('count(item.blh_pid)', 'count')
-      .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
+      .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
       .where('DATE(item.sodate) = DATE(:datenow)', {
         datenow: getDateTZAsiaBangkok(),
       })
@@ -74,7 +74,7 @@ export class BillsService {
   async getAllBlHeaderByWHSCodeAndCashier(sotowhs: string, uname: string) {
     const bill = await this.blHeaderRepository
       .createQueryBuilder('item')
-      .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
+      .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
       .andWhere('item.sostatus = "U"')
       .andWhere('item.uname = :uname', { uname: uname })
       .andWhere('DATE(item.sodate) = DATE(:datenow)', {
@@ -91,7 +91,7 @@ export class BillsService {
   ) {
     const bill = await this.blHeaderRepository
       .createQueryBuilder('item')
-      .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
+      .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
       .andWhere('item.sostatus = "U"')
       .andWhere('item.uname = :uname', { uname: uname })
       .andWhere('DATE(item.sodate) = DATE(:datenow)', {
@@ -135,7 +135,7 @@ export class BillsService {
     const { count } = await this.blHeaderRepository
       .createQueryBuilder('item')
       .select('count(item.blh_pid)', 'count')
-      .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
+      .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
       .where('DATE(item.sodate) = DATE(:datenow)', {
         datenow: getDateTZAsiaBangkok(),
       })
