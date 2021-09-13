@@ -524,9 +524,10 @@ Content-Type:  application/json
 GET {{hostname}}/order_returns
 
 ### get all order returns limit 20 page 0
-GET {{hostname}}/order_returns?limit=1&page=0
+GET {{hostname}}/order_returns?limit=1&offset=0
 
 ### get one order return by order return id
+###
 GET {{hostname}}/order_returns/14883
 
 ### get all order return detail by order return id
@@ -540,7 +541,7 @@ Content-Type: application/json
 {
     // เหตุผลการยกเลิก
     "rtrcode": "02",
-    "rtqty": 4,
+    "rtqty": 3
 }
 
 ### update order return by order return header id

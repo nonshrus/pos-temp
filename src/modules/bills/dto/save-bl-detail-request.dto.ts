@@ -13,7 +13,7 @@ export class SaveBlDetailDto {
   'untconv'?: number;
   'qty'?: number;
   'soretflag'?: string;
-  'retqty'?: number;
+  'retqty'?: string;
   'solinetype'?: string;
   'soinserttime'?: string;
   'socanceltime'?: string;
