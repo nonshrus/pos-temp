@@ -321,6 +321,28 @@ export class CashiersController {
       details: details,
     };
   }
+
+  // get cashier header by date
+  @Get('/:whs/date')
+  async getCashierHeaderByWHSCodeAndDate(
+    @Param('whs') ccfhwhs: string,
+    @Query('date') ccfhdate: string,
+  ) {
+    const date = ccfhdate.split('-'); 
+    var cashierHeaderDto: CashierHeaderDto = {
+      ...cashierHeaderDto,
+      "ccfhwhs": ccfhwhs,
+      "ccfhyyyy": date[0],
+      "ccfhmm": date[1],
+      "ccfhdd": date[2],
+    };
+    const details = await this.cashiersService.getAllCashierHeaderByWHSCodeAndDate(
+      cashierHeaderDto
+    );
+    return {
+      details: details,
+    };
+  }
  
   @Put('/cash_com')
   async updateCashCom(
