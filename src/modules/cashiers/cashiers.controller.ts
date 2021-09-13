@@ -369,6 +369,8 @@ export class CashiersController {
      cashierHeaderDto.ccfhyyyy = date[0];
      cashierHeaderDto.ccfhmm = date[1];
      cashierHeaderDto.ccfhdd = date[2];
+     cashierHeaderDto.ccfhcloseby = "F";
+     cashierHeaderDto.ccfhclosedt = getDateTimeNowFormat();
      cashierHeaderDto.ccfhstatus = "F";
      cashierHeaderDto.ccfh_link = "U"
 
