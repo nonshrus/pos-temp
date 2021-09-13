@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
-import { Connection, Like } from 'typeorm';
+import { Connection, Like, QueryRunner } from 'typeorm';
 import { BlDetailRepository } from './repositories/bl-detail.repository';
 import { BlHeaderRepository } from './repositories/bl-header.repository';
 import {
@@ -26,6 +26,7 @@ import { RtHeaderEntity } from './entities/rt-header.entity';
 import { RtDetailEntity } from './entities/rt-detail.entity';
 import { RtReasonRepository } from './repositories/rt-reason.repository';
 import NumberUtils from 'src/utils/number';
+import { BlDetailEntity } from './entities/bl-detail.entity';
 
 @Injectable()
 export class OrderReturnsService {
@@ -139,10 +140,17 @@ export class OrderReturnsService {
     updateRtDetailDto: UpdateRtDetailDto,
   ) {
     this.logger.log(`Update ${orderReturnDetailId}`);
+    const queryRunner = this.myposConnection.createQueryRunner();
     try {
-      const orderReturnDetail = await this.rtDetailRepository.findOneOrFail({
-        where: { rtd_pid: orderReturnDetailId },
-      });
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const orderReturnDetail = await queryRunner.manager.findOneOrFail(
+        RtDetailEntity,
+        {
+          where: { rtd_pid: orderReturnDetailId },
+        },
+      );
 
       if (!orderReturnDetail) {
         throw new NotFoundException('Id wrong');
@@ -157,12 +165,26 @@ export class OrderReturnsService {
         );
       }
 
-      const responseUpdate = await this.rtDetailRepository.save(prepareParams);
+      const responseUpdate = await queryRunner.manager.save(
+        RtDetailEntity,
+        prepareParams,
+      );
+
+      await this.updateOrderSaleDetailWithQueryRunner(
+        queryRunner,
+        responseUpdate.rth_pid,
+        orderReturnDetail.iprod,
+        responseUpdate.rtqty,
+      );
+
+      await queryRunner.commitTransaction();
 
       return responseUpdate;
     } catch (error) {
       this.logger.error(error.code);
       this.logger.error(error);
+
+      await queryRunner.rollbackTransaction();
 
       if (error.code === undefined || error.code === 404) {
         throw new NotFoundException('Id wrong');
@@ -171,6 +193,7 @@ export class OrderReturnsService {
       throw new InternalServerErrorException('Something wrong');
     } finally {
       this.logger.log('update order return detail end process');
+      await queryRunner.release();
     }
   }
 
@@ -197,5 +220,39 @@ export class OrderReturnsService {
       rtlineamt: rtlineamt,
       qty: qty,
     };
+  }
+
+  async updateOrderSaleDetailWithQueryRunner(
+    queryRunner: QueryRunner,
+    rth_pid: number,
+    iprod: string,
+    rtqty: string,
+  ) {
+    const orderReturn = await queryRunner.manager.findOneOrFail(
+      RtHeaderEntity,
+      {
+        where: {
+          rth_pid: rth_pid,
+        },
+      },
+    );
+
+    const orderSaleDetail = await queryRunner.manager.findOneOrFail(
+      BlDetailEntity,
+      {
+        where: {
+          iprod: iprod,
+          sono: orderReturn.rtsono,
+        },
+      },
+    );
+
+    await queryRunner.manager.update(
+      BlDetailEntity,
+      { bld_pid: orderSaleDetail.bld_pid },
+      {
+        retqty: rtqty,
+      },
+    );
   }
 }

@@ -32,7 +32,7 @@ export class OrderReturnsController {
 
   @Get('/')
   async getAllOrderReturns(@Query() queryParams: GetAllOrderReturnQuery) {
-    const params = { skip: queryParams.page, take: queryParams.limit || 20 };
+    const params = { skip: queryParams.offset, take: queryParams.limit || 20 };
     try {
       const orderReturns = await this.orderReturnsService.getAllOrderReturn(
         params,

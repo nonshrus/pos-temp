@@ -50,7 +50,7 @@ export class BlDetailEntity {
   @Column({ default: 'N' })
   soretflag?: string; //		char(1)		null default 'N',			-- สถานะการรับคืน (Y=รับคืนสินค้าแล้ว, N=ยังไม่มีการรับคืน)
   @Column({ type: 'decimal', precision: 10, scale: 2, default: 0.0 })
-  retqty?: number; //		numeric(10,2)	null default 0.00,		-- จำนวนที่รับคืนตามหน่วยหน่วนขาย
+  retqty?: string; //		numeric(10,2)	null default 0.00,		-- จำนวนที่รับคืนตามหน่วยหน่วนขาย
 
   @Column({ default: 'N' })
   solinetype?: string; //		char(1)		null default 'N',			-- ประเภทรายการขาย

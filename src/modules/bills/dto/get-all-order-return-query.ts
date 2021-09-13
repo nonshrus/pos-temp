@@ -8,5 +8,5 @@ export class GetAllOrderReturnQuery {
 
   @IsInt()
   @Type(() => Number)
-  page?: number;
+  offset?: number;
 }
