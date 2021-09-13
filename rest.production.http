@@ -588,7 +588,8 @@ Content-Type:  application/json
 ############################### Controller Cashiers ################################
 ### get Cashier by warehouse code
 GET {{hostname}}/cashiers/991 HTTP/1.1
-
+### get Cashier by warehouse code and date
+GET {{hostname}}/cashiers/991/date?date=2021-09-13 HTTP/1.1
 ### get detail Cashier by warehouse code
 ### WARNING: for put out cash
 GET {{hostname}}/cashiers/991/details/99101 HTTP/1.1

@@ -340,7 +340,7 @@ export class CashiersController {
       cashierHeaderDto
     );
     return {
-      details: details,
+      cashiers: details,
     };
   }
  
