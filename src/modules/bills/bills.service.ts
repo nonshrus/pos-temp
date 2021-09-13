@@ -63,7 +63,7 @@ export class BillsService {
     const { count } = await this.blHeaderRepository
       .createQueryBuilder('item')
       .select('count(item.blh_pid)', 'count')
-      .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
+      .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
       .where('DATE(item.sodate) = DATE(:datenow)', {
         datenow: getDateTZAsiaBangkok(),
       })
@@ -74,7 +74,7 @@ export class BillsService {
   async getAllBlHeaderByWHSCodeAndCashier(sotowhs: string, uname: string) {
     const bill = await this.blHeaderRepository
       .createQueryBuilder('item')
-      .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
+      .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
       .andWhere('item.sostatus = "U"')
       .andWhere('item.uname = :uname', { uname: uname })
       .andWhere('DATE(item.sodate) = DATE(:datenow)', {
@@ -91,7 +91,7 @@ export class BillsService {
   ) {
     const bill = await this.blHeaderRepository
       .createQueryBuilder('item')
-      .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
+      .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
       .andWhere('item.sostatus = "U"')
       .andWhere('item.uname = :uname', { uname: uname })
       .andWhere('DATE(item.sodate) = DATE(:datenow)', {
@@ -118,11 +118,24 @@ export class BillsService {
     return bill;
   }
 
+  async countBlHeaderByWHSCodeAndUname(sotowhs: string,uname: string) {
+    const { count } = await this.blHeaderRepository
+      .createQueryBuilder('item')
+      .select('count(item.blh_pid)', 'count')
+      .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
+      .andWhere('item.uname = :uname', { uname: uname })
+      .andWhere('DATE(item.sodate) = DATE(:datenow)', {
+        datenow: getDateTZAsiaBangkok(),
+      })
+      .getRawOne();
+    return count;
+  }
+
   async countBlHeaderByWHSCode(sotowhs: string) {
     const { count } = await this.blHeaderRepository
       .createQueryBuilder('item')
       .select('count(item.blh_pid)', 'count')
-      .where('item.sotowhs = :sotowhs', { sotowhs: '991' })
+      .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
       .where('DATE(item.sodate) = DATE(:datenow)', {
         datenow: getDateTZAsiaBangkok(),
       })
@@ -341,7 +354,7 @@ export class BillsService {
     return this.blHeaderRepository.find({ where: fields, ...option });
   }
 
-  async searchBlHeaderWarehouse(warehouseCode: string) {
+  async searchBlHeaderWarehouse(warehouseCode: string, uname: string) {
     const currentDate = getDateTimeTZAsiaBangkok();
     this.logger.log('search blHeader by warehouse code ' + warehouseCode);
     this.logger.debug(currentDate);
@@ -388,6 +401,7 @@ export class BillsService {
       .addSelect('i.iprod')
       .addSelect('i.idesc')
       .where('blh.sotowhs = :warehouse_code', { warehouse_code: warehouseCode })
+      .andWhere('blh.uname = :uname', { uname: uname })
       .andWhere('blh.sostatus = "N"')
       .andWhere('DATE(blh.sodate) = DATE(:current_date)', {
         current_date: currentDate,

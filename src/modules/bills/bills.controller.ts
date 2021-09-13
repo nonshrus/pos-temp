@@ -91,12 +91,24 @@ export class BillsController {
     throw new BadRequestException('param wrong');
   }
 
+  @Get('/:warehouse_code/')
+  async searchBlHeaderByWarehouseAndUname(
+    @Param('warehouse_code') warehouse_code: string,
+    @Query('uname') uname: string,
+  ) {
+    const countBlHeaders: any = await this.billsService.countBlHeaderByWHSCodeAndUname(
+      warehouse_code, uname
+    );
+    return { bill: countBlHeaders };
+  }
+
   @Get('/:warehouse_code/new')
   async searchBlHeaderByWarehouse(
     @Param('warehouse_code') warehouse_code: string,
+    @Query('uname') uname: string,
   ) {
     const newBlHeaders: any = await this.billsService.searchBlHeaderWarehouse(
-      warehouse_code,
+      warehouse_code,uname
     );
 
     const transformDateTime = newBlHeaders.map(async (header) => {

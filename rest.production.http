@@ -345,8 +345,10 @@ GET {{hostname}}/locations/tambones/search?zip_code=20000 HTTP/1.1
 ############################### Controller Bills ################################
 ### get all bill header
 GET {{hostname}}/bills HTTP/1.1
+### get all bill header by warehouse and uname
+GET {{hostname}}/bills/991?uname=99102 HTTP/1.1
 ### get all bill header New Status
-GET {{hostname}}/bills/991/new HTTP/1.1
+GET {{hostname}}/bills/991/new?uname=99102 HTTP/1.1
 ### search bill header childs
 ### !FIXME update warehouse name
 ### !FIX2 update item barcode
@@ -586,7 +588,8 @@ Content-Type:  application/json
 ############################### Controller Cashiers ################################
 ### get Cashier by warehouse code
 GET {{hostname}}/cashiers/991 HTTP/1.1
-
+### get Cashier by warehouse code and date
+GET {{hostname}}/cashiers/991/date?date=2021-09-13 HTTP/1.1
 ### get detail Cashier by warehouse code
 ### WARNING: for put out cash
 GET {{hostname}}/cashiers/991/details/99101 HTTP/1.1

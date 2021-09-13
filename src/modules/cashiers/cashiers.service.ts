@@ -62,6 +62,18 @@ export class CashiersService {
     return res;
   }
 
+  async getAllCashierHeaderByWHSCodeAndDate(cashierHeaderDto: CashierHeaderDto): Promise<any> {
+    const res = await this.cashierHeaderRepository
+      .createQueryBuilder('ch')
+      .where('ch.ccfhwhs = :ccfhwhs', { ccfhwhs: cashierHeaderDto.ccfhwhs })
+      .andWhere('ch.ccfhyyyy = :yyyy', { yyyy: cashierHeaderDto.ccfhyyyy })
+      .andWhere('ch.ccfhmm = :mm', { mm: cashierHeaderDto.ccfhmm })
+      .andWhere('ch.ccfhdd = :dd', { dd: cashierHeaderDto.ccfhdd })
+      .orderBy('ch.ccfhdate', 'ASC')
+      .getMany();
+    return res;
+  }
+
   async getAllCashierDetailByWHSCodeUid(ccfHeaderWhs: string, ccfHeaderUid: string) {
     const res = await this.cashierDetailRepository
       .createQueryBuilder('cd')
