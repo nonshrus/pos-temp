@@ -400,7 +400,7 @@ export class BillsController {
   }
 
   @Put('/:blh_pid')
-  async updateBlHeader(
+  async updateOrderSale(
     @Param('blh_pid') blh_pid: string,
     @Body() updateBlHeaderDto: UpdateBlHeaderDto,
   ) {
@@ -412,29 +412,29 @@ export class BillsController {
 
     updateBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
 
-    if (updateBlHeaderDto.hasOwnProperty('items')) {
+    if (updateBlHeaderDto?.items) {
       updateBlHeaderDto.items.forEach((d) => {
         if (!d.bld_pid) {
           throw new BadRequestException('Invalid wrong bld_pid not empty');
         }
-        if (!d.iprod) {
-          throw new BadRequestException('Invalid wrong iprod not empty');
-        }
-        if (!d.untcode) {
-          throw new BadRequestException('Invalid wrong untcode not empty');
-        }
-        if (!d.untconv) {
-          throw new BadRequestException('Invalid wrong untconv not empty');
-        }
-        if (!d.soqty) {
-          throw new BadRequestException('Invalid wrong soqty not empty');
-        }
-        if (!d.sopricunit) {
-          throw new BadRequestException('Invalid wrong sopricunit not empty');
-        }
-        if (!d.socstunit) {
-          throw new BadRequestException('Invalid wrong socstunit not empty');
-        }
+        // if (!d.iprod) {
+        //   throw new BadRequestException('Invalid wrong iprod not empty');
+        // }
+        // if (!d.untcode) {
+        //   throw new BadRequestException('Invalid wrong untcode not empty');
+        // }
+        // if (!d.untconv) {
+        //   throw new BadRequestException('Invalid wrong untconv not empty');
+        // }
+        // if (!d.soqty) {
+        //   throw new BadRequestException('Invalid wrong soqty not empty');
+        // }
+        // if (!d.sopricunit) {
+        //   throw new BadRequestException('Invalid wrong sopricunit not empty');
+        // }
+        // if (!d.socstunit) {
+        //   throw new BadRequestException('Invalid wrong socstunit not empty');
+        // }
       });
     }
 

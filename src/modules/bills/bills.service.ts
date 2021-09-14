@@ -416,14 +416,13 @@ export class BillsService {
           if (itemUpdate.soqty) {
             const untconv = itemUpdate.untconv || itemFormDb.untconv;
             const sopricunit = itemUpdate.sopricunit || itemFormDb.sopricunit;
+            const totalQty = parseFloat(itemUpdate.soqty) * parseFloat(untconv);
+            const lineAmount =
+              parseFloat(itemUpdate.soqty) * parseFloat(sopricunit);
             processItemUpdate = {
               ...process,
-              qty: NumberUtils.numberFormat2digit(
-                parseFloat(itemUpdate.soqty) * parseFloat(untconv),
-              ),
-              solineamt: NumberUtils.numberFormat2digit(
-                parseFloat(itemUpdate.soqty) * parseFloat(sopricunit),
-              ),
+              qty: NumberUtils.numberFormat2digit(totalQty),
+              solineamt: NumberUtils.numberFormat2digit(lineAmount),
             };
           }
 
@@ -651,7 +650,7 @@ export class BillsService {
             parseFloat(soqty) * parseFloat(sopricunit),
           ),
           soserlno: nextSeqNo,
-          soinserttime: getTimeTZAsiaBangkok() || d.soinserttime,
+          soinserttime: getTimeTZAsiaBangkok(),
         };
       });
       this.logger.debug(JSON.stringify(prepareItemsToSave));
