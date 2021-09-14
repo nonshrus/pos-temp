@@ -88,6 +88,11 @@ export class OrderReturnsService {
 
           const { rtd_pid } = getItemForUpdate;
 
+          this.logger.debug('getItemForUpdate');
+          this.logger.debug({ ...getItemForUpdate });
+          this.logger.debug('itemFormDb');
+          this.logger.debug({ ...itemFormDb });
+
           const prepareParams = this.calculateQtyAndAmount(
             itemFormDb,
             getItemForUpdate,
@@ -206,19 +211,20 @@ export class OrderReturnsService {
     updateRtDetailDto: RtDetailEntity,
   ) {
     const { rtqty } = updateRtDetailDto;
+
+    if (!rtqty) {
+      return updateRtDetailDto;
+    }
     const { rtpricunit, untconv } = orderReturnDetail;
-    const rtlineamt = NumberUtils.numberFormat2digit(
-      parseFloat(rtqty) * parseFloat(rtpricunit),
-    );
-    const qty = NumberUtils.numberFormat2digit(
-      parseFloat(rtqty) * parseFloat(untconv),
-    );
+
+    const rtlineamt = parseFloat(rtqty) * parseFloat(rtpricunit);
+    const qty = parseFloat(rtqty) * parseFloat(untconv);
 
     return {
       ...orderReturnDetail,
       ...updateRtDetailDto,
-      rtlineamt: rtlineamt,
-      qty: qty,
+      rtlineamt: NumberUtils.numberFormat2digit(rtlineamt),
+      qty: NumberUtils.numberFormat2digit(qty),
     };
   }
 
