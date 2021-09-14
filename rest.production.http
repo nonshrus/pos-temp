@@ -446,18 +446,19 @@ Content-Type:  application/json
   "cstbcode": "00959"
 }
 
+# !ยกเลิก วันที่ 2021-09-11
 ### save one bill detail
-POST {{hostname}}/bills/detail HTTP/1.1
-Content-Type:  application/json
+# POST {{hostname}}/bills/detail HTTP/1.1
+# Content-Type:  application/json
 
-{
-    "blh_pid": 28353301,
-    "sono": "BL0991-210725-0003",
-    "iprod": "8851709016395",
-    "soqty": 1,
-    "qty": 1,
-    "solinetype": "N"
-}
+# {
+#     "blh_pid": 28353301,
+#     "sono": "BL0991-210725-0003",
+#     "iprod": "8851709016395",
+#     "soqty": 1,
+#     "qty": 1,
+#     "solinetype": "N"
+# }
 
 ############################### Bill Return Controller  ################################
 

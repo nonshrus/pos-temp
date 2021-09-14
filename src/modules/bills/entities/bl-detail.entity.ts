@@ -30,23 +30,23 @@ export class BlDetailEntity {
   soserlno?: string; //		varchar(6)	null,				-- Sequence Line No ("###") (index)
 
   @Column({ type: 'decimal', precision: 10, scale: 2, default: 0.0 })
-  soqty?: number; //			numeric(10,2)	null default 0.00,		-- จำนวนขาย (หน่วนขาย)
+  soqty?: string; //			numeric(10,2)	null default 0.00,		-- จำนวนขาย (หน่วนขาย)
   @Column({ type: 'decimal', precision: 8, scale: 2, default: 0.0 })
-  sopricunit?: number; //		numeric(8,2)	null default 0.00,		-- ราคาขาย/หน่วยขาย
+  sopricunit?: string; //		numeric(8,2)	null default 0.00,		-- ราคาขาย/หน่วยขาย
   @Column({ type: 'decimal', precision: 8, scale: 2, default: 0.0 })
-  sopricdisc?: number; //		numeric(8,2)	null default 0.00,		-- ส่วนลด/หน่วยขาย
+  sopricdisc?: string; //		numeric(8,2)	null default 0.00,		-- ส่วนลด/หน่วยขาย
   @Column({ type: 'decimal', precision: 10, scale: 2, default: 0.0 })
-  solineamt?: number; //		numeric(10,2)	null default 0.00,		-- มูลค่าสินค้า (soqty * sopricunit)
+  solineamt?: string; //		numeric(10,2)	null default 0.00,		-- มูลค่าสินค้า (soqty * sopricunit)
 
   @Column({ type: 'decimal', precision: 8, scale: 2, default: 0.0 })
-  socstunit?: number; //		numeric(8,2)	null default 0.00,		-- ต้นทุนเฉลี่ย/หน่วยหลัก
+  socstunit?: string; //		numeric(8,2)	null default 0.00,		-- ต้นทุนเฉลี่ย/หน่วยหลัก
 
   @Column()
   untcode?: string; //			varchar(10)	null,				-- หน่วยนับขาย
   @Column({ type: 'decimal', precision: 8, scale: 2, default: 0.0 })
-  untconv?: number; //		numeric(8,2)	null default 0.00,		-- อัตราส่วน/หน่วยนับหลัก
+  untconv?: string; //		numeric(8,2)	null default 0.00,		-- อัตราส่วน/หน่วยนับหลัก
   @Column({ type: 'decimal', precision: 10, scale: 2, default: 0.0 })
-  qty?: number; //			numeric(10,2)	null default 0.00,		-- จำนวนตามหน่วยนับหลัก (soqty * untconv)
+  qty?: string; //			numeric(10,2)	null default 0.00,		-- จำนวนตามหน่วยนับหลัก (soqty * untconv)
   @Column({ default: 'N' })
   soretflag?: string; //		char(1)		null default 'N',			-- สถานะการรับคืน (Y=รับคืนสินค้าแล้ว, N=ยังไม่มีการรับคืน)
   @Column({ type: 'decimal', precision: 10, scale: 2, default: 0.0 })

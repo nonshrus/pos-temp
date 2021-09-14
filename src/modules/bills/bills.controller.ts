@@ -29,6 +29,7 @@ import { CreateRTHeaderDto } from './dto/create-rt-header-request.dto';
 import { UpdateRTHeaderDto } from './dto/update-rt-header-request.dto';
 import { UpdateBlDetailDto } from './dto/update-bl-detail.dto';
 import { UpdateBlHeaderDto } from './dto/update-bl-header.dto';
+import { CreateBlDetailDto } from './dto/create-bl-detail.dto';
 
 @Controller('bills')
 export class BillsController {
@@ -249,79 +250,83 @@ export class BillsController {
   // }
 
   @Post('/:blh_pid/details')
-  async saveListBlDetail(
-    @Body() saveListBlDetailDto: SaveListBlDetailDto,
+  async createOrderSaleDetail(
+    @Body() createBlDetailDto: CreateBlDetailDto,
     @Param('blh_pid') blh_pid: string,
   ) {
-    this.logger.debug(saveListBlDetailDto);
+    this.logger.debug(createBlDetailDto);
     this.logger.debug(blh_pid);
-    const [blHeader, blChilds] = await Promise.all([
-      this.billsService.getOneBlHeader(+blh_pid),
-      this.billsService.getChildsBlHeader(+blh_pid),
-    ]);
 
-    this.logger.debug(JSON.stringify(blChilds));
+    // สร้าง order sale details
+    const { items, ...extendsDetails } = createBlDetailDto;
 
-    saveListBlDetailDto.list.forEach((d) => {
-      if (!d.iprod) {
-        throw new BadRequestException('Invalid wrong iprod not empty');
+    if (items && items.length > 0) {
+      createBlDetailDto.items.forEach((d) => {
+        if (!d.iprod) {
+          throw new BadRequestException('Invalid wrong iprod not empty');
+        }
+        if (!d.untcode) {
+          throw new BadRequestException('Invalid wrong untcode not empty');
+        }
+        if (!d.untconv) {
+          throw new BadRequestException('Invalid wrong untconv not empty');
+        }
+        if (!d.soqty) {
+          throw new BadRequestException('Invalid wrong soqty not empty');
+        }
+        if (!d.sopricunit) {
+          throw new BadRequestException('Invalid wrong sopricunit not empty');
+        }
+        if (!d.socstunit) {
+          throw new BadRequestException('Invalid wrong socstunit not empty');
+        }
+      });
+
+      try {
+        const resCreateDetail =
+          await this.billsService.createOrderSaleDetailItemsWithTransaction(
+            +blh_pid,
+            extendsDetails,
+          );
+
+        return { message: 'save detail success', order: resCreateDetail };
+      } catch (error) {
+        this.logger.error(error);
+
+        if (error.code === 400) {
+          throw new BadRequestException('Wrong Param');
+        }
+
+        if (error.code === 404 || error.code === undefined) {
+          throw new NotFoundException('Not Found');
+        }
+
+        throw new InternalServerErrorException('Something wrong');
       }
-      if (!d.untcode) {
-        throw new BadRequestException('Invalid wrong untcode not empty');
+    } else {
+      try {
+        const resCreateDetail =
+          await this.billsService.createOrderSaleDetailWithTransaction(
+            +blh_pid,
+            extendsDetails,
+          );
+        return {
+          message: 'create detail success',
+          order: resCreateDetail,
+        };
+      } catch (error) {
+        this.logger.error(error);
+
+        if (error.code === 400) {
+          throw new BadRequestException('Wrong Param');
+        }
+
+        if (error.code === 404 || error.code === undefined) {
+          throw new NotFoundException('Not Found');
+        }
+
+        throw new InternalServerErrorException('Something wrong');
       }
-      if (!d.untconv) {
-        throw new BadRequestException('Invalid wrong untconv not empty');
-      }
-      if (!d.soqty) {
-        throw new BadRequestException('Invalid wrong soqty not empty');
-      }
-      if (!d.sopricunit) {
-        throw new BadRequestException('Invalid wrong sopricunit not empty');
-      }
-      if (!d.socstunit) {
-        throw new BadRequestException('Invalid wrong socstunit not empty');
-      }
-    });
-
-    const prepareListToSave = saveListBlDetailDto.list.map((d, index) => ({
-      ...d,
-      blh_pid: +blh_pid,
-      sono: blHeader.sono,
-      qty: d.soqty * d.untconv,
-      solineamt: d.soqty * d.sopricunit,
-      soserlno: (index + 1).toString().padStart(3, '0') || d.soserlno,
-      soinserttime: getTimeTZAsiaBangkok() || d.soinserttime,
-    }));
-    this.logger.debug(JSON.stringify(prepareListToSave));
-
-    blHeader.soamount = prepareListToSave.reduce(
-      (sum, d) => d.solineamt + sum,
-      0.0,
-    );
-
-    blHeader.sodisc_bill = 0.0;
-    blHeader.sodisc_score = 0.0;
-    blHeader.sodisc = blHeader.sodisc_bill + blHeader.sodisc_score;
-    // blHeader.sodate = getDateTimeTZAsiaBangkok0TypeDate();
-
-    this.logger.debug(JSON.stringify(blHeader));
-    try {
-      await this.billsService.saveListBlDetail(prepareListToSave);
-      await this.billsService.saveBlHeader(blHeader);
-
-      return { message: 'save detail success' };
-    } catch (error) {
-      this.logger.error(error);
-
-      if (error.code === 400) {
-        throw new BadRequestException('Wrong Param');
-      }
-
-      if (error.code === 404 || error.code === undefined) {
-        throw new NotFoundException('Not Found');
-      }
-
-      throw new InternalServerErrorException('Something wrong');
     }
   }
 
@@ -406,7 +411,7 @@ export class BillsController {
   }
 
   @Put('/:blh_pid')
-  async updateBlHeader(
+  async updateOrderSale(
     @Param('blh_pid') blh_pid: string,
     @Body() updateBlHeaderDto: UpdateBlHeaderDto,
   ) {
@@ -418,29 +423,29 @@ export class BillsController {
 
     updateBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
 
-    if (updateBlHeaderDto.hasOwnProperty('items')) {
+    if (updateBlHeaderDto?.items) {
       updateBlHeaderDto.items.forEach((d) => {
         if (!d.bld_pid) {
           throw new BadRequestException('Invalid wrong bld_pid not empty');
         }
-        if (!d.iprod) {
-          throw new BadRequestException('Invalid wrong iprod not empty');
-        }
-        if (!d.untcode) {
-          throw new BadRequestException('Invalid wrong untcode not empty');
-        }
-        if (!d.untconv) {
-          throw new BadRequestException('Invalid wrong untconv not empty');
-        }
-        if (!d.soqty) {
-          throw new BadRequestException('Invalid wrong soqty not empty');
-        }
-        if (!d.sopricunit) {
-          throw new BadRequestException('Invalid wrong sopricunit not empty');
-        }
-        if (!d.socstunit) {
-          throw new BadRequestException('Invalid wrong socstunit not empty');
-        }
+        // if (!d.iprod) {
+        //   throw new BadRequestException('Invalid wrong iprod not empty');
+        // }
+        // if (!d.untcode) {
+        //   throw new BadRequestException('Invalid wrong untcode not empty');
+        // }
+        // if (!d.untconv) {
+        //   throw new BadRequestException('Invalid wrong untconv not empty');
+        // }
+        // if (!d.soqty) {
+        //   throw new BadRequestException('Invalid wrong soqty not empty');
+        // }
+        // if (!d.sopricunit) {
+        //   throw new BadRequestException('Invalid wrong sopricunit not empty');
+        // }
+        // if (!d.socstunit) {
+        //   throw new BadRequestException('Invalid wrong socstunit not empty');
+        // }
       });
     }
 

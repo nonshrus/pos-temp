@@ -31,6 +31,7 @@ import { RtDetailEntity } from './entities/rt-detail.entity';
 import { UpdateRTHeaderDto } from './dto/update-rt-header-request.dto';
 import { UpdateBlDetailDto } from './dto/update-bl-detail.dto';
 import { UpdateBlHeaderDto } from './dto/update-bl-header.dto';
+import { CreateBlDetailDto } from './dto/create-bl-detail.dto';
 
 @Injectable()
 export class BillsService {
@@ -237,149 +238,6 @@ export class BillsService {
       .getMany();
   }
 
-  async saveBlHeader(saveBlHeaderDto: any): Promise<any> {
-    // !FIXME: SaveBlHeaderDto
-    const insert: any = {
-      ...saveBlHeaderDto,
-    };
-
-    return this.blHeaderRepository.save(insert);
-  }
-
-  async updateBlHeader(
-    billId: string,
-    updateBlHeaderDto: SaveBlHeaderDto,
-  ): Promise<any> {
-    // !FIXME: updateBLHeaderDto
-    const update: any = {
-      blh_pid: billId,
-      ...updateBlHeaderDto,
-    };
-
-    return this.blHeaderRepository.save(update);
-  }
-
-  async updateOrderSaleWithTransaction(
-    orderSaleId: number,
-    updateBlHeaderDto: UpdateBlHeaderDto,
-  ) {
-    const { items, ...orderSaleHeader } = updateBlHeaderDto;
-    const queryRunner = this.myposConnection.createQueryRunner();
-
-    try {
-      await queryRunner.connect();
-      await queryRunner.startTransaction();
-
-      const [orderSale, orderSaleDetails] = await Promise.all([
-        this.getOneBlHeader(orderSaleId),
-        this.getAllDetailOrderSale(orderSaleId),
-      ]);
-
-      if (items && items.length > 0) {
-        // update bl detail
-        const updateDetail = orderSaleDetails.map(async (itemFormDb) => {
-          const getItemForUpdate = items.find((i) => {
-            return i.bld_pid == itemFormDb.bld_pid;
-          });
-
-          const { bld_pid, ...itemUpdate } = getItemForUpdate;
-
-          let processItemUpdate = {
-            ...itemUpdate,
-          };
-
-          if (itemUpdate.soqty) {
-            const untconv = itemUpdate.untconv || itemFormDb.untconv;
-            const sopricunit = itemUpdate.sopricunit || itemFormDb.sopricunit;
-            processItemUpdate = {
-              ...process,
-              qty: itemUpdate.soqty * untconv,
-              solineamt: itemUpdate.soqty * sopricunit,
-            };
-          }
-
-          await queryRunner.manager.update(
-            BlDetailEntity,
-            { bld_pid: bld_pid },
-            processItemUpdate,
-          );
-        });
-
-        await Promise.all(updateDetail);
-      }
-
-      const [orderSaleDetailsAfterUpdate] = await Promise.all([
-        this.getAllDetailOrderSale(orderSaleId),
-      ]);
-
-      const orderSaleAmount = orderSaleDetailsAfterUpdate.reduce(
-        (sum, d) => d.solineamt + sum,
-        0.0,
-      );
-      const orderSaleDisc =
-        orderSaleHeader.sodisc_bill + orderSaleHeader.sodisc_score;
-
-      const updateOrderSale = {
-        ...orderSale,
-        ...orderSaleHeader,
-        soamount: orderSaleAmount,
-        // มูลค่าส่วนลดรวม
-        sodisc: orderSaleDisc,
-      };
-
-      await queryRunner.manager.save(BlHeaderEntity, updateOrderSale);
-
-      const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
-        BlHeaderEntity,
-        {
-          blh_pid: orderSaleId,
-        },
-        { relations: ['items'] },
-      );
-
-      await queryRunner.commitTransaction();
-
-      return getOrderSaleLastAfterUpdate;
-    } catch (error) {
-      this.logger.error(error.code);
-      this.logger.error(error);
-
-      await queryRunner.rollbackTransaction();
-
-      if (error.code === undefined || error.code === 404) {
-        throw new NotFoundException('Id wrong');
-      }
-
-      throw new InternalServerErrorException('Something wrong');
-    } finally {
-      this.logger.log('update order sale end process');
-      await queryRunner.release();
-    }
-  }
-
-  async saveBlDetail(saveBlDetailDto: SaveBlDetailDto): Promise<any> {
-    const insert: BlDetailEntity = {
-      ...saveBlDetailDto,
-    };
-    return this.blDetailRepository.insert(insert);
-  }
-
-  async saveListBlDetail(saveBlListDetailDto: SaveBlDetailDto[]) {
-    return this.blDetailRepository.save(saveBlListDetailDto);
-  }
-
-  async updateBlDetail(
-    billDetailId: string,
-    updateBlDetailDto: SaveBlDetailDto,
-  ): Promise<any> {
-    const update: BlDetailEntity = {
-      bld_pid: billDetailId,
-      ...updateBlDetailDto,
-    };
-
-    return this.blDetailRepository.save(update);
-  }
-
   async searchBlHeader(fields: BlHeaderEntity, option: BaseOptionParam) {
     return this.blHeaderRepository.find({ where: fields, ...option });
   }
@@ -546,6 +404,354 @@ export class BillsService {
       where: { rth_pid: rth_pid },
       order: { rth_pid: 'ASC' },
     });
+  }
+
+  async saveBlHeader(saveBlHeaderDto: any): Promise<any> {
+    // !FIXME: SaveBlHeaderDto
+    const insert: any = {
+      ...saveBlHeaderDto,
+    };
+
+    return this.blHeaderRepository.save(insert);
+  }
+
+  async updateBlHeader(
+    billId: string,
+    updateBlHeaderDto: SaveBlHeaderDto,
+  ): Promise<any> {
+    // !FIXME: updateBLHeaderDto
+    const update: any = {
+      blh_pid: billId,
+      ...updateBlHeaderDto,
+    };
+
+    return this.blHeaderRepository.save(update);
+  }
+
+  async updateOrderSaleWithTransaction(
+    orderSaleId: number,
+    updateBlHeaderDto: UpdateBlHeaderDto,
+  ) {
+    const { items, ...orderSaleHeader } = updateBlHeaderDto;
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const [orderSale, orderSaleDetails] = await Promise.all([
+        this.getOneBlHeader(orderSaleId),
+        this.getAllDetailOrderSale(orderSaleId),
+      ]);
+
+      if (items && items.length > 0) {
+        // update bl detail
+        const updateDetail = orderSaleDetails.map(async (itemFormDb) => {
+          const getItemForUpdate = items.find((i) => {
+            return i.bld_pid == itemFormDb.bld_pid;
+          });
+
+          const { bld_pid, ...itemUpdate } = getItemForUpdate;
+
+          let processItemUpdate = {
+            ...itemUpdate,
+          };
+
+          if (itemUpdate.soqty) {
+            const untconv = itemUpdate.untconv || itemFormDb.untconv;
+            const sopricunit = itemUpdate.sopricunit || itemFormDb.sopricunit;
+            const totalQty = parseFloat(itemUpdate.soqty) * parseFloat(untconv);
+            const lineAmount =
+              parseFloat(itemUpdate.soqty) * parseFloat(sopricunit);
+            processItemUpdate = {
+              ...process,
+              qty: NumberUtils.numberFormat2digit(totalQty),
+              solineamt: NumberUtils.numberFormat2digit(lineAmount),
+            };
+          }
+
+          await queryRunner.manager.update(
+            BlDetailEntity,
+            { bld_pid: bld_pid },
+            processItemUpdate,
+          );
+        });
+
+        await Promise.all(updateDetail);
+      }
+
+      const [orderSaleDetailsAfterUpdate] = await Promise.all([
+        this.getAllDetailOrderSale(orderSaleId),
+      ]);
+
+      const orderSaleAmount = orderSaleDetailsAfterUpdate.reduce(
+        (sum, d) => parseFloat(d.solineamt) + sum,
+        0.0,
+      );
+      const orderSaleDisc =
+        parseFloat(orderSaleHeader.sodisc_bill) +
+        parseFloat(orderSaleHeader.sodisc_score);
+
+      const updateOrderSale = {
+        ...orderSale,
+        ...orderSaleHeader,
+        soamount: NumberUtils.numberFormat2digit(orderSaleAmount),
+        // มูลค่าส่วนลดรวม
+        sodisc: NumberUtils.numberFormat2digit(orderSaleDisc),
+      };
+
+      await queryRunner.manager.save(BlHeaderEntity, updateOrderSale);
+
+      const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
+        BlHeaderEntity,
+        {
+          blh_pid: orderSaleId,
+        },
+        { relations: ['items'] },
+      );
+
+      await queryRunner.commitTransaction();
+
+      return getOrderSaleLastAfterUpdate;
+    } catch (error) {
+      this.logger.error(error.code);
+      this.logger.error(error);
+
+      await queryRunner.rollbackTransaction();
+
+      if (error.code === undefined || error.code === 404) {
+        throw new NotFoundException('Id wrong');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      this.logger.log('update order sale end process');
+      await queryRunner.release();
+    }
+  }
+
+  async createOrderSaleDetail(
+    createBlDetailDto: CreateBlDetailDto,
+  ): Promise<number> {
+    try {
+      const createDetail = await this.blDetailRepository.insert(
+        createBlDetailDto,
+      );
+      const { rtd_pid } = createDetail.generatedMaps[0];
+      return rtd_pid;
+    } catch (error) {
+      this.logger.error(error.code);
+      this.logger.error(error);
+      throw new InternalServerErrorException(error);
+    }
+  }
+
+  async saveBlDetail(saveBlDetailDto: SaveBlDetailDto): Promise<any> {
+    const insert: BlDetailEntity = {
+      ...saveBlDetailDto,
+    };
+    return this.blDetailRepository.insert(insert);
+  }
+
+  async saveListBlDetail(saveBlListDetailDto: CreateBlDetailDto[]) {
+    return this.blDetailRepository.save(saveBlListDetailDto);
+  }
+
+  async updateBlDetail(
+    billDetailId: string,
+    updateBlDetailDto: SaveBlDetailDto,
+  ): Promise<any> {
+    const update: BlDetailEntity = {
+      bld_pid: billDetailId,
+      ...updateBlDetailDto,
+    };
+
+    return this.blDetailRepository.save(update);
+  }
+
+  async createOrderSaleDetailWithTransaction(
+    orderId: number,
+    createBlDetailDto: CreateBlDetailDto,
+  ) {
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const queryHeader = queryRunner.manager.findOneOrFail(BlHeaderEntity, {
+        where: { blh_pid: orderId },
+      });
+      const queryDetails = queryRunner.manager.find(BlDetailEntity, {
+        where: { blh_pid: orderId },
+      });
+
+      const [orderSale, orderSaleDetails] = await Promise.all([
+        queryHeader,
+        queryDetails,
+      ]);
+      const { blh_pid, sono } = orderSale;
+      const { soqty, untconv, sopricunit } = createBlDetailDto;
+      const countSeqNo = orderSaleDetails.length;
+      const nextSeqNo = NumberUtils.numberFormatPrefix000(countSeqNo + 1);
+      const itemQty = parseFloat(soqty) * parseFloat(untconv);
+      const itemAmount = parseFloat(soqty) * parseFloat(sopricunit);
+      const paramsCreateDetail = {
+        ...createBlDetailDto,
+        blh_pid: blh_pid,
+        sono: sono,
+        qty: NumberUtils.numberFormat2digit(itemQty),
+        solineamt: NumberUtils.numberFormat2digit(itemAmount),
+        soserlno: nextSeqNo,
+        soinserttime: getTimeTZAsiaBangkok(),
+      };
+      const newSoLineAmount = parseFloat(paramsCreateDetail.solineamt);
+      const lastTotalAmount = orderSaleDetails.reduce(
+        (sum, d) => parseFloat(d.solineamt) + sum,
+        0.0,
+      );
+      const nextTotalAmount = lastTotalAmount + newSoLineAmount;
+
+      const paramsUpdateHeader = {
+        soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
+      };
+
+      const queryCreateDetail = queryRunner.manager.insert(
+        BlDetailEntity,
+        paramsCreateDetail,
+      );
+      const resCreateDetail = await queryCreateDetail;
+      const { bld_pid } = resCreateDetail.generatedMaps[0];
+      if (!bld_pid) {
+        throw new InternalServerErrorException(
+          'something wrong create item detail',
+        );
+      }
+
+      const queryUpdateHeader = queryRunner.manager.update(
+        BlHeaderEntity,
+        {
+          blh_pid: blh_pid,
+        },
+        paramsUpdateHeader,
+      );
+      const resUpdateHeader = await queryUpdateHeader;
+      this.logger.debug(resUpdateHeader.affected);
+
+      const queryGetLastUpdate = queryRunner.manager.findOneOrFail(
+        BlHeaderEntity,
+        { blh_pid: blh_pid },
+        { relations: ['items'] },
+      );
+      const resGetLastUpdate = await queryGetLastUpdate;
+
+      await queryRunner.commitTransaction();
+
+      return resGetLastUpdate;
+    } catch (error) {
+      this.logger.error(error.code);
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException('something wrong');
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  async createOrderSaleDetailItemsWithTransaction(
+    orderId: number,
+    createBlDetailDto: CreateBlDetailDto,
+  ) {
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const queryHeader = queryRunner.manager.findOneOrFail(BlHeaderEntity, {
+        where: { blh_pid: orderId },
+      });
+      const queryDetails = queryRunner.manager.find(BlDetailEntity, {
+        where: { blh_pid: orderId },
+      });
+
+      const [orderSale, orderSaleDetails] = await Promise.all([
+        queryHeader,
+        queryDetails,
+      ]);
+      const { blh_pid, sono } = orderSale;
+
+      const prepareItemsToSave = createBlDetailDto.items.map((d, index) => {
+        const { soqty, untconv, sopricunit } = d;
+        const nextSeqNo = NumberUtils.numberFormatPrefix000(index + 1);
+        return {
+          ...d,
+          blh_pid: blh_pid,
+          sono: sono,
+          qty: NumberUtils.numberFormat2digit(
+            parseFloat(soqty) * parseFloat(untconv),
+          ),
+          solineamt: NumberUtils.numberFormat2digit(
+            parseFloat(soqty) * parseFloat(sopricunit),
+          ),
+          soserlno: nextSeqNo,
+          soinserttime: getTimeTZAsiaBangkok(),
+        };
+      });
+      this.logger.debug(JSON.stringify(prepareItemsToSave));
+
+      const newSoLineAmount = prepareItemsToSave.reduce(
+        (sum, d) => parseFloat(d.solineamt) + sum,
+        0.0,
+      );
+      const lastTotalAmount = orderSaleDetails.reduce(
+        (sum, d) => parseFloat(d.solineamt) + sum,
+        0.0,
+      );
+      const nextTotalAmount = lastTotalAmount + newSoLineAmount;
+
+      const paramsUpdateHeader = {
+        soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
+      };
+
+      const queryCreateDetail = queryRunner.manager.insert(
+        BlDetailEntity,
+        prepareItemsToSave,
+      );
+      const resCreateDetail = await queryCreateDetail;
+      const { bld_pid } = resCreateDetail.generatedMaps[0];
+      if (!bld_pid) {
+        throw new InternalServerErrorException(
+          'something wrong create item detail',
+        );
+      }
+
+      const queryUpdateHeader = queryRunner.manager.update(
+        BlHeaderEntity,
+        {
+          blh_pid: blh_pid,
+        },
+        paramsUpdateHeader,
+      );
+      const resUpdateHeader = await queryUpdateHeader;
+      this.logger.debug(resUpdateHeader.affected);
+
+      const queryGetLastUpdate = queryRunner.manager.findOneOrFail(
+        BlHeaderEntity,
+        { blh_pid: blh_pid },
+        { relations: ['items'] },
+      );
+      const resGetLastUpdate = await queryGetLastUpdate;
+
+      await queryRunner.commitTransaction();
+
+      return resGetLastUpdate;
+    } catch (error) {
+      this.logger.error(error.code);
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException('something wrong');
+    } finally {
+      await queryRunner.release();
+    }
   }
 
   async prepareCreateRtHeader(
