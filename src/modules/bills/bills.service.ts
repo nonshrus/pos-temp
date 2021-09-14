@@ -84,6 +84,21 @@ export class BillsService {
     return bill;
   }
 
+  async getAllBlHeaderByWHSCodeAndDate(
+    sotowhs: string,
+    date: string,
+  ) {
+    const bill = await this.blHeaderRepository
+      .createQueryBuilder('item')
+      .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
+      .andWhere('item.sostatus = "U"')
+      .andWhere('DATE(item.sodate) = DATE(:datenow)', {
+        datenow: date,
+      })
+      .getMany();
+    return bill;
+  }
+
   async getAllBlHeaderByWHSCodeAndCashierAndDate(
     sotowhs: string,
     uname: string,
@@ -111,6 +126,21 @@ export class BillsService {
       .where('item.rttowhs = :rttowhs', { rttowhs: '991' })
       .andWhere('item.rtstatus = "U"')
       .andWhere('item.rtuname = :uname', { uname: uname })
+      .andWhere('DATE(item.rtdate) = DATE(:datenow)', {
+        datenow: date,
+      })
+      .getMany();
+    return bill;
+  }
+
+  async getAllRtHeaderByWHSCodeAndDate(
+    rttowhs: string,
+    date: string,
+  ) {
+    const bill = await this.rtHeaderRepository
+      .createQueryBuilder('item')
+      .where('item.rttowhs = :rttowhs', { rttowhs: rttowhs })
+      .andWhere('item.rtstatus = "F"')
       .andWhere('DATE(item.rtdate) = DATE(:datenow)', {
         datenow: date,
       })

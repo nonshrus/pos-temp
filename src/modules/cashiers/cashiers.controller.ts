@@ -291,10 +291,11 @@ export class CashiersController {
   // get cashier receive
   @Get('/:whs/receive')
   async getDateCashReceiveByWHSCode(
-    @Param('whs') whs: string
+    @Param('whs') whs: string,
+    @Query('status') status: string,
   ) {
     const details = await this.cashiersService.getDateCashierReceiveByWHSCode(
-      whs
+      whs,status
     );
     return {
       details: details,
@@ -402,6 +403,143 @@ export class CashiersController {
       
       return {
         msg: 'update cash com success',
+      };
+    } catch (error) {
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new InternalServerErrorException(error.message);
+      }
+      throw new BadRequestException(error.message);
+    }
+  }
+
+  @Put('/receive')
+  async updateCashReceive(
+    @Body() receiveData: Array<any>,
+  ) {    
+      const date = receiveData['whsdate'].split('-'); 
+      var cashierHeaderDto: CashierHeaderDto = {
+        ...cashierHeaderDto,
+        "ccfhwhs": receiveData['whscode'],
+        "ccfhyyyy": date[0],
+        "ccfhmm": date[1],
+        "ccfhdd": date[2],
+      };
+      const cashiers = await this.cashiersService.getAllCashierHeaderByWHSCodeAndDate(
+        cashierHeaderDto
+      );
+      const bills = await this.billService.getAllBlHeaderByWHSCodeAndDate(cashierHeaderDto.ccfhwhs,receiveData['whsdate'])
+      const rtBills = await this.billService.getAllRtHeaderByWHSCodeAndDate(cashierHeaderDto.ccfhwhs,receiveData['whsdate'])
+      var ccfhamtcom  = 0.00;
+      var ccfhamtcom_noncash  = 0.00;
+      cashiers.forEach(e => {
+        if(e.ccfhstatus == 'F'){
+          ccfhamtcom+=Number(e.ccfhamtcom)
+          ccfhamtcom_noncash+=Number(e.ccfhamtcom_noncash)
+        }      
+       });
+      var index = 0 ;
+      var soamount = 0.00
+      var sodisc_bill = 0.00
+      var soafterdisc = 0.00
+      var soprodamt = 0.00
+      var sotax = 0.00
+      var sonetamt = 0.00
+      var sototcost = 0.00
+      var sonetamt_cash = 0.00
+      var sonetamt_credit = 0.00
+      var sonetamt_transfer = 0.00
+      bills.forEach(e => {
+          soamount+=Number(e.soamount)
+          sodisc_bill+=Number(e.sodisc_bill)
+          soafterdisc+=Number(e.soafterdisc)
+          soprodamt+=Number(e.soprodamt)
+          sotax+=Number(e.sotax)
+          sonetamt+=Number(e.sonetamt)
+          sototcost+=Number(e.sototcost)
+          sonetamt_cash+=Number(e.sonetamt_cash)
+          sonetamt_credit+=Number(e.sonetamt_credit)
+          sonetamt_transfer+=Number(e.sonetamt_transfer)
+          index++
+      });
+      var rtnetamt = 0.00
+      var rttotcost = 0.00
+      rtBills.forEach(e => {
+        if(e.rtstatus == 'U'){
+          rtnetamt+=Number(e.rtnetamt)
+          rttotcost+=Number(e.rttotcost)
+        }      
+      });
+
+     var createCashierReceiveDto: CashierReceiveDto = {
+      ...createCashierReceiveDto,
+      "whsddno": receiveData['whscode'],
+      "whsddyyyy": date[0],
+      "whsddmm": date[1],
+      "whsdddd": date[2],
+      "whsddpact": ccfhamtcom+ccfhamtcom_noncash,
+      "whsddpact_cash": ccfhamtcom,
+      "whsddpamount": soamount,
+      "whsddpdisc": sodisc_bill,
+      "whsddpafterdisc": soafterdisc,
+      "whsddpprodamt": soprodamt,
+      "whsddptax": sotax,
+      "whsddpnetamt": sonetamt,
+      "whsddpnetcost": sototcost,
+      "whsddpnetamtonline": sototcost,
+      "whsddpnetamt_cash": sonetamt_cash,
+      "whsddpnetamt_credit": sonetamt_credit,
+      "whsddpnetamt_transfer": sonetamt_transfer,
+      "whsddprct": rtnetamt,
+      "whsddprctcost": rttotcost,
+      "whsddprctonline": rtnetamt,
+      "whsddtotdoc": index,
+      // "whsddtrnbank": "U",
+      "whsddstatus": "U",
+      "whsdd_link": "N",
+      
+    };
+
+     try {
+      await this.cashiersService.updateCashierReceiveByDate(createCashierReceiveDto);
+   
+      
+      return {
+        msg: 'update cash close receive success',
+      };
+    } catch (error) {
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new InternalServerErrorException(error.message);
+      }
+      throw new BadRequestException(error.message);
+    }
+  }
+
+  @Put('/deposite')
+  async updateCashDeposite(
+    @Body() receiveData: Array<any>,
+  ) {    
+    const date = receiveData['whsdate'].split('-'); 
+    if (!receiveData['whsddtrnbank']) {
+      throw new BadRequestException('Invalid wrong whsddtrnbank not empty');
+    }
+     var createCashierReceiveDto: CashierReceiveDto = {
+      ...createCashierReceiveDto,
+      "whsddno": receiveData['whscode'],
+      "whsddyyyy": date[0],
+      "whsddmm": date[1],
+      "whsdddd": date[2],
+      "whsddtrnbank": receiveData['whsddtrnbank'],
+      "whsddstatus": "F",
+      "whsdd_link": "U",
+      
+    };
+
+     try {
+      await this.cashiersService.updateCashierReceiveByDate(createCashierReceiveDto);
+   
+      
+      return {
+        msg: 'update cash deposite success',
       };
     } catch (error) {
       if (error.code === 'ER_DUP_ENTRY') {

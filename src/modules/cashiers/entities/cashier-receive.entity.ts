@@ -15,6 +15,8 @@ export class CashierReceiveEntity {
   @Column()
   whsddpact: number;  		//numeric (12,2) 	null  default 0.00,		-- มูลค่าขายจริง (จากปิดการขาย) 
   @Column()
+  whsddpact_cash: number;  		//numeric (12,2) 	null  default 0.00,		-- มูลค่าขายจริง cash (จากปิดการขาย) 
+  @Column()
   whsddpamount: number; 		//numeric (12,2) 	null default 0.00,		-- มูลค่ารวม
   @Column()
   whsddpdisc: number;  		//numeric (10,2) 	null default 0.00,		-- มูลค่าส่วนลดท้ายบิล (ส่วนลดเป็นบาท)
