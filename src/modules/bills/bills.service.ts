@@ -551,16 +551,14 @@ export class BillsService {
       const { soqty, untconv, sopricunit } = createBlDetailDto;
       const countSeqNo = orderSaleDetails.length;
       const nextSeqNo = NumberUtils.numberFormatPrefix000(countSeqNo + 1);
-
+      const itemQty = parseFloat(soqty) * parseFloat(untconv);
+      const itemAmount = parseFloat(soqty) * parseFloat(sopricunit);
       const paramsCreateDetail = {
+        ...createBlDetailDto,
         blh_pid: blh_pid,
         sono: sono,
-        qty: NumberUtils.numberFormat2digit(
-          parseFloat(soqty) * parseFloat(untconv),
-        ),
-        solineamt: NumberUtils.numberFormat2digit(
-          parseFloat(soqty) * parseFloat(sopricunit),
-        ),
+        qty: NumberUtils.numberFormat2digit(itemQty),
+        solineamt: NumberUtils.numberFormat2digit(itemAmount),
         soserlno: nextSeqNo,
         soinserttime: getTimeTZAsiaBangkok(),
       };

@@ -238,7 +238,7 @@ export class BillsController {
   // }
 
   @Post('/:blh_pid/details')
-  async saveListBlDetail(
+  async createOrderSaleDetail(
     @Body() createBlDetailDto: CreateBlDetailDto,
     @Param('blh_pid') blh_pid: string,
   ) {

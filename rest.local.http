@@ -359,9 +359,11 @@ GET {{hostname}}/bills/991/new HTTP/1.1
 ### BL9911-210826-0020 28353540 BL9911-210911-0001
 GET {{hostname}}/bills/search?sono=BL9911-210911-0001 HTTP/1.1
 ### get one bill header
-GET {{hostname}}/bills/4198119 HTTP/1.1
+### 28353540 4198119
+GET {{hostname}}/bills/28353540 HTTP/1.1
 ### get one bill header childs
-GET {{hostname}}/bills/4198119/childs HTTP/1.1
+### 28353540
+GET {{hostname}}/bills/28353540/childs HTTP/1.1
 ### get all bill deatils
 GET {{hostname}}/bills/details HTTP/1.1
 ### get one bill detail
@@ -425,45 +427,58 @@ POST {{hostname}}/bills/28353540/details HTTP/1.1
 Content-Type:  application/json
 
 {
-    "items": [
-        {
-            "bld_pid": "81463260",
-            "iprod": "8851709016395",
-            "soqty": 5,
-            "solinetype": "C",
-            "untcode": "001",
-            // อัตราส่วน/หน่วยนับหลัก
-            "untconv": 1.00,
-            // ราคาขาย/หน่วยขาย
-            "sopricunit": 20.00,
-            // ต้นทุนเฉลี่ย/หน่วยหลัก
-            "socstunit": 15.00
-        },
-        {
-            "bld_pid": "",
-            "iprod": "1110005034",
-            "soqty": 2,
-            "solinetype": "N",
-            "untcode": "001",
-            "untconv": 1.00,
-            // ราคาขาย/หน่วยขาย
-            "sopricunit": 20.00,
-            // ต้นทุนเฉลี่ย/หน่วยหลัก
-            "socstunit": 15.00
-        },
-        {
-            "iprod": "2900400005740",
-            "soqty": 3,
-            "solinetype": "N",
-            "untcode": "001",
-            "untconv": 1.00,
-            // ราคาขาย/หน่วยขาย
-            "sopricunit": 20.00,
-            // ต้นทุนเฉลี่ย/หน่วยหลัก
-            "socstunit": 15.00
-        }
-    ]
+    "iprod": "0001900001",
+    "soqty": 5,
+    "solinetype": "C",
+    "untcode": "001",
+    // อัตราส่วน/หน่วยนับหลัก
+    "untconv": 1.00,
+    // ราคาขาย/หน่วยขาย
+    "sopricunit": 20.00,
+    // ต้นทุนเฉลี่ย/หน่วยหลัก
+    "socstunit": 15.00
 }
+
+# {
+#     "items": [
+#         {
+#             "bld_pid": "81463260",
+#             "iprod": "8851709016395",
+#             "soqty": 5,
+#             "solinetype": "C",
+#             "untcode": "001",
+#             // อัตราส่วน/หน่วยนับหลัก
+#             "untconv": 1.00,
+#             // ราคาขาย/หน่วยขาย
+#             "sopricunit": 20.00,
+#             // ต้นทุนเฉลี่ย/หน่วยหลัก
+#             "socstunit": 15.00
+#         },
+#         {
+#             "bld_pid": "",
+#             "iprod": "1110005034",
+#             "soqty": 2,
+#             "solinetype": "N",
+#             "untcode": "001",
+#             "untconv": 1.00,
+#             // ราคาขาย/หน่วยขาย
+#             "sopricunit": 20.00,
+#             // ต้นทุนเฉลี่ย/หน่วยหลัก
+#             "socstunit": 15.00
+#         },
+#         {
+#             "iprod": "2900400005740",
+#             "soqty": 3,
+#             "solinetype": "N",
+#             "untcode": "001",
+#             "untconv": 1.00,
+#             // ราคาขาย/หน่วยขาย
+#             "sopricunit": 20.00,
+#             // ต้นทุนเฉลี่ย/หน่วยหลัก
+#             "socstunit": 15.00
+#         }
+#     ]
+# }
 
 ### update one bill header
 PUT {{hostname}}/bills/28353297 HTTP/1.1
