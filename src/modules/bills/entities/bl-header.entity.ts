@@ -41,39 +41,39 @@ export class BlHeaderEntity {
   @Column({ default: 'C' })
   sorectype?: string; //  		char(1) 	null default 'C',		-- ประเภทการชำระ (C=เงินสด, T=โอนเงิน, D=เงินสดและCredit Card)
 
-  @Column({ default: 0.0 })
-  soamount?: number; //  		numeric(12,2) 	null default 0.00,	-- มูลค่ารวม
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: 0.0 })
+  soamount?: string; //  		numeric(12,2) 	null default 0.00,	-- มูลค่ารวม
 
   @Column({ default: 0.0 })
-  sodisc?: number; //  		numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลดรวม = (sodisc_bill + sodisc_score)
+  sodisc?: string; //  		numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลดรวม = (sodisc_bill + sodisc_score)
   @Column({ default: 0.0 })
-  sodisc_bill?: number; //		numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลด_ท้ายบิล
+  sodisc_bill?: string; //		numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลด_ท้ายบิล
   @Column({ default: 0.0 })
-  sodisc_score?: number; //	numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลด_แต้ม
+  sodisc_score?: string; //	numeric(8,2) 	null default 0.00,	-- มูลค่าส่วนลด_แต้ม
 
   @Column({ default: 0.0 })
-  soafterdisc?: number; //  		numeric(12,2) 	null default 0.00,	-- มูลค่าหลังส่วนลด
+  soafterdisc?: string; //  		numeric(12,2) 	null default 0.00,	-- มูลค่าหลังส่วนลด
   @Column({ default: 0.0 })
-  soprodamt?: number; //		numeric(12,2) 	null default 0.00,	-- มูลค่าสินค้า
+  soprodamt?: string; //		numeric(12,2) 	null default 0.00,	-- มูลค่าสินค้า
   @Column({ default: 0.0 })
-  sotax?: number; //  		numeric(8,2) 	null default 0.00,	-- ภาษีมูลค่าเพิ่ม
+  sotax?: string; //  		numeric(8,2) 	null default 0.00,	-- ภาษีมูลค่าเพิ่ม
   @Column({ default: 0.0 })
-  sonetamt?: number; //  		numeric(12,2) 	null default 0.00,	-- มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม)
+  sonetamt?: string; //  		numeric(12,2) 	null default 0.00,	-- มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม)
 
   @Column({ default: 0.0 })
-  sonetamt_cash?: number; //  		numeric(12,2) 	null default 0.00,		-- [NEW] มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม) - Cash
+  sonetamt_cash?: string; //  		numeric(12,2) 	null default 0.00,		-- [NEW] มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม) - Cash
   @Column({ default: 0.0 })
-  sonetamt_credit?: number; //  		numeric(12,2) 	null default 0.00,		-- [NEW] มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม) - Credit
+  sonetamt_credit?: string; //  		numeric(12,2) 	null default 0.00,		-- [NEW] มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม) - Credit
   @Column({ default: 0.0 })
-  sonetamt_transfer?: number; //		numeric(12,2) 	null default 0.00,		-- [NEW] มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม) - Transfer
+  sonetamt_transfer?: string; //		numeric(12,2) 	null default 0.00,		-- [NEW] มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม) - Transfer
 
   @Column()
   sotowhs: string; //		varchar(4)	null,			-- คลังที่ขาย
 
   @Column({ default: 0.0 })
-  socashrec?: number; //		numeric(12,2)	null default 0.00,	-- จำนวนเงินที่รับ
+  socashrec?: string; //		numeric(12,2)	null default 0.00,	-- จำนวนเงินที่รับ
   @Column({ default: 0.0 })
-  socashret?: number; //		numeric(12,2)	null default 0.00,	-- จำนวนเงินที่ทอน
+  socashret?: string; //		numeric(12,2)	null default 0.00,	-- จำนวนเงินที่ทอน
 
   @Column()
   sobino?: string; //		varchar(20) 	null,			-- เลขที่ใบบิล VAT (""=ไม่มีบิล VAT, "BIww-yymmdd-nnnnn"=มีบิล VAT)
@@ -115,7 +115,7 @@ export class BlHeaderEntity {
   sototqty?: number; //		integer		null default 0,		-- จำนวนชิ้นของสินค้าในบิล (QTY)
 
   @Column({ default: 0.0 })
-  sototcost?: number; //		numeric(12,2)	null default 0.00,		-- จำนวนต้นทุนขาย
+  sototcost?: string; //		numeric(12,2)	null default 0.00,		-- จำนวนต้นทุนขาย
 
   @OneToMany((type) => BlDetailEntity, (blDetail) => blDetail.header)
   @JoinColumn({ name: 'sono', referencedColumnName: 'sono' })

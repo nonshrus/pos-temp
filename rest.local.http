@@ -356,8 +356,8 @@ GET {{hostname}}/bills/991/new HTTP/1.1
 ### !FIXME update warehouse name
 ### !FIX2 update item barcode
 ### !FIX3 update customer and customer branch
-### BL9911-210826-0020 28353540
-GET {{hostname}}/bills/search?sono=BL9911-210826-0020 HTTP/1.1
+### BL9911-210826-0020 28353540 BL9911-210911-0001
+GET {{hostname}}/bills/search?sono=BL9911-210911-0001 HTTP/1.1
 ### get one bill header
 GET {{hostname}}/bills/4198119 HTTP/1.1
 ### get one bill header childs
@@ -425,7 +425,7 @@ POST {{hostname}}/bills/28353540/details HTTP/1.1
 Content-Type:  application/json
 
 {
-    "list": [
+    "items": [
         {
             "bld_pid": "81463260",
             "iprod": "8851709016395",
@@ -526,7 +526,8 @@ GET {{hostname}}/order_returns
 GET {{hostname}}/order_returns?limit=1&page=0
 
 ### get one order return by order return id
-GET {{hostname}}/order_returns/14883
+### 15389 14883
+GET {{hostname}}/order_returns/15389
 
 ### get all order return detail by order return id
 GET {{hostname}}/order_returns/14883/details

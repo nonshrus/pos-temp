@@ -245,14 +245,8 @@ export class BillsController {
     this.logger.debug(createBlDetailDto);
     this.logger.debug(blh_pid);
 
-    const [blHeader, blChilds] = await Promise.all([
-      this.billsService.getOneBlHeader(+blh_pid),
-      this.billsService.getChildsBlHeader(+blh_pid),
-    ]);
-
     // สร้าง order sale details
     const { items, ...extendsDetails } = createBlDetailDto;
-
 
     if (items && items.length > 0) {
       createBlDetailDto.items.forEach((d) => {
@@ -276,33 +270,14 @@ export class BillsController {
         }
       });
 
-      const prepareListToSave = createBlDetailDto.items.map((d, index) => ({
-        ...d,
-        blh_pid: +blh_pid,
-        sono: blHeader.sono,
-        qty: d.soqty * d.untconv,
-        solineamt: d.soqty * d.sopricunit,
-        soserlno: (index + 1).toString().padStart(3, '0') || d.soserlno,
-        soinserttime: getTimeTZAsiaBangkok() || d.soinserttime,
-      }));
-      this.logger.debug(JSON.stringify(prepareListToSave));
-
-      blHeader.soamount = prepareListToSave.reduce(
-        (sum, d) => d.solineamt + sum,
-        0.0,
-      );
-
-      blHeader.sodisc_bill = 0.0;
-      blHeader.sodisc_score = 0.0;
-      blHeader.sodisc = blHeader.sodisc_bill + blHeader.sodisc_score;
-      // blHeader.sodate = getDateTimeTZAsiaBangkok0TypeDate();
-
-      this.logger.debug(JSON.stringify(blHeader));
       try {
-        await this.billsService.saveListBlDetail(prepareListToSave);
-        await this.billsService.saveBlHeader(blHeader);
+        const resCreateDetail =
+          await this.billsService.createOrderSaleDetailItemsWithTransaction(
+            +blh_pid,
+            extendsDetails,
+          );
 
-        return { message: 'save detail success' };
+        return { message: 'save detail success', order: resCreateDetail };
       } catch (error) {
         this.logger.error(error);
 
@@ -318,8 +293,15 @@ export class BillsController {
       }
     } else {
       try {
-        await this.billsService.createOrderSaleDetail(extendsDetails);
-        return { message: 'save detail success' };
+        const resCreateDetail =
+          await this.billsService.createOrderSaleDetailWithTransaction(
+            +blh_pid,
+            extendsDetails,
+          );
+        return {
+          message: 'create detail success',
+          order: resCreateDetail,
+        };
       } catch (error) {
         this.logger.error(error);
 
