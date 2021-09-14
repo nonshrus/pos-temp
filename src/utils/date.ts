@@ -9,8 +9,8 @@ export function getDateBC() {
   return dayjs().format('YYYY-MM-DD');
 }
 
-export function getDateFormatYYMMDD(date = new Date()) {
-  return dayjs(date).format('YYMMDD');
+export function getDateFormatYYMMDD(date = new Date(), tz = 'Asia/Bangkok') {
+  return dayjs.utc(date).tz(tz).format('YYMMDD');
 }
 
 export function getDateTHFormatYYMMDD(date = new Date()) {

@@ -557,7 +557,7 @@ export class BillsService {
     const countBillToday = await this.countRtHeaderByWHSCode(
       saleOrderHeader.sotowhs,
     );
-    this.logger.debug(countBillToday);
+
     const countBillTodayFormat = (parseInt(countBillToday) + 1)
       .toString()
       .padStart(4, '0');
@@ -738,6 +738,7 @@ export class BillsService {
       await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException('something wrong');
     } finally {
+      this.logger.log('end process create order return');
       await queryRunner.release();
     }
   }
