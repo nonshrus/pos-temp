@@ -75,42 +75,80 @@ export class OrderReturnsService {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
-      const [orderReturn, orderReturnDetail] = await Promise.all([
+      const [orderReturn, orderReturnDetails] = await Promise.all([
         this.getOneOrderReturn(orderReturnId),
         this.getAllDetailOrderReturn(orderReturnId),
       ]);
 
+      let prepareOrderReturnDetailsFromDB = [...orderReturnDetails];
+
+      // ยกเลิกรายการ หรือ อัพเดต  ปรับปรุงสถานะตัวลูก
+      if (
+        orderReturnHeader.rtstatus === 'C' ||
+        orderReturnHeader.rtstatus === 'U'
+      ) {
+        prepareOrderReturnDetailsFromDB = prepareOrderReturnDetailsFromDB.map(
+          (itemFormDb) => {
+            return { ...itemFormDb, rtdstatus: orderReturnHeader.rtstatus };
+          },
+        );
+      }
+
+      // จบกระบวนการอัพเข้า odoo
+      if (orderReturnHeader.rth_link === 'U') {
+        prepareOrderReturnDetailsFromDB = prepareOrderReturnDetailsFromDB.map(
+          (itemFormDb) => {
+            return { ...itemFormDb, rtd_link: 'U' };
+          },
+        );
+      }
+
       if (items && items.length > 0) {
-        const updateReturnDetail = orderReturnDetail.map(async (itemFormDb) => {
-          const getItemForUpdate = items.find((i) => {
-            return i.rtd_pid == itemFormDb.rtd_pid;
-          });
+        const updateReturnDetail = prepareOrderReturnDetailsFromDB.map(
+          async (itemFormDb) => {
+            const getItemForUpdate = items.find((i) => {
+              return i.rtd_pid == itemFormDb.rtd_pid;
+            });
 
-          const { rtd_pid } = getItemForUpdate;
+            const { rtd_pid, rtd_link } = getItemForUpdate;
 
-          const prepareParams = this.calculateQtyAndAmount(
-            itemFormDb,
-            getItemForUpdate,
-          );
+            const prepareParams = this.calculateQtyAndAmount(
+              itemFormDb,
+              getItemForUpdate,
+            );
 
-          await queryRunner.manager.update(
-            RtDetailEntity,
-            { rtd_pid: rtd_pid },
-            prepareParams,
-          );
-        });
+            await queryRunner.manager.update(
+              RtDetailEntity,
+              { rtd_pid: rtd_pid },
+              prepareParams,
+            );
+
+            // ? อัพเดตเข้า bl_detail เฉพาะปิดกระบวนการเท่านั้น
+            if (rtd_link === 'U' || itemFormDb.rtd_link === 'U') {
+              await this.updateOrderSaleDetailWithQueryRunner(
+                queryRunner,
+                itemFormDb.rth_pid,
+                itemFormDb.iprod,
+                getItemForUpdate.rtqty,
+              );
+            }
+          },
+        );
 
         await Promise.all(updateReturnDetail);
       }
 
       const updateOrderReturn = { ...orderReturn, ...orderReturnHeader };
 
-      await queryRunner.manager.save(RtHeaderEntity, updateOrderReturn);
+      const responseUpdate = await queryRunner.manager.save(
+        RtHeaderEntity,
+        updateOrderReturn,
+      );
 
       const getOrderReturnLastAfterUpdate = await queryRunner.manager.findOne(
         RtHeaderEntity,
         {
-          rth_pid: orderReturnId,
+          rth_pid: responseUpdate.rth_pid,
         },
         { relations: ['items'] },
       );
@@ -170,16 +208,24 @@ export class OrderReturnsService {
         prepareParams,
       );
 
-      await this.updateOrderSaleDetailWithQueryRunner(
-        queryRunner,
-        responseUpdate.rth_pid,
-        orderReturnDetail.iprod,
-        responseUpdate.rtqty,
-      );
+      // ! ยกเลิก 20210914 อัพเดตขึ้น bl_detail ได้จาก ปิด order เท่านั้น
+      // if (updateRtDetailDto.rtd_link === 'U') {
+      //   await this.updateOrderSaleDetailWithQueryRunner(
+      //     queryRunner,
+      //     responseUpdate.rth_pid,
+      //     orderReturnDetail.iprod,
+      //     responseUpdate.rtqty,
+      //   );
+      // }
+
+      const getOrderReturnDetailLastAfterUpdate =
+        await queryRunner.manager.findOne(RtDetailEntity, {
+          rtd_pid: responseUpdate.rtd_pid,
+        });
 
       await queryRunner.commitTransaction();
 
-      return responseUpdate;
+      return getOrderReturnDetailLastAfterUpdate;
     } catch (error) {
       this.logger.error(error.code);
       this.logger.error(error);
@@ -206,19 +252,20 @@ export class OrderReturnsService {
     updateRtDetailDto: RtDetailEntity,
   ) {
     const { rtqty } = updateRtDetailDto;
+
+    if (!rtqty) {
+      return updateRtDetailDto;
+    }
     const { rtpricunit, untconv } = orderReturnDetail;
-    const rtlineamt = NumberUtils.numberFormat2digit(
-      parseFloat(rtqty) * parseFloat(rtpricunit),
-    );
-    const qty = NumberUtils.numberFormat2digit(
-      parseFloat(rtqty) * parseFloat(untconv),
-    );
+
+    const rtlineamt = parseFloat(rtqty) * parseFloat(rtpricunit);
+    const qty = parseFloat(rtqty) * parseFloat(untconv);
 
     return {
       ...orderReturnDetail,
       ...updateRtDetailDto,
-      rtlineamt: rtlineamt,
-      qty: qty,
+      rtlineamt: NumberUtils.numberFormat2digit(rtlineamt),
+      qty: NumberUtils.numberFormat2digit(qty),
     };
   }
 
