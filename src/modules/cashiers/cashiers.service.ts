@@ -9,6 +9,7 @@ import { CashierHeaderDto } from './dto/cashier-header-request.dto';
 import { getDate, getDateTimeNow, getMonth, getYear } from 'src/utils/date';
 import { CashierReceiveRepository } from './repositories/cashier-receive.repository';
 import { CashierReceiveDto } from './dto/cashier-receive.dto';
+import { CashierReceiveEntity } from './entities/cashier-receive.entity';
 import { CashierDetailRepository } from './repositories/cashier-detail.repository';
 import { CashierHeaderRepository } from './repositories/cashier-header.repository';
 import { CashierShiftSurveyRepository } from './repositories/cashier-shift-survey.repository';
@@ -228,6 +229,18 @@ export class CashiersService {
         shsryseqno: createShiftSurveyDto.shsryseqno,
       })
       .execute();
+  }
+
+  async updateCashierReceiveByDate(cashierReceiveDto: CashierReceiveDto) {
+    return this.cashierReceiveRepository
+    .createQueryBuilder('ch')
+    .update(CashierReceiveEntity)
+    .set(cashierReceiveDto)
+    .where('whsddno = :whsddno', { whsddno: cashierReceiveDto.whsddno })
+    .andWhere('whsddyyyy = :yyyy', { yyyy: cashierReceiveDto.whsddyyyy })
+    .andWhere('whsddmm = :mm', { mm: cashierReceiveDto.whsddmm })
+    .andWhere('whsdddd = :dd', { dd: cashierReceiveDto.whsdddd })
+    .execute();
   }
 
   async shiftSurveyByCashier() {}
