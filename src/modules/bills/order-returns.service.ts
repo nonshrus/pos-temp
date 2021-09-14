@@ -103,9 +103,10 @@ export class OrderReturnsService {
         );
       }
 
-      if (items && items.length > 0) {
-        const updateReturnDetail = prepareOrderReturnDetailsFromDB.map(
-          async (itemFormDb) => {
+      const updateReturnDetail = prepareOrderReturnDetailsFromDB.map(
+        async (itemFormDb) => {
+          // อัพเดตของใหม่ ถ้ามี
+          if (items && items.length > 0) {
             const getItemForUpdate = items.find((i) => {
               return i.rtd_pid == itemFormDb.rtd_pid;
             });
@@ -117,11 +118,13 @@ export class OrderReturnsService {
               getItemForUpdate,
             );
 
-            await queryRunner.manager.update(
+            const resUpdateItem = await queryRunner.manager.update(
               RtDetailEntity,
               { rtd_pid: rtd_pid },
               prepareParams,
             );
+
+            const rtqtyAfterUpdate = resUpdateItem.generatedMaps[0].rtqty;
 
             // ? อัพเดตเข้า bl_detail เฉพาะปิดกระบวนการเท่านั้น
             if (rtd_link === 'U' || itemFormDb.rtd_link === 'U') {
@@ -129,14 +132,25 @@ export class OrderReturnsService {
                 queryRunner,
                 itemFormDb.rth_pid,
                 itemFormDb.iprod,
-                getItemForUpdate.rtqty,
+                rtqtyAfterUpdate,
               );
             }
-          },
-        );
+          } else {
+            const rtqtyAfterUpdate = itemFormDb.rtqty;
+            // ? อัพเดตเข้า bl_detail เฉพาะปิดกระบวนการเท่านั้น
+            if (itemFormDb.rtd_link === 'U') {
+              await this.updateOrderSaleDetailWithQueryRunner(
+                queryRunner,
+                itemFormDb.rth_pid,
+                itemFormDb.iprod,
+                rtqtyAfterUpdate,
+              );
+            }
+          }
+        },
+      );
 
-        await Promise.all(updateReturnDetail);
-      }
+      await Promise.all(updateReturnDetail);
 
       const updateOrderReturn = { ...orderReturn, ...orderReturnHeader };
 
