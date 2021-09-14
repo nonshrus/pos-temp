@@ -751,7 +751,7 @@ Content-Type:  application/json
 }
 
 ### get date cash receive
-GET {{hostname}}/cashiers/991/receive/ HTTP/1.1
+GET {{hostname}}/cashiers/991/receive?status=N HTTP/1.1
 
 ### update Cashier Header cash
 PUT {{hostname}}/cashiers/cash_com HTTP/1.1

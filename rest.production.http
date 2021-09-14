@@ -669,7 +669,7 @@ Content-Type:  application/json
 }
 
 ### get date cash receive
-GET {{hostname}}/cashiers/991/receive/ HTTP/1.1
+GET {{hostname}}/cashiers/991/receive?status=U  HTTP/1.1
 
 
 
