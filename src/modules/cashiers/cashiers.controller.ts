@@ -291,10 +291,11 @@ export class CashiersController {
   // get cashier receive
   @Get('/:whs/receive')
   async getDateCashReceiveByWHSCode(
-    @Param('whs') whs: string
+    @Param('whs') whs: string,
+    @Query('status') status: string,
   ) {
     const details = await this.cashiersService.getDateCashierReceiveByWHSCode(
-      whs
+      whs,status
     );
     return {
       details: details,

@@ -40,12 +40,12 @@ export class CashiersService {
     return res;
   }
 
-  async getDateCashierReceiveByWHSCode(ccfhwhs: string) {
+  async getDateCashierReceiveByWHSCode(ccfhwhs: string, status: string) {
     const res = await this.cashierReceiveRepository
       .createQueryBuilder('ch')
       .where('ch.whsddno = :ccfhwhs', { ccfhwhs: ccfhwhs })
       .andWhere('DATE(ch.whsdddate) BETWEEN (NOW() - INTERVAL 4 DAY) AND DATE(NOW())')
-      .andWhere('ch.whsddstatus = "N"')
+      .andWhere('ch.whsddstatus = :status', { status: status })
       .orderBy('ch.whsdddate', 'DESC')
       .getMany();
     return res;
