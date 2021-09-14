@@ -107,6 +107,7 @@ export class OrderReturnsService {
         async (itemFormDb) => {
           // อัพเดตของใหม่ ถ้ามี
           if (items && items.length > 0) {
+            this.logger.log('have new items');
             const getItemForUpdate = items.find((i) => {
               return i.rtd_pid == itemFormDb.rtd_pid;
             });
@@ -118,13 +119,13 @@ export class OrderReturnsService {
               getItemForUpdate,
             );
 
-            const resUpdateItem = await queryRunner.manager.update(
+            await queryRunner.manager.update(
               RtDetailEntity,
               { rtd_pid: rtd_pid },
               prepareParams,
             );
 
-            const rtqtyAfterUpdate = resUpdateItem.generatedMaps[0].rtqty;
+            const rtqtyAfterUpdate = getItemForUpdate.rtqty || itemFormDb.rtqty;
 
             // ? อัพเดตเข้า bl_detail เฉพาะปิดกระบวนการเท่านั้น
             if (rtd_link === 'U' || itemFormDb.rtd_link === 'U') {
@@ -136,6 +137,7 @@ export class OrderReturnsService {
               );
             }
           } else {
+            this.logger.log('not have new items');
             const rtqtyAfterUpdate = itemFormDb.rtqty;
             // ? อัพเดตเข้า bl_detail เฉพาะปิดกระบวนการเท่านั้น
             if (itemFormDb.rtd_link === 'U') {

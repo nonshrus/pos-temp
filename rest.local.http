@@ -566,42 +566,42 @@ Content-Type: application/json
 PUT {{hostname}}/order_returns/14883 HTTP/1.1
 Content-Type: application/json
 
-{
-    // return status
-    "rtstatus": "U",
-    // update link
-    "rth_link": "U"
-}
-
 # {
 #     // return status
 #     "rtstatus": "U",
 #     // update link
-#     "rth_link": "U",
-
-#     "items": [
-#         {
-#         // detail id: ที่จะอัพเดค
-#         "rtd_pid": 52031723,
-#         // เหตุผลการยกเลิก
-#         "rtqty": 2
-#         # "rtrcode": "05",
-#         # "rtlinetype": "R"
-#         # "rtdstatus": "U",
-#         # "rtd_link": "N"
-#         },
-#         {
-#         // detail id: ที่จะอัพเดค
-#         "rtd_pid": 52031724,
-#          // เหตุผลการยกเลิก
-#         "rtqty": 1
-#         # "rtrcode": "04",
-#         # "rtlinetype": "R"
-#         # "rtdstatus": "U",
-#         # "rtd_link": "N"
-#         }
-#     ]
+#     "rth_link": "U"
 # }
+
+{
+    // return status
+    "rtstatus": "U",
+    // update link
+    "rth_link": "U",
+
+    "items": [
+        {
+        // detail id: ที่จะอัพเดค
+        "rtd_pid": 52031723
+        // เหตุผลการยกเลิก
+        # "rtqty": 2,
+        # "rtrcode": "05",
+        # "rtlinetype": "R"
+        # "rtdstatus": "U",
+        # "rtd_link": "N"
+        },
+        {
+        // detail id: ที่จะอัพเดค
+        "rtd_pid": 52031724,
+         // เหตุผลการยกเลิก
+        # "rtqty": 1,
+        "rtrcode": "04"
+        # "rtlinetype": "R"
+        # "rtdstatus": "U",
+        # "rtd_link": "N"
+        }
+    ]
+}
 
 
 ###### return reason  ########

@@ -494,7 +494,7 @@ Content-Type: application/json
     // เหตุผลการยกเลิก
     "rtrcode": "02",
     // จำนวนที่ต้องการยกเลิก
-    "rtqty": 4,
+    "rtqty": 4
 }
 
 ### update order return by order return header id
@@ -504,7 +504,7 @@ Content-Type: application/json
 
 {
     // return status
-    "rtstatus": "C",
+    "rtstatus": "U",
     // update link
     "rth_link": "U",
 
@@ -513,7 +513,7 @@ Content-Type: application/json
         // detail id: ที่จะอัพเดค
         "rtd_pid": 52031723,
         // เหตุผลการยกเลิก
-        "rtrcode": "01",
+        # "rtrcode": "01",
         "rtlinetype": "R",
         "rtd_link": "U"
         },
@@ -521,7 +521,7 @@ Content-Type: application/json
         // detail id: ที่จะอัพเดค
         "rtd_pid": 52031724,
          // เหตุผลการยกเลิก
-        "rtrcode": "02",
+        # "rtrcode": "02",
         "rtlinetype": "R",
         "rtd_link": "U"
         }
