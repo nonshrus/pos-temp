@@ -360,7 +360,7 @@ GET {{hostname}}/bills/991/new HTTP/1.1
 ### !FIX2 update item barcode
 ### !FIX3 update customer and customer branch
 ### BL9911-210826-0020 28353540 BL9911-210914-0001
-GET {{hostname}}/bills/search?sono=BL9911-210914-0001 HTTP/1.1
+GET {{hostname}}/bills/search?sono=BL9911-210914-0007 HTTP/1.1
 ### get one bill header
 GET {{hostname}}/bills/4198119 HTTP/1.1
 ### get one bill header childs
