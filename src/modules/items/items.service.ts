@@ -4,6 +4,7 @@ import { Connection } from 'typeorm';
 import { ItemEntity } from './entities/item.entity';
 import { ItemBarcodeRepository } from './repositories/item-barcode.repository';
 import { ItemDiscountRepository } from './repositories/item-discount.repository';
+import { ItemLineDiscountRepository } from './repositories/item-line-discount.repository';
 import { ItemExchangeRepository } from './repositories/item-exchange.repository';
 import { ItemSetRepository } from './repositories/item-set.repository';
 import { ItemRepository } from './repositories/item.repository';
@@ -21,6 +22,8 @@ export class ItemsService {
     private itemExchangeRepository: ItemExchangeRepository,
     private itemBarcodeRepository: ItemBarcodeRepository,
     private unitRepository: UnitRepository,
+    private itemLineDiscountRepository: ItemLineDiscountRepository,
+    
   ) {}
 
   async getAllItems(option: BaseOptionParam): Promise<ItemEntity[]> {
@@ -268,11 +271,6 @@ export class ItemsService {
         .where('item_barcode.parcode = :parcode', { parcode: parcode })
         .getMany()
     );
-    // return this.itemBarcodeRepository.find({
-    //   select: ['barcode'],
-    //   where: { parcode: parcode },
-    //   // ...option,
-    // });
   }
 
   async getItemFromBarcode(barcode: string) {
@@ -298,5 +296,16 @@ export class ItemsService {
       .leftJoin('item', 'i', 'ib.parcode = i.iprod')
       .where('ib.barcode in (:list_barcode)', { list_barcode: list_barcode })
       .execute();
+  }
+
+  async getLineDiscountByWhsCode(
+    whsCode: string,
+  ) {
+    return (
+      this.itemLineDiscountRepository
+        .createQueryBuilder('item_line_discount')
+        .where('item_line_discount.ldwhs = :whsCode', { whsCode: whsCode })
+        .getMany()
+    );
   }
 }

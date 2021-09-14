@@ -114,4 +114,10 @@ export class ItemsController {
     const items = await this.itemsService.getMultiBarcodeByParcode(par_code);
     return { items: items };
   }
+
+  @Get('/:whs/discount')
+  async getLineDiscountByWhsCode(@Param('whs') whs: string): Promise<any> {
+    const item = await this.itemsService.getLineDiscountByWhsCode(whs);
+    return { item: item };
+  }
 }

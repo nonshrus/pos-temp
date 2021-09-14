@@ -34,6 +34,8 @@ GET {{hostname}}/items/search?product_name=333 HTTP/1.1
 GET {{hostname}}/items/search?product_name=ไม้แขวน&limit=20 HTTP/1.1
 ### find multibar code by parcode
 GET {{hostname}}/items/1110002250/barcode HTTP/1.1
+### find line discounts by whs 991
+GET {{hostname}}/items/991/discount HTTP/1.1
 
 
 ### Controller Warehouses
@@ -420,24 +422,12 @@ Content-Type:  application/json
 
 {
     "list": [
-        {"bld_pid": "81463260",
+        {
             "iprod": "8851709016395",
             "soqty": 1,
             "solinetype": "N",
             "untcode": "001",
             // อัตราส่วน/หน่วยนับหลัก
-            "untconv": 1.00,
-            // ราคาขาย/หน่วยขาย
-            "sopricunit": 20.00,
-            // ต้นทุนเฉลี่ย/หน่วยหลัก
-            "socstunit": 15.00
-        },
-        {
-            "bld_pid": "",
-            "iprod": "8851370160434",
-            "soqty": 2,
-            "solinetype": "N",
-            "untcode": "001",
             "untconv": 1.00,
             // ราคาขาย/หน่วยขาย
             "sopricunit": 20.00,
