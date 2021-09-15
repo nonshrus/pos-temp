@@ -880,7 +880,7 @@ export class BillsService {
             ...itemUpdate,
           };
 
-          if (itemUpdate.soqty) {
+          if (parseFloat(itemUpdate.soqty) > -1) {
             const untconv = itemUpdate.untconv || itemFormDb.untconv;
             const sopricunit = itemUpdate.sopricunit || itemFormDb.sopricunit;
             const totalQty = parseFloat(itemUpdate.soqty) * parseFloat(untconv);
