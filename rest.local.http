@@ -490,22 +490,8 @@ Content-Type:  application/json
 
 {
     "cstcode": "0614205121",
-    "cstbcode": "00959",
-    "items": [
-        {
-            "bld_pid": "81463260",
-            "iprod": "8851709016395",
-            "soqty": 5,
-            "solinetype": "C",
-            "untcode": "001",
-            // อัตราส่วน/หน่วยนับหลัก
-            "untconv": 1.00,
-            // ราคาขาย/หน่วยขาย
-            "sopricunit": 20.00,
-            // ต้นทุนเฉลี่ย/หน่วยหลัก
-            "socstunit": 15.00
-        }
-    ]
+    "cstbcode": "00959"
+   
 }
 
 ### update order sale detail

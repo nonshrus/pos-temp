@@ -489,9 +489,11 @@ export class BillsService {
       const updateOrderSale = {
         ...orderSale,
         ...orderSaleHeader,
-        soamount: NumberUtils.numberFormat2digit(orderSaleAmount),
-        // มูลค่าส่วนลดรวม
-        sodisc: NumberUtils.numberFormat2digit(orderSaleDisc),
+        soamount:orderSaleAmount.toFixed(2),
+        sodisc:orderSaleDisc.toFixed(2)
+        // soamount: NumberUtils.numberFormat2digit(orderSaleAmount),
+        // // มูลค่าส่วนลดรวม
+        // sodisc: NumberUtils.numberFormat2digit(orderSaleDisc),
       };
 
       await queryRunner.manager.save(BlHeaderEntity, updateOrderSale);
@@ -1015,7 +1017,7 @@ export class BillsService {
       const qty =
         parseFloat(prepareParams.soqty) * parseFloat(prepareParams.untconv);
       const amount =
-        parseFloat(prepareParams.soqty) * (parseFloat(prepareParams.sopricunit) - parseFloat(prepareParams.sopricdisc));
+        parseFloat(prepareParams.soqty) * parseFloat(prepareParams.sopricunit);
        
       prepareParams = {
         ...prepareParams,
@@ -1024,7 +1026,7 @@ export class BillsService {
         // qty: NumberUtils.numberFormat2digit(qty),
         // solineamt: NumberUtils.numberFormat2digit(amount),
       };
-     
+      this.logger.error(prepareParams.qty);
       const responseUpdate = await queryRunner.manager.save(
         BlDetailEntity,
         prepareParams,
