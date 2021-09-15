@@ -426,13 +426,13 @@ Content-Type:  application/json
 # }
 
 ### create detail list v1 28353540 28353468
-POST {{hostname}}/bills/28353540/details HTTP/1.1
+POST {{hostname}}/bills/28353656/details HTTP/1.1
 Content-Type:  application/json
 
 {
     "iprod": "0001900001",
     "soqty": 5,
-    "solinetype": "C",
+    "solinetype": "N",
     "untcode": "001",
     // อัตราส่วน/หน่วยนับหลัก
     "untconv": 1.00,

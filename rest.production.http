@@ -421,8 +421,6 @@ POST {{hostname}}/bills/28353496/details HTTP/1.1
 Content-Type:  application/json
 
 {
-    "list": [
-        {
             "iprod": "8851709016395",
             "soqty": 1,
             "solinetype": "N",
@@ -433,8 +431,7 @@ Content-Type:  application/json
             "sopricunit": 20.00,
             // ต้นทุนเฉลี่ย/หน่วยหลัก
             "socstunit": 15.00
-        }
-    ]
+        
 }
 
 ### update one bill header
