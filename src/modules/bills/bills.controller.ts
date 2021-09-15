@@ -97,9 +97,11 @@ export class BillsController {
     @Param('warehouse_code') warehouse_code: string,
     @Query('uname') uname: string,
   ) {
-    const countBlHeaders: any = await this.billsService.countBlHeaderByWHSCodeAndUname(
-      warehouse_code, uname
-    );
+    const countBlHeaders: any =
+      await this.billsService.countBlHeaderByWHSCodeAndUname(
+        warehouse_code,
+        uname,
+      );
     return { bill: countBlHeaders };
   }
 
@@ -109,7 +111,8 @@ export class BillsController {
     @Query('uname') uname: string,
   ) {
     const newBlHeaders: any = await this.billsService.searchBlHeaderWarehouse(
-      warehouse_code,uname
+      warehouse_code,
+      uname,
     );
 
     const transformDateTime = newBlHeaders.map(async (header) => {
@@ -386,10 +389,11 @@ export class BillsController {
     this.logger.debug({ ...updateBlDetailDto });
 
     try {
-      const update = await this.billsService.updateOrderSaleDetail(
-        detailId,
-        updateBlDetailDto,
-      );
+      const update =
+        await this.billsService.updateOrderSaleDetailWithTransaction(
+          detailId,
+          updateBlDetailDto,
+        );
 
       return {
         message: 'Update Order sale detail success',
@@ -403,7 +407,7 @@ export class BillsController {
       }
 
       if (error.code === 404 || error.code === undefined) {
-        throw new NotFoundException('Not Found');
+        throw new NotFoundException(error.message);
       }
 
       throw new InternalServerErrorException('Something wrong');

@@ -85,10 +85,7 @@ export class BillsService {
     return bill;
   }
 
-  async getAllBlHeaderByWHSCodeAndDate(
-    sotowhs: string,
-    date: string,
-  ) {
+  async getAllBlHeaderByWHSCodeAndDate(sotowhs: string, date: string) {
     const bill = await this.blHeaderRepository
       .createQueryBuilder('item')
       .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
@@ -134,10 +131,7 @@ export class BillsService {
     return bill;
   }
 
-  async getAllRtHeaderByWHSCodeAndDate(
-    rttowhs: string,
-    date: string,
-  ) {
+  async getAllRtHeaderByWHSCodeAndDate(rttowhs: string, date: string) {
     const bill = await this.rtHeaderRepository
       .createQueryBuilder('item')
       .where('item.rttowhs = :rttowhs', { rttowhs: rttowhs })
@@ -149,7 +143,7 @@ export class BillsService {
     return bill;
   }
 
-  async countBlHeaderByWHSCodeAndUname(sotowhs: string,uname: string) {
+  async countBlHeaderByWHSCodeAndUname(sotowhs: string, uname: string) {
     const { count } = await this.blHeaderRepository
       .createQueryBuilder('item')
       .select('count(item.blh_pid)', 'count')
@@ -651,6 +645,11 @@ export class BillsService {
     } catch (error) {
       this.logger.error(error.code);
       await queryRunner.rollbackTransaction();
+
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new BadRequestException('duplicate entity');
+      }
+
       throw new InternalServerErrorException('something wrong');
     } finally {
       await queryRunner.release();
@@ -979,6 +978,113 @@ export class BillsService {
       throw new InternalServerErrorException('Something wrong');
     } finally {
       this.logger.log('update order return detail end process');
+    }
+  }
+
+  async updateOrderSaleDetailWithTransaction(
+    orderSaleDetailId: number,
+    updateBlDetailDto: UpdateBlDetailDto,
+  ) {
+    this.logger.log(`Update ${orderSaleDetailId}`);
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    const initialStatus = 'U';
+
+    if (!updateBlDetailDto.bldstatus) {
+      updateBlDetailDto.bldstatus = initialStatus;
+    }
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const queryGetDetail = queryRunner.manager.findOneOrFail(BlDetailEntity, {
+        where: { bld_pid: orderSaleDetailId },
+      });
+      const orderSaleDetail = await queryGetDetail;
+      if (!orderSaleDetail) {
+        throw new NotFoundException('Id wrong');
+      }
+      const queryGetHeader = queryRunner.manager.findOneOrFail(BlHeaderEntity, {
+        where: { blh_pid: orderSaleDetail.blh_pid },
+      });
+      const orderSale = await queryGetHeader;
+
+      let prepareParams = { ...orderSaleDetail, ...updateBlDetailDto };
+      // คำนวน Qty and amount
+      const qty =
+        parseFloat(prepareParams.soqty) * parseFloat(prepareParams.untconv);
+      const amount =
+        parseFloat(prepareParams.soqty) * parseFloat(prepareParams.sopricunit);
+      prepareParams = {
+        ...prepareParams,
+        qty: NumberUtils.numberFormat2digit(qty),
+        solineamt: NumberUtils.numberFormat2digit(amount),
+      };
+      const responseUpdate = await queryRunner.manager.save(
+        BlDetailEntity,
+        prepareParams,
+      );
+
+      if (updateBlDetailDto.bldstatus === 'U') {
+        const newSoLineAmount = parseFloat(prepareParams.solineamt);
+        const oldTotalAmount =
+          parseFloat(orderSale.soamount) -
+          parseFloat(orderSaleDetail.solineamt);
+        const nextTotalAmount = oldTotalAmount + newSoLineAmount;
+
+        const paramsUpdateHeader = {
+          soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
+        };
+
+        await queryRunner.manager.update(
+          BlHeaderEntity,
+          { blh_pid: orderSale.blh_pid },
+          paramsUpdateHeader,
+        );
+      }
+
+      if (updateBlDetailDto.bldstatus === 'C') {
+        const newSoLineAmount = parseFloat('0.00');
+        const oldTotalAmount =
+          parseFloat(orderSale.soamount) -
+          parseFloat(orderSaleDetail.solineamt);
+        const nextTotalAmount = oldTotalAmount + newSoLineAmount;
+
+        const paramsUpdateHeader = {
+          soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
+        };
+
+        await queryRunner.manager.update(
+          BlHeaderEntity,
+          { blh_pid: orderSale.blh_pid },
+          paramsUpdateHeader,
+        );
+      }
+
+      const queryGetLastUpdate = queryRunner.manager.findOneOrFail(
+        BlDetailEntity,
+        { bld_pid: responseUpdate.bld_pid },
+      );
+      const resGetLastUpdate = await queryGetLastUpdate;
+
+      await queryRunner.commitTransaction();
+
+      return resGetLastUpdate;
+    } catch (error) {
+      this.logger.error(error.code);
+      this.logger.error(error);
+
+      await queryRunner.rollbackTransaction();
+
+      if (error.code === undefined || error.code === 404) {
+        throw new NotFoundException('Id wrong');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      this.logger.log('update order return detail end process');
+      await queryRunner.release();
     }
   }
 }

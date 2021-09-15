@@ -499,6 +499,14 @@ Content-Type:  application/json
     ]
 }
 
+### update order sale detail
+PUT {{hostname}}/bills/details/81463313
+Content-Type:  application/json
+
+{
+    "soqty": 5
+}
+
 # !ยกเลิก วันที่ 2021-09-11
 ### save one bill detail
 # POST {{hostname}}/bills/detail HTTP/1.1
