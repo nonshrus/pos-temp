@@ -1015,7 +1015,7 @@ export class BillsService {
       const qty =
         parseFloat(prepareParams.soqty) * parseFloat(prepareParams.untconv);
       const amount =
-        parseFloat(prepareParams.soqty) * parseFloat(prepareParams.sopricunit);
+        parseFloat(prepareParams.soqty) * (parseFloat(prepareParams.sopricunit) - parseFloat(prepareParams.sopricdisc));
        
       prepareParams = {
         ...prepareParams,
@@ -1024,7 +1024,7 @@ export class BillsService {
         // qty: NumberUtils.numberFormat2digit(qty),
         // solineamt: NumberUtils.numberFormat2digit(amount),
       };
-      this.logger.error(prepareParams.qty);
+     
       const responseUpdate = await queryRunner.manager.save(
         BlDetailEntity,
         prepareParams,
