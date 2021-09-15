@@ -633,9 +633,8 @@ export class BillsService {
       this.logger.debug(resUpdateHeader.affected);
 
       const queryGetLastUpdate = queryRunner.manager.findOneOrFail(
-        BlHeaderEntity,
-        { blh_pid: blh_pid },
-        { relations: ['items'] },
+        BlDetailEntity,
+        { bld_pid: bld_pid },
       );
       const resGetLastUpdate = await queryGetLastUpdate;
 
@@ -735,9 +734,9 @@ export class BillsService {
       this.logger.debug(resUpdateHeader.affected);
 
       const queryGetLastUpdate = queryRunner.manager.findOneOrFail(
-        BlHeaderEntity,
+        BlDetailEntity,
         { blh_pid: blh_pid },
-        { relations: ['items'] },
+        { order: { soserlno: 'ASC' } },
       );
       const resGetLastUpdate = await queryGetLastUpdate;
 
@@ -1086,5 +1085,15 @@ export class BillsService {
       this.logger.log('update order return detail end process');
       await queryRunner.release();
     }
+  }
+
+  private async calculateQtyBarcodeInSameOrder(
+    orderId: number,
+    barcode: string,
+  ) {
+    const [saleOrder, saleOrderDetail] = await Promise.all([
+      this.blDetailRepository.createQueryBuilder('bld').where('bld.'),
+    ]);
+    return;
   }
 }

@@ -292,7 +292,7 @@ export class BillsController {
             extendsDetails,
           );
 
-        return { message: 'save detail success', order: resCreateDetail };
+        return { message: 'save detail success', orders: resCreateDetail };
       } catch (error) {
         this.logger.error(error);
 
