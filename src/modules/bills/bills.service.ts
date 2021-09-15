@@ -400,6 +400,28 @@ export class BillsService {
     });
   }
 
+  async saveBlHeader(saveBlHeaderDto: any): Promise<any> {
+    // !FIXME: SaveBlHeaderDto
+    const insert: any = {
+      ...saveBlHeaderDto,
+    };
+
+    return this.blHeaderRepository.save(insert);
+  }
+
+  async updateBlHeader(
+    billId: string,
+    updateBlHeaderDto: SaveBlHeaderDto,
+  ): Promise<any> {
+    // !FIXME: updateBLHeaderDto
+    const update: any = {
+      blh_pid: billId,
+      ...updateBlHeaderDto,
+    };
+
+    return this.blHeaderRepository.save(update);
+  }
+
   async createOrderSaleDetail(
     createBlDetailDto: CreateBlDetailDto,
   ): Promise<number> {
@@ -823,28 +845,6 @@ export class BillsService {
     }
   }
 
-  async saveBlHeader(saveBlHeaderDto: any): Promise<any> {
-    // !FIXME: SaveBlHeaderDto
-    const insert: any = {
-      ...saveBlHeaderDto,
-    };
-
-    return this.blHeaderRepository.save(insert);
-  }
-
-  async updateBlHeader(
-    billId: string,
-    updateBlHeaderDto: SaveBlHeaderDto,
-  ): Promise<any> {
-    // !FIXME: updateBLHeaderDto
-    const update: any = {
-      blh_pid: billId,
-      ...updateBlHeaderDto,
-    };
-
-    return this.blHeaderRepository.save(update);
-  }
-
   async updateOrderSaleWithTransaction(
     orderSaleId: number,
     updateBlHeaderDto: UpdateBlHeaderDto,
@@ -918,9 +918,11 @@ export class BillsService {
       const updateOrderSale = {
         ...orderSale,
         ...orderSaleHeader,
-        soamount: NumberUtils.numberFormat2digit(orderSaleAmount),
-        // มูลค่าส่วนลดรวม
-        sodisc: NumberUtils.numberFormat2digit(orderSaleDisc),
+        soamount: orderSaleAmount.toFixed(2),
+        sodisc: orderSaleDisc.toFixed(2),
+        // soamount: NumberUtils.numberFormat2digit(orderSaleAmount),
+        // // มูลค่าส่วนลดรวม
+        // sodisc: NumberUtils.numberFormat2digit(orderSaleDisc),
       };
 
       await queryRunner.manager.save(BlHeaderEntity, updateOrderSale);
@@ -1023,15 +1025,20 @@ export class BillsService {
 
       let prepareParams = { ...orderSaleDetail, ...updateBlDetailDto };
       // คำนวน Qty and amount
+
       const qty =
         parseFloat(prepareParams.soqty) * parseFloat(prepareParams.untconv);
       const amount =
         parseFloat(prepareParams.soqty) * parseFloat(prepareParams.sopricunit);
+
       prepareParams = {
         ...prepareParams,
-        qty: NumberUtils.numberFormat2digit(qty),
-        solineamt: NumberUtils.numberFormat2digit(amount),
+        qty: qty.toFixed(2),
+        solineamt: amount.toFixed(2),
+        // qty: NumberUtils.numberFormat2digit(qty),
+        // solineamt: NumberUtils.numberFormat2digit(amount),
       };
+      this.logger.error(prepareParams.qty);
       const responseUpdate = await queryRunner.manager.save(
         BlDetailEntity,
         prepareParams,

@@ -490,26 +490,32 @@ PUT {{hostname}}/bills/28353540 HTTP/1.1
 Content-Type:  application/json
 
 {
-    "sostatus": "U",
-    "blh_link": "U"
-    # "cstcode": "0614205121",
-    # "cstbcode": "00959",
-    # "items": [
-    #     {
-    #         "bld_pid": "81463260",
-    #         "iprod": "8851709016395",
-    #         "soqty": 5,
-    #         "solinetype": "C",
-    #         "untcode": "001",
-    #         // อัตราส่วน/หน่วยนับหลัก
-    #         "untconv": 1.00,
-    #         // ราคาขาย/หน่วยขาย
-    #         "sopricunit": 20.00,
-    #         // ต้นทุนเฉลี่ย/หน่วยหลัก
-    #         "socstunit": 15.00
-    #     }
-    # ]
+    "cstcode": "0614205121",
+    "cstbcode": "00959"
 }
+
+# {
+#     "sostatus": "U",
+#     "blh_link": "U"
+#     # "cstcode": "0614205121",
+#     # "cstbcode": "00959",
+#     # "items": [
+#     #     {
+#     #         "bld_pid": "81463260",
+#     #         "iprod": "8851709016395",
+#     #         "soqty": 5,
+#     #         "solinetype": "C",
+#     #         "untcode": "001",
+#     #         // อัตราส่วน/หน่วยนับหลัก
+#     #         "untconv": 1.00,
+#     #         // ราคาขาย/หน่วยขาย
+#     #         "sopricunit": 20.00,
+#     #         // ต้นทุนเฉลี่ย/หน่วยหลัก
+#     #         "socstunit": 15.00
+#     #     }
+#     # ]
+#     }
+# }
 
 ### pre payment bill
 # 28353656 28353297 28353540
@@ -526,11 +532,12 @@ Content-Type:  application/json
 {}
 
 ### update order sale detail
-PUT {{hostname}}/bills/details/81463313
+PUT {{hostname}}/bills/details/81463811
 Content-Type:  application/json
 
 {
-    "soqty": 5
+    "soqty": 0,
+    "solinetype": "C"
 }
 
 # !ยกเลิก วันที่ 2021-09-11
