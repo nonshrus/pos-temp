@@ -1011,15 +1011,20 @@ export class BillsService {
 
       let prepareParams = { ...orderSaleDetail, ...updateBlDetailDto };
       // คำนวน Qty and amount
+     
       const qty =
         parseFloat(prepareParams.soqty) * parseFloat(prepareParams.untconv);
       const amount =
         parseFloat(prepareParams.soqty) * parseFloat(prepareParams.sopricunit);
+       
       prepareParams = {
         ...prepareParams,
-        qty: NumberUtils.numberFormat2digit(qty),
-        solineamt: NumberUtils.numberFormat2digit(amount),
+        qty: qty.toFixed(2),
+        solineamt: amount.toFixed(2),
+        // qty: NumberUtils.numberFormat2digit(qty),
+        // solineamt: NumberUtils.numberFormat2digit(amount),
       };
+      this.logger.error(prepareParams.qty);
       const responseUpdate = await queryRunner.manager.save(
         BlDetailEntity,
         prepareParams,
@@ -1031,7 +1036,7 @@ export class BillsService {
           parseFloat(orderSale.soamount) -
           parseFloat(orderSaleDetail.solineamt);
         const nextTotalAmount = oldTotalAmount + newSoLineAmount;
-
+        
         const paramsUpdateHeader = {
           soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
         };
