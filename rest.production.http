@@ -482,22 +482,36 @@ Content-Type:  application/json
 {
     "cstcode": "0614205121",
     "cstbcode": "00959",
-    "items": [
-        {
-            "bld_pid": "81463260",
-            "iprod": "8851709016395",
-            "soqty": 5,
-            "solinetype": "C",
-            "untcode": "001",
-            // อัตราส่วน/หน่วยนับหลัก
-            "untconv": 1.00,
-            // ราคาขาย/หน่วยขาย
-            "sopricunit": 20.00,
-            // ต้นทุนเฉลี่ย/หน่วยหลัก
-            "socstunit": 15.00
-        }
-    ]
+    # "items": [
+    #     {
+    #         "bld_pid": "81463260",
+    #         "iprod": "8851709016395",
+    #         "soqty": 5,
+    #         "solinetype": "C",
+    #         "untcode": "001",
+    #         // อัตราส่วน/หน่วยนับหลัก
+    #         "untconv": 1.00,
+    #         // ราคาขาย/หน่วยขาย
+    #         "sopricunit": 20.00,
+    #         // ต้นทุนเฉลี่ย/หน่วยหลัก
+    #         "socstunit": 15.00
+    #     }
+    # ]
 }
+
+### pre payment bill
+# 28353656 28353297 28353540
+PUT {{hostname}}/bills/28353540/pre_payments HTTP/1.1
+Content-Type:  application/json
+
+{}
+
+### payment bill
+# 28353656 28353297 28353540
+PUT {{hostname}}/bills/28353540/payments HTTP/1.1
+Content-Type:  application/json
+
+{}
 
 ### update order sale detail
 PUT {{hostname}}/bills/details/81463313
@@ -569,24 +583,24 @@ Content-Type: application/json
     // update link
     "rth_link": "U",
 
-    "items": [
-        {
-        // detail id: ที่จะอัพเดค
-        "rtd_pid": 52031723,
-        // เหตุผลการยกเลิก
-        # "rtrcode": "01",
-        "rtlinetype": "R",
-        "rtd_link": "U"
-        },
-        {
-        // detail id: ที่จะอัพเดค
-        "rtd_pid": 52031724,
-         // เหตุผลการยกเลิก
-        # "rtrcode": "02",
-        "rtlinetype": "R",
-        "rtd_link": "U"
-        }
-    ]
+    # "items": [
+    #     {
+    #     // detail id: ที่จะอัพเดค
+    #     "rtd_pid": 52031723,
+    #     // เหตุผลการยกเลิก
+    #     # "rtrcode": "01",
+    #     "rtlinetype": "R",
+    #     "rtd_link": "U"
+    #     },
+    #     {
+    #     // detail id: ที่จะอัพเดค
+    #     "rtd_pid": 52031724,
+    #      // เหตุผลการยกเลิก
+    #     # "rtrcode": "02",
+    #     "rtlinetype": "R",
+    #     "rtd_link": "U"
+    #     }
+    # ]
 }
 
 ###### return reason  ########

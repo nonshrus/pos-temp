@@ -419,13 +419,13 @@ export class BillsController {
     @Param('blh_pid') blh_pid: string,
     @Body() updateBlHeaderDto: UpdateBlHeaderDto,
   ) {
-    if (updateBlHeaderDto.hasOwnProperty('sostatus') === true) {
-      if (updateBlHeaderDto.sostatus == 'U') {
-        updateBlHeaderDto.soclosetime = getTimeTZAsiaBangkok();
-      }
-    }
+    // if (updateBlHeaderDto.hasOwnProperty('sostatus') === true) {
+    //   if (updateBlHeaderDto.sostatus == 'U') {
+    //     updateBlHeaderDto.soclosetime = getTimeTZAsiaBangkok();
+    //   }
+    // }
 
-    updateBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
+    // updateBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
 
     if (updateBlHeaderDto?.items) {
       updateBlHeaderDto.items.forEach((d) => {
@@ -453,7 +453,7 @@ export class BillsController {
       });
     }
 
-    this.logger.log(' updateBlHeader ' + JSON.stringify(updateBlHeaderDto));
+    // this.logger.log(' updateBlHeader ' + JSON.stringify(updateBlHeaderDto));
     try {
       const update = await this.billsService.updateOrderSaleWithTransaction(
         +blh_pid,
@@ -462,6 +462,68 @@ export class BillsController {
 
       return {
         message: 'update order sale success',
+        order: update,
+      };
+    } catch (error) {
+      this.logger.error(error);
+
+      if (error.code === 400) {
+        throw new BadRequestException('Wrong Param');
+      }
+
+      if (error.code === 404 || error.code === undefined) {
+        throw new NotFoundException('Not Found');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    }
+  }
+
+  @Put('/:blh_pid/pre_payments')
+  async prePayments(
+    @Param('blh_pid') blh_pid: string,
+    @Body() updateBlHeaderDto: UpdateBlHeaderDto,
+  ) {
+    updateBlHeaderDto.sostatus = 'U';
+
+    try {
+      const update = await this.billsService.prePaymentsWithTransaction(
+        +blh_pid,
+        updateBlHeaderDto,
+      );
+
+      return {
+        message: 'pre payments order sale success',
+        order: update,
+      };
+    } catch (error) {
+      this.logger.error(error);
+
+      if (error.code === 400) {
+        throw new BadRequestException('Wrong Param');
+      }
+
+      if (error.code === 404 || error.code === undefined) {
+        throw new NotFoundException('Not Found');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    }
+  }
+
+  @Put('/:blh_pid/payments')
+  async payments(
+    @Param('blh_pid') blh_pid: string,
+    @Body() updateBlHeaderDto: UpdateBlHeaderDto,
+  ) {
+    try {
+      const update = await this.billsService.paymentsWithTransaction(
+        +blh_pid,
+        updateBlHeaderDto,
+      );
+
+      return {
+        message: 'payments order sale success',
         order: update,
       };
     } catch (error) {
