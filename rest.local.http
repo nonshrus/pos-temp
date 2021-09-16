@@ -595,8 +595,8 @@ Content-Type: application/json
 }
 
 ### update order return by order return header id
-### 14883
-PUT {{hostname}}/order_returns/14883 HTTP/1.1
+### 14883 15685
+PUT {{hostname}}/order_returns/15685 HTTP/1.1
 Content-Type: application/json
 
 {

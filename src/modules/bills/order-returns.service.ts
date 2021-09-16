@@ -73,22 +73,6 @@ export class OrderReturnsService {
   }
 
   async getCurrentRtQty(sono: string, barcode: string) {
-    // const getSono = await this.rtHeaderRepository
-    //   .createQueryBuilder('blh')
-    //   .select('blh.rtsono', 'rtsono')
-    //   .where('blh.rth_pid = :rth_pid', { rth_pid: rth_pid })
-    //   .getRawOne();
-
-    // this.logger.debug(getSono);
-    // this.logger.debug({ ...getSono });
-    /*
-    SELECT sum(rtqty) sum_qty FROM rt_detail
-LEFT JOIN rt_header ON rt_header.rth_pid = rt_detail.rth_pid
-WHERE rt_header.rtsono = 'BL9911-210826-0020'
-AND rt_detail.iprod = '8851709016395'
-AND rt_detail.rtdstatus = 'U'
-AND rt_detail.rtd_link = 'U';
-    */
     const sumQtyInOrder = await this.rtDetailRepository
       .createQueryBuilder('rtd')
       .select('SUM(rtd.rtqty)', 'sum_qty')
@@ -102,9 +86,7 @@ AND rt_detail.rtd_link = 'U';
     this.logger.debug('sum_qty');
     this.logger.debug({ ...sumQtyInOrder });
 
-    return sumQtyInOrder.sum_qty || 0;
-    // SELECT sum(rtqty) FROM rt_detail WHERE rt_detail.rth_pid = 15460 AND rt_detail.iprod = '8851709016395' AND rtdstatus = 'N';
-    // return sumQtyInOrder;
+    return sumQtyInOrder.sum_qty || 1.0;
   }
 
   async updateOrderReturnWithTransaction(
@@ -121,8 +103,6 @@ AND rt_detail.rtd_link = 'U';
         this.getOneOrderReturn(orderReturnId),
         this.getAllDetailOrderReturn(orderReturnId),
       ]);
-
-      // const sameBills = await this.getAllSameBlOrderReturn(orderReturn.rtsono);
 
       let prepareOrderReturnDetailsFromDB = [...orderReturnDetails];
 
@@ -169,7 +149,7 @@ AND rt_detail.rtd_link = 'U';
               prepareParams,
             );
 
-            const rtqtyAfterUpdate = getItemForUpdate.rtqty || itemFormDb.rtqty;
+            const rtqtyAfterUpdate = getItemForUpdate.rtqty;
 
             // ? อัพเดตเข้า bl_detail เฉพาะปิดกระบวนการเท่านั้น
             if (rtd_link === 'U' || itemFormDb.rtd_link === 'U') {
@@ -182,7 +162,16 @@ AND rt_detail.rtd_link = 'U';
             }
           } else {
             this.logger.log('not have new items');
+
+            // อัพเดต สเตตัส
+            await queryRunner.manager.update(
+              RtDetailEntity,
+              { rtd_pid: itemFormDb.rtd_pid },
+              itemFormDb,
+            );
+
             const rtqtyAfterUpdate = itemFormDb.rtqty;
+
             // ? อัพเดตเข้า bl_detail เฉพาะปิดกระบวนการเท่านั้น
             if (itemFormDb.rtd_link === 'U') {
               await this.updateOrderSaleDetailWithQueryRunner(
@@ -336,46 +325,44 @@ AND rt_detail.rtd_link = 'U';
     rtqty: string,
     solinetype = 'N',
   ) {
-    try {
-      const orderReturn = await queryRunner.manager.findOneOrFail(
-        RtHeaderEntity,
-        {
-          where: {
-            rth_pid: rth_pid,
-          },
+    const orderReturn = await queryRunner.manager.findOneOrFail(
+      RtHeaderEntity,
+      {
+        where: {
+          rth_pid: rth_pid,
         },
-      );
+      },
+    );
 
-      const [orderSaleDetail, currentQty] = await Promise.all([
-        this.myposConnection.getRepository(BlDetailEntity).findOne({
-          where: {
-            iprod: iprod,
-            sono: orderReturn.rtsono,
-            solinetype: solinetype,
-          },
-        }),
-        this.getCurrentRtQty(orderReturn.rtsono, iprod),
-      ]);
-
-      this.logger.debug('orderSaleDetail');
-      this.logger.debug(orderSaleDetail);
-
-      if (!orderSaleDetail) {
-        return;
-      }
-
-      const currentRtQty = currentQty || 0;
-
-      this.logger.debug('currentRtQty');
-      this.logger.debug(currentRtQty);
-
-      await queryRunner.manager.update(
-        BlDetailEntity,
-        { bld_pid: orderSaleDetail.bld_pid },
-        {
-          retqty: currentRtQty,
+    const [orderSaleDetail, currentQty] = await Promise.all([
+      this.myposConnection.getRepository(BlDetailEntity).findOne({
+        where: {
+          iprod: iprod,
+          sono: orderReturn.rtsono,
+          solinetype: solinetype,
         },
-      );
-    } catch (error) {}
+      }),
+      this.getCurrentRtQty(orderReturn.rtsono, iprod),
+    ]);
+
+    this.logger.debug('orderSaleDetail');
+    this.logger.debug({ ...orderSaleDetail });
+
+    if (!orderSaleDetail) {
+      return;
+    }
+
+    const currentRtQty = currentQty || rtqty;
+
+    this.logger.debug('currentRtQty');
+    this.logger.debug(currentRtQty);
+
+    await queryRunner.manager.update(
+      BlDetailEntity,
+      { bld_pid: orderSaleDetail.bld_pid },
+      {
+        retqty: currentRtQty,
+      },
+    );
   }
 }
