@@ -872,3 +872,17 @@ Content-Type:  application/json
     "whsdate": "2021-09-14",
     "whsddtrnbank": "10000.00"
 }
+
+
+
+############################### Controller Tax Invoice ################################
+
+### get all tax invoices
+GET {{hostname}}/tax_invoices
+
+### get all tax invoices
+#BI9911-210907-0001 1130179
+GET {{hostname}}/tax_invoices/1130179
+### get all tax invoices
+#BI9911-210907-0001 1130179
+GET {{hostname}}/tax_invoices/BI9911-210907-0001

@@ -5,57 +5,57 @@ export class BiHeaderEntity {
   @PrimaryColumn()
   bih_pid: number; //		bigint		not null  auto_increment,	-- New Increment [PK]
 
-  @Column()
+  @Column({ type: 'varchar', length: 20 })
   bino: string; //  		varchar (20) 	null,				-- เลขที่ใบบิล VAT (BIwwwc-yymmdd-nnnn)
-  @Column()
-  bidate: Date; //  		datetime 	null,				-- วันที่ใบบิล VAT (yyyy-mm-dd 00:00:00)
-  @Column()
+  @Column({ type: 'datetime' })
+  bidate: string; //  		datetime 	null,				-- วันที่ใบบิล VAT (yyyy-mm-dd 00:00:00)
+  @Column({ type: 'char', length: 1 })
   bitype: string; //  		char (1) 	null default '1',			-- ประเภทการขาย (1=ขายสด, 2=ขายเชื่อ)
 
-  @Column()
+  @Column({ type: 'varchar', length: 15 })
   cstcode: string; //  		varchar (15) 	null,				-- [FK] รหัสลูกค้า (customer_branch)
-  @Column()
+  @Column({ type: 'varchar', length: 10 })
   cstbcode: string; // 		varchar (10)	null,				-- [FK] เลขที่สาขาลูกค้า (customer_branch)
 
-  @Column()
+  @Column({ type: 'varchar', length: 80 })
   biremark: string; //  		varchar (80) 	null,				-- หมายเหตุของบิลขาย vat
 
-  @Column()
+  @Column({ type: 'char', length: 1, default: 'C' })
   birectype: string; //  		char (1) 	null default 'C',			-- ประเภทการชำระ (C=เงินสด, Q=เช็ค, T=โอนเงิน)
 
-  @Column()
-  biamount: number; //  		numeric (12,2) null default 0.00,		-- มูลค่ารวม
-  @Column()
-  bidisc: number; //  		numeric (8,2) 	null default 0.00,		-- มูลค่าส่วนลด (ส่วนลดเป็นบาท)
-  @Column()
-  biafterdisc: number; //  		numeric (12,2) null default 0.00,		-- มูลค่าหลังส่วนลด
-  @Column()
-  biprodamt: number; //		numeric (12,2) null default 0.00,		-- มูลค่าสินค้า
-  @Column()
-  bitax: number; //  		numeric (8,2) 	null default 0.00,		-- ภาษีมูลค่าเพิ่ม (VAT)
-  @Column()
-  binetamt: number; //  		numeric (12,2) null default 0.00,		-- มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม)
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: 0.0 })
+  biamount: string; //  		numeric (12,2) null default 0.00,		-- มูลค่ารวม
+  @Column({ type: 'decimal', precision: 8, scale: 2, default: 0.0 })
+  bidisc: string; //  		numeric (8,2) 	null default 0.00,		-- มูลค่าส่วนลด (ส่วนลดเป็นบาท)
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: 0.0 })
+  biafterdisc: string; //  		numeric (12,2) null default 0.00,		-- มูลค่าหลังส่วนลด
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: 0.0 })
+  biprodamt: string; //		numeric (12,2) null default 0.00,		-- มูลค่าสินค้า
+  @Column({ type: 'decimal', precision: 8, scale: 2, default: 0.0 })
+  bitax: string; //  		numeric (8,2) 	null default 0.00,		-- ภาษีมูลค่าเพิ่ม (VAT)
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: 0.0 })
+  binetamt: string; //  		numeric (12,2) null default 0.00,		-- มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม)
 
-  @Column()
+  @Column({ type: 'varchar', length: 4 })
   bitowhs: string; //  		varchar (4) 	null,				-- คลังที่ขาย
 
-  @Column()
+  @Column({ type: 'varchar', length: 20 })
   bisono: string; //		varchar (20) 	null,				-- เลขที่ใบบิลอย่างย่อ vat (bl_header.sono)
-  @Column()
-  bisodate: Date; //		datetime	null,				-- วันที่ใบบิลอย่างย่อ vat (bl_header.sodate)
+  @Column({ type: 'date' })
+  bisodate: string; //		datetime	null,				-- วันที่ใบบิลอย่างย่อ vat (bl_header.sodate)
 
-  @Column()
+  @Column({ type: 'char', length: 1 })
   bistatus: string; //  		char (1) 	null default 'N',			-- สถานะเอกสาร (N=New, C=Cancel, U=Update)
   //  -- -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
   @Column()
-  bicdter: number; //  		integer 	null default 1,			-- ชำระเงินภายใน (วัน)
-  @Column()
-  biduedate: Date; //  		datetime 	null,				-- กำหนดชำระเงิน (วันที่)
-  @Column()
+  bicdterm: number; //  		integer 	null default 1,			-- ชำระเงินภายใน (วัน)
+  @Column({ type: 'datetime' })
+  biduedate: string; //  		datetime 	null,				-- กำหนดชำระเงิน (วันที่)
+  @Column({ type: 'varchar', length: 10 })
   biuname: string; //  		varchar(10) 	null,				-- ชื่อผู้ทำรายการ
-  @Column()
+  @Column({ type: 'time' })
   bitime: string; //  		time 		null default '00:00:00',		-- เวลาที่ทำรายการ ("hh:mm:dd")
-  @Column()
+  @Column({ type: 'char', length: 1, default: 'N' })
   bih_link: string; //		char (1)	null default 'N',			-- Status Link To Odoo
 }

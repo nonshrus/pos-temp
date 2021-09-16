@@ -24,5 +24,6 @@ import { RtReasonRepository } from './repositories/rt-reason.repository';
   ],
   controllers: [BillsController, OrderReturnsController],
   providers: [BillsService, OrderReturnsService],
+  exports: [BillsService],
 })
 export class BillsModule {}
