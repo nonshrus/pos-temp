@@ -518,8 +518,8 @@ Content-Type:  application/json
 # }
 
 ### pre payment bill
-# 28353656 28353297 28353540
-PUT {{hostname}}/bills/28353540/pre_payments HTTP/1.1
+# 28353656 28353297 28353540 28353675
+PUT {{hostname}}/bills/28353675/pre_payments HTTP/1.1
 Content-Type:  application/json
 
 {}

@@ -1286,68 +1286,146 @@ export class BillsService {
     orderId: number,
     barcode: string,
   ) {
-    const getQty = queryRunner.manager
-      .createQueryBuilder(BlDetailEntity, 'bld')
-      .select('SUM(bld.soqty)', 'sumQty')
-      .where('bld.blh_pid = :order_id', {
-        order_id: orderId,
-      })
-      .andWhere('bld.iprod = :barcode', { barcode: barcode })
-      .groupBy('bld.iprod')
-      .getRawOne();
-
     const getItemIds = queryRunner.manager
       .createQueryBuilder(BlDetailEntity, 'bld')
       .select('bld.bld_pid', 'bld_pid')
+      .addSelect('bld.iprod', 'iprod')
       .addSelect('bld.untconv', 'untconv')
       .addSelect('bld.sopricunit', 'sopricunit')
+      .addSelect('bld.untcode', 'untcode')
+      .addSelect('bld.solinetype', 'solinetype')
+      .addSelect('bld.soqty', 'soqty')
       .where('bld.blh_pid = :order_id', {
         order_id: orderId,
       })
       .andWhere('bld.iprod = :barcode', { barcode: barcode })
       .orderBy('bld.soserlno', 'ASC')
+      // .groupBy('bld')
       .getRawMany();
 
-    const [{ sumQty }, items] = await Promise.all([getQty, getItemIds]);
-
-    this.logger.debug('sumQty');
-    this.logger.debug(sumQty);
-    // this.logger.debug('items');
+    const items = await getItemIds;
     // this.logger.debug({ ...items });
-    const firstItemId = items[0].bld_pid;
-    const untconv = items[0].untconv;
-    const sopricunit = items[0].sopricunit;
-    const soqty = sumQty;
-    this.logger.debug('first item');
-    this.logger.debug(firstItemId);
-    if (items.length > 1) {
-      const itemsToRemove = items.filter(
-        (item) => item.bld_pid !== firstItemId,
+    const typeOfBarcode = items.map((item) => item.solinetype);
+    // this.logger.debug('typeOfBarcode');
+    // this.logger.debug({ ...typeOfBarcode });
+    const allTypeOfBarcode = [...new Set(typeOfBarcode)];
+    this.logger.debug('allTypeOfBarcode');
+    this.logger.debug({ ...allTypeOfBarcode });
+    // const itemsTypeN = items.filter((item) => item.solinetype === 'N');
+
+    // this.logger.debug('itemsTypeN');
+    // this.logger.debug({ ...itemsTypeN });
+
+    const computed = allTypeOfBarcode.map(async (type) => {
+      const itemsSameType = items.filter((i) => i.solinetype === type);
+      const sumQtySameType = itemsSameType.reduce(
+        (sum, i) => sum + parseFloat(i.soqty),
+        0.0,
       );
 
-      const itemIdsToRemove = itemsToRemove.map((item) => item.bld_pid);
-      // this.logger.debug('item to remove');
-      // this.logger.debug({ ...itemIdsToRemove });
-      // ลบตัวซ้ำ
-      await queryRunner.manager.delete(BlDetailEntity, {
-        bld_pid: In(itemIdsToRemove),
-      });
-    }
+      const firstItemId = itemsSameType[0].bld_pid;
+      const untconv = itemsSameType[0].untconv;
+      const sopricunit = itemsSameType[0].sopricunit;
+      const soqty = sumQtySameType;
 
-    const totalQty = parseFloat(soqty) * parseFloat(untconv);
-    const lineAmount = parseFloat(soqty) * parseFloat(sopricunit);
+      this.logger.debug('itemsSameType');
+      this.logger.debug({ ...itemsSameType });
 
-    const prepareParams = {
-      soqty: NumberUtils.numberFormat2digit(soqty),
-      qty: NumberUtils.numberFormat2digit(totalQty),
-      solineamt: NumberUtils.numberFormat2digit(lineAmount),
-    };
+      this.logger.debug('soqty');
+      this.logger.debug(soqty);
 
-    // อัพเดต soqty
-    await queryRunner.manager.update(
-      BlDetailEntity,
-      { bld_pid: firstItemId },
-      prepareParams,
-    );
+      if (itemsSameType.length > 1) {
+        const itemsToRemove = itemsSameType.filter(
+          (item) => item.bld_pid !== firstItemId,
+        );
+        // this.logger.debug('itemsToRemove');
+        // this.logger.debug({ ...itemsToRemove });
+
+        const itemIdsToRemove = itemsToRemove.map(
+          (itemRemove) => itemRemove.bld_pid,
+        );
+        this.logger.debug('item to remove');
+        this.logger.debug({ ...itemIdsToRemove });
+        // ลบตัวซ้ำ
+        await queryRunner.manager.delete(BlDetailEntity, {
+          bld_pid: In(itemIdsToRemove),
+        });
+      }
+
+      const totalQty = parseFloat(soqty) * parseFloat(untconv);
+      const lineAmount = parseFloat(soqty) * parseFloat(sopricunit);
+
+      const prepareParams = {
+        soqty: NumberUtils.numberFormat2digit(soqty),
+        qty: NumberUtils.numberFormat2digit(totalQty),
+        solineamt: NumberUtils.numberFormat2digit(lineAmount),
+      };
+
+      // อัพเดต soqty
+      await queryRunner.manager.update(
+        BlDetailEntity,
+        { bld_pid: firstItemId },
+        prepareParams,
+      );
+    });
+
+    await Promise.all(computed);
+
+    // ! เตรียมลบ 20210916
+    // const itemsQtyPerType = items.map(async (item) => {
+    //   const getQty = queryRunner.manager
+    //     .createQueryBuilder(BlDetailEntity, 'bld')
+    //     .select('SUM(bld.soqty)', 'sum_qty')
+    //     .where('bld.blh_pid = :order_id', {
+    //       order_id: orderId,
+    //     })
+    //     .andWhere('bld.iprod = :barcode', { barcode: item.iprod })
+    //     .andWhere('bld.untcode = :untcode', { untcode: item.untcode })
+    //     .andWhere('bld.solinetype = :solinetype', {
+    //       solinetype: item.solinetype,
+    //     })
+    //     .groupBy('bld.iprod')
+    //     .getRawOne();
+
+    //   const sumQtyPerType = await getQty;
+    //   this.logger.debug(sumQtyPerType.sum_qty);
+    //   return sumQtyPerType.sum_qty || 0;
+    // });
+
+    //   const firstItemId = items[0].bld_pid;
+    //   const untconv = items[0].untconv;
+    //   const sopricunit = items[0].sopricunit;
+    //   const soqty = sumQty;
+    //   this.logger.debug('first item');
+    //   this.logger.debug(firstItemId);
+    //   if (items.length > 1) {
+    //     const itemsToRemove = items.filter(
+    //       (item) => item.bld_pid !== firstItemId,
+    //     );
+
+    //     const itemIdsToRemove = itemsToRemove.map((item) => item.bld_pid);
+    //     // this.logger.debug('item to remove');
+    //     // this.logger.debug({ ...itemIdsToRemove });
+    //     // ลบตัวซ้ำ
+    //     await queryRunner.manager.delete(BlDetailEntity, {
+    //       bld_pid: In(itemIdsToRemove),
+    //     });
+    //   }
+
+    //   const totalQty = parseFloat(soqty) * parseFloat(untconv);
+    //   const lineAmount = parseFloat(soqty) * parseFloat(sopricunit);
+
+    //   const prepareParams = {
+    //     soqty: NumberUtils.numberFormat2digit(soqty),
+    //     qty: NumberUtils.numberFormat2digit(totalQty),
+    //     solineamt: NumberUtils.numberFormat2digit(lineAmount),
+    //   };
+
+    //   // อัพเดต soqty
+    //   await queryRunner.manager.update(
+    //     BlDetailEntity,
+    //     { bld_pid: firstItemId },
+    //     prepareParams,
+    //   );
   }
 }
