@@ -55,3 +55,4 @@ src/*
 !src/modules
 !src/utils
 
+.rest.local2.http

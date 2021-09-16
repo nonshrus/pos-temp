@@ -86,7 +86,28 @@ export class OrderReturnsService {
     this.logger.debug('sum_qty');
     this.logger.debug({ ...sumQtyInOrder });
 
-    return sumQtyInOrder.sum_qty || 1.0;
+    return sumQtyInOrder.sum_qty;
+  }
+
+  async getCurrentRtQtyWithQueryRunner(
+    queryRunner: QueryRunner,
+    sono: string,
+    barcode: string,
+  ) {
+    const sumQtyInOrder = await queryRunner.manager
+      .createQueryBuilder(RtDetailEntity, 'rtd')
+      .select('SUM(rtd.rtqty)', 'sum_qty')
+      .leftJoin('rt_header', 'rth', 'rth.rth_pid = rtd.rth_pid')
+      .where('rth.rtsono = :rtsono', { rtsono: sono })
+      .andWhere('rtd.iprod = :barcode', { barcode: barcode })
+      .andWhere('rtd.rtdstatus = :status', { status: 'U' })
+      .andWhere('rtd.rtd_link = :status_link', { status_link: 'U' })
+      .getRawOne();
+
+    this.logger.debug('sum_qty');
+    this.logger.debug({ ...sumQtyInOrder });
+
+    return sumQtyInOrder.sum_qty;
   }
 
   async updateOrderReturnWithTransaction(
@@ -325,6 +346,7 @@ export class OrderReturnsService {
     rtqty: string,
     solinetype = 'N',
   ) {
+    this.logger.log('running update rtqty to bl detail barcode : ' + iprod);
     const orderReturn = await queryRunner.manager.findOneOrFail(
       RtHeaderEntity,
       {
@@ -335,14 +357,18 @@ export class OrderReturnsService {
     );
 
     const [orderSaleDetail, currentQty] = await Promise.all([
-      this.myposConnection.getRepository(BlDetailEntity).findOne({
+      queryRunner.manager.findOne(BlDetailEntity, {
         where: {
           iprod: iprod,
           sono: orderReturn.rtsono,
           solinetype: solinetype,
         },
       }),
-      this.getCurrentRtQty(orderReturn.rtsono, iprod),
+      this.getCurrentRtQtyWithQueryRunner(
+        queryRunner,
+        orderReturn.rtsono,
+        iprod,
+      ),
     ]);
 
     this.logger.debug('orderSaleDetail');
