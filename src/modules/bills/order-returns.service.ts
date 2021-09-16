@@ -53,6 +53,13 @@ export class OrderReturnsService {
     });
   }
 
+  async getAllSameBlOrderReturn(rtsono: string, status = 'U') {
+    return this.rtHeaderRepository.findOne({
+      relations: ['items'],
+      where: { rtsono: rtsono, rtstatus: status, rth_link: status },
+    });
+  }
+
   async getAllDetailOrderReturn(orderReturnHeaderId: number) {
     return this.rtDetailRepository.find({
       where: { rth_pid: orderReturnHeaderId },
@@ -63,6 +70,41 @@ export class OrderReturnsService {
     return this.rtDetailRepository.find({
       where: { rth_pid: orderReturnDetailId },
     });
+  }
+
+  async getCurrentRtQty(sono: string, barcode: string) {
+    // const getSono = await this.rtHeaderRepository
+    //   .createQueryBuilder('blh')
+    //   .select('blh.rtsono', 'rtsono')
+    //   .where('blh.rth_pid = :rth_pid', { rth_pid: rth_pid })
+    //   .getRawOne();
+
+    // this.logger.debug(getSono);
+    // this.logger.debug({ ...getSono });
+    /*
+    SELECT sum(rtqty) sum_qty FROM rt_detail
+LEFT JOIN rt_header ON rt_header.rth_pid = rt_detail.rth_pid
+WHERE rt_header.rtsono = 'BL9911-210826-0020'
+AND rt_detail.iprod = '8851709016395'
+AND rt_detail.rtdstatus = 'U'
+AND rt_detail.rtd_link = 'U';
+    */
+    const sumQtyInOrder = await this.rtDetailRepository
+      .createQueryBuilder('rtd')
+      .select('SUM(rtd.rtqty)', 'sum_qty')
+      .leftJoin('rt_header', 'rth', 'rth.rth_pid = rtd.rth_pid')
+      .where('rth.rtsono = :rtsono', { rtsono: sono })
+      .andWhere('rtd.iprod = :barcode', { barcode: barcode })
+      .andWhere('rtd.rtdstatus = :status', { status: 'U' })
+      .andWhere('rtd.rtd_link = :status_link', { status_link: 'U' })
+      .getRawOne();
+
+    this.logger.debug('sum_qty');
+    this.logger.debug({ ...sumQtyInOrder });
+
+    return sumQtyInOrder.sum_qty || 0;
+    // SELECT sum(rtqty) FROM rt_detail WHERE rt_detail.rth_pid = 15460 AND rt_detail.iprod = '8851709016395' AND rtdstatus = 'N';
+    // return sumQtyInOrder;
   }
 
   async updateOrderReturnWithTransaction(
@@ -79,6 +121,8 @@ export class OrderReturnsService {
         this.getOneOrderReturn(orderReturnId),
         this.getAllDetailOrderReturn(orderReturnId),
       ]);
+
+      // const sameBills = await this.getAllSameBlOrderReturn(orderReturn.rtsono);
 
       let prepareOrderReturnDetailsFromDB = [...orderReturnDetails];
 
@@ -290,32 +334,48 @@ export class OrderReturnsService {
     rth_pid: number,
     iprod: string,
     rtqty: string,
+    solinetype = 'N',
   ) {
-    const orderReturn = await queryRunner.manager.findOneOrFail(
-      RtHeaderEntity,
-      {
-        where: {
-          rth_pid: rth_pid,
+    try {
+      const orderReturn = await queryRunner.manager.findOneOrFail(
+        RtHeaderEntity,
+        {
+          where: {
+            rth_pid: rth_pid,
+          },
         },
-      },
-    );
+      );
 
-    const orderSaleDetail = await queryRunner.manager.findOneOrFail(
-      BlDetailEntity,
-      {
-        where: {
-          iprod: iprod,
-          sono: orderReturn.rtsono,
+      const [orderSaleDetail, currentQty] = await Promise.all([
+        this.myposConnection.getRepository(BlDetailEntity).findOne({
+          where: {
+            iprod: iprod,
+            sono: orderReturn.rtsono,
+            solinetype: solinetype,
+          },
+        }),
+        this.getCurrentRtQty(orderReturn.rtsono, iprod),
+      ]);
+
+      this.logger.debug('orderSaleDetail');
+      this.logger.debug(orderSaleDetail);
+
+      if (!orderSaleDetail) {
+        return;
+      }
+
+      const currentRtQty = currentQty || 0;
+
+      this.logger.debug('currentRtQty');
+      this.logger.debug(currentRtQty);
+
+      await queryRunner.manager.update(
+        BlDetailEntity,
+        { bld_pid: orderSaleDetail.bld_pid },
+        {
+          retqty: currentRtQty,
         },
-      },
-    );
-
-    await queryRunner.manager.update(
-      BlDetailEntity,
-      { bld_pid: orderSaleDetail.bld_pid },
-      {
-        retqty: rtqty,
-      },
-    );
+      );
+    } catch (error) {}
   }
 }
