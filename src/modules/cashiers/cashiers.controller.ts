@@ -302,8 +302,8 @@ export class CashiersController {
     };
   }
 
-  // get cashier receive ccf
-  @Get('/:whs/ccf')
+  // get cashier receive report ccf
+  @Get('/:whs/ccf/report')
   async getDateCashReceiveByWHSCodeAndDate(
     @Param('whs') whs: string,
     @Query('whsddyyyy') whsddyyyy: string,
@@ -317,6 +317,20 @@ export class CashiersController {
     };
     const details = await this.cashiersService.getDateCashierReceiveByWHSCodeAndDate(
       cashReceive
+    );
+    return {
+      details: details,
+    };
+  }
+
+  // get cashier receive ccf
+  @Get('/:whs/ccf')
+  async getAllDateCashReceiveByWHSCodeAndDate(
+    @Param('whs') whs: string,
+    @Query('date') date: string,
+  ) {
+    const details = await this.cashiersService.getAllDateCashierReceiveByWHSCodeAndDate(
+      whs, date
     );
     return {
       details: details,

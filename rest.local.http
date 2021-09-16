@@ -847,8 +847,12 @@ GET {{hostname}}/promotions/product/0601100000333/warehouse/001 HTTP/1.1
 GET {{hostname}}/amount/ HTTP/1.1
 
 ############################### Controller Cashiers CCF ################################
-### get Cashier by warehouse code
-GET {{hostname}}/cashiers/991/ccf?whsddyyyy=2020&whsddmm=11 HTTP/1.1
+### get Cash Report by warehouse code
+GET {{hostname}}/cashiers/991/ccf/report?whsddyyyy=2020&whsddmm=11 HTTP/1.1
+
+### get Cash Deposite by warehouse code and date
+GET {{hostname}}/cashiers/991/ccf?date=2021-09-11 HTTP/1.1
+
 
 ### UPDATE Cash Receive by warehouse code and date
 PUT {{hostname}}/cashiers/receive HTTP/1.1
