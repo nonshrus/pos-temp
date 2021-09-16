@@ -34,8 +34,18 @@ export class CashiersService {
       .where('ch.whsddno = :whsddno', { whsddno: cashierReceiveDto.whsddno })
       .andWhere('ch.whsddyyyy = :whsddyyyy', { whsddyyyy: cashierReceiveDto.whsddyyyy })
       .andWhere('ch.whsddmm = :whsddmm', { whsddmm: cashierReceiveDto.whsddmm })
-      .andWhere('ch.whsddstatus = "F"')
+      .andWhere('ch.whsddstatus != "N"')
       .orderBy('ch.whsdddate', 'ASC')
+      .getMany();
+    return res;
+  }
+
+  async getAllDateCashierReceiveByWHSCodeAndDate( whsddno: string, whsdddate: string) {
+    const res = await this.cashierReceiveRepository
+      .createQueryBuilder('ch')
+      .where('ch.whsddno = :whsddno', { whsddno: whsddno })
+      .andWhere('DATE(ch.whsdddate) = DATE(:whsdddate)', { whsdddate: whsdddate })
+      .orderBy('ch.whsdddate', 'DESC')
       .getMany();
     return res;
   }
