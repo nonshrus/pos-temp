@@ -1,4 +1,14 @@
-import { Controller, Get, Logger, Param } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Logger,
+  Param,
+  Post,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
+import { CreateTaxInvoice } from './dto/create-tax-invoice.dto';
 import { InvoicesService } from './invoices.service';
 
 @Controller('tax_invoices')
@@ -30,6 +40,27 @@ export class TaxInvoicesController {
       }
       return {
         tax_invoice: tax_invoice,
+      };
+    } catch (error) {}
+  }
+
+  @Post('/')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async createTaxInvoices(@Body() createTaxInvoices: CreateTaxInvoice) {
+    this.logger.log('create tax invoices success');
+    const orderId = createTaxInvoices.blh_pid;
+    const username = createTaxInvoices.uname;
+    const posNo = createTaxInvoices.pos_no || 1;
+    try {
+      const taxInvoice =
+        await this.invoicesService.createTaxInvoiceWithTransaction(
+          orderId,
+          posNo,
+          username,
+        );
+      return {
+        message: 'create tax invoices success',
+        tax_invoice: taxInvoice,
       };
     } catch (error) {}
   }

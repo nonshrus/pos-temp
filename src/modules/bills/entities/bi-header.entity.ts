@@ -1,8 +1,15 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  OneToMany,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+import { BiDetailEntity } from './bi-detail.entity';
 
 @Entity('bi_header')
 export class BiHeaderEntity {
-  @PrimaryColumn()
+  @PrimaryGeneratedColumn()
   bih_pid: number; //		bigint		not null  auto_increment,	-- New Increment [PK]
 
   @Column({ type: 'varchar', length: 20 })
@@ -41,7 +48,7 @@ export class BiHeaderEntity {
 
   @Column({ type: 'varchar', length: 20 })
   bisono: string; //		varchar (20) 	null,				-- เลขที่ใบบิลอย่างย่อ vat (bl_header.sono)
-  @Column({ type: 'date' })
+  @Column({ type: 'datetime' })
   bisodate: string; //		datetime	null,				-- วันที่ใบบิลอย่างย่อ vat (bl_header.sodate)
 
   @Column({ type: 'char', length: 1 })
@@ -58,4 +65,8 @@ export class BiHeaderEntity {
   bitime: string; //  		time 		null default '00:00:00',		-- เวลาที่ทำรายการ ("hh:mm:dd")
   @Column({ type: 'char', length: 1, default: 'N' })
   bih_link: string; //		char (1)	null default 'N',			-- Status Link To Odoo
+
+  @OneToMany((type) => BiDetailEntity, (biDetail) => biDetail.bi_header)
+  @JoinColumn({ name: 'bih_pid', referencedColumnName: 'bih_pid' })
+  items?: BiDetailEntity[];
 }

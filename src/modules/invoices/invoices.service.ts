@@ -1,5 +1,16 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { Connection } from 'typeorm';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
+import DateUtils from 'src/utils/date';
+import NumberUtils from 'src/utils/number';
+import { Connection, Not, QueryRunner } from 'typeorm';
+import { BiDetailEntity } from '../bills/entities/bi-detail.entity';
+import { BiHeaderEntity } from '../bills/entities/bi-header.entity';
+import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
+import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { BlDetailRepository } from '../bills/repositories/bl-detail.repository';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
 import { BiHeaderRepository } from './repositories/bi-detail.repository';
@@ -44,5 +55,181 @@ export class InvoicesService {
     return this.biDetailRepository.findOne(params);
   }
 
-  createTaxInvoice() {}
+  async countTaxInvoiceByWHSCode(
+    warehouseCode: string,
+    date = DateUtils.getDateTZAsiaBangkok(),
+  ): Promise<number> {
+    const { count } = await this.biHeaderRepository
+      .createQueryBuilder('bih')
+      .select('count(bih.bih_pid)', 'count')
+      .where('bih.bitowhs = :warehouseCode', { warehouseCode: warehouseCode })
+      .where('DATE(bih.bidate) = :date', {
+        date: date,
+      })
+      .getRawOne();
+    return count;
+  }
+
+  async countTaxInvoiceByWHSCodeWithQueryRunner(
+    queryRunner: QueryRunner,
+    warehouseCode: string,
+    date = DateUtils.getDateTZAsiaBangkok(),
+  ): Promise<number> {
+    const { count } = await queryRunner.manager
+      .createQueryBuilder(BiHeaderEntity, 'bih')
+      .select('count(bih.bih_pid)', 'count')
+      .where('bih.bitowhs = :warehouseCode', { warehouseCode: warehouseCode })
+      .where('DATE(bih.bidate) = :date', {
+        date: date,
+      })
+      .getRawOne();
+    return count;
+  }
+
+  async createTaxInvoiceWithTransaction(
+    orderId: number,
+    posNo = 1,
+    username: string,
+  ) {
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const [bill, billItems] = await Promise.all([
+        queryRunner.manager.findOne(BlHeaderEntity, { blh_pid: orderId }),
+        queryRunner.manager.find(BlDetailEntity, {
+          blh_pid: orderId,
+          solinetype: Not('C'),
+        }),
+      ]);
+      this.logger.debug({ ...billItems });
+      const fromBillWarehouseCode = bill.sotowhs;
+
+      const countCurrentTaxInvoice =
+        await this.countTaxInvoiceByWHSCodeWithQueryRunner(
+          queryRunner,
+          fromBillWarehouseCode,
+        );
+
+      const nextBiNo = this.generateBiNo(
+        countCurrentTaxInvoice,
+        fromBillWarehouseCode,
+        posNo,
+      );
+      const currentDate = DateUtils.getDateTimeHasTime00();
+      const currentDateTime = DateUtils.getDateTimeNowFormat();
+      const currentTime = DateUtils.getCurrentTime();
+      const currentCustomer = bill.cstcode;
+      const currentBranchCustomer = bill.cstbcode;
+      const fromBillNumber = bill.sono;
+      const fromBillDate = DateUtils.getDateTimeNowFormat(
+        new Date(bill.sodate),
+      );
+      const fromBillAmount = bill.soamount;
+      const fromBillDiscount = bill.sodisc;
+      const fromBillAfterDiscount = NumberUtils.numberFormat2digit(
+        parseFloat(bill.soamount) - parseFloat(bill.sodisc),
+      );
+
+      /**
+         *
+         *
+         *  biprodamt: string; //		numeric (12,2) null default 0.00,		-- มูลค่าสินค้า
+            bitax: string; //  		numeric (8,2) 	null default 0.00,		-- ภาษีมูลค่าเพิ่ม (VAT)
+            binetamt: string; //  		numeric (12,2) null default 0.00,		-- มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม)
+         */
+      const prepareParamsHeader = this.biHeaderRepository.create({
+        bino: nextBiNo,
+        bidate: currentDate,
+        cstcode: currentCustomer,
+        cstbcode: currentBranchCustomer,
+        biamount: fromBillAmount,
+        bidisc: fromBillDiscount,
+        biafterdisc: fromBillAfterDiscount,
+        biduedate: currentDateTime,
+        bitowhs: fromBillWarehouseCode,
+        bisono: fromBillNumber,
+        bisodate: fromBillDate,
+        biuname: username,
+        bitime: currentTime,
+      });
+
+      const resBiHeaderInsert = await queryRunner.manager.insert(
+        BiHeaderEntity,
+        prepareParamsHeader,
+      );
+      this.logger.log('after insert tax invoice');
+      const headerInsertId = resBiHeaderInsert.raw.insertId;
+
+      // เตรียมข้อมูลรายงานไว้สร้าง
+      const prepareParamsItems: BiDetailEntity[] = [];
+      billItems.forEach((item) => {
+        const biDetail = this.biDetailRepository.create({
+          bih_pid: headerInsertId,
+          bino: prepareParamsHeader.bino,
+
+          bilineamt: item.solineamt,
+          iprod: item.iprod,
+          biqty: item.soqty,
+          bipricunit: item.sopricunit,
+          biserlno: item.soserlno,
+          bicstunit: item.socstunit,
+          untcode: item.untcode,
+          untconv: item.untconv,
+          qty: item.qty,
+        });
+
+        prepareParamsItems.push(biDetail);
+      });
+
+      const resBiDetailInsert = await queryRunner.manager.insert(
+        BiDetailEntity,
+        prepareParamsItems,
+      );
+      this.logger.log('after insert items tax invoice');
+      const itemIds = resBiDetailInsert.generatedMaps.map((itemId) => {
+        return itemId.bid_pid;
+      });
+
+      this.logger.debug({ ...itemIds });
+
+      // อัพเดค bino ไปยัง bill
+      // await queryRunner.manager.update(
+      //   BlHeaderEntity,
+      //   { blh_pid: orderId },
+      //   { sobino: nextBiNo },
+      // );
+
+      await queryRunner.commitTransaction();
+      return { ...prepareParamsHeader };
+    } catch (error) {
+      this.logger.error(error.code);
+      this.logger.error(error.message);
+      await queryRunner.rollbackTransaction();
+
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new BadRequestException('duplicate entity');
+      }
+
+      throw new InternalServerErrorException('something wrong');
+    } finally {
+      this.logger.log('end process create new tax invoice from bill');
+      await queryRunner.release();
+    }
+  }
+
+  private generateBiNo(
+    currentRunningNumber: number,
+    warehouseCode: string,
+    posNo = 1,
+  ) {
+    const dateFormat = DateUtils.getDateFormatYYMMDD();
+    const nextRunningNumber = NumberUtils.numberFormatPrefix0000(
+      currentRunningNumber + 1,
+    );
+    const whsCodeFormat = NumberUtils.numberFormatPrefix000(+warehouseCode);
+    const no = `BI${whsCodeFormat}${posNo}-${dateFormat}-${nextRunningNumber}`;
+    return no;
+  }
 }

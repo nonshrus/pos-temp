@@ -68,8 +68,15 @@ export function getDateTimeTZAsiaBangkok(date = new Date()) {
   return dayjs.utc(date).tz('Asia/Bangkok').format('YYYY-MM-DD HH:mm:ss');
 }
 
-export function getDateTimeTZAsiaBangkok0(date = new Date()) {
-  return dayjs.utc(date).tz('Asia/Bangkok').format('YYYY-MM-DD 00:00:00');
+export function getDateTimeTZAsiaBangkok0(
+  date = new Date(),
+  tz = 'Asia/Bangkok',
+) {
+  return dayjs.utc(date).tz(tz).format('YYYY-MM-DD 00:00:00');
+}
+
+export function getDateTimeHasTime00(date = new Date(), tz = 'Asia/Bangkok') {
+  return dayjs.utc(date).tz(tz).format('YYYY-MM-DD 00:00:00');
 }
 
 export function getDateTimeTZAsiaBangkok0TypeDate(date = new Date()) {
@@ -103,12 +110,38 @@ export function getCurrentTime(date = new Date(), tz = 'Asia/Bangkok') {
   return dayjs.utc(date).tz(tz).format('HH:mm:ss');
 }
 
-export default {
-  getDateBC,
-  getDateDC,
-  getDateTime,
-  getDateTimeNoTime,
-  getDateTZAsiaBangkok,
-  getTimeTZAsiaBangkok,
-  getDateTimeTZAsiaBangkok,
-};
+export default class DateUtils {
+  static getDateBC() {
+    return getDateBC();
+  }
+  static getDateDC() {
+    return getDateDC();
+  }
+  static getDateTime() {
+    return getDateTime();
+  }
+  static getDateTimeNoTime() {
+    return getDateTimeNoTime();
+  }
+  static getDateTZAsiaBangkok(date?: Date) {
+    return getDateTZAsiaBangkok(date);
+  }
+  static getTimeTZAsiaBangkok(date?: Date) {
+    return getTimeTZAsiaBangkok(date);
+  }
+  static getDateTimeTZAsiaBangkok(date?: Date) {
+    return getDateTimeTZAsiaBangkok(date);
+  }
+  static getDateFormatYYMMDD(date?: Date, tz?: string) {
+    return getDateFormatYYMMDD(date, tz);
+  }
+  static getDateTimeHasTime00(date?: Date, tz?: string) {
+    return getDateTimeHasTime00(date, tz);
+  }
+  static getDateTimeNowFormat(date?: Date, tz?: string) {
+    return getDateTimeNowFormat(date, tz);
+  }
+  static getCurrentTime(date?: Date, tz?: string) {
+    return getCurrentTime(date, tz);
+  }
+}

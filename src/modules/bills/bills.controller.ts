@@ -378,6 +378,15 @@ export class BillsController {
     }
   }
 
+  // @Post('/tax_invoices')
+  // async createTaxInvoices() {
+  //   this.logger.log('create tax invoices success');
+  //   return {
+  //     message: 'create tax invoices success',
+  //     tax_invoice: {},
+  //   };
+  // }
+
   @Put('/details/:order_sale_detail_id')
   async updateOrderSaleDetail(
     @Param('order_sale_detail_id') orderSaleDetailId: string,
