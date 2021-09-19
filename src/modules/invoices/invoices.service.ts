@@ -132,13 +132,19 @@ export class InvoicesService {
         parseFloat(bill.soamount) - parseFloat(bill.sodisc),
       );
 
-      /**
-         *
-         *
-         *  biprodamt: string; //		numeric (12,2) null default 0.00,		-- มูลค่าสินค้า
-            bitax: string; //  		numeric (8,2) 	null default 0.00,		-- ภาษีมูลค่าเพิ่ม (VAT)
-            binetamt: string; //  		numeric (12,2) null default 0.00,		-- มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม)
-         */
+      const taxAmount = NumberUtils.numberFormat2digit(
+        (7.0 * parseFloat(fromBillAmount)) / 107.0,
+      );
+      const productAmount = NumberUtils.numberFormat2digit(
+        parseFloat(fromBillAmount) - parseFloat(taxAmount),
+      );
+      // (parseFloat(fromBillAmount) / 107.0) * 100,
+
+      const taxInvoiceNetAmount = NumberUtils.numberFormat2digit(
+        parseFloat(productAmount) + parseFloat(taxAmount),
+      );
+      const mark = '-';
+
       const prepareParamsHeader = this.biHeaderRepository.create({
         bino: nextBiNo,
         bidate: currentDate,
@@ -153,6 +159,10 @@ export class InvoicesService {
         bisodate: fromBillDate,
         biuname: username,
         bitime: currentTime,
+        biprodamt: productAmount,
+        bitax: taxAmount,
+        binetamt: taxInvoiceNetAmount,
+        biremark: mark,
       });
 
       const resBiHeaderInsert = await queryRunner.manager.insert(
@@ -201,8 +211,16 @@ export class InvoicesService {
       //   { sobino: nextBiNo },
       // );
 
+      const newTaxInvoice = await queryRunner.manager.findOne(
+        BiHeaderEntity,
+        {
+          bih_pid: headerInsertId,
+        },
+        { relations: ['items'] },
+      );
+
       await queryRunner.commitTransaction();
-      return { ...prepareParamsHeader };
+      return newTaxInvoice;
     } catch (error) {
       this.logger.error(error.code);
       this.logger.error(error.message);
