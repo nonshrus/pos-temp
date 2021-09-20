@@ -819,3 +819,10 @@ Content-Type:  application/json
     "biremark": "หมายเหตุ",
     "biuname": "99101"
 }
+
+
+### issued tax invoices  เอาไว้ปิด สำหรับเปลี่ยน link เป็น U
+PUT {{hostname}}/tax_invoices/1130193/issued
+Content-Type:  application/json
+
+{}

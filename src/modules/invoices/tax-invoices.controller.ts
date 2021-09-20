@@ -88,4 +88,23 @@ export class TaxInvoicesController {
       };
     } catch (error) {}
   }
+
+  @Put('/:tax_invoice_id/issued')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async closeTaxInvoices(
+    @Param('tax_invoice_id') tax_invoice_id: string,
+    // @Body() updateTaxInvoice: UpdateTaxInvoice,
+  ) {
+    this.logger.log('start issued tax invoice success');
+    const orderId = parseInt('' + tax_invoice_id);
+
+    try {
+      const taxInvoice =
+        await this.invoicesService.issuedTaxInvoiceWithTransaction(orderId);
+      return {
+        message: 'issued tax invoices success',
+        tax_invoice: taxInvoice,
+      };
+    } catch (error) {}
+  }
 }
