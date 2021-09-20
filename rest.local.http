@@ -883,9 +883,11 @@ GET {{hostname}}/tax_invoices
 ### get all tax invoices
 #BI9911-210907-0001 1130179
 GET {{hostname}}/tax_invoices/1130179
+
 ### get all tax invoices
 #BI9911-210907-0001 1130179
 GET {{hostname}}/tax_invoices/BI9911-210907-0001
+
 ### create tax invoices
 POST {{hostname}}/tax_invoices
 Content-Type:  application/json
@@ -900,3 +902,12 @@ Content-Type:  application/json
 #     "uname": "99101",
 #     "pos_no": 2
 # }
+
+### update tax invoices
+PUT {{hostname}}/tax_invoices/1130193
+Content-Type:  application/json
+
+{
+    "biremark": "หมายเหตุ",
+    "biuname": "99101"
+}

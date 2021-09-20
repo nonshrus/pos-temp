@@ -13,6 +13,7 @@ import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { BlDetailRepository } from '../bills/repositories/bl-detail.repository';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
+import { UpdateTaxInvoice } from './dto/update-tax-invoice.dto';
 import { BiHeaderRepository } from './repositories/bi-detail.repository';
 import { BiDetailRepository } from './repositories/bi-header.repository';
 
@@ -249,5 +250,60 @@ export class InvoicesService {
     const whsCodeFormat = NumberUtils.numberFormatPrefix000(+warehouseCode);
     const no = `BI${whsCodeFormat}${posNo}-${dateFormat}-${nextRunningNumber}`;
     return no;
+  }
+
+  // update tax invoice
+  async updateTaxInvoiceWithTransaction(
+    taxInvoiceId: number,
+    updateTaxInvoiceDto: UpdateTaxInvoice,
+  ) {
+    this.logger.log('start process update tax invoice ' + taxInvoiceId);
+    const { pos_no, ...updateTaxInvoice } = updateTaxInvoiceDto;
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      // const [taxInvoice, taxInvoiceItems] = await Promise.all([
+      //   queryRunner.manager.findOne(BiHeaderEntity, { bih_pid: taxInvoiceId }),
+      //   queryRunner.manager.find(BiDetailEntity, {
+      //     bih_pid: taxInvoiceId,
+      //   }),
+      // ]);
+
+      const prepareParamsHeader = { ...updateTaxInvoice };
+      const resUpdateHeader = await queryRunner.manager.update(
+        BiHeaderEntity,
+        { bih_pid: taxInvoiceId },
+        prepareParamsHeader,
+      );
+
+      this.logger.debug('after update tax invoice');
+      this.logger.debug({ ...resUpdateHeader });
+
+      const headerAfterUpdate = await queryRunner.manager.findOne(
+        BiHeaderEntity,
+        {
+          bih_pid: taxInvoiceId,
+        },
+        { relations: ['items'] },
+      );
+
+      await queryRunner.commitTransaction();
+      return headerAfterUpdate;
+    } catch (error) {
+      this.logger.error(error.code);
+      this.logger.error(error.message);
+      await queryRunner.rollbackTransaction();
+
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new BadRequestException('duplicate entity');
+      }
+
+      throw new InternalServerErrorException('something wrong');
+    } finally {
+      this.logger.log('end process update tax invoice ' + taxInvoiceId);
+      await queryRunner.release();
+    }
   }
 }

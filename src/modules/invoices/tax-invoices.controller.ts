@@ -5,10 +5,12 @@ import {
   Logger,
   Param,
   Post,
+  Put,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
 import { CreateTaxInvoice } from './dto/create-tax-invoice.dto';
+import { UpdateTaxInvoice } from './dto/update-tax-invoice.dto';
 import { InvoicesService } from './invoices.service';
 
 @Controller('tax_invoices')
@@ -47,7 +49,7 @@ export class TaxInvoicesController {
   @Post('/')
   @UsePipes(new ValidationPipe({ transform: true }))
   async createTaxInvoices(@Body() createTaxInvoices: CreateTaxInvoice) {
-    this.logger.log('create tax invoices success');
+    this.logger.log('create tax invoices start process');
     const orderId = createTaxInvoices.blh_pid;
     const username = createTaxInvoices.uname;
     const posNo = createTaxInvoices.pos_no || 1;
@@ -60,6 +62,28 @@ export class TaxInvoicesController {
         );
       return {
         message: 'create tax invoices success',
+        tax_invoice: taxInvoice,
+      };
+    } catch (error) {}
+  }
+
+  @Put('/:tax_invoice_id')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async updateTaxInvoices(
+    @Param('tax_invoice_id') tax_invoice_id: string,
+    @Body() updateTaxInvoice: UpdateTaxInvoice,
+  ) {
+    this.logger.log('update tax invoice success');
+    const orderId = parseInt('' + tax_invoice_id);
+
+    try {
+      const taxInvoice =
+        await this.invoicesService.updateTaxInvoiceWithTransaction(
+          orderId,
+          updateTaxInvoice,
+        );
+      return {
+        message: 'update tax invoices success',
         tax_invoice: taxInvoice,
       };
     } catch (error) {}
