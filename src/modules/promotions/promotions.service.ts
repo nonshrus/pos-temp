@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { getDateTimeTZAsiaBangkok, getDateTZAsiaBangkok } from 'src/utils/date';
 import { ItemsService } from '../items/items.service';
 import { PromotionDateRepository } from './repositories/promotion-date.repository';
 import { PromotionRateRepository } from './repositories/promotion-rate.repository';
@@ -20,8 +21,8 @@ export class PromotionsService {
     return this.itemsService.getAllDiscountByPromotion(barcode, warehouseCode);
   }
 
-  async getAllSet(barcode: string, warehouseCode: string) {
-    return this.itemsService.getAllSetByPromotion(barcode, warehouseCode);
+  async getAllSet(warehouseCode: string, setId?: string, barcode?: string  ) {
+    return this.itemsService.getAllSetByPromotion(warehouseCode, setId, barcode);
   }
 
   async getAllExchangeByPromotion(barcode: string, warehouseCode: string) {
@@ -29,6 +30,15 @@ export class PromotionsService {
   }
 
   async getDatePromotionInWarehouse(warehouseCode: string) {
-    return this.promotionDateRepository.findOne({ pdwhs: warehouseCode });
+    return await this.promotionDateRepository
+    .createQueryBuilder('item')
+    .where('item.pdwhs = :pdwhs', { pdwhs: warehouseCode })  
+    .andWhere('TIMESTAMP(CONCAT(item.pdfdate," ",item.pdftime)) <= TIMESTAMP(:datenow)', {
+      datenow: getDateTimeTZAsiaBangkok(),
+    })
+    .andWhere('TIMESTAMP(CONCAT(item.pdtdate," ",item.pdttime)) >= TIMESTAMP(:datenow)', {
+      datenow: getDateTimeTZAsiaBangkok(),
+    })
+    .getOne();
   }
 }

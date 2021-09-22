@@ -210,10 +210,10 @@ export class ItemsService {
     return discounts;
   }
 
-  async getAllSetByPromotion(
-    barcode: string,
-    warehouseCode?: string,
+  async getAllSetByPromotion(    
+    warehouseCode: string,
     setid?: string,
+    barcode?: string,
   ) {
     const queryCommand = this.itemSetRepository.createQueryBuilder('s');
     if (barcode) {
@@ -227,9 +227,8 @@ export class ItemsService {
     if (setid) {
       queryCommand.andWhere('s.setid = :setid', { setid });
     }
-
-    const sets = await queryCommand.getMany();
-    return sets;
+   
+    return await queryCommand.orderBy('s.setid','DESC').getMany();
   }
 
   async getAllExchangeByPromotion(barcode: string, warehouseCode?: string) {
