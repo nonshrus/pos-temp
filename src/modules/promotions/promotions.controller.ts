@@ -59,7 +59,7 @@ export class PromotionsController {
 
     return {
       ...promotion,
-      promotion_date: promotionDate??[],
+      promotion_date: promotionDate??{},
       discounts,
       set: setChilds.shift(),
       exchanges: exchanges,
