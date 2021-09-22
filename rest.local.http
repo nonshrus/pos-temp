@@ -846,6 +846,11 @@ GET {{hostname}}/promotions/product/0601100000333/warehouse/001 HTTP/1.1
 ### get all amount Bath
 GET {{hostname}}/amount/ HTTP/1.1
 
+############################### Controller Money ################################
+
+### get amount thai text
+GET {{hostname}}/money/text_baht/345.40 HTTP/1.1
+
 ############################### Controller Cashiers CCF ################################
 ### get Cash Report by warehouse code
 GET {{hostname}}/cashiers/991/ccf/report?whsddyyyy=2020&whsddmm=11 HTTP/1.1

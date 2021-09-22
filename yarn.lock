@@ -5323,6 +5323,11 @@ text-table@^0.2.0:
   resolved "https://registry.yarnpkg.com/text-table/-/text-table-0.2.0.tgz#7f5ee823ae805207c00af2df4a84ec3fcfa570b4"
   integrity sha1-f17oI66AUgfACvLfSoTsP8+lcLQ=
 
+thai-baht-text@^1.0.8:
+  version "1.0.8"
+  resolved "https://registry.yarnpkg.com/thai-baht-text/-/thai-baht-text-1.0.8.tgz#b91686b7a8758c8a34b1ab74c8a5e0bf2057dec8"
+  integrity sha512-kACkhZ5tiXe65dxAArEGHK1LxLzl3ciK8U6OprQ/gyeF4y4sCWr95d7t+wzqk3CaJFN5DF4rbDGmx6gyVeEqPA==
+
 thenify-all@^1.0.0:
   version "1.6.0"
   resolved "https://registry.yarnpkg.com/thenify-all/-/thenify-all-1.6.0.tgz#1a1918d402d8fc3f98fbf234db0bcc8cc10e9726"
