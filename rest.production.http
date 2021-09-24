@@ -752,8 +752,7 @@ GET {{hostname}}/cashiers/991/receive?status=U  HTTP/1.1
 
 ############################### Controller Promotions ################################
 ### get promotion by barcode
-GET {{hostname}}/promotions/product/0601100000333/warehouse/001 HTTP/1.1
-
+GET {{hostname}}/promotions/product/1110005032/warehouse/991 HTTP/1.1
 
 
 ############################### Controller Amount Bath Rate ################################

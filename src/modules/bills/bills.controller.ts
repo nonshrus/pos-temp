@@ -200,7 +200,7 @@ export class BillsController {
       .padStart(4, '0');
     const whsCodeFormat = saveBlHeaderDto.sotowhs.toString().padStart(3, '0');
     // !FIXME: ทำให้ pos no มาจากระบบ
-    const posNo = 1;
+    const posNo = saveBlHeaderDto.soposno;
     saveBlHeaderDto.sono = `BL${whsCodeFormat}${posNo}-${dateFormat}-${countBillTodayFormat}`;
     saveBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
     saveBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok();
