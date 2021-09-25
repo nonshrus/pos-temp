@@ -4,6 +4,7 @@ import { Connection } from 'typeorm';
 import { ItemEntity } from './entities/item.entity';
 import { ItemBarcodeRepository } from './repositories/item-barcode.repository';
 import { ItemDiscountRepository } from './repositories/item-discount.repository';
+import { ItemLineDiscountEntity} from './entities/item-line-discount.entity';
 import { ItemLineDiscountRepository } from './repositories/item-line-discount.repository';
 import { ItemExchangeRepository } from './repositories/item-exchange.repository';
 import { ItemSetRepository } from './repositories/item-set.repository';
@@ -306,5 +307,17 @@ export class ItemsService {
         .where('item_line_discount.ldwhs = :whsCode', { whsCode: whsCode })
         .getMany()
     );
+  }
+
+  async updateLineDiscountCreditByWhsCode(
+    whsCode: string,ldgroup: string,creditLimit: number,
+  ) {
+    return this.itemLineDiscountRepository
+    .createQueryBuilder('discount')
+    .update(ItemLineDiscountEntity)
+    .set({'ldcreditlimit': creditLimit})
+    .where('item_line_discount.ldwhs = :whsCode', { whsCode: whsCode })
+    .andWhere('item_line_discount.ldgroup = :ldgroup', { ldgroup: ldgroup })
+    .execute();
   }
 }

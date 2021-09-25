@@ -13,6 +13,7 @@ import { SaveBlHeaderDto } from './dto/save-bl-header-request.dto.js';
 import { SaveBlDetailDto } from './dto/save-bl-detail-request.dto.js';
 import { BlHeaderEntity } from './entities/bl-header.entity';
 import { BlDetailEntity } from './entities/bl-detail.entity';
+import { ItemLineDiscountEntity } from '../items/entities/item-line-discount.entity';
 import {
   getCurrentTime,
   getDateFormatYYMMDD,
@@ -191,7 +192,7 @@ export class BillsService {
     return this.blDetailRepository.find({
       ...option,
       order: {
-        bld_pid: 'DESC',
+        bld_pid: 'ASC',
       },
     });
   }
@@ -288,6 +289,7 @@ export class BillsService {
       .andWhere('DATE(blh.sodate) = DATE(:current_date)', {
         current_date: currentDate,
       })
+      .orderBy('c.bld_pid','ASC')
       // .andWhere('DATE(bl_header.sodate) = DATE(:datenow)', { datenow: date })
       .getMany();
     return bills;
@@ -1011,6 +1013,8 @@ export class BillsService {
         updateBlDetailDto.socanceltime = getTimeTZAsiaBangkok();
       }
 
+     
+
       const queryGetDetail = queryRunner.manager.findOneOrFail(BlDetailEntity, {
         where: { bld_pid: orderSaleDetailId },
       });
@@ -1022,6 +1026,22 @@ export class BillsService {
         where: { blh_pid: orderSaleDetail.blh_pid },
       });
       const orderSale = await queryGetHeader;
+
+      const queryGetPromotionLineDiscount = queryRunner.manager.findOneOrFail(ItemLineDiscountEntity, {
+        where: { ldgroup: updateBlDetailDto.solinetype, ldwhs: orderSale.sotowhs, ldstatus: 'O' },
+      });
+      const promotionLineDiscount = await queryGetPromotionLineDiscount;
+      if (promotionLineDiscount) {
+        const creditlimit =  promotionLineDiscount.ldcreditlimit - parseFloat(updateBlDetailDto.sopricdisc)
+        const prepareLineDiscountParams = {
+          ldcreditlimit: creditlimit
+        }
+        await queryRunner.manager.update(
+          ItemLineDiscountEntity,
+          {  ldgroup: updateBlDetailDto.solinetype, ldwhs: orderSale.sotowhs },
+          prepareLineDiscountParams
+        );
+      }
 
       let prepareParams = { ...orderSaleDetail, ...updateBlDetailDto };
       // คำนวน Qty and amount
@@ -1072,7 +1092,7 @@ export class BillsService {
         const paramsUpdateHeader = {
           soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
         };
-
+      
         await queryRunner.manager.update(
           BlHeaderEntity,
           { blh_pid: orderSale.blh_pid },

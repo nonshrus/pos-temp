@@ -532,12 +532,12 @@ Content-Type:  application/json
 {}
 
 ### update order sale detail 81464005 81463811
-PUT {{hostname}}/bills/details/81464005
+PUT {{hostname}}/bills/details/81464498
 Content-Type:  application/json
 
 {
-    "soqty": 0,
-    "solinetype": "C"
+    "sopricdisc": 10,
+    "solinetype": "B"
 }
 
 # !ยกเลิก วันที่ 2021-09-11

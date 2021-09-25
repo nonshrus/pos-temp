@@ -29,16 +29,32 @@ export class PromotionsService {
     return this.itemsService.getAllExchangeByPromotion(barcode, warehouseCode);
   }
 
+  async getAllExchangeRateByPromotion(warehouseCode: string) {
+    return this.promotionRateRepository
+    .createQueryBuilder('item')
+    .where('item.prwhs = :prwhs', { prwhs: warehouseCode })  
+    .getMany();
+  }
+
   async getDatePromotionInWarehouse(warehouseCode: string) {
     return await this.promotionDateRepository
     .createQueryBuilder('item')
     .where('item.pdwhs = :pdwhs', { pdwhs: warehouseCode })  
-    .andWhere('TIMESTAMP(CONCAT(item.pdfdate," ",item.pdftime)) <= TIMESTAMP(:datenow)', {
+    .andWhere('DATE(item.pdfdate) <= DATE(:datenow)', {
       datenow: getDateTimeTZAsiaBangkok(),
     })
-    .andWhere('TIMESTAMP(CONCAT(item.pdtdate," ",item.pdttime)) >= TIMESTAMP(:datenow)', {
+    .andWhere('DATE(item.pdtdate) >= DATE(:datenow)', {
+      datenow: getDateTimeTZAsiaBangkok(),
+    })
+    .andWhere('TIME(item.pdftime) <= TIME(:datenow)', {
+      datenow: getDateTimeTZAsiaBangkok(),
+    })
+    .andWhere('TIME(item.pdttime) >= TIME(:datenow)', {
       datenow: getDateTimeTZAsiaBangkok(),
     })
     .getOne();
   }
+
+  
+
 }
