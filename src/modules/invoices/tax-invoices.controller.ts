@@ -93,6 +93,7 @@ export class TaxInvoicesController {
     } catch (error) {}
   }
 
+  // * เริ่ม completed tax invoice 2021-09-27
   @Post('/completed')
   @UsePipes(new ValidationPipe({ transform: true }))
   async completedTaxInvoices(
@@ -125,7 +126,7 @@ export class TaxInvoicesController {
     }
   }
 
-  // ! delicate
+  // ! delicate ยกเลิกการใช้งาน 2021-09-27
   @Put('/:tax_invoice_id/issued')
   @UsePipes(new ValidationPipe({ transform: true }))
   async issuedTaxInvoices(
