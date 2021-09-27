@@ -921,12 +921,22 @@ Content-Type:  application/json
 }
 
 ### update tax invoices
+### update ข้อมูลฟิลไหน ก็ส่งแค่ตัวนั้น
+### /update-tax-invoice.dto
 PUT {{hostname}}/tax_invoices/1130193
 Content-Type:  application/json
 
 {
+    // หมายเหตุ
     "biremark": "หมายเหตุ",
-    "biuname": "99101"
+    // รหัสพนังานที่ทำรายการ
+    "biuname": "99101",
+    // รหัสสมาชิก
+    "cstcode": "0000",
+    // รหัสสาขาสมาชิก
+    "cstbcode": "000000",
+    // สถานะรายการ
+    "bistatus": "C"
 }
 
 ### ! delicate ยกเลิกการใช้งาน
