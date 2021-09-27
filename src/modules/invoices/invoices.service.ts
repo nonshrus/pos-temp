@@ -13,6 +13,7 @@ import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { BlDetailRepository } from '../bills/repositories/bl-detail.repository';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
+import { CompletedTaxInvoiceDto } from './dto/completed-tax-invoice.dto';
 import { UpdateTaxInvoice } from './dto/update-tax-invoice.dto';
 import { BiHeaderRepository } from './repositories/bi-detail.repository';
 import { BiDetailRepository } from './repositories/bi-header.repository';
@@ -300,6 +301,7 @@ export class InvoicesService {
     }
   }
 
+  // ! delicate ยกเลิก
   // issued process tax invoice
   async issuedTaxInvoiceWithTransaction(
     taxInvoiceId: number,
@@ -393,26 +395,38 @@ export class InvoicesService {
 
   // process tax invoice completed
   async completedTaxInvoiceWithTransaction(
-    taxInvoiceId: number,
-    // updateTaxInvoiceDto: UpdateTaxInvoice,
+    // taxInvoiceId: number,
+    completedTaxInvoiceDto: CompletedTaxInvoiceDto,
   ) {
-    this.logger.log('start process update tax invoice ' + taxInvoiceId);
+    this.logger.log(
+      'start process completed tax invoice ' +
+        completedTaxInvoiceDto.tax_invoice_id,
+    );
     // const { pos_no, ...updateTaxInvoice } = updateTaxInvoiceDto;
     const queryRunner = this.myposConnection.createQueryRunner();
+    const taxInvoiceId = parseInt(completedTaxInvoiceDto.tax_invoice_id);
+    const taxInvoiceNo = completedTaxInvoiceDto.tax_invoice_no;
+
     try {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
-      const taxInvoice = await queryRunner.manager.findOne(BiHeaderEntity, {
-        bih_pid: taxInvoiceId,
-      });
+      let taxInvoice = null;
+      if (taxInvoiceId > 0) {
+        taxInvoice = await queryRunner.manager.findOne(BiHeaderEntity, {
+          bih_pid: taxInvoiceId,
+        });
+      }
 
-      // const [taxInvoice, taxInvoiceItems] = await Promise.all([
-      //   queryRunner.manager.findOne(BiHeaderEntity, { bih_pid: taxInvoiceId }),
-      //   queryRunner.manager.find(BiDetailEntity, {
-      //     bih_pid: taxInvoiceId,
-      //   }),
-      // ]);
+      if (taxInvoiceNo && taxInvoiceNo !== '') {
+        taxInvoice = await queryRunner.manager.findOne(BiHeaderEntity, {
+          bino: taxInvoiceNo,
+        });
+      }
+
+      if (!taxInvoice) {
+        throw new BadRequestException('Not Key to check tax invoice');
+      }
 
       if (taxInvoice.bistatus === 'C') {
         this.logger.log('not process because tax invoice cancel');
@@ -427,7 +441,7 @@ export class InvoicesService {
         return headerAfterUpdate;
       }
 
-      this.logger.log('update tax invoice to link');
+      this.logger.log('update tax invoice to link U');
       const prepareParamsHeader = { bistatus: 'U', bih_link: 'U' };
       const resUpdateHeader = await queryRunner.manager.update(
         BiHeaderEntity,
@@ -470,6 +484,10 @@ export class InvoicesService {
       this.logger.error(error.code);
       this.logger.error(error.message);
       await queryRunner.rollbackTransaction();
+
+      if (error.code === 'undefined') {
+        throw new BadRequestException(error.message);
+      }
 
       if (error.code === 'ER_DUP_ENTRY') {
         throw new BadRequestException('duplicate entity');

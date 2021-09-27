@@ -1,8 +1,11 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
+  InternalServerErrorException,
   Logger,
+  NotFoundException,
   Param,
   Post,
   Put,
@@ -91,29 +94,35 @@ export class TaxInvoicesController {
   }
 
   @Post('/completed')
-  // @UsePipes(new ValidationPipe({ transform: true }))
+  @UsePipes(new ValidationPipe({ transform: true }))
   async completedTaxInvoices(
     @Body()
     completedTaxInvoice: CompletedTaxInvoiceDto,
   ) {
-    this.logger.log('start issued tax invoice success');
-    const taxInvoiceId = completedTaxInvoice.tax_invoice_id;
-    const taxInvoiceNo = completedTaxInvoice.tax_invoice_no;
-
-    // if(!taxInvoiceId) {
-
-    // }
+    this.logger.log('start completed tax invoice success');
 
     try {
       const taxInvoice =
         await this.invoicesService.completedTaxInvoiceWithTransaction(
-          taxInvoiceId,
+          completedTaxInvoice,
         );
       return {
-        message: 'issued tax invoices success',
+        message: 'completed tax invoices success',
         tax_invoice: taxInvoice,
       };
-    } catch (error) {}
+    } catch (error) {
+      this.logger.error(error);
+
+      if (error.code === 400) {
+        throw new BadRequestException('Wrong Param');
+      }
+
+      if (error.code === 404 || error.code === undefined) {
+        throw new NotFoundException('Not Found');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    }
   }
 
   // ! delicate

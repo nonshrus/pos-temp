@@ -2,8 +2,8 @@ import { IsInt, IsOptional, IsString } from 'class-validator';
 
 export class CompletedTaxInvoiceDto {
   @IsOptional()
-  @IsInt()
-  tax_invoice_id: number;
+  @IsString()
+  tax_invoice_id: string;
 
   @IsOptional()
   @IsString()

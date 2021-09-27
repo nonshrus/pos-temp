@@ -815,6 +815,16 @@ Content-Type:  application/json
 #     "pos_no": 2
 # }
 
+### completed tax invoices
+POST {{hostname}}/tax_invoices/completed
+Content-Type:  application/json
+
+{
+    // จบ
+    "tax_invoice_id": "1130179"
+    # "tax_invoice_no": "BI-"
+}
+
 ### update tax invoices
 PUT {{hostname}}/tax_invoices/1130193
 Content-Type:  application/json
@@ -824,9 +834,9 @@ Content-Type:  application/json
     "biuname": "99101"
 }
 
-
+### ! delicate ยกเลิกการใช้งาน
 ### issued tax invoices  เอาไว้ปิด สำหรับเปลี่ยน link เป็น U
-PUT {{hostname}}/tax_invoices/1130193/issued
-Content-Type:  application/json
+# PUT {{hostname}}/tax_invoices/1130193/issued
+# Content-Type:  application/json
 
-{}
+# {}
