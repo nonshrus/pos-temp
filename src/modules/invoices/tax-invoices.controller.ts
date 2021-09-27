@@ -9,6 +9,7 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
+import { CompletedTaxInvoiceDto } from './dto/completed-tax-invoice.dto';
 import { CreateTaxInvoice } from './dto/create-tax-invoice.dto';
 import { UpdateTaxInvoice } from './dto/update-tax-invoice.dto';
 import { InvoicesService } from './invoices.service';
@@ -50,9 +51,9 @@ export class TaxInvoicesController {
   @UsePipes(new ValidationPipe({ transform: true }))
   async createTaxInvoices(@Body() createTaxInvoices: CreateTaxInvoice) {
     this.logger.log('create tax invoices start process');
-    const orderId = createTaxInvoices.blh_pid;
+    const orderId = parseInt(createTaxInvoices.blh_pid);
     const username = createTaxInvoices.uname;
-    const posNo = createTaxInvoices.pos_no || 1;
+    const posNo = createTaxInvoices.pos_no || '1';
     try {
       const taxInvoice =
         await this.invoicesService.createTaxInvoiceWithTransaction(
@@ -89,9 +90,36 @@ export class TaxInvoicesController {
     } catch (error) {}
   }
 
+  @Post('/completed')
+  // @UsePipes(new ValidationPipe({ transform: true }))
+  async completedTaxInvoices(
+    @Body()
+    completedTaxInvoice: CompletedTaxInvoiceDto,
+  ) {
+    this.logger.log('start issued tax invoice success');
+    const taxInvoiceId = completedTaxInvoice.tax_invoice_id;
+    const taxInvoiceNo = completedTaxInvoice.tax_invoice_no;
+
+    // if(!taxInvoiceId) {
+
+    // }
+
+    try {
+      const taxInvoice =
+        await this.invoicesService.completedTaxInvoiceWithTransaction(
+          taxInvoiceId,
+        );
+      return {
+        message: 'issued tax invoices success',
+        tax_invoice: taxInvoice,
+      };
+    } catch (error) {}
+  }
+
+  // ! delicate
   @Put('/:tax_invoice_id/issued')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async closeTaxInvoices(
+  async issuedTaxInvoices(
     @Param('tax_invoice_id') tax_invoice_id: string,
     // @Body() updateTaxInvoice: UpdateTaxInvoice,
   ) {
