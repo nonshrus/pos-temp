@@ -24,12 +24,15 @@ export class PromotionsController {
       throw new BadRequestException('Invalid wrong');
     }
 
-    const [promotion, discounts, sets, promotionDate] =
+    const [promotion, discounts, sets, promotionDate,exchanges] =
       await Promise.all([
         this.promotionService.searchOnePromotionWithBarcode(barcode),
         this.promotionService.getAllDiscount(barcode, warehouse_code),
         this.promotionService.getAllSet(warehouse_code, '', barcode ),       
         this.promotionService.getDatePromotionInWarehouse(warehouse_code),
+        this.promotionService.getAllExchangeByPromotion(
+          warehouse_code, barcode
+        ),
       ]);
       let setChilds;
 
@@ -57,6 +60,7 @@ export class PromotionsController {
       promotion_date: promotionDate??{},
       discounts,
       set: setChilds.shift(),
+      exchanges
     };
   }
 

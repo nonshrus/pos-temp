@@ -232,11 +232,12 @@ export class ItemsService {
     return await queryCommand.orderBy('s.setid','DESC').getMany();
   }
 
-  async getAllExchangeByPromotion(warehouseCode?: string) {
+  async getAllExchangeByPromotion(warehouseCode: string,barcode ?: string) {
     const queryCommand = this.itemExchangeRepository.createQueryBuilder('ex');
-    // if (barcode) {
-    //   queryCommand.andWhere('ex.ieiprod = :barcode', { barcode });
-    // }
+    if (barcode) {
+      queryCommand.andWhere('ex.ieiprod = :barcode', { barcode });
+    }
+
     if (warehouseCode) {
       queryCommand.andWhere('ex.iewhs = :warehouseCode', { warehouseCode });
     }
