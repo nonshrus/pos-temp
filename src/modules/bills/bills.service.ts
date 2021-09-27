@@ -1070,23 +1070,20 @@ export class BillsService {
         prepareParams,
       );
 
-      if (updateBlDetailDto.bldstatus === 'U') {
-        const newSoLineAmount = parseFloat(prepareParams.solineamt);
-        const oldTotalAmount =
-          parseFloat(orderSale.soamount) -
-          parseFloat(orderSaleDetail.solineamt);
-        const nextTotalAmount = oldTotalAmount + newSoLineAmount;
+      const newSoLineAmount = parseFloat(prepareParams.solineamt);
+      const oldTotalAmount =
+        parseFloat(orderSale.soamount) - parseFloat(orderSaleDetail.solineamt);
+      const nextTotalAmount = oldTotalAmount + newSoLineAmount;
 
-        const paramsUpdateHeader = {
-          soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
-        };
+      const paramsUpdateHeader = {
+        soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
+      };
 
-        await queryRunner.manager.update(
-          BlHeaderEntity,
-          { blh_pid: orderSale.blh_pid },
-          paramsUpdateHeader,
-        );
-      }
+      await queryRunner.manager.update(
+        BlHeaderEntity,
+        { blh_pid: orderSale.blh_pid },
+        paramsUpdateHeader,
+      );
 
       if (updateBlDetailDto.bldstatus === 'C') {
         const newSoLineAmount = parseFloat('0.00');
