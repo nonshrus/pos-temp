@@ -1027,11 +1027,13 @@ export class BillsService {
       });
       const orderSale = await queryGetHeader;
 
-      const queryGetPromotionLineDiscount = queryRunner.manager.findOneOrFail(ItemLineDiscountEntity, {
+
+      const queryGetPromotionLineDiscount = queryRunner.manager.findOne(ItemLineDiscountEntity, {
         where: { ldgroup: updateBlDetailDto.solinetype, ldwhs: orderSale.sotowhs, ldstatus: 'O' },
       });
       const promotionLineDiscount = await queryGetPromotionLineDiscount;
       if (promotionLineDiscount) {
+        this.logger.log('update line discount credit end process');
         const creditlimit =  promotionLineDiscount.ldcreditlimit - parseFloat(updateBlDetailDto.sopricdisc)
         const prepareLineDiscountParams = {
           ldcreditlimit: creditlimit
@@ -1042,6 +1044,7 @@ export class BillsService {
           prepareLineDiscountParams
         );
       }
+    
 
       let prepareParams = { ...orderSaleDetail, ...updateBlDetailDto };
       // คำนวน Qty and amount
