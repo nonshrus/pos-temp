@@ -25,12 +25,12 @@ export class PromotionsService {
     return this.itemsService.getAllSetByPromotion(warehouseCode, setId, barcode);
   }
 
-  async getAllExchangeByPromotion(barcode: string, warehouseCode: string) {
-    return this.itemsService.getAllExchangeByPromotion(barcode, warehouseCode);
+  async getAllExchangeByPromotion(warehouseCode: string) {
+    return this.itemsService.getAllExchangeByPromotion(warehouseCode);
   }
 
   async getAllExchangeRateByPromotion(warehouseCode: string) {
-    return this.promotionRateRepository
+    return await this.promotionRateRepository
     .createQueryBuilder('item')
     .where('item.prwhs = :prwhs', { prwhs: warehouseCode })  
     .getMany();

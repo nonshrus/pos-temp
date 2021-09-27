@@ -24,15 +24,11 @@ export class PromotionsController {
       throw new BadRequestException('Invalid wrong');
     }
 
-    const [promotion, discounts, sets, exchanges, promotionDate] =
+    const [promotion, discounts, sets, promotionDate] =
       await Promise.all([
         this.promotionService.searchOnePromotionWithBarcode(barcode),
         this.promotionService.getAllDiscount(barcode, warehouse_code),
-        this.promotionService.getAllSet(warehouse_code, '', barcode ),
-        this.promotionService.getAllExchangeByPromotion(
-          barcode,
-          warehouse_code,
-        ),
+        this.promotionService.getAllSet(warehouse_code, '', barcode ),       
         this.promotionService.getDatePromotionInWarehouse(warehouse_code),
       ]);
       let setChilds;
@@ -61,10 +57,33 @@ export class PromotionsController {
       promotion_date: promotionDate??{},
       discounts,
       set: setChilds.shift(),
+    };
+  }
+
+  @Get('/exchange/:warehouse_code')
+  async searchPromotionExchange(
+    @Param('warehouse_code') warehouse_code: string,
+  ) {
+    if (!warehouse_code) {
+      throw new BadRequestException('Invalid wrong');
+    }
+
+    const [exchanges, exchangesRate, promotionDate] =
+      await Promise.all([      
+        this.promotionService.getAllExchangeByPromotion(
+          warehouse_code,
+        ),
+        this.promotionService.getAllExchangeRateByPromotion(
+          warehouse_code,
+        ),
+        this.promotionService.getDatePromotionInWarehouse(warehouse_code),
+      ]);    
+
+    return {
+      promotion_date: promotionDate??{},
+      exchanges_rate: exchangesRate,
       exchanges: exchanges,
     };
-
-    // throw new BadRequestException('Invalid wrong');
   }
 
   
