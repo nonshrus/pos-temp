@@ -25,8 +25,8 @@ export class PromotionsService {
     return this.itemsService.getAllSetByPromotion(warehouseCode, setId, barcode);
   }
 
-  async getAllExchangeByPromotion(warehouseCode: string) {
-    return this.itemsService.getAllExchangeByPromotion(warehouseCode);
+  async getAllExchangeByPromotion(warehouseCode: string, barcode?: string) {
+    return this.itemsService.getAllExchangeByPromotion(warehouseCode, barcode);
   }
 
   async getAllExchangeRateByPromotion(warehouseCode: string) {
