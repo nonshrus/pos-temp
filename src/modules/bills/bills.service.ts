@@ -1136,7 +1136,7 @@ export class BillsService {
     this.logger.log('running pre payment ' + orderSaleId);
     // const { items, ...orderSaleHeader } = updateBlHeaderDto;
     const queryRunner = this.myposConnection.createQueryRunner();
-
+    updateBlHeaderDto.sostatus = 'U';
     updateBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok0();
 
     this.logger.log('item update');

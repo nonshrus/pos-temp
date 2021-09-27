@@ -4,7 +4,7 @@ import { Connection } from 'typeorm';
 import { ItemEntity } from './entities/item.entity';
 import { ItemBarcodeRepository } from './repositories/item-barcode.repository';
 import { ItemDiscountRepository } from './repositories/item-discount.repository';
-import { ItemLineDiscountEntity} from './entities/item-line-discount.entity';
+import { ItemLineDiscountEntity } from './entities/item-line-discount.entity';
 import { ItemLineDiscountRepository } from './repositories/item-line-discount.repository';
 import { ItemExchangeRepository } from './repositories/item-exchange.repository';
 import { ItemSetRepository } from './repositories/item-set.repository';
@@ -24,7 +24,6 @@ export class ItemsService {
     private itemBarcodeRepository: ItemBarcodeRepository,
     private unitRepository: UnitRepository,
     private itemLineDiscountRepository: ItemLineDiscountRepository,
-    
   ) {}
 
   async getAllItems(option: BaseOptionParam): Promise<ItemEntity[]> {
@@ -45,10 +44,25 @@ export class ItemsService {
     return search;
   }
 
-  async searchItemByBarcode(
-    barcode: string,
-    option: BaseOptionParam = { take: 10 },
-  ): Promise<any> {
+  async getItemByBarcode(barcode: string): Promise<any> {
+    this.logger.log('search barcode ' + barcode);
+    const search = await this.itemBarcodeRepository
+      .createQueryBuilder('item_barcode')
+      .select('item_barcode.barcode')
+      .addSelect('item', 'item')
+      .leftJoin('item_barcode.item', 'item', 'item_barcode.parcode = item.iprod')
+      .leftJoinAndSelect('item.unit', 'unit')
+      .leftJoinAndSelect('item.brand', 'brand')
+      .leftJoinAndSelect('item.group', 'group')
+      .where('item_barcode.barcode like :barcode', {
+        barcode: '%' + barcode + '%',
+      })
+      .addOrderBy('item.idesc', 'ASC')
+      .getOne();
+    return search;
+  }
+
+  async searchItemByBarcode(barcode: string, option: BaseOptionParam = { take: 10 }): Promise<any> {
     this.logger.log('search barcode ' + barcode);
     const search = await this.itemRepository
       .createQueryBuilder('item')
@@ -173,14 +187,11 @@ export class ItemsService {
       .leftJoinAndSelect('item.unit', 'unit')
       .leftJoinAndSelect('item.brand', 'brand')
       .leftJoinAndSelect('item.group', 'group')
-      .where(
-        '(item.iprod LIKE :iprod) OR (item.idesc LIKE :idesc) AND item.iactive =:iactive',
-        {
-          iprod: '%' + searchQuery + '%',
-          idesc: '%' + searchQuery + '%',
-          iactive: 'Y',
-        },
-      )
+      .where('(item.iprod LIKE :iprod) OR (item.idesc LIKE :idesc) AND item.iactive =:iactive', {
+        iprod: '%' + searchQuery + '%',
+        idesc: '%' + searchQuery + '%',
+        iactive: 'Y',
+      })
 
       .take(option.take)
       .skip(option.skip)
@@ -188,11 +199,7 @@ export class ItemsService {
     return search;
   }
 
-  async getAllDiscountByPromotion(
-    barcode: string,
-    warehouseCode?: string,
-    seq?: string,
-  ) {
+  async getAllDiscountByPromotion(barcode: string, warehouseCode?: string, seq?: string) {
     const queryCommand = this.itemDiscountRepository.createQueryBuilder('d');
 
     if (barcode) {
@@ -211,11 +218,7 @@ export class ItemsService {
     return discounts;
   }
 
-  async getAllSetByPromotion(    
-    warehouseCode: string,
-    setid?: string,
-    barcode?: string,
-  ) {
+  async getAllSetByPromotion(warehouseCode: string, setid?: string, barcode?: string) {
     const queryCommand = this.itemSetRepository.createQueryBuilder('s');
     if (barcode) {
       queryCommand.andWhere('s.setprod = :barcode', { barcode });
@@ -228,11 +231,11 @@ export class ItemsService {
     if (setid) {
       queryCommand.andWhere('s.setid = :setid', { setid });
     }
-   
-    return await queryCommand.orderBy('s.setid','DESC').getMany();
+
+    return await queryCommand.orderBy('s.setid', 'DESC').getMany();
   }
 
-  async getAllExchangeByPromotion(warehouseCode: string,barcode ?: string) {
+  async getAllExchangeByPromotion(warehouseCode: string, barcode?: string) {
     const queryCommand = this.itemExchangeRepository.createQueryBuilder('ex');
     if (barcode) {
       queryCommand.andWhere('ex.ieiprod = :barcode', { barcode });
@@ -298,26 +301,20 @@ export class ItemsService {
       .execute();
   }
 
-  async getLineDiscountByWhsCode(
-    whsCode: string,
-  ) {
-    return (
-      this.itemLineDiscountRepository
-        .createQueryBuilder('item_line_discount')
-        .where('item_line_discount.ldwhs = :whsCode', { whsCode: whsCode })
-        .getMany()
-    );
+  async getLineDiscountByWhsCode(whsCode: string) {
+    return this.itemLineDiscountRepository
+      .createQueryBuilder('item_line_discount')
+      .where('item_line_discount.ldwhs = :whsCode', { whsCode: whsCode })
+      .getMany();
   }
 
-  async updateLineDiscountCreditByWhsCode(
-    whsCode: string,ldgroup: string,creditLimit: number,
-  ) {
+  async updateLineDiscountCreditByWhsCode(whsCode: string, ldgroup: string, creditLimit: number) {
     return this.itemLineDiscountRepository
-    .createQueryBuilder('discount')
-    .update(ItemLineDiscountEntity)
-    .set({'ldcreditlimit': creditLimit})
-    .where('item_line_discount.ldwhs = :whsCode', { whsCode: whsCode })
-    .andWhere('item_line_discount.ldgroup = :ldgroup', { ldgroup: ldgroup })
-    .execute();
+      .createQueryBuilder('discount')
+      .update(ItemLineDiscountEntity)
+      .set({ ldcreditlimit: creditLimit })
+      .where('item_line_discount.ldwhs = :whsCode', { whsCode: whsCode })
+      .andWhere('item_line_discount.ldgroup = :ldgroup', { ldgroup: ldgroup })
+      .execute();
   }
 }

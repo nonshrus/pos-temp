@@ -1,11 +1,4 @@
-import {
-  BadRequestException,
-  Controller,
-  Get,
-  Logger,
-  Param,
-  Query,
-} from '@nestjs/common';
+import { BadRequestException, Controller, Get, Logger, Param, Query } from '@nestjs/common';
 import { LessThan } from 'typeorm';
 import { PromotionsService } from './promotions.service';
 
@@ -24,81 +17,63 @@ export class PromotionsController {
       throw new BadRequestException('Invalid wrong');
     }
 
-    const [promotion, discounts, sets, promotionDate,exchanges] =
-      await Promise.all([
-        this.promotionService.searchOnePromotionWithBarcode(barcode),
-        this.promotionService.getAllDiscount(barcode, warehouse_code),
-        this.promotionService.getAllSet(warehouse_code, '', barcode ),       
-        this.promotionService.getDatePromotionInWarehouse(warehouse_code),
-        this.promotionService.getAllExchangeByPromotion(
-          warehouse_code, barcode
-        ),
-      ]);
-      let setChilds;
+    const [promotion, discounts, sets, promotionDate, exchanges] = await Promise.all([
+      this.promotionService.getItemByBarcode(barcode),
+      this.promotionService.getAllDiscount(barcode, warehouse_code),
+      this.promotionService.getAllSet(warehouse_code, '', barcode),
+      this.promotionService.getDatePromotionInWarehouse(warehouse_code),
+      this.promotionService.getAllExchangeByPromotion(warehouse_code, barcode),
+    ]);
+    let setChilds;
 
-      if(sets){
-        setChilds = sets.map(
-          async (item) => {
-           const childs = await this.promotionService.getAllSet(
-              item.setwhs,item.setid
+    if (sets) {
+      setChilds = sets.map(async (item) => {
+        const childs = await this.promotionService.getAllSet(item.setwhs, item.setid);
+        const detailChilds = childs.map(async (item) => {
+          const detailChild = await this.promotionService.getItemByBarcode(
+            item.setprod,
           );
-          const detailChilds = childs.map(async (item) => {
-            const detailChild = await this.promotionService.searchOnePromotionWithBarcode(item.setprod);
-            return {...item,detailChild};
-          })
+          return { ...item, detailChild: detailChild };
+        });
 
-          return await Promise.all(detailChilds);
-         
-          },
-        );
-        setChilds = await Promise.all(setChilds)
-      }
-     
+        return await Promise.all(detailChilds);
+      });
+      setChilds = await Promise.all(setChilds);
+    }
 
     return {
       ...promotion,
-      promotion_date: promotionDate??{},
+      promotion_date: promotionDate ?? {},
       discounts,
       set: setChilds.shift(),
-      exchanges
+      exchanges,
     };
   }
 
   @Get('/exchange/:warehouse_code')
-  async searchPromotionExchange(
-    @Param('warehouse_code') warehouse_code: string,
-  ) {
+  async searchPromotionExchange(@Param('warehouse_code') warehouse_code: string) {
     if (!warehouse_code) {
       throw new BadRequestException('Invalid wrong');
     }
 
-    const [exchanges, exchangesRate, promotionDate] =
-      await Promise.all([      
-        this.promotionService.getAllExchangeByPromotion(
-          warehouse_code,
-        ),
-        this.promotionService.getAllExchangeRateByPromotion(
-          warehouse_code,
-        ),
-        this.promotionService.getDatePromotionInWarehouse(warehouse_code),
-      ]);    
-      let exchangeChilds;
+    const [exchanges, exchangesRate, promotionDate] = await Promise.all([
+      this.promotionService.getAllExchangeByPromotion(warehouse_code),
+      this.promotionService.getAllExchangeRateByPromotion(warehouse_code),
+      this.promotionService.getDatePromotionInWarehouse(warehouse_code),
+    ]);
+    let exchangeChilds;
 
-      if(exchanges){
-        exchangeChilds = exchanges.map(
-          async (item) => {
-            const detailChild = await this.promotionService.searchOnePromotionWithBarcode(item.ieiprod);
-            return {...item,detailChild};
-          }
-        );
-        exchangeChilds =  await Promise.all(exchangeChilds)
-      }
+    if (exchanges) {
+      exchangeChilds = exchanges.map(async (item) => {
+        const detailChild = await this.promotionService.getItemByBarcode(item.ieiprod);
+        return { ...item, detailChild };
+      });
+      exchangeChilds = await Promise.all(exchangeChilds);
+    }
     return {
-      promotion_date: promotionDate??{},
+      promotion_date: promotionDate ?? {},
       exchanges_rate: exchangesRate,
       exchanges: exchangeChilds,
     };
   }
-
-  
 }

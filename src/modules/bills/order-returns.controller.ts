@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { ItemsService } from '../items/items.service';
 import { BillsService } from './bills.service';
+import { CompletedOrderReturnDto } from './dto/completed-order-return.dto';
 import { GetAllOrderReturnQuery } from './dto/get-all-order-return-query';
 import { GetOneOrderReturnParam } from './dto/get-one-order-return-param';
 import { UpdateRtDetailDto } from './dto/update-rt-detail.dto';
@@ -98,6 +99,29 @@ export class OrderReturnsController {
       return {
         order_return_details: orderReturnDetails,
       };
+    } catch (error) {
+      this.logger.error(error);
+
+      if (error.code === 400) {
+        throw new BadRequestException('Wrong Param');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    }
+  }
+
+  @Post('/completed')
+  async completedOrderReturn(
+    @Body() completedOrderReturnDto: CompletedOrderReturnDto,
+  ) {
+    const orderReturnId = parseInt(completedOrderReturnDto.order_return_id);
+    try {
+      this.logger.log('completed order return ' + orderReturnId);
+      // const orderReturnDetails =
+      //   await this.orderReturnsService.getAllDetailOrderReturn(+orderReturnId);
+      // return {
+      //   order_return_details: orderReturnDetails,
+      // };
     } catch (error) {
       this.logger.error(error);
 

@@ -466,8 +466,6 @@ export class BillsController {
     @Param('blh_pid') blh_pid: string,
     @Body() updateBlHeaderDto: UpdateBlHeaderDto,
   ) {
-    updateBlHeaderDto.sostatus = 'U';
-
     try {
       const update = await this.billsService.prePaymentsWithTransaction(
         +blh_pid,

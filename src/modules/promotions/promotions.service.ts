@@ -17,11 +17,16 @@ export class PromotionsService {
     return this.itemsService.getOneItem(barcode);
   }
 
+  async getItemByBarcode(barcode: string) {
+    const curentItem = await this.itemsService.getItemByBarcode(barcode);
+    return curentItem.item;
+  }
+
   async getAllDiscount(barcode: string, warehouseCode: string) {
     return this.itemsService.getAllDiscountByPromotion(barcode, warehouseCode);
   }
 
-  async getAllSet(warehouseCode: string, setId?: string, barcode?: string  ) {
+  async getAllSet(warehouseCode: string, setId?: string, barcode?: string) {
     return this.itemsService.getAllSetByPromotion(warehouseCode, setId, barcode);
   }
 
@@ -31,30 +36,27 @@ export class PromotionsService {
 
   async getAllExchangeRateByPromotion(warehouseCode: string) {
     return await this.promotionRateRepository
-    .createQueryBuilder('item')
-    .where('item.prwhs = :prwhs', { prwhs: warehouseCode })  
-    .getMany();
+      .createQueryBuilder('item')
+      .where('item.prwhs = :prwhs', { prwhs: warehouseCode })
+      .getMany();
   }
 
   async getDatePromotionInWarehouse(warehouseCode: string) {
     return await this.promotionDateRepository
-    .createQueryBuilder('item')
-    .where('item.pdwhs = :pdwhs', { pdwhs: warehouseCode })  
-    .andWhere('DATE(item.pdfdate) <= DATE(:datenow)', {
-      datenow: getDateTimeTZAsiaBangkok(),
-    })
-    .andWhere('DATE(item.pdtdate) >= DATE(:datenow)', {
-      datenow: getDateTimeTZAsiaBangkok(),
-    })
-    .andWhere('TIME(item.pdftime) <= TIME(:datenow)', {
-      datenow: getDateTimeTZAsiaBangkok(),
-    })
-    .andWhere('TIME(item.pdttime) >= TIME(:datenow)', {
-      datenow: getDateTimeTZAsiaBangkok(),
-    })
-    .getOne();
+      .createQueryBuilder('item')
+      .where('item.pdwhs = :pdwhs', { pdwhs: warehouseCode })
+      .andWhere('DATE(item.pdfdate) <= DATE(:datenow)', {
+        datenow: getDateTimeTZAsiaBangkok(),
+      })
+      .andWhere('DATE(item.pdtdate) >= DATE(:datenow)', {
+        datenow: getDateTimeTZAsiaBangkok(),
+      })
+      .andWhere('TIME(item.pdftime) <= TIME(:datenow)', {
+        datenow: getDateTimeTZAsiaBangkok(),
+      })
+      .andWhere('TIME(item.pdttime) >= TIME(:datenow)', {
+        datenow: getDateTimeTZAsiaBangkok(),
+      })
+      .getOne();
   }
-
-  
-
 }
