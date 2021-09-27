@@ -87,19 +87,11 @@ export class PromotionsController {
       if(exchanges){
         exchangeChilds = exchanges.map(
           async (item) => {
-           const childs = await this.promotionService.getAllExchangeByPromotion(
-              item.iewhs,item.ieiprod
-          );
-          const detailChilds = childs.map(async (item) => {
             const detailChild = await this.promotionService.searchOnePromotionWithBarcode(item.ieiprod);
             return {...item,detailChild};
-          })
-
-          return await Promise.all(detailChilds);
-         
-          },
+          }
         );
-        exchangeChilds = await Promise.all(exchangeChilds)
+        exchangeChilds =  await Promise.all(exchangeChilds)
       }
     return {
       promotion_date: promotionDate??{},
