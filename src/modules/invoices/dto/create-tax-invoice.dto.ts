@@ -1,15 +1,19 @@
-import { IsInt, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class CreateTaxInvoice {
   @IsNotEmpty()
-  @IsInt()
-  blh_pid: number;
+  @IsString()
+  blh_pid: string;
+
+  @IsOptional()
+  @IsString()
+  sono: string;
 
   @IsNotEmpty()
   @IsString()
   uname: string;
 
   @IsOptional()
-  @IsInt()
-  pos_no: number;
+  @IsString()
+  pos_no: string;
 }
