@@ -289,7 +289,7 @@ export class BillsService {
       .andWhere('DATE(blh.sodate) = DATE(:current_date)', {
         current_date: currentDate,
       })
-      .orderBy('c.bld_pid','ASC')
+      .orderBy('c.bld_pid', 'ASC')
       // .andWhere('DATE(bl_header.sodate) = DATE(:datenow)', { datenow: date })
       .getMany();
     return bills;
@@ -997,23 +997,19 @@ export class BillsService {
     this.logger.log(`Update ${orderSaleDetailId}`);
     const queryRunner = this.myposConnection.createQueryRunner();
 
-    const initialStatus = 'U';
-
-    if (!updateBlDetailDto.bldstatus) {
-      updateBlDetailDto.bldstatus = initialStatus;
-    }
-
     try {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
       // cancel
-      if (updateBlDetailDto.bldstatus === 'C') {
+      if (
+        updateBlDetailDto.bldstatus === 'C' ||
+        updateBlDetailDto.solinetype === 'C'
+      ) {
+        updateBlDetailDto.bldstatus === 'C';
         updateBlDetailDto.solinetype = 'C';
         updateBlDetailDto.socanceltime = getTimeTZAsiaBangkok();
       }
-
-     
 
       const queryGetDetail = queryRunner.manager.findOneOrFail(BlDetailEntity, {
         where: { bld_pid: orderSaleDetailId },
@@ -1027,24 +1023,31 @@ export class BillsService {
       });
       const orderSale = await queryGetHeader;
 
-
-      const queryGetPromotionLineDiscount = queryRunner.manager.findOne(ItemLineDiscountEntity, {
-        where: { ldgroup: updateBlDetailDto.solinetype, ldwhs: orderSale.sotowhs, ldstatus: 'O' },
-      });
+      const queryGetPromotionLineDiscount = queryRunner.manager.findOne(
+        ItemLineDiscountEntity,
+        {
+          where: {
+            ldgroup: updateBlDetailDto.solinetype,
+            ldwhs: orderSale.sotowhs,
+            ldstatus: 'O',
+          },
+        },
+      );
       const promotionLineDiscount = await queryGetPromotionLineDiscount;
       if (promotionLineDiscount) {
         this.logger.log('update line discount credit end process');
-        const creditlimit =  promotionLineDiscount.ldcreditlimit - parseFloat(updateBlDetailDto.sopricdisc)
+        const creditlimit =
+          promotionLineDiscount.ldcreditlimit -
+          parseFloat(updateBlDetailDto.sopricdisc);
         const prepareLineDiscountParams = {
-          ldcreditlimit: creditlimit
-        }
+          ldcreditlimit: creditlimit,
+        };
         await queryRunner.manager.update(
           ItemLineDiscountEntity,
-          {  ldgroup: updateBlDetailDto.solinetype, ldwhs: orderSale.sotowhs },
-          prepareLineDiscountParams
+          { ldgroup: updateBlDetailDto.solinetype, ldwhs: orderSale.sotowhs },
+          prepareLineDiscountParams,
         );
       }
-    
 
       let prepareParams = { ...orderSaleDetail, ...updateBlDetailDto };
       // คำนวน Qty and amount
@@ -1061,7 +1064,7 @@ export class BillsService {
         // qty: NumberUtils.numberFormat2digit(qty),
         // solineamt: NumberUtils.numberFormat2digit(amount),
       };
-      this.logger.error(prepareParams.qty);
+      this.logger.debug(prepareParams.qty);
       const responseUpdate = await queryRunner.manager.save(
         BlDetailEntity,
         prepareParams,
@@ -1095,7 +1098,7 @@ export class BillsService {
         const paramsUpdateHeader = {
           soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
         };
-      
+
         await queryRunner.manager.update(
           BlHeaderEntity,
           { blh_pid: orderSale.blh_pid },
