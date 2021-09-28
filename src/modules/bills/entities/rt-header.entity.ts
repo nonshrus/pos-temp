@@ -1,7 +1,11 @@
+import { CustomerBranchEntity } from 'src/modules/customers/entities/customer-branch.entity';
+import { CustomerEntity } from 'src/modules/customers/entities/customer.entity';
+import { WarehouseEntity } from 'src/modules/warehouses/entities/warehouse.entity';
 import {
   Column,
   Entity,
   JoinColumn,
+  ManyToOne,
   OneToMany,
   PrimaryColumn,
   PrimaryGeneratedColumn,
@@ -72,4 +76,18 @@ export class RtHeaderEntity {
   @OneToMany((type) => RtDetailEntity, (rtDetail) => rtDetail.rt_header)
   @JoinColumn({ name: 'rth_pid', referencedColumnName: 'rth_pid' })
   items?: RtDetailEntity[];
+
+  @ManyToOne((type) => CustomerEntity)
+  @JoinColumn({ name: 'cstcode', referencedColumnName: 'cstcode' })
+  customer?: CustomerEntity;
+
+  @ManyToOne((type) => CustomerBranchEntity)
+  @JoinColumn({ name: 'cstcode', referencedColumnName: 'cstcode' })
+  @JoinColumn({ name: 'cstbcode', referencedColumnName: 'cstbcode' })
+  customer_branch?: CustomerBranchEntity;
+
+
+  @ManyToOne((type) => WarehouseEntity)
+  @JoinColumn({ name: 'rttowhs', referencedColumnName: 'wmwhs' })
+  warehouse?: WarehouseEntity;
 }
