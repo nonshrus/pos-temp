@@ -916,8 +916,14 @@ POST {{hostname}}/tax_invoices
 Content-Type:  application/json
 
 {
+    // * ต้องระบุ bill header id
     "blh_pid": "28353726",
-    "uname": "99101"
+    // * ต้องระบุ username  ผู้สร้าง
+    "uname": "99101",
+    // * ต้องระบุ หมายเลขเครื่อง
+    "pos_no": "1",
+    // * ต้องระบุ หมายเลขคลังร้าน
+    "warehouse_code": "001"
 }
 
 # {

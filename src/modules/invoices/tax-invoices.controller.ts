@@ -53,17 +53,14 @@ export class TaxInvoicesController {
   @Post('/')
   @UsePipes(new ValidationPipe({ transform: true }))
   async createTaxInvoices(@Body() createTaxInvoices: CreateTaxInvoice) {
-    this.logger.log('create tax invoices start process');
+    this.logger.log('create tax invoices start process ' + createTaxInvoices.blh_pid);
     const orderId = parseInt(createTaxInvoices.blh_pid);
     const username = createTaxInvoices.uname;
     const posNo = createTaxInvoices.pos_no || '1';
     try {
-      const taxInvoice =
-        await this.invoicesService.createTaxInvoiceWithTransaction(
-          orderId,
-          posNo,
-          username,
-        );
+      const taxInvoice = await this.invoicesService.createTaxInvoiceWithTransaction(
+        createTaxInvoices
+      );
       return {
         message: 'create tax invoices success',
         tax_invoice: taxInvoice,
@@ -81,11 +78,10 @@ export class TaxInvoicesController {
     const orderId = parseInt('' + tax_invoice_id);
 
     try {
-      const taxInvoice =
-        await this.invoicesService.updateTaxInvoiceWithTransaction(
-          orderId,
-          updateTaxInvoice,
-        );
+      const taxInvoice = await this.invoicesService.updateTaxInvoiceWithTransaction(
+        orderId,
+        updateTaxInvoice,
+      );
       return {
         message: 'update tax invoices success',
         tax_invoice: taxInvoice,
@@ -103,10 +99,9 @@ export class TaxInvoicesController {
     this.logger.log('start completed tax invoice success');
 
     try {
-      const taxInvoice =
-        await this.invoicesService.completedTaxInvoiceWithTransaction(
-          completedTaxInvoice,
-        );
+      const taxInvoice = await this.invoicesService.completedTaxInvoiceWithTransaction(
+        completedTaxInvoice,
+      );
       return {
         message: 'completed tax invoices success',
         tax_invoice: taxInvoice,
@@ -137,8 +132,7 @@ export class TaxInvoicesController {
     const orderId = parseInt('' + tax_invoice_id);
 
     try {
-      const taxInvoice =
-        await this.invoicesService.issuedTaxInvoiceWithTransaction(orderId);
+      const taxInvoice = await this.invoicesService.issuedTaxInvoiceWithTransaction(orderId);
       return {
         message: 'issued tax invoices success',
         tax_invoice: taxInvoice,

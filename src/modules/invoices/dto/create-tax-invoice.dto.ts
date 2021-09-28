@@ -13,7 +13,11 @@ export class CreateTaxInvoice {
   @IsString()
   uname: string;
 
-  @IsOptional()
+  @IsNotEmpty()
   @IsString()
   pos_no: string;
+
+  @IsNotEmpty()
+  @IsString()
+  warehouse_code: string;
 }

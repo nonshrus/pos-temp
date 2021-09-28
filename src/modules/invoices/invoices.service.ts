@@ -14,6 +14,7 @@ import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { BlDetailRepository } from '../bills/repositories/bl-detail.repository';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
 import { CompletedTaxInvoiceDto } from './dto/completed-tax-invoice.dto';
+import { CreateTaxInvoice } from './dto/create-tax-invoice.dto';
 import { UpdateTaxInvoice } from './dto/update-tax-invoice.dto';
 import { BiHeaderRepository } from './repositories/bi-detail.repository';
 import { BiDetailRepository } from './repositories/bi-header.repository';
@@ -88,11 +89,12 @@ export class InvoicesService {
     return count;
   }
 
-  async createTaxInvoiceWithTransaction(
-    orderId: number,
-    posNo = '1',
-    username: string,
-  ) {
+  async createTaxInvoiceWithTransaction(createTaxInvoices: CreateTaxInvoice) {
+    const orderId = parseInt(createTaxInvoices.blh_pid);
+    const username = createTaxInvoices.uname;
+    const posNo = createTaxInvoices.pos_no || '1';
+    const warehouseCode = createTaxInvoices.warehouse_code
+
     const queryRunner = this.myposConnection.createQueryRunner();
     try {
       await queryRunner.connect();
@@ -108,35 +110,26 @@ export class InvoicesService {
       this.logger.debug({ ...billItems });
       const fromBillWarehouseCode = bill.sotowhs;
 
-      const countCurrentTaxInvoice =
-        await this.countTaxInvoiceByWHSCodeWithQueryRunner(
-          queryRunner,
-          fromBillWarehouseCode,
-        );
-
-      const nextBiNo = this.generateBiNo(
-        countCurrentTaxInvoice,
-        fromBillWarehouseCode,
-        posNo,
+      const countCurrentTaxInvoice = await this.countTaxInvoiceByWHSCodeWithQueryRunner(
+        queryRunner,
+        warehouseCode,
       );
+
+      const nextBiNo = this.generateBiNo(countCurrentTaxInvoice, warehouseCode, posNo);
       const currentDate = DateUtils.getDateTimeHasTime00();
       const currentDateTime = DateUtils.getDateTimeNowFormat();
       const currentTime = DateUtils.getCurrentTime();
       const currentCustomer = bill.cstcode;
       const currentBranchCustomer = bill.cstbcode;
       const fromBillNumber = bill.sono;
-      const fromBillDate = DateUtils.getDateTimeNowFormat(
-        new Date(bill.sodate),
-      );
+      const fromBillDate = DateUtils.getDateTimeNowFormat(new Date(bill.sodate));
       const fromBillAmount = bill.soamount;
       const fromBillDiscount = bill.sodisc;
       const fromBillAfterDiscount = NumberUtils.numberFormat2digit(
         parseFloat(bill.soamount) - parseFloat(bill.sodisc),
       );
 
-      const taxAmount = NumberUtils.numberFormat2digit(
-        (7.0 * parseFloat(fromBillAmount)) / 107.0,
-      );
+      const taxAmount = NumberUtils.numberFormat2digit((7.0 * parseFloat(fromBillAmount)) / 107.0);
       const productAmount = NumberUtils.numberFormat2digit(
         parseFloat(fromBillAmount) - parseFloat(taxAmount),
       );
@@ -232,15 +225,9 @@ export class InvoicesService {
     }
   }
 
-  private generateBiNo(
-    currentRunningNumber: number,
-    warehouseCode: string,
-    posNo = '1',
-  ) {
+  private generateBiNo(currentRunningNumber: number, warehouseCode: string, posNo = '1') {
     const dateFormat = DateUtils.getDateFormatYYMMDD();
-    const nextRunningNumber = NumberUtils.numberFormatPrefix0000(
-      currentRunningNumber + 1,
-    );
+    const nextRunningNumber = NumberUtils.numberFormatPrefix0000(currentRunningNumber + 1);
     const whsCodeFormat = NumberUtils.numberFormatPrefix000(+warehouseCode);
     const no = `BI${whsCodeFormat}${posNo}-${dateFormat}-${nextRunningNumber}`;
     return no;
@@ -398,10 +385,7 @@ export class InvoicesService {
     // taxInvoiceId: number,
     completedTaxInvoiceDto: CompletedTaxInvoiceDto,
   ) {
-    this.logger.log(
-      'start process completed tax invoice ' +
-        completedTaxInvoiceDto.tax_invoice_id,
-    );
+    this.logger.log('start process completed tax invoice ' + completedTaxInvoiceDto.tax_invoice_id);
     // const { pos_no, ...updateTaxInvoice } = updateTaxInvoiceDto;
     const queryRunner = this.myposConnection.createQueryRunner();
     const taxInvoiceId = parseInt(completedTaxInvoiceDto.tax_invoice_id);
