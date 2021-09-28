@@ -340,8 +340,15 @@ export class BillsController {
   ) {
     this.logger.log(blh_pid);
 
+    const posNo = createRtHeaderDto.pos_no || '1';
+    const warehouseCode = createRtHeaderDto.warehouse_code
+
     if (isNaN(+blh_pid)) {
       throw new BadRequestException('Invalid wrong blh_pid not is number');
+    }
+
+    if(!warehouseCode) {
+      throw new BadRequestException('Invalid wrong warehouse_code not is not empty');
     }
 
     const itemIds = createRtHeaderDto.items.map((item) => item.iprod);

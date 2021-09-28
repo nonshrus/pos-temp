@@ -29,5 +29,9 @@ export class CreateRTHeaderDto {
   rttime: string; //  		time 		null default '00:00:00',		-- เวลาที่ทำรายการ ("hh:mm:dd")
   rth_link: string; //
 
+  pos_no: string; // หมายเลขเครื่องขาย
+  warehouse_code: string; // สาขาที่ขาย
+
+
   items: RtItem[];
 }

@@ -98,11 +98,7 @@ export class BillsService {
     return bill;
   }
 
-  async getAllBlHeaderByWHSCodeAndCashierAndDate(
-    sotowhs: string,
-    uname: string,
-    date: string,
-  ) {
+  async getAllBlHeaderByWHSCodeAndCashierAndDate(sotowhs: string, uname: string, date: string) {
     const bill = await this.blHeaderRepository
       .createQueryBuilder('item')
       .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
@@ -115,11 +111,7 @@ export class BillsService {
     return bill;
   }
 
-  async getAllRtHeaderByWHSCodeAndCashierAndDate(
-    rttowhs: string,
-    uname: string,
-    date: string,
-  ) {
+  async getAllRtHeaderByWHSCodeAndCashierAndDate(rttowhs: string, uname: string, date: string) {
     const bill = await this.rtHeaderRepository
       .createQueryBuilder('item')
       .where('item.rttowhs = :rttowhs', { rttowhs: '991' })
@@ -411,10 +403,7 @@ export class BillsService {
     return this.blHeaderRepository.save(insert);
   }
 
-  async updateBlHeader(
-    billId: string,
-    updateBlHeaderDto: SaveBlHeaderDto,
-  ): Promise<any> {
+  async updateBlHeader(billId: string, updateBlHeaderDto: SaveBlHeaderDto): Promise<any> {
     // !FIXME: updateBLHeaderDto
     const update: any = {
       blh_pid: billId,
@@ -424,13 +413,9 @@ export class BillsService {
     return this.blHeaderRepository.save(update);
   }
 
-  async createOrderSaleDetail(
-    createBlDetailDto: CreateBlDetailDto,
-  ): Promise<number> {
+  async createOrderSaleDetail(createBlDetailDto: CreateBlDetailDto): Promise<number> {
     try {
-      const createDetail = await this.blDetailRepository.insert(
-        createBlDetailDto,
-      );
+      const createDetail = await this.blDetailRepository.insert(createBlDetailDto);
       const { rtd_pid } = createDetail.generatedMaps[0];
       return rtd_pid;
     } catch (error) {
@@ -451,10 +436,7 @@ export class BillsService {
     return this.blDetailRepository.save(saveBlListDetailDto);
   }
 
-  async updateBlDetail(
-    billDetailId: string,
-    updateBlDetailDto: SaveBlDetailDto,
-  ): Promise<any> {
+  async updateBlDetail(billDetailId: string, updateBlDetailDto: SaveBlDetailDto): Promise<any> {
     const update: BlDetailEntity = {
       bld_pid: billDetailId,
       ...updateBlDetailDto,
@@ -480,10 +462,7 @@ export class BillsService {
         where: { blh_pid: orderId },
       });
 
-      const [orderSale, orderSaleDetails] = await Promise.all([
-        queryHeader,
-        queryDetails,
-      ]);
+      const [orderSale, orderSaleDetails] = await Promise.all([queryHeader, queryDetails]);
       const { blh_pid, sono } = orderSale;
       const { soqty, untconv, sopricunit } = createBlDetailDto;
       const countSeqNo = orderSaleDetails.length;
@@ -510,16 +489,11 @@ export class BillsService {
         soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
       };
 
-      const queryCreateDetail = queryRunner.manager.insert(
-        BlDetailEntity,
-        paramsCreateDetail,
-      );
+      const queryCreateDetail = queryRunner.manager.insert(BlDetailEntity, paramsCreateDetail);
       const resCreateDetail = await queryCreateDetail;
       const { bld_pid } = resCreateDetail.generatedMaps[0];
       if (!bld_pid) {
-        throw new InternalServerErrorException(
-          'something wrong create item detail',
-        );
+        throw new InternalServerErrorException('something wrong create item detail');
       }
 
       const queryUpdateHeader = queryRunner.manager.update(
@@ -532,10 +506,9 @@ export class BillsService {
       const resUpdateHeader = await queryUpdateHeader;
       this.logger.debug(resUpdateHeader.affected);
 
-      const queryGetLastUpdate = queryRunner.manager.findOneOrFail(
-        BlDetailEntity,
-        { bld_pid: bld_pid },
-      );
+      const queryGetLastUpdate = queryRunner.manager.findOneOrFail(BlDetailEntity, {
+        bld_pid: bld_pid,
+      });
       const resGetLastUpdate = await queryGetLastUpdate;
 
       await queryRunner.commitTransaction();
@@ -572,10 +545,7 @@ export class BillsService {
         where: { blh_pid: orderId },
       });
 
-      const [orderSale, orderSaleDetails] = await Promise.all([
-        queryHeader,
-        queryDetails,
-      ]);
+      const [orderSale, orderSaleDetails] = await Promise.all([queryHeader, queryDetails]);
       const { blh_pid, sono } = orderSale;
 
       const prepareItemsToSave = createBlDetailDto.items.map((d, index) => {
@@ -585,12 +555,8 @@ export class BillsService {
           ...d,
           blh_pid: blh_pid,
           sono: sono,
-          qty: NumberUtils.numberFormat2digit(
-            parseFloat(soqty) * parseFloat(untconv),
-          ),
-          solineamt: NumberUtils.numberFormat2digit(
-            parseFloat(soqty) * parseFloat(sopricunit),
-          ),
+          qty: NumberUtils.numberFormat2digit(parseFloat(soqty) * parseFloat(untconv)),
+          solineamt: NumberUtils.numberFormat2digit(parseFloat(soqty) * parseFloat(sopricunit)),
           soserlno: nextSeqNo,
           soinserttime: getTimeTZAsiaBangkok(),
         };
@@ -611,16 +577,11 @@ export class BillsService {
         soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
       };
 
-      const queryCreateDetail = queryRunner.manager.insert(
-        BlDetailEntity,
-        prepareItemsToSave,
-      );
+      const queryCreateDetail = queryRunner.manager.insert(BlDetailEntity, prepareItemsToSave);
       const resCreateDetail = await queryCreateDetail;
       const { bld_pid } = resCreateDetail.generatedMaps[0];
       if (!bld_pid) {
-        throw new InternalServerErrorException(
-          'something wrong create item detail',
-        );
+        throw new InternalServerErrorException('something wrong create item detail');
       }
 
       const queryUpdateHeader = queryRunner.manager.update(
@@ -657,18 +618,15 @@ export class BillsService {
     saleOrderHeader,
     saleOrderChildren,
   ) {
+    const posNo = createRtHeaderDto.pos_no || '1';
+    const warehouseCode = createRtHeaderDto.warehouse_code || saleOrderHeader.sotowhs;
     const dateFormat = getDateFormatYYMMDD();
-    const countBillToday = await this.countRtHeaderByWHSCode(
-      saleOrderHeader.sotowhs,
-    );
+    const countBillToday = await this.countRtHeaderByWHSCode(saleOrderHeader.sotowhs);
 
-    const countBillTodayFormat = (parseInt(countBillToday) + 1)
-      .toString()
-      .padStart(4, '0');
-    const whsCodeFormat = saleOrderHeader.sotowhs.toString().padStart(3, '0');
+    const countBillTodayFormat = (parseInt(countBillToday) + 1).toString().padStart(4, '0');
+    const whsCodeFormat = NumberUtils.numberFormatPrefix000(warehouseCode);
 
-    const c = '1';
-    const rtno = `RT${whsCodeFormat}${c}-${dateFormat}-${countBillTodayFormat}`;
+    const rtno = `RT${whsCodeFormat}${posNo}-${dateFormat}-${countBillTodayFormat}`;
     //  					-- เลขที่ใบรับคืน/ลดหนี้ (RTwwwc-yymmdd-nnnn)
     // createRtHeaderDto.rtno = rtno;
 
@@ -795,6 +753,9 @@ export class BillsService {
   ) {
     const queryRunner = this.myposConnection.createQueryRunner();
 
+    const posNo = createRtHeaderDto.pos_no || '1';
+    const warehouseCode = createRtHeaderDto.warehouse_code;
+
     try {
       await queryRunner.connect();
       await queryRunner.startTransaction();
@@ -816,17 +777,11 @@ export class BillsService {
         throw new InternalServerErrorException('something wrong header id');
       }
 
-      const getRtHeader = await queryRunner.manager.findOneOrFail(
-        RtHeaderEntity,
-        {
-          rth_pid: rth_pid,
-        },
-      );
+      const getRtHeader = await queryRunner.manager.findOneOrFail(RtHeaderEntity, {
+        rth_pid: rth_pid,
+      });
 
-      const prepareRtDetail = await this.prepareCreateRtDetail(
-        saleOrderChildren,
-        getRtHeader,
-      );
+      const prepareRtDetail = await this.prepareCreateRtDetail(saleOrderChildren, getRtHeader);
 
       await queryRunner.manager.insert(RtDetailEntity, prepareRtDetail);
 
@@ -847,10 +802,7 @@ export class BillsService {
     }
   }
 
-  async updateOrderSaleWithTransaction(
-    orderSaleId: number,
-    updateBlHeaderDto: UpdateBlHeaderDto,
-  ) {
+  async updateOrderSaleWithTransaction(orderSaleId: number, updateBlHeaderDto: UpdateBlHeaderDto) {
     this.logger.log('running update order sale ' + orderSaleId);
     const { items, ...orderSaleHeader } = updateBlHeaderDto;
     const queryRunner = this.myposConnection.createQueryRunner();
@@ -886,8 +838,7 @@ export class BillsService {
             const untconv = itemUpdate.untconv || itemFormDb.untconv;
             const sopricunit = itemUpdate.sopricunit || itemFormDb.sopricunit;
             const totalQty = parseFloat(itemUpdate.soqty) * parseFloat(untconv);
-            const lineAmount =
-              parseFloat(itemUpdate.soqty) * parseFloat(sopricunit);
+            const lineAmount = parseFloat(itemUpdate.soqty) * parseFloat(sopricunit);
             processItemUpdate = {
               ...process,
               qty: NumberUtils.numberFormat2digit(totalQty),
@@ -895,11 +846,7 @@ export class BillsService {
             };
           }
 
-          await queryRunner.manager.update(
-            BlDetailEntity,
-            { bld_pid: bld_pid },
-            processItemUpdate,
-          );
+          await queryRunner.manager.update(BlDetailEntity, { bld_pid: bld_pid }, processItemUpdate);
         });
 
         await Promise.all(updateDetail);
@@ -914,8 +861,7 @@ export class BillsService {
         0.0,
       );
       const orderSaleDisc =
-        parseFloat(orderSaleHeader.sodisc_bill) +
-        parseFloat(orderSaleHeader.sodisc_score);
+        parseFloat(orderSaleHeader.sodisc_bill) + parseFloat(orderSaleHeader.sodisc_score);
 
       const updateOrderSale = {
         ...orderSale,
@@ -957,10 +903,7 @@ export class BillsService {
     }
   }
 
-  async updateOrderSaleDetail(
-    orderSaleDetailId: number,
-    updateBlDetailDto: UpdateBlDetailDto,
-  ) {
+  async updateOrderSaleDetail(orderSaleDetailId: number, updateBlDetailDto: UpdateBlDetailDto) {
     this.logger.log(`Update ${orderSaleDetailId}`);
     try {
       const orderSaleDetail = await this.blDetailRepository.findOneOrFail({
@@ -1002,10 +945,7 @@ export class BillsService {
       await queryRunner.startTransaction();
 
       // cancel
-      if (
-        updateBlDetailDto.bldstatus === 'C' ||
-        updateBlDetailDto.solinetype === 'C'
-      ) {
+      if (updateBlDetailDto.bldstatus === 'C' || updateBlDetailDto.solinetype === 'C') {
         updateBlDetailDto.bldstatus === 'C';
         updateBlDetailDto.solinetype = 'C';
         updateBlDetailDto.socanceltime = getTimeTZAsiaBangkok();
@@ -1023,22 +963,18 @@ export class BillsService {
       });
       const orderSale = await queryGetHeader;
 
-      const queryGetPromotionLineDiscount = queryRunner.manager.findOne(
-        ItemLineDiscountEntity,
-        {
-          where: {
-            ldgroup: updateBlDetailDto.solinetype,
-            ldwhs: orderSale.sotowhs,
-            ldstatus: 'O',
-          },
+      const queryGetPromotionLineDiscount = queryRunner.manager.findOne(ItemLineDiscountEntity, {
+        where: {
+          ldgroup: updateBlDetailDto.solinetype,
+          ldwhs: orderSale.sotowhs,
+          ldstatus: 'O',
         },
-      );
+      });
       const promotionLineDiscount = await queryGetPromotionLineDiscount;
       if (promotionLineDiscount) {
         this.logger.log('update line discount credit end process');
         const creditlimit =
-          promotionLineDiscount.ldcreditlimit -
-          parseFloat(updateBlDetailDto.sopricdisc);
+          promotionLineDiscount.ldcreditlimit - parseFloat(updateBlDetailDto.sopricdisc);
         const prepareLineDiscountParams = {
           ldcreditlimit: creditlimit,
         };
@@ -1052,10 +988,8 @@ export class BillsService {
       let prepareParams = { ...orderSaleDetail, ...updateBlDetailDto };
       // คำนวน Qty and amount
 
-      const qty =
-        parseFloat(prepareParams.soqty) * parseFloat(prepareParams.untconv);
-      const amount =
-        parseFloat(prepareParams.soqty) * parseFloat(prepareParams.sopricunit);
+      const qty = parseFloat(prepareParams.soqty) * parseFloat(prepareParams.untconv);
+      const amount = parseFloat(prepareParams.soqty) * parseFloat(prepareParams.sopricunit);
 
       prepareParams = {
         ...prepareParams,
@@ -1065,14 +999,10 @@ export class BillsService {
         // solineamt: NumberUtils.numberFormat2digit(amount),
       };
       this.logger.debug(prepareParams.qty);
-      const responseUpdate = await queryRunner.manager.save(
-        BlDetailEntity,
-        prepareParams,
-      );
+      const responseUpdate = await queryRunner.manager.save(BlDetailEntity, prepareParams);
 
       const newSoLineAmount = parseFloat(prepareParams.solineamt);
-      const oldTotalAmount =
-        parseFloat(orderSale.soamount) - parseFloat(orderSaleDetail.solineamt);
+      const oldTotalAmount = parseFloat(orderSale.soamount) - parseFloat(orderSaleDetail.solineamt);
       const nextTotalAmount = oldTotalAmount + newSoLineAmount;
 
       const paramsUpdateHeader = {
@@ -1088,8 +1018,7 @@ export class BillsService {
       if (updateBlDetailDto.bldstatus === 'C') {
         const newSoLineAmount = parseFloat('0.00');
         const oldTotalAmount =
-          parseFloat(orderSale.soamount) -
-          parseFloat(orderSaleDetail.solineamt);
+          parseFloat(orderSale.soamount) - parseFloat(orderSaleDetail.solineamt);
         const nextTotalAmount = oldTotalAmount + newSoLineAmount;
 
         const paramsUpdateHeader = {
@@ -1103,10 +1032,9 @@ export class BillsService {
         );
       }
 
-      const queryGetLastUpdate = queryRunner.manager.findOneOrFail(
-        BlDetailEntity,
-        { bld_pid: responseUpdate.bld_pid },
-      );
+      const queryGetLastUpdate = queryRunner.manager.findOneOrFail(BlDetailEntity, {
+        bld_pid: responseUpdate.bld_pid,
+      });
       const resGetLastUpdate = await queryGetLastUpdate;
 
       await queryRunner.commitTransaction();
@@ -1129,10 +1057,7 @@ export class BillsService {
     }
   }
 
-  async prePaymentsWithTransaction(
-    orderSaleId: number,
-    updateBlHeaderDto: UpdateBlHeaderDto,
-  ) {
+  async prePaymentsWithTransaction(orderSaleId: number, updateBlHeaderDto: UpdateBlHeaderDto) {
     this.logger.log('running pre payment ' + orderSaleId);
     // const { items, ...orderSaleHeader } = updateBlHeaderDto;
     const queryRunner = this.myposConnection.createQueryRunner();
@@ -1167,11 +1092,7 @@ export class BillsService {
       this.logger.debug(duplicateBarcode);
 
       const queryUpdateQty = duplicateBarcode.map(async (barcode) => {
-        await this.removeSameBarcodeInOrderToOneRow(
-          queryRunner,
-          orderSaleId,
-          barcode,
-        );
+        await this.removeSameBarcodeInOrderToOneRow(queryRunner, orderSaleId, barcode);
       });
       await Promise.all(queryUpdateQty);
 
@@ -1186,8 +1107,7 @@ export class BillsService {
         (sum, d) => parseFloat(d.solineamt) + sum,
         0.0,
       );
-      const orderSaleDisc =
-        parseFloat(orderSale.sodisc_bill) + parseFloat(orderSale.sodisc_score);
+      const orderSaleDisc = parseFloat(orderSale.sodisc_bill) + parseFloat(orderSale.sodisc_score);
 
       const updateOrderSale = {
         ...orderSale,
@@ -1227,10 +1147,7 @@ export class BillsService {
     }
   }
 
-  async paymentsWithTransaction(
-    orderSaleId: number,
-    updateBlHeaderDto: UpdateBlHeaderDto,
-  ) {
+  async paymentsWithTransaction(orderSaleId: number, updateBlHeaderDto: UpdateBlHeaderDto) {
     updateBlHeaderDto.sostatus = 'U';
     updateBlHeaderDto.blh_link = 'U';
     updateBlHeaderDto.soclosetime = getTimeTZAsiaBangkok();
@@ -1341,10 +1258,7 @@ export class BillsService {
 
     const computed = allTypeOfBarcode.map(async (type) => {
       const itemsSameType = items.filter((i) => i.solinetype === type);
-      const sumQtySameType = itemsSameType.reduce(
-        (sum, i) => sum + parseFloat(i.soqty),
-        0.0,
-      );
+      const sumQtySameType = itemsSameType.reduce((sum, i) => sum + parseFloat(i.soqty), 0.0);
 
       const firstItemId = itemsSameType[0].bld_pid;
       const untconv = itemsSameType[0].untconv;
@@ -1358,15 +1272,11 @@ export class BillsService {
       this.logger.debug(soqty);
 
       if (itemsSameType.length > 1) {
-        const itemsToRemove = itemsSameType.filter(
-          (item) => item.bld_pid !== firstItemId,
-        );
+        const itemsToRemove = itemsSameType.filter((item) => item.bld_pid !== firstItemId);
         // this.logger.debug('itemsToRemove');
         // this.logger.debug({ ...itemsToRemove });
 
-        const itemIdsToRemove = itemsToRemove.map(
-          (itemRemove) => itemRemove.bld_pid,
-        );
+        const itemIdsToRemove = itemsToRemove.map((itemRemove) => itemRemove.bld_pid);
         this.logger.debug('item to remove');
         this.logger.debug({ ...itemIdsToRemove });
         // ลบตัวซ้ำ
@@ -1385,11 +1295,7 @@ export class BillsService {
       };
 
       // อัพเดต soqty
-      await queryRunner.manager.update(
-        BlDetailEntity,
-        { bld_pid: firstItemId },
-        prepareParams,
-      );
+      await queryRunner.manager.update(BlDetailEntity, { bld_pid: firstItemId }, prepareParams);
     });
 
     await Promise.all(computed);
