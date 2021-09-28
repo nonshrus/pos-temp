@@ -839,8 +839,8 @@ Content-Type:  application/json
 }
 
 ############################### Controller Promotions ################################
-### get promotion by barcode 98851869016160 1110005032
-GET {{hostname}}/promotions/product/98851869016160/warehouse/991 HTTP/1.1
+### get promotion by barcode 98851869016160 1110005032 110001001
+GET {{hostname}}/promotions/product/1110005031/warehouse/991 HTTP/1.1
 ### get promotion exchange by barcode
 GET {{hostname}}/promotions/exchange/991 HTTP/1.1
 
