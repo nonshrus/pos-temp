@@ -35,9 +35,7 @@ export class OrderReturnsController {
   async getAllOrderReturns(@Query() queryParams: GetAllOrderReturnQuery) {
     const params = { skip: queryParams.offset, take: queryParams.limit || 20 };
     try {
-      const orderReturns = await this.orderReturnsService.getAllOrderReturn(
-        params,
-      );
+      const orderReturns = await this.orderReturnsService.getAllOrderReturn(params);
       return {
         order_returns: orderReturns,
       };
@@ -90,12 +88,11 @@ export class OrderReturnsController {
   }
 
   @Get('/:order_return_id/details')
-  async getAllDetailOrderReturn(
-    @Param('order_return_id') orderReturnId: string,
-  ) {
+  async getAllDetailOrderReturn(@Param('order_return_id') orderReturnId: string) {
     try {
-      const orderReturnDetails =
-        await this.orderReturnsService.getAllDetailOrderReturn(+orderReturnId);
+      const orderReturnDetails = await this.orderReturnsService.getAllDetailOrderReturn(
+        +orderReturnId,
+      );
       return {
         order_return_details: orderReturnDetails,
       };
@@ -111,17 +108,16 @@ export class OrderReturnsController {
   }
 
   @Post('/completed')
-  async completedOrderReturn(
-    @Body() completedOrderReturnDto: CompletedOrderReturnDto,
-  ) {
+  async completedOrderReturn(@Body() completedOrderReturnDto: CompletedOrderReturnDto) {
     const orderReturnId = parseInt(completedOrderReturnDto.order_return_id);
     try {
       this.logger.log('completed order return ' + orderReturnId);
-      // const orderReturnDetails =
-      //   await this.orderReturnsService.getAllDetailOrderReturn(+orderReturnId);
-      // return {
-      //   order_return_details: orderReturnDetails,
-      // };
+      const completedOrderReturn =
+        await this.orderReturnsService.completedOrderReturnWithTransaction(orderReturnId);
+      return {
+        message: 'completed order return success',
+        order_return: completedOrderReturn,
+      };
     } catch (error) {
       this.logger.error(error);
 
@@ -176,11 +172,10 @@ export class OrderReturnsController {
     this.logger.debug({ ...updateRtHeaderItemsDto });
 
     try {
-      const update =
-        await this.orderReturnsService.updateOrderReturnWithTransaction(
-          headerId,
-          updateRtHeaderItemsDto,
-        );
+      const update = await this.orderReturnsService.updateOrderReturnWithTransaction(
+        headerId,
+        updateRtHeaderItemsDto,
+      );
 
       return update;
     } catch (error) {

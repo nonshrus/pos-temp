@@ -48,7 +48,7 @@ export class OrderReturnsService {
 
   async getOneOrderReturn(orderReturnHeaderId: number) {
     return this.rtHeaderRepository.findOne({
-      relations: ['items'],
+      relations: ['items', 'customer', 'customer_branch'],
       where: { rth_pid: orderReturnHeaderId },
     });
   }
@@ -89,11 +89,7 @@ export class OrderReturnsService {
     return sumQtyInOrder.sum_qty;
   }
 
-  async getCurrentRtQtyWithQueryRunner(
-    queryRunner: QueryRunner,
-    sono: string,
-    barcode: string,
-  ) {
+  async getCurrentRtQtyWithQueryRunner(queryRunner: QueryRunner, sono: string, barcode: string) {
     const sumQtyInOrder = await queryRunner.manager
       .createQueryBuilder(RtDetailEntity, 'rtd')
       .select('SUM(rtd.rtqty)', 'sum_qty')
@@ -125,95 +121,76 @@ export class OrderReturnsService {
         this.getAllDetailOrderReturn(orderReturnId),
       ]);
 
-      let prepareOrderReturnDetailsFromDB = [...orderReturnDetails];
+      const prepareOrderReturnDetailsFromDB = [...orderReturnDetails];
 
       // ยกเลิกรายการ หรือ อัพเดต  ปรับปรุงสถานะตัวลูก
-      if (
-        orderReturnHeader.rtstatus === 'C' ||
-        orderReturnHeader.rtstatus === 'U'
-      ) {
-        prepareOrderReturnDetailsFromDB = prepareOrderReturnDetailsFromDB.map(
-          (itemFormDb) => {
-            return { ...itemFormDb, rtdstatus: orderReturnHeader.rtstatus };
-          },
-        );
-      }
+      // if (orderReturnHeader.rtstatus === 'C') {
+      //   prepareOrderReturnDetailsFromDB = prepareOrderReturnDetailsFromDB.map((itemFormDb) => {
+      //     return { ...itemFormDb, rtdstatus: orderReturnHeader.rtstatus };
+      //   });
+      // }
 
       // จบกระบวนการอัพเข้า odoo
-      if (orderReturnHeader.rth_link === 'U') {
-        prepareOrderReturnDetailsFromDB = prepareOrderReturnDetailsFromDB.map(
-          (itemFormDb) => {
-            return { ...itemFormDb, rtd_link: 'U' };
-          },
-        );
-      }
+      // if (orderReturnHeader.rth_link === 'U') {
+      //   prepareOrderReturnDetailsFromDB = prepareOrderReturnDetailsFromDB.map((itemFormDb) => {
+      //     return { ...itemFormDb, rtd_link: 'U' };
+      //   });
+      // }
 
-      const updateReturnDetail = prepareOrderReturnDetailsFromDB.map(
-        async (itemFormDb) => {
-          // อัพเดตของใหม่ ถ้ามี
-          if (items && items.length > 0) {
-            this.logger.log('have new items');
-            const getItemForUpdate = items.find((i) => {
-              return i.rtd_pid == itemFormDb.rtd_pid;
-            });
+      const updateReturnDetail = prepareOrderReturnDetailsFromDB.map(async (itemFormDb) => {
+        // อัพเดตของใหม่ ถ้ามี
+        if (items && items.length > 0) {
+          this.logger.log('have new items');
+          const getItemForUpdate = items.find((i) => {
+            return i.rtd_pid == itemFormDb.rtd_pid;
+          });
 
-            const { rtd_pid, rtd_link } = getItemForUpdate;
+          const { rtd_pid, rtd_link } = getItemForUpdate;
 
-            const prepareParams = this.calculateQtyAndAmount(
-              itemFormDb,
-              getItemForUpdate,
-            );
+          const prepareParams = this.calculateQtyAndAmount(itemFormDb, getItemForUpdate);
 
-            await queryRunner.manager.update(
-              RtDetailEntity,
-              { rtd_pid: rtd_pid },
-              prepareParams,
-            );
+          await queryRunner.manager.update(RtDetailEntity, { rtd_pid: rtd_pid }, prepareParams);
 
-            const rtqtyAfterUpdate = getItemForUpdate.rtqty;
+          // const rtqtyAfterUpdate = getItemForUpdate.rtqty;
 
-            // ? อัพเดตเข้า bl_detail เฉพาะปิดกระบวนการเท่านั้น
-            if (rtd_link === 'U' || itemFormDb.rtd_link === 'U') {
-              await this.updateOrderSaleDetailWithQueryRunner(
-                queryRunner,
-                itemFormDb.rth_pid,
-                itemFormDb.iprod,
-                rtqtyAfterUpdate,
-              );
-            }
-          } else {
-            this.logger.log('not have new items');
+          // ? อัพเดตเข้า bl_detail เฉพาะปิดกระบวนการเท่านั้น
+          // if (rtd_link === 'U' || itemFormDb.rtd_link === 'U') {
+          //   await this.updateOrderSaleDetailWithQueryRunner(
+          //     queryRunner,
+          //     itemFormDb.rth_pid,
+          //     itemFormDb.iprod,
+          //     rtqtyAfterUpdate,
+          //   );
+          // }
+        } else {
+          this.logger.log('not have new items');
 
-            // อัพเดต สเตตัส
-            await queryRunner.manager.update(
-              RtDetailEntity,
-              { rtd_pid: itemFormDb.rtd_pid },
-              itemFormDb,
-            );
+          // อัพเดต สเตตัส
+          await queryRunner.manager.update(
+            RtDetailEntity,
+            { rtd_pid: itemFormDb.rtd_pid },
+            itemFormDb,
+          );
 
-            const rtqtyAfterUpdate = itemFormDb.rtqty;
+          // const rtqtyAfterUpdate = itemFormDb.rtqty;
 
-            // ? อัพเดตเข้า bl_detail เฉพาะปิดกระบวนการเท่านั้น
-            if (itemFormDb.rtd_link === 'U') {
-              await this.updateOrderSaleDetailWithQueryRunner(
-                queryRunner,
-                itemFormDb.rth_pid,
-                itemFormDb.iprod,
-                rtqtyAfterUpdate,
-              );
-            }
-          }
-        },
-      );
+          // ? อัพเดตเข้า bl_detail เฉพาะปิดกระบวนการเท่านั้น
+          // if (itemFormDb.rtd_link === 'U') {
+          //   await this.updateOrderSaleDetailWithQueryRunner(
+          //     queryRunner,
+          //     itemFormDb.rth_pid,
+          //     itemFormDb.iprod,
+          //     rtqtyAfterUpdate,
+          //   );
+          // }
+        }
+      });
 
       await Promise.all(updateReturnDetail);
 
       const updateOrderReturn = { ...orderReturn, ...orderReturnHeader };
 
-      const responseUpdate = await queryRunner.manager.save(
-        RtHeaderEntity,
-        updateOrderReturn,
-      );
+      const responseUpdate = await queryRunner.manager.save(RtHeaderEntity, updateOrderReturn);
 
       const getOrderReturnLastAfterUpdate = await queryRunner.manager.findOne(
         RtHeaderEntity,
@@ -243,22 +220,16 @@ export class OrderReturnsService {
     }
   }
 
-  async updateOrderReturnDetail(
-    orderReturnDetailId: number,
-    updateRtDetailDto: UpdateRtDetailDto,
-  ) {
+  async updateOrderReturnDetail(orderReturnDetailId: number, updateRtDetailDto: UpdateRtDetailDto) {
     this.logger.log(`Update ${orderReturnDetailId}`);
     const queryRunner = this.myposConnection.createQueryRunner();
     try {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
-      const orderReturnDetail = await queryRunner.manager.findOneOrFail(
-        RtDetailEntity,
-        {
-          where: { rtd_pid: orderReturnDetailId },
-        },
-      );
+      const orderReturnDetail = await queryRunner.manager.findOneOrFail(RtDetailEntity, {
+        where: { rtd_pid: orderReturnDetailId },
+      });
 
       if (!orderReturnDetail) {
         throw new NotFoundException('Id wrong');
@@ -267,16 +238,10 @@ export class OrderReturnsService {
       let prepareParams = { ...orderReturnDetail, ...updateRtDetailDto };
 
       if (updateRtDetailDto.rtqty) {
-        prepareParams = this.calculateQtyAndAmount(
-          orderReturnDetail,
-          updateRtDetailDto,
-        );
+        prepareParams = this.calculateQtyAndAmount(orderReturnDetail, updateRtDetailDto);
       }
 
-      const responseUpdate = await queryRunner.manager.save(
-        RtDetailEntity,
-        prepareParams,
-      );
+      const responseUpdate = await queryRunner.manager.save(RtDetailEntity, prepareParams);
 
       // ! ยกเลิก 20210914 อัพเดตขึ้น bl_detail ได้จาก ปิด order เท่านั้น
       // if (updateRtDetailDto.rtd_link === 'U') {
@@ -288,10 +253,12 @@ export class OrderReturnsService {
       //   );
       // }
 
-      const getOrderReturnDetailLastAfterUpdate =
-        await queryRunner.manager.findOne(RtDetailEntity, {
+      const getOrderReturnDetailLastAfterUpdate = await queryRunner.manager.findOne(
+        RtDetailEntity,
+        {
           rtd_pid: responseUpdate.rtd_pid,
-        });
+        },
+      );
 
       await queryRunner.commitTransaction();
 
@@ -347,14 +314,11 @@ export class OrderReturnsService {
     solinetype = 'N',
   ) {
     this.logger.log('running update rtqty to bl detail barcode : ' + iprod);
-    const orderReturn = await queryRunner.manager.findOneOrFail(
-      RtHeaderEntity,
-      {
-        where: {
-          rth_pid: rth_pid,
-        },
+    const orderReturn = await queryRunner.manager.findOneOrFail(RtHeaderEntity, {
+      where: {
+        rth_pid: rth_pid,
       },
-    );
+    });
 
     const [orderSaleDetail, currentQty] = await Promise.all([
       queryRunner.manager.findOne(BlDetailEntity, {
@@ -364,11 +328,7 @@ export class OrderReturnsService {
           solinetype: solinetype,
         },
       }),
-      this.getCurrentRtQtyWithQueryRunner(
-        queryRunner,
-        orderReturn.rtsono,
-        iprod,
-      ),
+      this.getCurrentRtQtyWithQueryRunner(queryRunner, orderReturn.rtsono, iprod),
     ]);
 
     this.logger.debug('orderSaleDetail');
@@ -390,5 +350,96 @@ export class OrderReturnsService {
         retqty: currentRtQty,
       },
     );
+  }
+
+  async completedOrderReturnWithTransaction(orderReturnId: number) {
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const paramsOrderReturn = { rtstatus: 'U', rth_link: 'U' };
+      await queryRunner.manager.update(
+        RtHeaderEntity,
+        { rth_pid: orderReturnId },
+        paramsOrderReturn,
+      );
+
+      const paramsOrderReturnItem = { rtlinetype: 'R', rtd_link: 'U' };
+      await queryRunner.manager.update(
+        RtDetailEntity,
+        { rth_pid: orderReturnId },
+        paramsOrderReturnItem,
+      );
+
+      const [orderReturn, orderReturnItems] = await Promise.all([
+        queryRunner.manager.findOne(RtHeaderEntity, { rth_pid: orderReturnId }),
+        queryRunner.manager.find(RtDetailEntity, { rth_pid: orderReturnId }),
+      ]);
+
+      orderReturnItems.map(async (orderReturnItem) => {
+        const [orderSaleDetail, currentQty] = await Promise.all([
+          queryRunner.manager.findOne(BlDetailEntity, {
+            where: {
+              iprod: orderReturnItem.iprod,
+              sono: orderReturn.rtsono,
+              untcode: orderReturnItem.untcode,
+              // solinetype: solinetype,
+            },
+          }),
+          this.getCurrentRtQtyWithQueryRunner(
+            queryRunner,
+            orderReturn.rtsono,
+            orderReturnItem.iprod,
+          ),
+        ]);
+
+        this.logger.debug('orderSaleDetail');
+        this.logger.debug({ ...orderSaleDetail });
+
+        if (!orderSaleDetail) {
+          return;
+        }
+
+        const currentRtQty = currentQty || orderReturnItem.rtqty;
+
+        this.logger.debug('currentRtQty');
+        this.logger.debug(currentRtQty);
+
+        await queryRunner.manager.update(
+          BlDetailEntity,
+          { bld_pid: orderSaleDetail.bld_pid },
+          {
+            retqty: currentRtQty,
+          },
+        );
+      });
+
+      const getOrderReturnLastAfterUpdate = await queryRunner.manager.findOne(
+        RtHeaderEntity,
+        {
+          rth_pid: orderReturnId,
+        },
+        { relations: ['items', 'customer', 'customer_branch'] },
+      );
+
+      await queryRunner.commitTransaction();
+
+      return getOrderReturnLastAfterUpdate;
+    } catch (error) {
+      this.logger.error(error.code);
+      this.logger.error(error);
+
+      await queryRunner.rollbackTransaction();
+
+      if (error.code === undefined || error.code === 404) {
+        throw new NotFoundException('Id wrong');
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      this.logger.log('update order return end process');
+      await queryRunner.release();
+    }
   }
 }

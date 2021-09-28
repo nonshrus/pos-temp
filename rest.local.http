@@ -578,10 +578,20 @@ GET {{hostname}}/order_returns?limit=1&offset=0
 
 ### get one order return by order return id
 ### 15389 14883 15701
+### 2021-09-28 : update get customer and customer branch
 GET {{hostname}}/order_returns/15389
 
 ### get all order return detail by order return id
 GET {{hostname}}/order_returns/14883/details
+
+### completed order return
+POST {{hostname}}/order_returns/completed
+Content-Type:  application/json
+
+{
+    "order_return_id": "15389"
+}
+
 
 ### update order return detail by order return detail id
 ### 52031723 52031730
@@ -930,13 +940,13 @@ Content-Type:  application/json
     // หมายเหตุ
     "biremark": "หมายเหตุ",
     // รหัสพนังานที่ทำรายการ
-    "biuname": "99101",
+    "biuname": "99101"
     // รหัสสมาชิก
-    "cstcode": "0000",
+    # "cstcode": "0000",
     // รหัสสาขาสมาชิก
-    "cstbcode": "000000",
+    # "cstbcode": "000000",
     // สถานะรายการ
-    "bistatus": "C"
+    # "bistatus": "C"
 }
 
 ### ! delicate ยกเลิกการใช้งาน
