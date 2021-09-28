@@ -37,7 +37,8 @@ export class PromotionsController {
       
         return await Promise.all(detailChilds);
       });
-      setChilds = (await Promise.all(setChilds)).shift;
+      setChilds = await Promise.all(setChilds);
+      setChilds= setChilds.shift();
     }
 
     return {
