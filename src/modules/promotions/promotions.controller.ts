@@ -25,8 +25,7 @@ export class PromotionsController {
       this.promotionService.getAllExchangeByPromotion(warehouse_code, barcode),
     ]);
     let setChilds;
-
-    if (sets) {
+    if (sets.length>0 && promotion) {
       setChilds = sets.map(async (item) => {
         const childs = await this.promotionService.getAllSet(item.setwhs, item.setid);
         const detailChilds = childs.map(async (item) => {
@@ -35,17 +34,17 @@ export class PromotionsController {
           );
           return { ...item, detailChild: detailChild };
         });
-
+      
         return await Promise.all(detailChilds);
       });
-      setChilds = await Promise.all(setChilds);
+      setChilds = (await Promise.all(setChilds)).shift;
     }
 
     return {
       ...promotion,
       promotion_date: promotionDate ?? {},
       discounts,
-      set: setChilds.shift(),
+      set: setChilds,
       exchanges,
     };
   }

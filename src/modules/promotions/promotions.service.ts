@@ -19,7 +19,10 @@ export class PromotionsService {
 
   async getItemByBarcode(barcode: string) {
     const curentItem = await this.itemsService.getItemByBarcode(barcode);
-    return curentItem.item;
+    if(curentItem){
+      return curentItem.item;
+    }
+    return null;
   }
 
   async getAllDiscount(barcode: string, warehouseCode: string) {
