@@ -354,7 +354,7 @@ GET {{hostname}}/bills HTTP/1.1
 ### get all bill header by warehouse and uname
 GET {{hostname}}/bills/991?uname=99102 HTTP/1.1
 ### get all bill header New Status
-GET {{hostname}}/bills/991/new HTTP/1.1
+GET {{hostname}}/bills/991/new?uname=99101 HTTP/1.1
 ### search bill header childs
 ### !FIXME update warehouse name
 ### !FIX2 update item barcode

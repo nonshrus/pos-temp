@@ -281,7 +281,7 @@ export class BillsService {
       .andWhere('DATE(blh.sodate) = DATE(:current_date)', {
         current_date: currentDate,
       })
-      .orderBy('c.bld_pid', 'ASC')
+      .orderBy('blh.blh_pid, c.bld_pid', 'ASC')
       // .andWhere('DATE(bl_header.sodate) = DATE(:datenow)', { datenow: date })
       .getMany();
     return bills;
