@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
-import { Connection, In, Repository } from 'typeorm';
+import { Connection, In, Like, Repository } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { RtHeaderEntity } from '../bills/entities/rt-header.entity';
 import { CashierHeaderEntity } from './entities/cashier-header.entity';
@@ -246,8 +246,6 @@ export class CashiersService {
     .execute();
   }
 
-
-
   async createShiftSurvey(createShiftSurveyDto: CreateShiftSurveyDto) {
     return this.cashierShiftSurveyRepository.insert(createShiftSurveyDto);
   }
@@ -460,6 +458,128 @@ export class CashiersService {
         await queryRunner.release();
       }
     }
+
+    async updateCashCloseWithTransaction(whscode: String, whsdate:String
+      ) {
+        const date = whsdate.split('-'); 
+        const queryRunner = this.myposConnection.createQueryRunner();
+        try {
+          await queryRunner.connect();
+          await queryRunner.startTransaction();
+          const queryCashierHeader = queryRunner.manager.find(CashierHeaderEntity, {
+            where: {
+              ccfhwhs: whscode,
+              ccfhyyyy: date[0],
+              ccfhmm: date[1],
+              ccfhdd: date[2]
+            },
+          });
+
+          const queryBillClose = queryRunner.manager.find(BlHeaderEntity, {
+            where: {
+              sotowhs: whscode,
+              sostatus: "U",
+              sodate: whsdate+" 00:00:00",
+            },
+          });
+
+          const queryRtBillClose = queryRunner.manager.find(RtHeaderEntity, {
+            where: {            
+              rttowhs: whscode,
+              rtstatus: "U",
+              rtdate: whsdate+" 00:00:00",
+            },
+          });
+
+          const [cashierHeader, billClose, rtBillClose] = await Promise.all([queryCashierHeader, queryBillClose, queryRtBillClose]);
+ 
+          let ccfhamtcom  = 0.00;
+          let ccfhamtcom_noncash  = 0.00;
+          cashierHeader.forEach(e => {
+            if(e.ccfhstatus == 'F'){
+              ccfhamtcom+=Number(e.ccfhamtcom)
+              ccfhamtcom_noncash+=Number(e.ccfhamtcom_noncash)
+            }      
+           });
+           let index = 0
+           let soamount = 0.00
+           let sodisc = 0.00
+           let soafterdisc = 0.00
+           let soprodamt = 0.00
+           let sotax = 0.00
+           let sonetamt = 0.00
+           let sototcost = 0.00
+           let sonetamt_cash = 0.00
+           let sonetamt_credit = 0.00
+           let sonetamt_transfer = 0.00
+
+           billClose.forEach(e => {
+              soamount+= parseFloat(e.soamount)
+              sodisc+=parseFloat(e.sodisc)
+              soafterdisc+=parseFloat(e.soafterdisc)
+              soprodamt+=parseFloat(e.soprodamt)
+              sotax+=parseFloat(e.sotax)
+              sonetamt+=parseFloat(e.sonetamt)
+              sototcost+=parseFloat(e.sototcost)
+              sonetamt_cash+=parseFloat(e.sonetamt_cash)
+              sonetamt_credit+=parseFloat(e.sonetamt_credit)
+              sonetamt_transfer+=parseFloat(e.sonetamt_transfer)
+              index++
+          });
+
+          let rtnetamt = 0.00
+          let rttotcost = 0.00
+
+          rtBillClose.forEach(e => {
+            if(e.rtstatus == 'U'){
+              rtnetamt+=parseFloat(e.rtnetamt)
+              rttotcost+=parseFloat(e.rttotcost)
+            }      
+          });
+
+          const createCashierReceive = {          
+            "whsddpact": ccfhamtcom+ccfhamtcom_noncash,
+            "whsddpamount": soamount,            
+            "whsddpdisc": sodisc,
+            "whsddpafterdisc": soafterdisc,
+            "whsddpprodamt": soprodamt,
+            "whsddptax": sotax,
+            "whsddpnetamt": sonetamt,
+            "whsddpnetcost": sototcost,
+            "whsddpact_cash": ccfhamtcom,
+            "whsddpnetamtonline": sototcost,
+            "whsddpnetamt_cash": sonetamt_cash,
+            "whsddpnetamt_credit": sonetamt_credit,
+            "whsddpnetamt_transfer": sonetamt_transfer,
+            "whsddprct": rtnetamt,
+            "whsddprctcost": rttotcost,
+            "whsddprctonline": rtnetamt,
+            "whsddtotdoc": index,
+            "whsddstatus": "U",
+            "whsdd_link": "N",
+          };
+          const queryUpdateHeader = await queryRunner.manager.update(CashierReceiveEntity, {
+            whsddno: whscode,
+            whsddyyyy: date[0],
+            whsddmm: date[1],
+            whsdddd: date[2]
+          },createCashierReceive);
+    
+          await queryRunner.commitTransaction();
+    
+          return queryUpdateHeader;
+        } catch (error) {
+          this.logger.error(error.code);
+          await queryRunner.rollbackTransaction();
+    
+          if (error.code === 'ER_DUP_ENTRY') {
+            throw new BadRequestException('duplicate entity');
+          }
+          throw new InternalServerErrorException('something wrong');
+        } finally {
+          await queryRunner.release();
+        }
+      }
 
   async shiftSurveyByCashier() {}
 
