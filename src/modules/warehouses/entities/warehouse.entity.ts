@@ -1,4 +1,7 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { AmphurEntity } from 'src/modules/locations/entities/amphur.entity';
+import { ProvinceEntity } from 'src/modules/locations/entities/province.entity';
+import { TambonEntity } from 'src/modules/locations/entities/tambon.entity';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 
 @Entity('warehouse')
 export class WarehouseEntity {
@@ -58,4 +61,19 @@ export class WarehouseEntity {
   wmdiscount_item: string; //	char (1)	null default 'N'		-- ส่วนลด สินค้า
   @Column()
   wmdiscount_bill: string; //	char (1)	null default 'N'		-- ส่วนลด ท้ายบิล
+
+
+
+
+  @ManyToOne((type) => TambonEntity)
+  @JoinColumn({ name: 'tmbn_code', referencedColumnName: 'tmbn_code' })
+  tambon?: TambonEntity;
+
+  @ManyToOne((type) => AmphurEntity)
+  @JoinColumn({ name: 'ampr_code', referencedColumnName: 'ampr_code' })
+  amphur?: AmphurEntity;
+
+  @ManyToOne((type) => ProvinceEntity)
+  @JoinColumn({ name: 'prvn_code', referencedColumnName: 'prvn_code' })
+  province?: ProvinceEntity;
 }
