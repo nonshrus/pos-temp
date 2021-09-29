@@ -61,10 +61,11 @@ export class CashiersService {
     return res;
   }
 
-  async getAllCashierHeaderByWHSCode(ccfhwhs: string) {
+  async getAllCashierHeaderByWHSCode(ccfhwhs: string,pos_no:string) {
     const res = await this.cashierHeaderRepository
       .createQueryBuilder('ch')
       .where('ch.ccfhwhs = :ccfhwhs', { ccfhwhs: ccfhwhs })
+      .andWhere('ch.ccfhcashno like :pos_no', { pos_no: `${pos_no}%` })
       .andWhere('ch.ccfhyyyy = :yyyy', { yyyy: getYear() })
       .andWhere('ch.ccfhmm = :mm', { mm: getMonth() })
       .andWhere('ch.ccfhdd = :dd', { dd: getDate() })
@@ -252,6 +253,89 @@ export class CashiersService {
     .andWhere('whsdddd = :dd', { dd: cashierReceiveDto.whsdddd })
     .execute();
   }
+
+  // async createOrderSaleDetailWithTransaction(
+  //   orderId: number,
+  //   createBlDetailDto: CreateBlDetailDto,
+  // ) {
+  //   const queryRunner = this.myposConnection.createQueryRunner();
+
+  //   try {
+  //     await queryRunner.connect();
+  //     await queryRunner.startTransaction();
+
+  //     const queryHeader = queryRunner.manager.findOneOrFail(BlHeaderEntity, {
+  //       where: { blh_pid: orderId },
+  //     });
+  //     const queryDetails = queryRunner.manager.find(BlDetailEntity, {
+  //       where: { blh_pid: orderId },
+  //     });
+
+  //     const [orderSale, orderSaleDetails] = await Promise.all([queryHeader, queryDetails]);
+  //     const { blh_pid, sono } = orderSale;
+  //     const { soqty, untconv, sopricunit } = createBlDetailDto;
+  //     const countSeqNo = orderSaleDetails.length;
+  //     const nextSeqNo = NumberUtils.numberFormatPrefix000(countSeqNo + 1);
+  //     const itemQty = parseFloat(soqty) * parseFloat(untconv);
+  //     const itemAmount = parseFloat(soqty) * parseFloat(sopricunit);
+  //     const paramsCreateDetail = {
+  //       ...createBlDetailDto,
+  //       blh_pid: blh_pid,
+  //       sono: sono,
+  //       qty: NumberUtils.numberFormat2digit(itemQty),
+  //       solineamt: NumberUtils.numberFormat2digit(itemAmount),
+  //       soserlno: nextSeqNo,
+  //       soinserttime: getTimeTZAsiaBangkok(),
+  //     };
+  //     const newSoLineAmount = parseFloat(paramsCreateDetail.solineamt);
+  //     const lastTotalAmount = orderSaleDetails.reduce(
+  //       (sum, d) => parseFloat(d.solineamt) + sum,
+  //       0.0,
+  //     );
+  //     const nextTotalAmount = lastTotalAmount + newSoLineAmount;
+
+  //     const paramsUpdateHeader = {
+  //       soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
+  //     };
+
+  //     const queryCreateDetail = queryRunner.manager.insert(BlDetailEntity, paramsCreateDetail);
+  //     const resCreateDetail = await queryCreateDetail;
+  //     const { bld_pid } = resCreateDetail.generatedMaps[0];
+  //     if (!bld_pid) {
+  //       throw new InternalServerErrorException('something wrong create item detail');
+  //     }
+
+  //     const queryUpdateHeader = queryRunner.manager.update(
+  //       BlHeaderEntity,
+  //       {
+  //         blh_pid: blh_pid,
+  //       },
+  //       paramsUpdateHeader,
+  //     );
+  //     const resUpdateHeader = await queryUpdateHeader;
+  //     this.logger.debug(resUpdateHeader.affected);
+
+  //     const queryGetLastUpdate = queryRunner.manager.findOneOrFail(BlDetailEntity, {
+  //       bld_pid: bld_pid,
+  //     });
+  //     const resGetLastUpdate = await queryGetLastUpdate;
+
+  //     await queryRunner.commitTransaction();
+
+  //     return resGetLastUpdate;
+  //   } catch (error) {
+  //     this.logger.error(error.code);
+  //     await queryRunner.rollbackTransaction();
+
+  //     if (error.code === 'ER_DUP_ENTRY') {
+  //       throw new BadRequestException('duplicate entity');
+  //     }
+
+  //     throw new InternalServerErrorException('something wrong');
+  //   } finally {
+  //     await queryRunner.release();
+  //   }
+  // }
 
   async shiftSurveyByCashier() {}
 

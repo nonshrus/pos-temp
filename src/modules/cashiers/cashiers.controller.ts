@@ -27,10 +27,10 @@ export class CashiersController {
   ) {}
 
   // get all cashier
-  @Get('/:ccfhwhs')
-  async getAllCashierHeaderByWHSCode(@Param('ccfhwhs') ccfhwhs: string) {
+  @Get('/:ccfhwhs/:pos_no')
+  async getAllCashierHeaderByWHSCode(@Param('ccfhwhs') ccfhwhs: string,@Param('pos_no') pos_no: string) {
     const cashiers = await this.cashiersService.getAllCashierHeaderByWHSCode(
-      ccfhwhs,
+      ccfhwhs,pos_no
     );
     return {
       cashiers: cashiers,
@@ -51,8 +51,8 @@ export class CashiersController {
     };
   }
 
-  @Post('/')
-  async saveCashierHeader(@Body() cashierHeaderDto: CashierHeaderDto) {
+  @Post('/:pos_no')
+  async saveCashierHeader( @Param('pos_no') pos_no: string,@Body() cashierHeaderDto: CashierHeaderDto) {
     /**
      // รหัสคลัง
     "ccfhwhs": "991",
@@ -83,11 +83,11 @@ export class CashiersController {
     const [userCashier, allCashierToDay] = await Promise.all([
       this.userService.getOneUser(cashierHeaderDto.ccfhuid),
       this.cashiersService.getAllCashierHeaderByWHSCode(
-        cashierHeaderDto.ccfhwhs,
+        cashierHeaderDto.ccfhwhs, pos_no
       ),
     ]);
     this.logger.debug(allCashierToDay.length);
-    const posNo = '1';
+    const posNo = pos_no;
     const seqNo: number = allCashierToDay.length + 1;
     const cashNo = posNo + seqNo;
 
