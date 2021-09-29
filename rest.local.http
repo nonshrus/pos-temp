@@ -709,7 +709,7 @@ GET {{hostname}}/users/employee/991/warehouse HTTP/1.1
 GET {{hostname}}/cashiers/991/1 HTTP/1.1
 
 ### get Cashier by warehouse code and date
-GET {{hostname}}/cashiers/991/date?date=2021-09-11 HTTP/1.1
+GET {{hostname}}/cashiers/991/date?date=2021-09-25&pos_no=2 HTTP/1.1
 
 
 ### get detail Cashier by warehouse code

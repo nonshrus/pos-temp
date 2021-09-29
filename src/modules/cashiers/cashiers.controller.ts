@@ -6,6 +6,7 @@ import {
   getDate,
   getDateTimeHasTime00,
   getDateTimeNowFormat,
+  getDateTimeTZAsiaBangkok0,
   getMonth,
   getYear,
 } from 'src/utils/date';
@@ -26,10 +27,42 @@ export class CashiersController {
     private userService: UsersService,
     private billService: BillsService,
   ) {}
+// get cashier header by date
+@Get('/:whs/date')
+async getCashierHeaderByWHSCodeAndDate(
+  @Param('whs') ccfhwhs: string,
+  @Query('date') ccfhdate: string,
+  @Query('pos_no') pos_no: string,
+) {
+  const date = ccfhdate.split('-'); 
+  var cashierHeaderDto: CashierHeaderDto = {
+    ...cashierHeaderDto,
+    "ccfhwhs": ccfhwhs,
+    "ccfhyyyy": date[0],
+    "ccfhmm": date[1],
+    "ccfhdd": date[2],
+  };
 
+  let cashierHeader = await this.cashiersService.getAllCashierHeaderByWHSCodeAndDate(
+    cashierHeaderDto
+  );
+
+   if(pos_no){
+      cashierHeader = cashierHeader.filter( e =>
+        pos_no == e.ccfhcashno.slice(0,1)
+    );
+   } 
+
+  return {
+    cashiers: cashierHeader,
+  };
+}
   // get all cashier
   @Get('/:ccfhwhs/:pos_no')
-  async getAllCashierHeaderByWHSCode(@Param('ccfhwhs') ccfhwhs: string,@Param('pos_no') pos_no: string) {
+  async getAllCashierHeaderByWHSCode(
+    @Param('ccfhwhs') ccfhwhs: string,
+    @Param('pos_no') pos_no: string
+    ) {
     const cashiers = await this.cashiersService.getAllCashierHeaderByWHSCode(
       ccfhwhs,pos_no
     );
@@ -96,7 +129,7 @@ export class CashiersController {
     cashierHeaderDto.ccfhmm = getMonth();
     cashierHeaderDto.ccfhdd = getDate();
     cashierHeaderDto.ccfhcashno = cashNo;
-    cashierHeaderDto.ccfhdate = getDateTimeHasTime00();
+    cashierHeaderDto.ccfhdate = getDateTimeTZAsiaBangkok0();
     cashierHeaderDto.ccfhuname = userCashier.ufname;
     this.logger.log(' saveCashierHeader ' + JSON.stringify(cashierHeaderDto));
 
@@ -309,27 +342,7 @@ export class CashiersController {
     };
   }
 
-  // get cashier header by date
-  @Get('/:whs/date')
-  async getCashierHeaderByWHSCodeAndDate(
-    @Param('whs') ccfhwhs: string,
-    @Query('date') ccfhdate: string,
-  ) {
-    const date = ccfhdate.split('-'); 
-    var cashierHeaderDto: CashierHeaderDto = {
-      ...cashierHeaderDto,
-      "ccfhwhs": ccfhwhs,
-      "ccfhyyyy": date[0],
-      "ccfhmm": date[1],
-      "ccfhdd": date[2],
-    };
-    const details = await this.cashiersService.getAllCashierHeaderByWHSCodeAndDate(
-      cashierHeaderDto
-    );
-    return {
-      cashiers: details,
-    };
-  }
+  
  
   @Put('/cash_com')
   async updateCashCom(

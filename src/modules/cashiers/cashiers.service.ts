@@ -385,7 +385,7 @@ export class CashiersService {
           sumNonCash += Number(NumberUtils.numberFormat2digit(parseFloat(e.sonetamt_credit)+parseFloat(e.sonetamt_transfer)));
          });
 
-         const rtCashPosno = rtBillClose.filter( e =>
+        const rtCashPosno = rtBillClose.filter( e =>
            cashierHeaderDto.ccfhcashno.slice(0,1) == e.rtno.slice(5,6)
         );
         
