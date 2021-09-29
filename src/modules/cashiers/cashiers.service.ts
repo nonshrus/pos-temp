@@ -1,12 +1,13 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
 import { Connection, Repository } from 'typeorm';
+import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { CashierHeaderEntity } from './entities/cashier-header.entity';
 import { CashierDetailEntity } from './entities/cashier-detail.entity';
 import { CashierShiftSurveyEntity } from './entities/cashier-shift-survey.entity';
 import { CashierHeaderDto } from './dto/cashier-header-request.dto';
-import { getDate, getDateTimeNow, getMonth, getYear } from 'src/utils/date';
+import { getDate, getDateTimeNow, getDateTimeNowFormat, getMonth, getYear } from 'src/utils/date';
 import { CashierReceiveRepository } from './repositories/cashier-receive.repository';
 import { CashierReceiveDto } from './dto/cashier-receive.dto';
 import { CashierReceiveEntity } from './entities/cashier-receive.entity';
@@ -29,7 +30,7 @@ export class CashiersService {
   ) {}
 
   async getDateCashierReceiveByWHSCodeAndDate(cashierReceiveDto: CashierReceiveDto): Promise<any> {
-    const res = await this.cashierReceiveRepository
+    return await this.cashierReceiveRepository
       .createQueryBuilder('ch')
       .where('ch.whsddno = :whsddno', { whsddno: cashierReceiveDto.whsddno })
       .andWhere('ch.whsddyyyy = :whsddyyyy', { whsddyyyy: cashierReceiveDto.whsddyyyy })
@@ -37,7 +38,6 @@ export class CashiersService {
       .andWhere('ch.whsddstatus != "N"')
       .orderBy('ch.whsdddate', 'ASC')
       .getMany();
-    return res;
   }
 
   async getAllDateCashierReceiveByWHSCodeAndDate( whsddno: string, whsdddate: string) {
@@ -61,8 +61,8 @@ export class CashiersService {
     return res;
   }
 
-  async getAllCashierHeaderByWHSCode(ccfhwhs: string,pos_no:string) {
-    const res = await this.cashierHeaderRepository
+  async getAllCashierHeaderByWHSCode(ccfhwhs: string, pos_no: string) {
+    return await this.cashierHeaderRepository
       .createQueryBuilder('ch')
       .where('ch.ccfhwhs = :ccfhwhs', { ccfhwhs: ccfhwhs })
       .andWhere('ch.ccfhcashno like :pos_no', { pos_no: `${pos_no}%` })
@@ -71,11 +71,10 @@ export class CashiersService {
       .andWhere('ch.ccfhdd = :dd', { dd: getDate() })
       .orderBy('ch.ccfhdate', 'ASC')
       .getMany();
-    return res;
   }
 
   async getAllCashierHeaderByWHSCodeAndDate(cashierHeaderDto: CashierHeaderDto): Promise<any> {
-    const res = await this.cashierHeaderRepository
+    return await this.cashierHeaderRepository
       .createQueryBuilder('ch')
       .where('ch.ccfhwhs = :ccfhwhs', { ccfhwhs: cashierHeaderDto.ccfhwhs })
       .andWhere('ch.ccfhyyyy = :yyyy', { yyyy: cashierHeaderDto.ccfhyyyy })
@@ -83,20 +82,18 @@ export class CashiersService {
       .andWhere('ch.ccfhdd = :dd', { dd: cashierHeaderDto.ccfhdd })
       .orderBy('ch.ccfhdate', 'ASC')
       .getMany();
-    return res;
   }
 
-  async getAllCashierDetailByWHSCodeUid(ccfHeaderWhs: string, ccfHeaderUid: string) {
-    const res = await this.cashierDetailRepository
+  async getAllCashierDetailByWHSCodeUid(ccfHeaderWhs: string, ccfdcashno: string) {
+    return await this.cashierDetailRepository
       .createQueryBuilder('cd')
       .where('cd.ccfdwhs = :ccfdwhs', { ccfdwhs: ccfHeaderWhs })
-      .andWhere('cd.ccfduid = :ccfduid', { ccfduid: ccfHeaderUid })
+      .andWhere('cd.ccfdcashno = :ccfdcashno', { ccfdcashno: ccfdcashno })
       .andWhere('cd.ccfdyyyy = :yyyy', { yyyy: getYear() })
       .andWhere('cd.ccfdmm = :mm', { mm: getMonth() })
       .andWhere('cd.ccfddd = :dd', { dd: getDate() })
       .orderBy('cd.ccfdpickdt', 'ASC')
       .getMany();
-    return res;
   }
 
   async getAllCashShiftSurveyByWHSCodeUid(whs: string, cashno: string) {
@@ -183,6 +180,55 @@ export class CashiersService {
     return this.cashierDetailRepository.save(createCashPullOutDto);
   }
 
+  async createCashPullOutWithTransaction(createCashPullOut: CreateCashPullOutDto
+  ) {
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+      await queryRunner.manager.insert(CashierDetailEntity, createCashPullOut);
+      const queryDetail = await queryRunner.manager.find(CashierDetailEntity, {
+        where: {
+          ccfdwhs: createCashPullOut.ccfdwhs,
+          ccfdcashno: createCashPullOut.ccfdcashno,
+          ccfdyyyy: getYear(),
+          ccfdmm: getMonth(),
+          ccfddd: getDate()
+        },
+      });
+      const sumPickCash = queryDetail.reduce(
+        (sum, d) =>  Number(d.ccfdamtpick) + sum,
+        0.0,
+      );
+      const CashierHeaderDto = {
+        "ccfhstatus": "U",
+        "ccfhamtpick": sumPickCash,
+      };
+
+      const queryUpdateHeader = await queryRunner.manager.update(CashierHeaderEntity, {
+        ccfhwhs: createCashPullOut.ccfdwhs,
+        ccfhcashno: createCashPullOut.ccfdcashno,
+        ccfhyyyy: getYear(),
+          ccfhmm: getMonth(),
+          ccfhdd: getDate()
+      },CashierHeaderDto);
+
+      await queryRunner.commitTransaction();
+
+      return queryUpdateHeader;
+    } catch (error) {
+      this.logger.error(error.code);
+      await queryRunner.rollbackTransaction();
+
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new BadRequestException('duplicate entity');
+      }
+      throw new InternalServerErrorException('something wrong');
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
   async updateCashPullOutByDate(createCashPullOutDto: CreateCashPullOutDto) {
     return this.cashierHeaderRepository
     .createQueryBuilder('ch')
@@ -204,8 +250,59 @@ export class CashiersService {
     return this.cashierShiftSurveyRepository.insert(createShiftSurveyDto);
   }
 
-  async updateShiftSurvey(createShiftSurveyDto: CreateShiftSurveyDto) {
-    return this.cashierShiftSurveyRepository.save(createShiftSurveyDto);
+  async updateShiftSurveyTransaction(createShiftSurvey: CreateShiftSurveyDto,  uid: String ) {
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+      let sumCash = createShiftSurvey.shsryamt_com;
+      if(createShiftSurvey.shsrystatus == "U"){ 
+      const queryBillToDate = await queryRunner.manager.find(BlHeaderEntity, {
+        where: {
+          sotowhs: createShiftSurvey.shsrywhs,
+          sostatus: "U",
+          uname: uid,
+          sodate: getDateTimeNowFormat(),
+        },
+      });
+
+      sumCash = queryBillToDate.reduce(
+        (sum, d) =>  Number(d.sonetamt_cash) + sum,
+        0.0,
+      );
+
+      }
+      const preCashierShift = {
+        "shsryamt_com": sumCash,
+        "shsrystatus": createShiftSurvey.shsrystatus,
+        "shsryamt_chng_resve": createShiftSurvey.shsryamt_chng_resve,
+        "shsryamt_pick": createShiftSurvey.shsryamt_pick,
+        "shsryamt_drawer": createShiftSurvey.shsryamt_drawer,
+      };
+
+      const queryUpdateShift = await queryRunner.manager.update(CashierShiftSurveyEntity, {
+        shsrywhs: createShiftSurvey.shsrywhs,
+        shsrycashno: createShiftSurvey.shsrycashno,
+        shsryseqno: createShiftSurvey.shsryseqno,
+        shsryyyyy: getYear(),
+        shsrymm: getMonth(),
+        shsrydd: getDate()
+      },preCashierShift);
+
+      await queryRunner.commitTransaction();
+
+      return queryUpdateShift;
+    } catch (error) {
+      this.logger.error(error.code);
+      await queryRunner.rollbackTransaction();
+
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new BadRequestException('duplicate entity');
+      }
+      throw new InternalServerErrorException('something wrong');
+    } finally {
+      await queryRunner.release();
+    }
   }
 
   async updateShiftSurveyByDate(createShiftSurveyDto: CreateShiftSurveyDto) {
@@ -254,88 +351,7 @@ export class CashiersService {
     .execute();
   }
 
-  // async createOrderSaleDetailWithTransaction(
-  //   orderId: number,
-  //   createBlDetailDto: CreateBlDetailDto,
-  // ) {
-  //   const queryRunner = this.myposConnection.createQueryRunner();
-
-  //   try {
-  //     await queryRunner.connect();
-  //     await queryRunner.startTransaction();
-
-  //     const queryHeader = queryRunner.manager.findOneOrFail(BlHeaderEntity, {
-  //       where: { blh_pid: orderId },
-  //     });
-  //     const queryDetails = queryRunner.manager.find(BlDetailEntity, {
-  //       where: { blh_pid: orderId },
-  //     });
-
-  //     const [orderSale, orderSaleDetails] = await Promise.all([queryHeader, queryDetails]);
-  //     const { blh_pid, sono } = orderSale;
-  //     const { soqty, untconv, sopricunit } = createBlDetailDto;
-  //     const countSeqNo = orderSaleDetails.length;
-  //     const nextSeqNo = NumberUtils.numberFormatPrefix000(countSeqNo + 1);
-  //     const itemQty = parseFloat(soqty) * parseFloat(untconv);
-  //     const itemAmount = parseFloat(soqty) * parseFloat(sopricunit);
-  //     const paramsCreateDetail = {
-  //       ...createBlDetailDto,
-  //       blh_pid: blh_pid,
-  //       sono: sono,
-  //       qty: NumberUtils.numberFormat2digit(itemQty),
-  //       solineamt: NumberUtils.numberFormat2digit(itemAmount),
-  //       soserlno: nextSeqNo,
-  //       soinserttime: getTimeTZAsiaBangkok(),
-  //     };
-  //     const newSoLineAmount = parseFloat(paramsCreateDetail.solineamt);
-  //     const lastTotalAmount = orderSaleDetails.reduce(
-  //       (sum, d) => parseFloat(d.solineamt) + sum,
-  //       0.0,
-  //     );
-  //     const nextTotalAmount = lastTotalAmount + newSoLineAmount;
-
-  //     const paramsUpdateHeader = {
-  //       soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
-  //     };
-
-  //     const queryCreateDetail = queryRunner.manager.insert(BlDetailEntity, paramsCreateDetail);
-  //     const resCreateDetail = await queryCreateDetail;
-  //     const { bld_pid } = resCreateDetail.generatedMaps[0];
-  //     if (!bld_pid) {
-  //       throw new InternalServerErrorException('something wrong create item detail');
-  //     }
-
-  //     const queryUpdateHeader = queryRunner.manager.update(
-  //       BlHeaderEntity,
-  //       {
-  //         blh_pid: blh_pid,
-  //       },
-  //       paramsUpdateHeader,
-  //     );
-  //     const resUpdateHeader = await queryUpdateHeader;
-  //     this.logger.debug(resUpdateHeader.affected);
-
-  //     const queryGetLastUpdate = queryRunner.manager.findOneOrFail(BlDetailEntity, {
-  //       bld_pid: bld_pid,
-  //     });
-  //     const resGetLastUpdate = await queryGetLastUpdate;
-
-  //     await queryRunner.commitTransaction();
-
-  //     return resGetLastUpdate;
-  //   } catch (error) {
-  //     this.logger.error(error.code);
-  //     await queryRunner.rollbackTransaction();
-
-  //     if (error.code === 'ER_DUP_ENTRY') {
-  //       throw new BadRequestException('duplicate entity');
-  //     }
-
-  //     throw new InternalServerErrorException('something wrong');
-  //   } finally {
-  //     await queryRunner.release();
-  //   }
-  // }
+  
 
   async shiftSurveyByCashier() {}
 

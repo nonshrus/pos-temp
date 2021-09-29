@@ -38,13 +38,13 @@ export class CashiersController {
   }
 
   // get cashier put out
-  @Get('/:ccf_header_whs/details/:ccfhuid')
+  @Get('/:ccf_header_whs/details/:ccfdcashno')
   async getAllCashPullOutByWHSCode(
     @Param('ccf_header_whs') ccf_header_whs: string,
-    @Param('ccfhuid') ccfhuid: string,
+    @Param('ccfdcashno') ccfdcashno: string,
   ) {
     const details = await this.cashiersService.getAllCashierDetailByWHSCodeUid(
-      ccf_header_whs,ccfhuid
+      ccf_header_whs,ccfdcashno
     );
     return {
       ccf_details: details,
@@ -52,7 +52,7 @@ export class CashiersController {
   }
 
   @Post('/:pos_no')
-  async saveCashierHeader( @Param('pos_no') pos_no: string,@Body() cashierHeaderDto: CashierHeaderDto) {
+  async saveCashierHeader( @Param('pos_no') pos_no: string, @Body() cashierHeaderDto: CashierHeaderDto) {
     /**
      // รหัสคลัง
     "ccfhwhs": "991",
@@ -112,14 +112,11 @@ export class CashiersController {
     }
   }
 
-  // get cashier put out
+  // create cashier put out
   @Post('/cash_pull_out')
   async createCashPutOutByWHSCode(
     @Body() createCashPullOut: CreateCashPullOutDto
-  ) {
-    const cashPullLists = await this.cashiersService.getAllCashierDetailByWHSCodeUid(
-      createCashPullOut.ccfdwhs,createCashPullOut.ccfduid
-    );
+  ) {  
     //! ccfdwhs - รหัสคลัง
     //! ccfdcashno - Cashier ลำดับที่ ("01", "02", )
     //! ccfdseqno - ครั้งที่ดึงเงิน ("01", "02", )
@@ -148,24 +145,9 @@ export class CashiersController {
     createCashPullOut.ccfdmm = getMonth();
     createCashPullOut.ccfddd = getDate();
     createCashPullOut.ccfdpickdt = getDateTimeNowFormat();
-    createCashPullOut.ccfdstatus = 'U';
-    const sumPick = cashPullLists.reduce(
-      (sum, d) =>  Number(d.ccfdamtpick) + sum,
-      0.0,
-    );
-    var cashierHeaderDto: CashierHeaderDto = {
-      ...cashierHeaderDto,
-      "ccfhstatus": "U",
-      "ccfhwhs": createCashPullOut.ccfdwhs,
-      "ccfhuid": createCashPullOut.ccfduid,
-      "ccfhamtpick":sumPick+Number(createCashPullOut.ccfdamtpick),
-      
-    };
-   
-  
+    createCashPullOut.ccfdstatus = 'U';  
     try {
-      await this.cashiersService.createCashPullOut(createCashPullOut);
-      await this.cashiersService.updateCashierHeader(cashierHeaderDto);
+      await this.cashiersService.createCashPullOutWithTransaction(createCashPullOut);
       return {
         msg: 'create cash pull out success',
       };
@@ -267,19 +249,8 @@ export class CashiersController {
   async updateShiftSurvey(
     @Body() createShiftSurvey: CreateShiftSurveyDto,
   @Param('uid') uid: string) {
-    this.logger.log(' updateShiftSurvey ' + JSON.stringify(createShiftSurvey));
-    createShiftSurvey.shsryyyyy = getYear();
-    createShiftSurvey.shsrymm = getMonth();
-    createShiftSurvey.shsrydd = getDate();
-    if(createShiftSurvey.shsrystatus == "U"){
-     const bills = await this.billService.getAllBlHeaderByWHSCodeAndCashier(createShiftSurvey.shsrywhs,uid)
-     const sumCash = bills.reduce(
-      (sum, d) =>  Number(d.sonetamt_cash) + sum,
-      0.0,
-    );
-    createShiftSurvey.shsryamt_com = sumCash    
-    }
-    return this.cashiersService.updateShiftSurvey(createShiftSurvey);
+    this.logger.log(' updateShiftSurvey ' + JSON.stringify(createShiftSurvey));    
+    return this.cashiersService.updateShiftSurveyTransaction(createShiftSurvey,uid);
   }
 
   @Delete('/shift_survey')
