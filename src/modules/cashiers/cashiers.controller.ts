@@ -85,7 +85,7 @@ async getCashierHeaderByWHSCodeAndDate(
     };
   }
 
-  @Post('/:pos_no')
+  @Post('/:pos_no/cash')
   async saveCashierHeader( @Param('pos_no') pos_no: string, @Body() cashierHeaderDto: CashierHeaderDto) {
     /**
      // รหัสคลัง

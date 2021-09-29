@@ -671,10 +671,10 @@ Content-Type:  application/json
 ### get Cashier by warehouse code
 GET {{hostname}}/cashiers/991 HTTP/1.1
 ### get Cashier by warehouse code and date
-GET {{hostname}}/cashiers/991/date?date=2021-09-13 HTTP/1.1
+GET {{hostname}}/cashiers/991/date?date=2021-09-29&pos_no=2 HTTP/1.1
 ### get detail Cashier by warehouse code
 ### WARNING: for put out cash
-GET {{hostname}}/cashiers/991/details/99101 HTTP/1.1
+GET {{hostname}}/cashiers/991/details/21 HTTP/1.1
 
 ### get Cashier Shift Survey by warehouse code ans cash no
 GET {{hostname}}/cashiers/991/shift_survey/11 HTTP/1.1
@@ -705,7 +705,7 @@ Content-Type:  application/json
 }
 
 ### save Cashier Header
-POST {{hostname}}/cashiers/ HTTP/1.1
+POST {{hostname}}/cashiers/1/cash HTTP/1.1
 Content-Type:  application/json
 
 {
@@ -729,13 +729,13 @@ Content-Type:  application/json
     // รหัสคลัง
     "ccfdwhs": "991",
     // Cashier ลำดับที่ ("01", "02", )
-    "ccfdcashno": "11",
+    "ccfdcashno": "21",
     // ครั้งที่ดึงเงิน ("01", "02", )
     "ccfdseqno": "02",
     // ทำรายการดึงเงินโดย
     "ccfdpickby": "ผู้จัดการ1",
     // รหัสผู้ดึงเงิน
-    "ccfduid": "99101",
+    "ccfduid": "99102",
     // จำนวนเงินที่ดึงครั้งนี้
     "ccfdamtpick": "2500.00"
 }

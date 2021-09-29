@@ -203,6 +203,7 @@ export class CashiersService {
         0.0,
       );
       const CashierHeaderDto = {
+        "ccfhwhs": createCashPullOut.ccfdwhs,
         "ccfhstatus": "U",
         "ccfhamtpick": sumPickCash,
       };
