@@ -369,26 +369,8 @@ export class CashiersController {
   async updateCashDeposite(
     @Body() receiveData: Array<any>,
   ) {    
-    const date = receiveData['whsdate'].split('-'); 
-    if (!receiveData['whsddtrnbank']) {
-      throw new BadRequestException('Invalid wrong whsddtrnbank not empty');
-    }
-     var createCashierReceiveDto: CashierReceiveDto = {
-      ...createCashierReceiveDto,
-      "whsddno": receiveData['whscode'],
-      "whsddyyyy": date[0],
-      "whsddmm": date[1],
-      "whsdddd": date[2],
-      "whsddtrnbank": receiveData['whsddtrnbank'],
-      "whsddstatus": "F",
-      "whsdd_link": "U",
-      
-    };
-
      try {
-      await this.cashiersService.updateCashierReceiveByDate(createCashierReceiveDto);
-   
-      
+      await this.cashiersService.updateCashDepositeWithTransaction(receiveData['whscode'],receiveData['whsdate'],receiveData['whsddtrnbank']);      
       return {
         msg: 'update cash deposite success',
       };

@@ -581,6 +581,42 @@ export class CashiersService {
         }
       }
 
+      async updateCashDepositeWithTransaction(whscode: String, whsdate:String, whsddtrnbank: string
+        ) {
+          const date = whsdate.split('-'); 
+          const queryRunner = this.myposConnection.createQueryRunner();
+          try {
+            await queryRunner.connect();
+            await queryRunner.startTransaction();
+            
+            const createCashierReceive = {          
+              "whsddtrnbank": parseFloat(whsddtrnbank),
+              "whsddstatus": "F",
+              "whsdd_link": "U"
+            };
+            const queryUpdateHeader = await queryRunner.manager.update(CashierReceiveEntity, {
+              whsddno: whscode,
+              whsddyyyy: date[0],
+              whsddmm: date[1],
+              whsdddd: date[2]
+            },createCashierReceive);
+      
+            await queryRunner.commitTransaction();
+      
+            return queryUpdateHeader;
+          } catch (error) {
+            this.logger.error(error.code);
+            await queryRunner.rollbackTransaction();
+      
+            if (error.code === 'ER_DUP_ENTRY') {
+              throw new BadRequestException('duplicate entity');
+            }
+            throw new InternalServerErrorException('something wrong');
+          } finally {
+            await queryRunner.release();
+          }
+        }
+
   async shiftSurveyByCashier() {}
 
   async createWarehouseCCF() {}
