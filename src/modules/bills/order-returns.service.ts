@@ -48,7 +48,7 @@ export class OrderReturnsService {
 
   async getOneOrderReturn(orderReturnHeaderId: number) {
     return this.rtHeaderRepository.findOne({
-      relations: ['items', 'warehouse'],
+      relations: ['items', 'warehouse', 'warehouse.tambon','warehouse.amphur' ,'warehouse.province'],
       where: { rth_pid: orderReturnHeaderId },
     });
   }
@@ -197,7 +197,7 @@ export class OrderReturnsService {
         {
           rth_pid: responseUpdate.rth_pid,
         },
-        { relations: ['items', 'warehouse'] },
+        { relations: ['items', 'warehouse', 'warehouse.tambon','warehouse.amphur' ,'warehouse.province'], },
       );
 
       await queryRunner.commitTransaction();
@@ -420,7 +420,7 @@ export class OrderReturnsService {
         {
           rth_pid: orderReturnId,
         },
-        { relations: ['items', 'warehouse'] },
+        { relations: ['items', 'warehouse', 'warehouse.tambon','warehouse.amphur' ,'warehouse.province'], },
       );
 
       await queryRunner.commitTransaction();
