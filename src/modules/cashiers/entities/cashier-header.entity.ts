@@ -12,7 +12,7 @@ export class CashierHeaderEntity {
   ccfhdd: string; // 	char (2)		not  null,			-- [PK] วันที่ทำรายการ ("01", "02", .., "31")
   @PrimaryColumn()
   ccfhcashno: string; // 	char (2)		not  null,			-- [PK] Cashier ลำดับที่ ("01", "02", )
-  @Column()
+  @Column({name: "ccfhdate", type: 'datetime'})
   ccfhdate: string; // 	Date		not  null,			-- วันที่-เวลาปิดการขาย 2021-07-02 0:00:00
 
   @Column()

@@ -4,6 +4,7 @@ import { BadRequestException } from '@nestjs/common';
 import { Controller, Get, Logger, Query } from '@nestjs/common';
 import {
   getDate,
+  getDateTimeHasTime00,
   getDateTimeNowFormat,
   getMonth,
   getYear,
@@ -95,7 +96,7 @@ export class CashiersController {
     cashierHeaderDto.ccfhmm = getMonth();
     cashierHeaderDto.ccfhdd = getDate();
     cashierHeaderDto.ccfhcashno = cashNo;
-    cashierHeaderDto.ccfhdate = getDateTimeNowFormat();
+    cashierHeaderDto.ccfhdate = getDateTimeHasTime00();
     cashierHeaderDto.ccfhuname = userCashier.ufname;
     this.logger.log(' saveCashierHeader ' + JSON.stringify(cashierHeaderDto));
 
@@ -248,7 +249,7 @@ export class CashiersController {
   @Put('/shift_survey/:uid')
   async updateShiftSurvey(
     @Body() createShiftSurvey: CreateShiftSurveyDto,
-  @Param('uid') uid: string) {
+    @Param('uid') uid: string) {
     this.logger.log(' updateShiftSurvey ' + JSON.stringify(createShiftSurvey));    
     return this.cashiersService.updateShiftSurveyTransaction(createShiftSurvey,uid);
   }
@@ -333,59 +334,9 @@ export class CashiersController {
   @Put('/cash_com')
   async updateCashCom(
     @Body() cashierHeaderDto: CashierHeaderDto
-  ) {
-      var sumCom = 0.00;
-      var sumNonCash = 0.00;
-      const date = cashierHeaderDto.ccfhdate.split('-'); 
-      const bills = await this.billService.getAllBlHeaderByWHSCodeAndCashierAndDate(cashierHeaderDto.ccfhwhs,cashierHeaderDto.ccfhuid,cashierHeaderDto.ccfhdate)
-      const rtBills = await this.billService.getAllRtHeaderByWHSCodeAndCashierAndDate(cashierHeaderDto.ccfhwhs,cashierHeaderDto.ccfhuid,cashierHeaderDto.ccfhdate)
-      
-      const sumRtCash = rtBills.reduce(
-       (sum, d) =>  Number(d.rtnetamt) + sum,
-       0.0,
-     );
-     
-     bills.forEach(e => {
-      sumCom+=Number(e.sonetamt);
-      sumNonCash+=Number(e.sonetamt_credit)+Number(e.sonetamt_transfer);
-     });
-     cashierHeaderDto.ccfhamtcom = sumCom;
-     cashierHeaderDto.ccfhamtcom_noncash = sumNonCash;
-     cashierHeaderDto.ccfhrtnetamt_com = sumRtCash;
-     cashierHeaderDto.ccfhyyyy = date[0];
-     cashierHeaderDto.ccfhmm = date[1];
-     cashierHeaderDto.ccfhdd = date[2];
-     cashierHeaderDto.ccfhcloseby = "F";
-     cashierHeaderDto.ccfhclosedt = getDateTimeNowFormat();
-     cashierHeaderDto.ccfhstatus = "F";
-     cashierHeaderDto.ccfh_link = "U"
-
-     var createShiftSurvey: CreateShiftSurveyDto = {
-      ...createShiftSurvey,
-      "shsrywhs": cashierHeaderDto.ccfhwhs,
-      "shsryyyyy": date[0],
-      "shsrymm": date[1],
-      "shsrydd": date[2],
-      "shsrycashno": cashierHeaderDto.ccfhcashno,
-      "shsrystatus": "F",
-      "shsry_link": "U",
-    };
-
-    var createCashPullOutDto: CreateCashPullOutDto = {
-      ...createCashPullOutDto,
-      "ccfdwhs": cashierHeaderDto.ccfhwhs,
-      "ccfdyyyy": date[0],
-      "ccfdmm": date[1],
-      "ccfddd": date[2],
-      "ccfdcashno": cashierHeaderDto.ccfhcashno,
-      "ccfdstatus": "F",
-      "ccfd_link": "U",
-    };
+  ) {   
      try {
-      await this.cashiersService.updateCashierHeaderByDate(cashierHeaderDto);
-      await this.cashiersService.updateShiftSurveyByDate(createShiftSurvey);
-      await this.cashiersService.updateCashPullOutByDate(createCashPullOutDto);
-      
+      await this.cashiersService.updateCashDailyWithTransaction(cashierHeaderDto)
       return {
         msg: 'update cash com success',
       };

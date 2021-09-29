@@ -1,13 +1,14 @@
 import { BadRequestException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
-import { Connection, Repository } from 'typeorm';
+import { Connection, In, Repository } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
+import { RtHeaderEntity } from '../bills/entities/rt-header.entity';
 import { CashierHeaderEntity } from './entities/cashier-header.entity';
 import { CashierDetailEntity } from './entities/cashier-detail.entity';
 import { CashierShiftSurveyEntity } from './entities/cashier-shift-survey.entity';
 import { CashierHeaderDto } from './dto/cashier-header-request.dto';
-import { getDate, getDateTimeNow, getDateTimeNowFormat, getMonth, getYear } from 'src/utils/date';
+import { getDate, getDateTimeNow, getDateTimeNowFormat, getDateTimeTZAsiaBangkok0, getMonth, getYear } from 'src/utils/date';
 import { CashierReceiveRepository } from './repositories/cashier-receive.repository';
 import { CashierReceiveDto } from './dto/cashier-receive.dto';
 import { CashierReceiveEntity } from './entities/cashier-receive.entity';
@@ -16,6 +17,7 @@ import { CashierHeaderRepository } from './repositories/cashier-header.repositor
 import { CashierShiftSurveyRepository } from './repositories/cashier-shift-survey.repository';
 import { CreateCashPullOutDto } from './dto/create-cash-pullout.dto';
 import { CreateShiftSurveyDto } from './dto/create-shift-survey.dto';
+import NumberUtils from 'src/utils/number';
 
 @Injectable()
 export class CashiersService {
@@ -260,14 +262,15 @@ export class CashiersService {
       const queryBillToDate = await queryRunner.manager.find(BlHeaderEntity, {
         where: {
           sotowhs: createShiftSurvey.shsrywhs,
+          soposno: createShiftSurvey.shsrycashno.slice(0,1),
           sostatus: "U",
           uname: uid,
-          sodate: getDateTimeNowFormat(),
+          sodate: getDateTimeTZAsiaBangkok0(),
         },
       });
 
       sumCash = queryBillToDate.reduce(
-        (sum, d) =>  Number(d.sonetamt_cash) + sum,
+        (sum, d) =>  parseFloat(d.sonetamt_cash) + sum,
         0.0,
       );
 
@@ -351,7 +354,112 @@ export class CashiersService {
     .execute();
   }
 
+  async updateCashDailyWithTransaction(cashierHeaderDto: CashierHeaderDto
+    ) {
+      let sumCom = 0.00;
+      let sumNonCash = 0.00;
+      const queryRunner = this.myposConnection.createQueryRunner();
+      try {
+        await queryRunner.connect();
+        await queryRunner.startTransaction();
+        const date = cashierHeaderDto.ccfhdate.split('-'); 
+        const queryBillClose =  queryRunner.manager.find(BlHeaderEntity, {
+          where: {
+            sotowhs: cashierHeaderDto.ccfhwhs,
+            soposno: cashierHeaderDto.ccfhcashno.slice(0,1),
+            sostatus: "U",
+            uname: cashierHeaderDto.ccfhuid,
+            sodate: cashierHeaderDto.ccfhdate+" 00:00:00",
+          },
+        });
+        const queryRtBillClose =   queryRunner.manager.find(RtHeaderEntity, {
+          where: {            
+            rttowhs: cashierHeaderDto.ccfhwhs,
+            rtstatus: "U",
+            rtuname: cashierHeaderDto.ccfhuid,
+            rtdate: cashierHeaderDto.ccfhdate+" 00:00:00",
+          },
+        });
+        const [billClose, rtBillClose] = await Promise.all([queryBillClose, queryRtBillClose]);
+
+        billClose.forEach(e => {
+          sumCom += Number(NumberUtils.numberFormat2digit(parseFloat(e.sonetamt)));
+          sumNonCash += Number(NumberUtils.numberFormat2digit(parseFloat(e.sonetamt_credit)+parseFloat(e.sonetamt_transfer)));
+         });
+
+         const rtCashPosno = rtBillClose.filter( e =>
+           cashierHeaderDto.ccfhcashno.slice(0,1) == e.rtno.slice(5,6)
+        );
+        
+        const sumRtCash = rtCashPosno.reduce(
+          (sum, d) =>  parseFloat(d.rtnetamt) + sum,
+          0.0,
+        );
+
+        const createHeader = {         
+          "ccfhamtcom": sumCom,
+          "ccfhamtcom_noncash":  sumNonCash,
+          "ccfhrtnetamt_com":  sumRtCash,
+          "ccfhcloseby":  "F",
+          "ccfhclosedt": getDateTimeNowFormat(),
+          "ccfhstatus":  "F",
+          "ccfh_link":  "U",
+        };
+
+        const queryUpdateHeader = await queryRunner.manager.update(CashierHeaderEntity, {
+          ccfhwhs: cashierHeaderDto.ccfhwhs,
+          ccfhcashno: cashierHeaderDto.ccfhcashno,
+          ccfhyyyy: date[0],
+            ccfhmm: date[1],
+            ccfhdd: date[2]
+        },createHeader);
+
+        const createShiftSurvey = {         
+          "shsrystatus": "F",
+          "shsry_link": "U",
+        };
+
+        const queryUpdateShift = queryRunner.manager.update(CashierShiftSurveyEntity, {
+          shsrywhs: cashierHeaderDto.ccfhwhs,
+          shsrycashno: cashierHeaderDto.ccfhcashno,
+          shsryyyyy: date[0],
+          shsrymm: date[1],
+          shsrydd: date[2]
+        },createShiftSurvey);
+
+        const createCashPullOut = {    
+          "ccfdstatus": "F",
+          "ccfd_link": "U",
+        };
+
+        const queryUpdateCashPullOut = queryRunner.manager.update(CashierDetailEntity, {
+          ccfdwhs: cashierHeaderDto.ccfhwhs,
+          ccfdcashno: cashierHeaderDto.ccfhcashno,
+          ccfdyyyy: date[0],
+          ccfdmm: date[1],
+          ccfddd: date[2],
+        },createCashPullOut);
+
+        const [updateShift, updateCashPullOut] = await Promise.all([
+          queryUpdateShift,
+          queryUpdateCashPullOut
+        ]);
   
+        await queryRunner.commitTransaction();
+  
+        return queryUpdateHeader;
+      } catch (error) {
+        this.logger.error(error.code);
+        await queryRunner.rollbackTransaction();
+  
+        if (error.code === 'ER_DUP_ENTRY') {
+          throw new BadRequestException('duplicate entity');
+        }
+        throw new InternalServerErrorException('something wrong');
+      } finally {
+        await queryRunner.release();
+      }
+    }
 
   async shiftSurveyByCashier() {}
 
