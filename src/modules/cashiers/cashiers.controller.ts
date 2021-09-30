@@ -58,7 +58,7 @@ async getCashierHeaderByWHSCodeAndDate(
   };
 }
   // get all cashier
-  @Get('/:ccfhwhs/:pos_no')
+  @Get('/:ccfhwhs/all/:pos_no')
   async getAllCashierHeaderByWHSCode(
     @Param('ccfhwhs') ccfhwhs: string,
     @Param('pos_no') pos_no: string
