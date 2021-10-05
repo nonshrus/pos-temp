@@ -13,7 +13,7 @@ build_testing:
   only:
     - testing
   tags:
-    - docker
+    - docker_testing
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
   # image: docker:20.10.1
@@ -32,7 +32,7 @@ deploy_testing:
   only:
     - testing
   tags:
-    - shell
+    - shell_testing
   before_script:
     - sudo chown -R gitlab-runner:gitlab-runner /home/gitlab-runner
     - echo "login docker gitlab registry"
