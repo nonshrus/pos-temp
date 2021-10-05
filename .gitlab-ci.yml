@@ -27,7 +27,7 @@ build_testing:
     - docker build --cache-from $IMAGE_TAG_TESTING -t $IMAGE_TAG_TESTING -f Dockerfile.prod .
     - docker push $IMAGE_TAG_TESTING
   environment:
-    name: staging
+    name: testing
 
 deploy_testing:
   stage: deploy
