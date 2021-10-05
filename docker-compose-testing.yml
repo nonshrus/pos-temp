@@ -1,0 +1,18 @@
+version: '3.7'
+
+services:
+  app:
+    container_name: tuenjai_service_pos
+    image: registry.gitlab.com/tuenjai/services/tuenjai_service_pos:1.0.0
+    restart: unless-stopped
+    volumes:
+      - /usr/src/app/node_modules
+      - /usr/src/app/dist
+    ports:
+      - 10117:3000
+    networks:
+      - backend-network
+
+networks:
+  backend-network:
+    external: true

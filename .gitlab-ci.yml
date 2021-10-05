@@ -45,8 +45,8 @@ deploy_testing:
     # the GitLab registry
     - sudo docker pull $IMAGE_TAG_TESTING
     - sudo docker container rm -f $APP_CONTAINER_NAME || true
-    - sudo docker-compose -f docker-compose-prod.yml down || true
-    - sudo docker-compose -f docker-compose-prod.yml up -d
+    - sudo docker-compose -f docker-compose-testing.yml down || true
+    - sudo docker-compose -f docker-compose-testing.yml up -d
     - sudo docker image prune -f
   environment:
     name: testing
