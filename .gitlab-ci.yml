@@ -16,7 +16,7 @@ build_testing:
     - docker_testing
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
-  # image: docker:20.10.1
+  image: docker:20.10.9
   services:
     - docker:20.10.9-dind
   before_script:
