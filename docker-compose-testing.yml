@@ -10,9 +10,3 @@ services:
       - /usr/src/app/dist
     ports:
       - 10117:3000
-    networks:
-      - backend-network
-
-networks:
-  backend-network:
-    external: true
