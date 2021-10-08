@@ -5,6 +5,10 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const app = await NestFactory.create(AppModule);
+
+  // config cor
+  app.enableCors();
+
   const port = Number(process.env.PORT) || 3000;
 
   await app.listen(port, async () => {
