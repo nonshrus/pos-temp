@@ -1169,6 +1169,27 @@ export class BillsService {
         this.getAllDetailOrderSale(orderSaleId),
       ]);
 
+
+      // calculate tax
+      const afterDiscount = NumberUtils.numberFormat2digit(
+        parseFloat(orderSale.soamount) - parseFloat(orderSale.sodisc),
+      );
+
+      const calculateInsideTax = (7.0 * parseFloat(afterDiscount)) / 107.0
+
+      const taxAmount = NumberUtils.numberFormat2digit(calculateInsideTax);
+      const productAmount = NumberUtils.numberFormat2digit(
+        parseFloat(afterDiscount) - parseFloat(taxAmount),
+      );
+      const netAmountWithTax = NumberUtils.numberFormat2digit(
+        parseFloat(productAmount) + parseFloat(taxAmount),
+      );
+
+      orderSaleHeader.soafterdisc = afterDiscount
+      orderSaleHeader.soprodamt = productAmount
+      orderSaleHeader.sotax = taxAmount
+      orderSaleHeader.sonetamt = netAmountWithTax
+
       // const [orderSaleDetailsAfterUpdate] = await Promise.all([
       //   this.getAllDetailOrderSale(orderSaleId),
       // ]);

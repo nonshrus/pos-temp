@@ -123,15 +123,17 @@ export class InvoicesService {
       const currentBranchCustomer = bill.cstbcode;
       const fromBillNumber = bill.sono;
       const fromBillDate = DateUtils.getDateTimeNowFormat(new Date(bill.sodate));
+      // amount
       const fromBillAmount = bill.soamount;
+      // Discount
       const fromBillDiscount = bill.sodisc;
       const fromBillAfterDiscount = NumberUtils.numberFormat2digit(
         parseFloat(bill.soamount) - parseFloat(bill.sodisc),
       );
 
-      const taxAmount = NumberUtils.numberFormat2digit((7.0 * parseFloat(fromBillAmount)) / 107.0);
+      const taxAmount = NumberUtils.numberFormat2digit((7.0 * parseFloat(fromBillAfterDiscount)) / 107.0);
       const productAmount = NumberUtils.numberFormat2digit(
-        parseFloat(fromBillAmount) - parseFloat(taxAmount),
+        parseFloat(fromBillAfterDiscount) - parseFloat(taxAmount),
       );
       // (parseFloat(fromBillAmount) / 107.0) * 100,
 
