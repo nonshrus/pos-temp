@@ -109,10 +109,12 @@ export class BillsController {
   async searchBlHeaderByWarehouse(
     @Param('warehouse_code') warehouse_code: string,
     @Query('uname') uname: string,
+    @Query('posno') posno: string,
   ) {
     const newBlHeaders: any = await this.billsService.searchBlHeaderWarehouse(
       warehouse_code,
       uname,
+      posno
     );
 
     const transformDateTime = newBlHeaders.map(async (header) => {
