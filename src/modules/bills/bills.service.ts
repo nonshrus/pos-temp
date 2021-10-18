@@ -940,7 +940,8 @@ export class BillsService {
   ) {
     this.logger.log(`Update ${orderSaleDetailId}`);
     const queryRunner = this.myposConnection.createQueryRunner();
-
+    this.logger.log('before update order sale detail params')
+    this.logger.debug({...updateBlDetailDto})
     try {
       await queryRunner.connect();
       await queryRunner.startTransaction();
@@ -988,6 +989,9 @@ export class BillsService {
       }
 
       let prepareParams = { ...orderSaleDetail, ...updateBlDetailDto };
+
+      this.logger.log('after update order sale detail params')
+      this.logger.debug({...prepareParams})
       // คำนวน Qty and amount
 
       this.logger.log('calucate update order sale detail')
