@@ -940,8 +940,7 @@ export class BillsService {
   ) {
     this.logger.log(`Update ${orderSaleDetailId}`);
     const queryRunner = this.myposConnection.createQueryRunner();
-    this.logger.log('before update order sale detail params')
-    this.logger.debug({...updateBlDetailDto})
+
     try {
       await queryRunner.connect();
       await queryRunner.startTransaction();
@@ -989,32 +988,31 @@ export class BillsService {
       }
 
       let prepareParams = { ...orderSaleDetail, ...updateBlDetailDto };
-
-      this.logger.log('after update order sale detail params')
-      this.logger.debug({...prepareParams})
       // คำนวน Qty and amount
 
-      this.logger.log('calucate update order sale detail')
-
+      this.logger.log('calucate update order sale detail');
 
       const qty = parseFloat(prepareParams.soqty) * parseFloat(prepareParams.untconv);
-      this.logger.debug(`qty ${qty} from soqty ${prepareParams.soqty} untconv ${prepareParams.untconv}` )
+      this.logger.debug(
+        `qty ${qty} from soqty ${prepareParams.soqty} untconv ${prepareParams.untconv}`,
+      );
       const lineAmount = parseFloat(prepareParams.soqty) * parseFloat(prepareParams.sopricunit);
-      this.logger.debug(`lineAmount ${lineAmount} from soqty ${prepareParams.soqty} sopricunit ${prepareParams.sopricunit}` )
+      this.logger.debug(
+        `lineAmount ${lineAmount} from soqty ${prepareParams.soqty} sopricunit ${prepareParams.sopricunit}`,
+      );
       const lineDiscount = parseFloat(prepareParams.sopricdisc);
-      this.logger.debug(`lineDiscount ${lineDiscount} from sopricdisc ${prepareParams.sopricdisc}` )
+      this.logger.debug(`lineDiscount ${lineDiscount} from sopricdisc ${prepareParams.sopricdisc}`);
       const lineNetAmount = lineAmount - lineDiscount;
-      this.logger.debug(`lineNetAmount ${lineNetAmount} from lineAmount ${lineAmount} lineDiscount ${lineDiscount}` )
-
-
-
+      this.logger.debug(
+        `lineNetAmount ${lineNetAmount} from lineAmount ${lineAmount} lineDiscount ${lineDiscount}`,
+      );
 
       prepareParams = {
         ...prepareParams,
         // qty: qty.toFixed(2),
         // solineamt: amount.toFixed(2),
-        qty: NumberUtils.numberFormat2digit(qty),
-        solineamt: NumberUtils.numberFormat2digit(lineNetAmount),
+        qty: NumberUtils.numberFormat2digit(qty) || '0.00',
+        solineamt: NumberUtils.numberFormat2digit(lineNetAmount) || '0.00',
       };
       this.logger.log('after calculate qty and line amount');
       this.logger.debug({ ...prepareParams });
