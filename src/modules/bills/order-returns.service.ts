@@ -48,7 +48,13 @@ export class OrderReturnsService {
 
   async getOneOrderReturn(orderReturnHeaderId: number) {
     return this.rtHeaderRepository.findOne({
-      relations: ['items', 'warehouse', 'warehouse.tambon','warehouse.amphur' ,'warehouse.province'],
+      relations: [
+        'items',
+        'warehouse',
+        'warehouse.tambon',
+        'warehouse.amphur',
+        'warehouse.province',
+      ],
       where: { rth_pid: orderReturnHeaderId },
     });
   }
@@ -197,7 +203,15 @@ export class OrderReturnsService {
         {
           rth_pid: responseUpdate.rth_pid,
         },
-        { relations: ['items', 'warehouse', 'warehouse.tambon','warehouse.amphur' ,'warehouse.province'], },
+        {
+          relations: [
+            'items',
+            'warehouse',
+            'warehouse.tambon',
+            'warehouse.amphur',
+            'warehouse.province',
+          ],
+        },
       );
 
       await queryRunner.commitTransaction();
@@ -311,7 +325,7 @@ export class OrderReturnsService {
     rth_pid: number,
     iprod: string,
     rtqty: string,
-    solinetype = 'N',
+    untcode: string,
   ) {
     this.logger.log('running update rtqty to bl detail barcode : ' + iprod);
     const orderReturn = await queryRunner.manager.findOneOrFail(RtHeaderEntity, {
@@ -325,7 +339,8 @@ export class OrderReturnsService {
         where: {
           iprod: iprod,
           sono: orderReturn.rtsono,
-          solinetype: solinetype,
+          // solinetype: solinetype,
+          untcode: untcode,
         },
       }),
       this.getCurrentRtQtyWithQueryRunner(queryRunner, orderReturn.rtsono, iprod),
@@ -378,15 +393,16 @@ export class OrderReturnsService {
       ]);
 
       const updateOrderSaleDetail = orderReturnItems.map(async (orderReturnItem) => {
-           await this.updateOrderSaleDetailWithQueryRunner(
-              queryRunner,
-              orderReturnItem.rth_pid,
-              orderReturnItem.iprod,
-              orderReturnItem.rtqty,
-            );
-      })
+        await this.updateOrderSaleDetailWithQueryRunner(
+          queryRunner,
+          orderReturnItem.rth_pid,
+          orderReturnItem.iprod,
+          orderReturnItem.rtqty,
+          orderReturnItem.untcode,
+        );
+      });
 
-      await Promise.all(updateOrderSaleDetail)
+      await Promise.all(updateOrderSaleDetail);
 
       // orderReturnItems.map(async (orderReturnItem) => {
       //   const [orderSaleDetail, currentQty] = await Promise.all([
@@ -431,7 +447,15 @@ export class OrderReturnsService {
         {
           rth_pid: orderReturnId,
         },
-        { relations: ['items', 'warehouse', 'warehouse.tambon','warehouse.amphur' ,'warehouse.province'], },
+        {
+          relations: [
+            'items',
+            'warehouse',
+            'warehouse.tambon',
+            'warehouse.amphur',
+            'warehouse.province',
+          ],
+        },
       );
 
       await queryRunner.commitTransaction();
