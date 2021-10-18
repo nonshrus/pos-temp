@@ -974,6 +974,7 @@ export class BillsService {
       const promotionLineDiscount = await queryGetPromotionLineDiscount;
       if (promotionLineDiscount) {
         this.logger.log('update line discount credit end process');
+
         const creditlimit =
           promotionLineDiscount.ldcreditlimit - parseFloat(updateBlDetailDto.sopricdisc);
         const prepareLineDiscountParams = {
@@ -990,16 +991,20 @@ export class BillsService {
       // คำนวน Qty and amount
 
       const qty = parseFloat(prepareParams.soqty) * parseFloat(prepareParams.untconv);
-      const amount = parseFloat(prepareParams.soqty) * parseFloat(prepareParams.sopricunit);
+      const lineAmount = parseFloat(prepareParams.soqty) * parseFloat(prepareParams.sopricunit);
+      const lineDiscount = parseFloat(prepareParams.sopricdisc);
+      const lineNetAmount = lineAmount - lineDiscount;
 
       prepareParams = {
         ...prepareParams,
-        qty: qty.toFixed(2),
-        solineamt: amount.toFixed(2),
-        // qty: NumberUtils.numberFormat2digit(qty),
-        // solineamt: NumberUtils.numberFormat2digit(amount),
+        // qty: qty.toFixed(2),
+        // solineamt: amount.toFixed(2),
+        qty: NumberUtils.numberFormat2digit(qty),
+        solineamt: NumberUtils.numberFormat2digit(lineNetAmount),
       };
-      this.logger.debug(prepareParams.qty);
+      this.logger.log('after calculate qty and line amount');
+      this.logger.debug({ ...prepareParams });
+
       const responseUpdate = await queryRunner.manager.save(BlDetailEntity, prepareParams);
 
       const newSoLineAmount = parseFloat(prepareParams.solineamt);
@@ -1017,7 +1022,8 @@ export class BillsService {
       );
 
       if (updateBlDetailDto.bldstatus === 'C') {
-        const newSoLineAmount = parseFloat('0.00');
+        const initialLineAmount = '0.00';
+        const newSoLineAmount = parseFloat(initialLineAmount);
         const oldTotalAmount =
           parseFloat(orderSale.soamount) - parseFloat(orderSaleDetail.solineamt);
         const nextTotalAmount = oldTotalAmount + newSoLineAmount;
@@ -1170,13 +1176,12 @@ export class BillsService {
         this.getAllDetailOrderSale(orderSaleId),
       ]);
 
-
       // calculate tax
       const afterDiscount = NumberUtils.numberFormat2digit(
         parseFloat(orderSale.soamount) - parseFloat(orderSale.sodisc),
       );
 
-      const calculateInsideTax = (7.0 * parseFloat(afterDiscount)) / 107.0
+      const calculateInsideTax = (7.0 * parseFloat(afterDiscount)) / 107.0;
 
       const taxAmount = NumberUtils.numberFormat2digit(calculateInsideTax);
       const productAmount = NumberUtils.numberFormat2digit(
@@ -1186,10 +1191,10 @@ export class BillsService {
         parseFloat(productAmount) + parseFloat(taxAmount),
       );
 
-      orderSaleHeader.soafterdisc = afterDiscount
-      orderSaleHeader.soprodamt = productAmount
-      orderSaleHeader.sotax = taxAmount
-      orderSaleHeader.sonetamt = netAmountWithTax
+      orderSaleHeader.soafterdisc = afterDiscount;
+      orderSaleHeader.soprodamt = productAmount;
+      orderSaleHeader.sotax = taxAmount;
+      orderSaleHeader.sonetamt = netAmountWithTax;
 
       // const [orderSaleDetailsAfterUpdate] = await Promise.all([
       //   this.getAllDetailOrderSale(orderSaleId),

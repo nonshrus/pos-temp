@@ -24,9 +24,7 @@ import {
   getDateTimeTZAsiaBangkok0,
   getTimeTZAsiaBangkok,
 } from 'src/utils/date';
-import { SaveListBlDetailDto } from './dto/save-list-bl-detail-request.dto';
 import { CreateRTHeaderDto } from './dto/create-rt-header-request.dto';
-import { UpdateRTHeaderDto } from './dto/update-rt-header-request.dto';
 import { UpdateBlDetailDto } from './dto/update-bl-detail.dto';
 import { UpdateBlHeaderDto } from './dto/update-bl-header.dto';
 import { CreateBlDetailDto } from './dto/create-bl-detail.dto';
@@ -68,6 +66,8 @@ export class BillsController {
     @Query('limit') limit: string,
     @Query('offset') offset: string,
   ) {
+    this.logger.log('searchBlHeader');
+
     const option: BaseOptionParam = { take: +limit || 1, skip: +offset || 0 };
     if (sono) {
       const headers = await this.billsService.searchBlHeaderSono(sono, option);
@@ -97,6 +97,7 @@ export class BillsController {
     @Param('warehouse_code') warehouse_code: string,
     @Query('uname') uname: string,
   ) {
+    this.logger.log('searchBlHeaderByWarehouseAndUname')
     const countBlHeaders: any =
       await this.billsService.countBlHeaderByWHSCodeAndUname(
         warehouse_code,
@@ -111,6 +112,7 @@ export class BillsController {
     @Query('uname') uname: string,
     @Query('posno') posno: string,
   ) {
+    this.logger.log('searchBlHeaderByWarehouse')
     const newBlHeaders: any = await this.billsService.searchBlHeaderWarehouse(
       warehouse_code,
       uname,
@@ -220,39 +222,6 @@ export class BillsController {
     }
     // return true;
   }
-
-  // ! delicate 2021-09-07
-  // @Post('/detail')
-  // async saveBlDetail(@Body() saveBlDetailDto: SaveBlDetailDto) {
-  //   const countBillDetail = await this.billsService.getChildsBlHeader(
-  //     saveBlDetailDto.blh_pid,
-  //   );
-  //   const countBillDetailFormat = (countBillDetail.length + 1)
-  //     .toString()
-  //     .padStart(3, '0');
-
-  //   saveBlDetailDto.soserlno = countBillDetailFormat;
-  //   saveBlDetailDto.soinserttime = getTimeTZAsiaBangkok();
-  //   this.logger.log(' saveBlDetailDto ' + JSON.stringify(saveBlDetailDto));
-  //   await this.billsService.saveBlDetail(saveBlDetailDto);
-  //   return true;
-  // }
-
-  // @Post('/details')
-  // async createBlDetail(@Body() saveBlDetailDto: SaveBlDetailDto) {
-  //   const countBillDetail = await this.billsService.getChildsBlHeader(
-  //     saveBlDetailDto.blh_pid,
-  //   );
-  //   const countBillDetailFormat = (countBillDetail.length + 1)
-  //     .toString()
-  //     .padStart(3, '0');
-
-  //   saveBlDetailDto.soserlno = countBillDetailFormat;
-  //   saveBlDetailDto.soinserttime = getTimeTZAsiaBangkok();
-  //   this.logger.log(' saveBlDetailDto ' + JSON.stringify(saveBlDetailDto));
-  //   await this.billsService.saveBlDetail(saveBlDetailDto);
-  //   return true;
-  // }
 
   @Post('/:blh_pid/details')
   async createOrderSaleDetail(
@@ -386,15 +355,6 @@ export class BillsController {
       throw new InternalServerErrorException(error.message);
     }
   }
-
-  // @Post('/tax_invoices')
-  // async createTaxInvoices() {
-  //   this.logger.log('create tax invoices success');
-  //   return {
-  //     message: 'create tax invoices success',
-  //     tax_invoice: {},
-  //   };
-  // }
 
   @Put('/details/:order_sale_detail_id')
   async updateOrderSaleDetail(
