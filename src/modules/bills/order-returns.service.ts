@@ -102,7 +102,7 @@ export class OrderReturnsService {
       .leftJoin('rt_header', 'rth', 'rth.rth_pid = rtd.rth_pid')
       .where('rth.rtsono = :rtsono', { rtsono: sono })
       .andWhere('rtd.iprod = :barcode', { barcode: barcode })
-      .andWhere('rtd.rtdstatus = :status', { status: 'U' })
+      .andWhere('rtd.rtlinetype = :line_type', { line_type: 'R' })
       .andWhere('rtd.rtd_link = :status_link', { status_link: 'U' })
       .getRawOne();
 
