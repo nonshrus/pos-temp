@@ -990,10 +990,20 @@ export class BillsService {
       let prepareParams = { ...orderSaleDetail, ...updateBlDetailDto };
       // คำนวน Qty and amount
 
+      this.logger.log('calucate update order sale detail')
+
+
       const qty = parseFloat(prepareParams.soqty) * parseFloat(prepareParams.untconv);
+      this.logger.debug(`qty ${qty} from soqty ${prepareParams.soqty} untconv ${prepareParams.untconv}` )
       const lineAmount = parseFloat(prepareParams.soqty) * parseFloat(prepareParams.sopricunit);
+      this.logger.debug(`lineAmount ${lineAmount} from soqty ${prepareParams.soqty} sopricunit ${prepareParams.sopricunit}` )
       const lineDiscount = parseFloat(prepareParams.sopricdisc);
+      this.logger.debug(`lineDiscount ${lineDiscount} from sopricdisc ${prepareParams.sopricdisc}` )
       const lineNetAmount = lineAmount - lineDiscount;
+      this.logger.debug(`lineNetAmount ${lineNetAmount} from lineAmount ${lineAmount} lineDiscount ${lineDiscount}` )
+
+
+
 
       prepareParams = {
         ...prepareParams,
@@ -1008,7 +1018,7 @@ export class BillsService {
       const responseUpdate = await queryRunner.manager.save(BlDetailEntity, prepareParams);
 
       const newSoLineAmount = parseFloat(prepareParams.solineamt);
-      const oldTotalAmount = parseFloat(orderSale.soamount) - parseFloat(orderSaleDetail.solineamt);
+      const oldTotalAmount = parseFloat(orderSale.soamount) - lineNetAmount;
       const nextTotalAmount = oldTotalAmount + newSoLineAmount;
 
       const paramsUpdateHeader = {
