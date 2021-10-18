@@ -466,7 +466,8 @@ export class BillsService {
       const [orderSale, orderSaleDetails] = await Promise.all([queryHeader, queryDetails]);
       const { blh_pid, sono } = orderSale;
       const { soqty, untconv, sopricunit } = createBlDetailDto;
-      const countSeqNo = orderSaleDetails.length;
+      const countSeqNo = await queryRunner.manager.count(BlDetailEntity, { where: { blh_pid: orderId } });
+      // const countSeqNo = orderSaleDetails.length;
       const nextSeqNo = NumberUtils.numberFormatPrefix000(countSeqNo + 1);
       const itemQty = parseFloat(soqty) * parseFloat(untconv);
       const itemAmount = parseFloat(soqty) * parseFloat(sopricunit);
