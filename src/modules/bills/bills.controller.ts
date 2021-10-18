@@ -92,7 +92,7 @@ export class BillsController {
     throw new BadRequestException('param wrong');
   }
 
-  @Get('/:warehouse_code/')
+  @Get('/warehouse/:warehouse_code/')
   async searchBlHeaderByWarehouseAndUname(
     @Param('warehouse_code') warehouse_code: string,
     @Query('uname') uname: string,
@@ -106,7 +106,7 @@ export class BillsController {
     return { bill: countBlHeaders };
   }
 
-  @Get('/:warehouse_code/new')
+  @Get('/warehouse/:warehouse_code/new')
   async searchBlHeaderByWarehouse(
     @Param('warehouse_code') warehouse_code: string,
     @Query('uname') uname: string,
