@@ -228,6 +228,7 @@ export class BillsController {
     @Body() createBlDetailDto: CreateBlDetailDto,
     @Param('blh_pid') blh_pid: string,
   ) {
+    this.logger.log('createOrderSaleDetail')
     this.logger.debug(createBlDetailDto);
     this.logger.debug(blh_pid);
 
