@@ -377,43 +377,54 @@ export class OrderReturnsService {
         queryRunner.manager.find(RtDetailEntity, { rth_pid: orderReturnId }),
       ]);
 
-      orderReturnItems.map(async (orderReturnItem) => {
-        const [orderSaleDetail, currentQty] = await Promise.all([
-          queryRunner.manager.findOne(BlDetailEntity, {
-            where: {
-              iprod: orderReturnItem.iprod,
-              sono: orderReturn.rtsono,
-              untcode: orderReturnItem.untcode,
-              // solinetype: solinetype,
-            },
-          }),
-          this.getCurrentRtQtyWithQueryRunner(
-            queryRunner,
-            orderReturn.rtsono,
-            orderReturnItem.iprod,
-          ),
-        ]);
+      const updateOrderSaleDetail = orderReturnItems.map(async (orderReturnItem) => {
+           await this.updateOrderSaleDetailWithQueryRunner(
+              queryRunner,
+              orderReturnItem.rth_pid,
+              orderReturnItem.iprod,
+              orderReturnItem.rtqty,
+            );
+      })
 
-        this.logger.debug('orderSaleDetail');
-        this.logger.debug({ ...orderSaleDetail });
+      await Promise.all(updateOrderSaleDetail)
 
-        if (!orderSaleDetail) {
-          return;
-        }
+      // orderReturnItems.map(async (orderReturnItem) => {
+      //   const [orderSaleDetail, currentQty] = await Promise.all([
+      //     queryRunner.manager.findOne(BlDetailEntity, {
+      //       where: {
+      //         iprod: orderReturnItem.iprod,
+      //         sono: orderReturn.rtsono,
+      //         untcode: orderReturnItem.untcode,
+      //         // solinetype: solinetype,
+      //       },
+      //     }),
+      //     this.getCurrentRtQtyWithQueryRunner(
+      //       queryRunner,
+      //       orderReturn.rtsono,
+      //       orderReturnItem.iprod,
+      //     ),
+      //   ]);
 
-        const currentRtQty = currentQty || orderReturnItem.rtqty;
+      //   this.logger.debug('orderSaleDetail');
+      //   this.logger.debug({ ...orderSaleDetail });
 
-        this.logger.debug('currentRtQty');
-        this.logger.debug(currentRtQty);
+      //   if (!orderSaleDetail) {
+      //     return;
+      //   }
 
-        await queryRunner.manager.update(
-          BlDetailEntity,
-          { bld_pid: orderSaleDetail.bld_pid },
-          {
-            retqty: currentRtQty,
-          },
-        );
-      });
+      //   const currentRtQty = currentQty || orderReturnItem.rtqty;
+
+      //   this.logger.debug('currentRtQty');
+      //   this.logger.debug(currentRtQty);
+
+      //   await queryRunner.manager.update(
+      //     BlDetailEntity,
+      //     { bld_pid: orderSaleDetail.bld_pid },
+      //     {
+      //       retqty: currentRtQty,
+      //     },
+      //   );
+      // });
 
       const getOrderReturnLastAfterUpdate = await queryRunner.manager.findOne(
         RtHeaderEntity,
