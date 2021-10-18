@@ -35,7 +35,7 @@ export class InvoicesService {
     return this.biHeaderRepository.find({
       skip,
       take,
-      order: { bisono: 'DESC' },
+      order: { bino: 'DESC' },
     });
   }
 
