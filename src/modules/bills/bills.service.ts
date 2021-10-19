@@ -154,8 +154,8 @@ export class BillsService {
       .createQueryBuilder('item')
       .select('count(item.blh_pid)', 'count')
       .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
-      .where('item.soposno = :soposno', { soposno: soposno })
-      .where('DATE(item.sodate) = DATE(:datenow)', {
+      .andWhere('item.soposno = :soposno', { soposno: soposno })
+      .andWhere('DATE(item.sodate) = DATE(:datenow)', {
         datenow: getDateTZAsiaBangkok(),
       })
       .getRawOne();

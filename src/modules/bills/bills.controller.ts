@@ -189,11 +189,15 @@ export class BillsController {
     if (!saveBlHeaderDto.uname) {
       throw new BadRequestException('Invalid wrong uname not empty');
     }
+    if (!saveBlHeaderDto.soposno) {
+      throw new BadRequestException('Invalid wrong soposno not empty');
+    }
 
     if (saveBlHeaderDto.uname.length !== 5) {
       throw new BadRequestException('Invalid wrong uname length invalid');
     }
-
+    this.logger.debug(saveBlHeaderDto.sotowhs);
+    this.logger.debug(saveBlHeaderDto.soposno);
     const dateFormat = getDateTHFormatYYMMDD();
     const countBillToday = await this.billsService.countBlHeaderByWHSCode(
       saveBlHeaderDto.sotowhs,saveBlHeaderDto.soposno
@@ -220,6 +224,7 @@ export class BillsController {
     } catch (error) {
       throw new Error(error);
     }
+
     // return true;
   }
 
