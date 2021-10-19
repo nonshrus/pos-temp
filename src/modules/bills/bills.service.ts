@@ -997,13 +997,13 @@ export class BillsService {
       this.logger.debug(
         `qty ${qty} from soqty ${prepareParams.soqty} untconv ${prepareParams.untconv}`,
       );
-      const lineAmount = parseFloat(prepareParams.soqty) * parseFloat(prepareParams.sopricunit);
+      const lineAmount = parseFloat(prepareParams.sopricunit);
       this.logger.debug(
         `lineAmount ${lineAmount} from soqty ${prepareParams.soqty} sopricunit ${prepareParams.sopricunit}`,
       );
       const lineDiscount = parseFloat(prepareParams.sopricdisc);
       this.logger.debug(`lineDiscount ${lineDiscount} from sopricdisc ${prepareParams.sopricdisc}`);
-      const lineNetAmount = lineAmount - lineDiscount;
+      const lineNetAmount = (lineAmount - lineDiscount)*parseFloat(prepareParams.soqty);
       this.logger.debug(
         `lineNetAmount ${lineNetAmount} from lineAmount ${lineAmount} lineDiscount ${lineDiscount}`,
       );
