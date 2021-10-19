@@ -1303,6 +1303,7 @@ export class BillsService {
       const firstItemId = itemsSameType[0].bld_pid;
       const untconv = itemsSameType[0].untconv;
       const sopricunit = itemsSameType[0].sopricunit;
+      const sopricdisc = itemsSameType[0].sopricdisc;
       const soqty = sumQtySameType;
 
       this.logger.debug('itemsSameType');
@@ -1326,7 +1327,7 @@ export class BillsService {
       }
 
       const totalQty = parseFloat(soqty) * parseFloat(untconv);
-      const lineAmount = parseFloat(soqty) * parseFloat(sopricunit);
+      const lineAmount = parseFloat(soqty) * (parseFloat(sopricunit)-parseFloat(sopricdisc));
 
       const prepareParams = {
         soqty: NumberUtils.numberFormat2digit(soqty),
