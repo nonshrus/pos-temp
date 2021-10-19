@@ -149,17 +149,30 @@ export class BillsService {
     return count;
   }
 
-  async countBlHeaderByWHSCode(sotowhs: string) {
+  async countBlHeaderByWHSCode(sotowhs: string, soposno: string) {
     const { count } = await this.blHeaderRepository
       .createQueryBuilder('item')
       .select('count(item.blh_pid)', 'count')
       .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
+      .where('item.soposno = :soposno', { soposno: soposno })
       .where('DATE(item.sodate) = DATE(:datenow)', {
         datenow: getDateTZAsiaBangkok(),
       })
       .getRawOne();
     return count;
   }
+
+  // async countBlHeaderByWHSCode(sotowhs: string) {
+  //   const { count } = await this.blHeaderRepository
+  //     .createQueryBuilder('item')
+  //     .select('count(item.blh_pid)', 'count')
+  //     .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
+  //     .where('DATE(item.sodate) = DATE(:datenow)', {
+  //       datenow: getDateTZAsiaBangkok(),
+  //     })
+  //     .getRawOne();
+  //   return count;
+  // }
 
   async countRtHeaderByWHSCode(sotowhs: string) {
     const { count } = await this.rtHeaderRepository

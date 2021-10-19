@@ -196,7 +196,7 @@ export class BillsController {
 
     const dateFormat = getDateTHFormatYYMMDD();
     const countBillToday = await this.billsService.countBlHeaderByWHSCode(
-      saveBlHeaderDto.sotowhs,
+      saveBlHeaderDto.sotowhs,saveBlHeaderDto.soposno
     );
     this.logger.debug(countBillToday);
     const countBillTodayFormat = (parseInt(countBillToday) + 1)
