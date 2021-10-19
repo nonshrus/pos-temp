@@ -1115,18 +1115,20 @@ export class BillsService {
         await this.removeSameBarcodeInOrderToOneRow(queryRunner, orderSaleId, barcode);
       });
       await Promise.all(queryUpdateQty);
-
+      this.logger.debug('queryUpdateQty: '+ queryUpdateQty);
       const [orderSaleDetailsAfterUpdate] = await Promise.all([
         this.getAllDetailOrderSale(orderSaleId),
       ]);
-
+      this.logger.debug('orderSaleDetailsAfterUpdate: '+ orderSaleDetailsAfterUpdate);
       const orderSaleLineAmountToUpdate = orderSaleDetailsAfterUpdate.filter(
         (detail) => detail.bldstatus !== 'C',
       );
+      this.logger.debug('orderSaleLineAmountToUpdate: '+ orderSaleLineAmountToUpdate);
       const orderSaleAmount = orderSaleLineAmountToUpdate.reduce(
         (sum, d) => parseFloat(d.solineamt) + sum,
         0.0,
       );
+      this.logger.debug('orderSaleAmount: '+ orderSaleAmount);
       const orderSaleDisc = parseFloat(orderSale.sodisc_bill) + parseFloat(orderSale.sodisc_score);
       this.logger.debug('cal orderSaleDisc: '+orderSaleDisc);
       const updateOrderSale = {
