@@ -1128,7 +1128,7 @@ export class BillsService {
         0.0,
       );
       const orderSaleDisc = parseFloat(orderSale.sodisc_bill) + parseFloat(orderSale.sodisc_score);
-
+      this.logger.debug('cal orderSaleDisc: '+orderSaleDisc);
       const updateOrderSale = {
         ...orderSale,
         // ...orderSaleHeader,
@@ -1136,7 +1136,7 @@ export class BillsService {
         // มูลค่าส่วนลดรวม
         sodisc: NumberUtils.numberFormat2digit(orderSaleDisc),
       };
-
+      this.logger.debug('save orderSaleDisc: '+ updateOrderSale);
       await queryRunner.manager.save(BlHeaderEntity, updateOrderSale);
 
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
