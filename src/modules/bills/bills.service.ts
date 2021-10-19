@@ -1276,6 +1276,7 @@ export class BillsService {
       .addSelect('bld.sopricunit', 'sopricunit')
       .addSelect('bld.untcode', 'untcode')
       .addSelect('bld.solinetype', 'solinetype')
+      .addSelect('bld.sopricdisc', 'sopricdisc')
       .addSelect('bld.soqty', 'soqty')
       .where('bld.blh_pid = :order_id', {
         order_id: orderId,
