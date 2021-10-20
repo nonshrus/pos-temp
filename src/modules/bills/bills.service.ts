@@ -479,7 +479,9 @@ export class BillsService {
       const [orderSale, orderSaleDetails] = await Promise.all([queryHeader, queryDetails]);
       const { blh_pid, sono } = orderSale;
       const { soqty, untconv, sopricunit } = createBlDetailDto;
-      const countSeqNo = await queryRunner.manager.count(BlDetailEntity, { where: { blh_pid: orderId } });
+      const countSeqNo = await queryRunner.manager.count(BlDetailEntity, {
+        where: { blh_pid: orderId },
+      });
       // const countSeqNo = orderSaleDetails.length;
       const nextSeqNo = NumberUtils.numberFormatPrefix000(countSeqNo + 1);
       const itemQty = parseFloat(soqty) * parseFloat(untconv);
@@ -1016,7 +1018,7 @@ export class BillsService {
       );
       const lineDiscount = parseFloat(prepareParams.sopricdisc);
       this.logger.debug(`lineDiscount ${lineDiscount} from sopricdisc ${prepareParams.sopricdisc}`);
-      const lineNetAmount = (lineAmount - lineDiscount)*parseFloat(prepareParams.soqty);
+      const lineNetAmount = (lineAmount - lineDiscount) * parseFloat(prepareParams.soqty);
       this.logger.debug(
         `lineNetAmount ${lineNetAmount} from lineAmount ${lineAmount} lineDiscount ${lineDiscount}`,
       );
@@ -1128,22 +1130,22 @@ export class BillsService {
         await this.removeSameBarcodeInOrderToOneRow(queryRunner, orderSaleId, barcode);
       });
       await Promise.all(queryUpdateQty);
-      this.logger.debug('queryUpdateQty: '+ queryUpdateQty);
+      this.logger.debug('queryUpdateQty: ' + queryUpdateQty);
       const [orderSaleDetailsAfterUpdate] = await Promise.all([
         this.getAllDetailOrderSale(orderSaleId),
       ]);
-      this.logger.debug('orderSaleDetailsAfterUpdate: '+ orderSaleDetailsAfterUpdate);
+      this.logger.debug('orderSaleDetailsAfterUpdate: ' + orderSaleDetailsAfterUpdate);
       const orderSaleLineAmountToUpdate = orderSaleDetailsAfterUpdate.filter(
         (detail) => detail.bldstatus !== 'C',
       );
-      this.logger.debug('orderSaleLineAmountToUpdate: '+ orderSaleLineAmountToUpdate);
+      this.logger.debug('orderSaleLineAmountToUpdate: ' + orderSaleLineAmountToUpdate);
       const orderSaleAmount = orderSaleLineAmountToUpdate.reduce(
         (sum, d) => parseFloat(d.solineamt) + sum,
         0.0,
       );
-      this.logger.debug('orderSaleAmount: '+ orderSaleAmount);
+      this.logger.debug('orderSaleAmount: ' + orderSaleAmount);
       const orderSaleDisc = parseFloat(orderSale.sodisc_bill) + parseFloat(orderSale.sodisc_score);
-      this.logger.debug('cal orderSaleDisc: '+orderSaleDisc);
+      this.logger.debug('cal orderSaleDisc: ' + orderSaleDisc);
       const updateOrderSale = {
         ...orderSale,
         // ...orderSaleHeader,
@@ -1151,7 +1153,7 @@ export class BillsService {
         // มูลค่าส่วนลดรวม
         sodisc: NumberUtils.numberFormat2digit(orderSaleDisc),
       };
-      this.logger.debug('save orderSaleDisc: '+ updateOrderSale);
+      this.logger.debug('save orderSaleDisc: ' + updateOrderSale);
       await queryRunner.manager.save(BlHeaderEntity, updateOrderSale);
 
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
@@ -1343,7 +1345,7 @@ export class BillsService {
       }
 
       const totalQty = parseFloat(soqty) * parseFloat(untconv);
-      const lineAmount = parseFloat(soqty) * (parseFloat(sopricunit)-parseFloat(sopricdisc));
+      const lineAmount = parseFloat(soqty) * (parseFloat(sopricunit) - parseFloat(sopricdisc));
 
       const prepareParams = {
         soqty: NumberUtils.numberFormat2digit(soqty),
@@ -1413,5 +1415,9 @@ export class BillsService {
     //     { bld_pid: firstItemId },
     //     prepareParams,
     //   );
+  }
+
+  async getOrderSaleRunningNo() {
+    return this.myposConnection.query('EXEC procedures.usp_document_running_bl');
   }
 }

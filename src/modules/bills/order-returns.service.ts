@@ -477,4 +477,8 @@ export class OrderReturnsService {
       await queryRunner.release();
     }
   }
+
+  async getOrderReturnRunningNo() {
+    return this.myposConnection.query('EXEC procedures.usp_document_running_rt');
+  }
 }
