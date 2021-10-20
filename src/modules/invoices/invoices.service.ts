@@ -390,6 +390,7 @@ export class InvoicesService {
   }
 
   async getTaxInvoiceRunningNo() {
-    return this.myposConnection.query('EXEC procedures.usp_document_running_bi');
+    return this.myposConnection.query('CALL usp_document_running_bi()');
+    // return this.myposConnection.query('EXEC procedures.usp_document_running_bi');
   }
 }

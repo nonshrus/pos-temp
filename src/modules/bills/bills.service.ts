@@ -1418,6 +1418,7 @@ export class BillsService {
   }
 
   async getOrderSaleRunningNo() {
-    return this.myposConnection.query('EXEC procedures.usp_document_running_bl');
+    return this.myposConnection.query('CALL usp_document_running_bl()');
+    // return this.myposConnection.query('EXEC procedures.usp_document_running_bl');
   }
 }
