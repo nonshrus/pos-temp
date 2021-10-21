@@ -84,6 +84,20 @@ export class LocationsService {
     return tambone;
   }
 
+  async getAllTambonsByName(name: string) {
+    const tambone = await this.tambonRepository
+      .createQueryBuilder('tambon')
+      .where('tambon.tmbn_name = :tmbn_name', { tmbn_name: name })
+      .select([
+        'tambon.tmbn_code',
+        'tambon.tmbn_name',
+        'tambon.tmbn_zipcode',
+        'tambon.ampr_code',
+      ])
+      .getMany();
+    return tambone;
+  }
+
   async getOneTambonByZip(zipCode: string) {
     const tambone = await this.tambonRepository
       .createQueryBuilder('tambon')
