@@ -136,8 +136,8 @@ export class CashiersService {
       .andWhere('ccfhyyyy = :yyyy', { yyyy: getYear() })
       .andWhere('ccfhmm = :mm', { mm: getMonth() })
       .andWhere('ccfhdd = :dd', { dd: getDate() })
-      .andWhere('ccfhuid = :ccfhuid', {
-        ccfhuid: cashierHeaderDto.ccfhuid,
+      .andWhere('ccfhcashno = :ccfhcashno', {
+        ccfhcashno: cashierHeaderDto.ccfhcashno,
       })
       .execute();
   }
