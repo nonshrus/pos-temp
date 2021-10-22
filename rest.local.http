@@ -344,6 +344,9 @@ GET {{hostname}}/locations/tambones/200101 HTTP/1.1
 GET {{hostname}}/locations/tambones/search?name=บางปลาสร้อย HTTP/1.1
 ### search tambones name พนม
 GET {{hostname}}/locations/tambones/search?name=พนม HTTP/1.1
+TTP/1.1
+### search tambones name ปากแพรก
+GET {{hostname}}/locations/tambones/search?name=ปากแพรก HTTP/1.1
 
 ### search tambones zip_code
 GET {{hostname}}/locations/tambones/search?zip_code=20000 HTTP/1.1
