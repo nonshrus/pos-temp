@@ -159,7 +159,6 @@ export class CashiersService {
   }
 
   async deleteCashierHeader(cashierHeaderDto: CashierHeaderDto): Promise<any> {
-    // const date = new Date();
     return this.cashierHeaderRepository
       .createQueryBuilder()
       .delete()
@@ -170,6 +169,9 @@ export class CashiersService {
       .andWhere('ccfhdd = :dd', { dd: getDate() })
       .andWhere('ccfhuid = :ccfhuid', {
         ccfhuid: cashierHeaderDto.ccfhuid,
+      })
+      .andWhere('ccfhcashno = :ccfhcashno', {
+        ccfhcashno: cashierHeaderDto.ccfhcashno,
       })
       .execute();
   }
