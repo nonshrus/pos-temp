@@ -74,13 +74,19 @@ export class LocationsService {
     const tambone = await this.tambonRepository
       .createQueryBuilder('tambon')
       .where('tambon.tmbn_name = :tmbn_name', { tmbn_name: name })
-      .select([
-        'tambon.tmbn_code',
-        'tambon.tmbn_name',
-        'tambon.tmbn_zipcode',
-        'tambon.ampr_code',
-      ])
+      .select(['tambon.tmbn_code', 'tambon.tmbn_name', 'tambon.tmbn_zipcode', 'tambon.ampr_code'])
       .getOne();
+    return tambone;
+  }
+
+  async getAllTambonsByName(name: string) {
+    const tambone = await this.tambonRepository
+      .createQueryBuilder('tambon')
+      .where('tambon.tmbn_name = :tmbn_name', { tmbn_name: name })
+      .select(['tambon.tmbn_code', 'tambon.tmbn_name', 'tambon.tmbn_zipcode', 'tambon.ampr_code'])
+      .addSelect(['amphur.ampr_code', 'amphur.ampr_name'])
+      .leftJoin('tambon.amphur', 'amphur', 'tambon.ampr_code = amphur.ampr_code', )
+      .getMany();
     return tambone;
   }
 
@@ -90,12 +96,7 @@ export class LocationsService {
       .where('tambon.tmbn_zipcode = :tmbn_zipcode', {
         tmbn_zipcode: zipCode,
       })
-      .select([
-        'tambon.tmbn_code',
-        'tambon.tmbn_name',
-        'tambon.tmbn_zipcode',
-        'tambon.ampr_code',
-      ])
+      .select(['tambon.tmbn_code', 'tambon.tmbn_name', 'tambon.tmbn_zipcode', 'tambon.ampr_code'])
       .getOne();
     return tambone;
   }

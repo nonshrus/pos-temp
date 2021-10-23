@@ -96,12 +96,14 @@ export class BillsController {
   async searchBlHeaderByWarehouseAndUname(
     @Param('warehouse_code') warehouse_code: string,
     @Query('uname') uname: string,
+    @Query('posno') posno: string,
   ) {
     this.logger.log('searchBlHeaderByWarehouseAndUname')
     const countBlHeaders: any =
-      await this.billsService.countBlHeaderByWHSCodeAndUname(
+      await this.billsService.countBlHeaderByWHSAndCashier(
         warehouse_code,
         uname,
+        posno
       );
     return { bill: countBlHeaders };
   }

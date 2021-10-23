@@ -23,19 +23,14 @@ export class LocationsController {
   }
 
   @Get('/provinces/:province_code')
-  async getOneProvince(
-    @Param('province_code') province_code: string,
-    @Query('name') name: string,
-  ) {
+  async getOneProvince(@Param('province_code') province_code: string, @Query('name') name: string) {
     const province = await this.locationService.getOneProvince(province_code);
     return province;
   }
 
   @Get('/provinces/:province_code/amphures')
   async getAmphures(@Param('province_code') province_code: string) {
-    const amphures = await this.locationService.getAmphuresWithProvince(
-      province_code,
-    );
+    const amphures = await this.locationService.getAmphuresWithProvince(province_code);
     return { amphures: amphures };
   }
 
@@ -62,9 +57,7 @@ export class LocationsController {
 
   @Get('/amphures/:amphure_code/tambones')
   async getTambones(@Param('amphure_code') amphure_code: string) {
-    const tambones = await this.locationService.getTambonesWithAmphur(
-      amphure_code,
-    );
+    const tambones = await this.locationService.getTambonesWithAmphur(amphure_code);
     return { tambones: tambones };
   }
 
@@ -77,22 +70,15 @@ export class LocationsController {
   }
 
   @Get('/tambones/search')
-  async searchOneTambones(
-    @Query('name') name: string,
-    @Query('zip_code') zip_code: string,
-  ) {
+  async searchOneTambones(@Query('name') name: string, @Query('zip_code') zip_code: string) {
     if (name) {
-      const tambone = await this.locationService.getOneTambonByName(name);
-      return tambone;
+      const tambones = await this.locationService.getAllTambonsByName(name);
+      return { total: tambones.length, tambones };
     }
     if (zip_code) {
       const tambone = await this.locationService.getOneTambonByZip(zip_code);
-      const amphure = await this.locationService.getOneAmphur(
-        tambone.ampr_code,
-      );
-      const province = await this.locationService.getOneProvince(
-        amphure.prvn_code,
-      );
+      const amphure = await this.locationService.getOneAmphur(tambone.ampr_code);
+      const province = await this.locationService.getOneProvince(amphure.prvn_code);
       return {
         ...tambone,
         amphure: this.locationService.formatAmphur(amphure),
