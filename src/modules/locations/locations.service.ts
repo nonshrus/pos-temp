@@ -93,6 +93,7 @@ export class LocationsService {
         'tambon.tmbn_name',
         'tambon.tmbn_zipcode',
         'tambon.ampr_code',
+        'tambon.amphur.ampr_name',
       ])
       .getMany();
     return tambone;
