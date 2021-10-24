@@ -63,7 +63,7 @@ Content-Type:  application/json
 {
       "uname": "99101",
       "soposno": "1",
-      "sotowhs": "991",
+      "sotowhs": "002",
       "soflag": "P",
       "cstcode": "0000",
       "cstbcode": "00000"
