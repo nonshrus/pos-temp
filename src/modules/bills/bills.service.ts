@@ -17,6 +17,7 @@ import { ItemLineDiscountEntity } from '../items/entities/item-line-discount.ent
 import DateUtils, {
   getCurrentTime,
   getDateFormatYYMMDD,
+  getDateTHFormatYYMMDD,
   getDateTimeNowFormat,
   getDateTimeTZAsiaBangkok,
   getDateTimeTZAsiaBangkok0,
@@ -32,6 +33,7 @@ import { RtDetailEntity } from './entities/rt-detail.entity';
 import { UpdateBlDetailDto } from './dto/update-bl-detail.dto';
 import { UpdateBlHeaderDto } from './dto/update-bl-header.dto';
 import { CreateBlDetailDto } from './dto/create-bl-detail.dto';
+import { RunningService } from '../running/running.service';
 
 @Injectable()
 export class BillsService {
@@ -43,6 +45,7 @@ export class BillsService {
     private blDetailRepository: BlDetailRepository,
     private rtHeaderRepository: RtHeaderRepository,
     private rtDetailRepository: RtDetailRepository,
+    private runningService: RunningService,
   ) {}
 
   async getAllBlHeader(option: BaseOptionParam = { take: 100 }) {
@@ -425,6 +428,34 @@ export class BillsService {
     };
 
     return this.blHeaderRepository.save(update);
+  }
+
+  async createOrderSale(saveBlHeaderDto: SaveBlHeaderDto) {
+    const dateFormat = getDateTHFormatYYMMDD();
+    const whsCodeFormat = NumberUtils.numberFormatPrefix000(parseInt(saveBlHeaderDto.sotowhs));
+
+    const posNo = saveBlHeaderDto.soposno;
+    const warehouseCode = saveBlHeaderDto.sotowhs;
+    const runningType = 'BL';
+    const runningNo = await this.runningService.getRunningNo(warehouseCode, posNo, runningType);
+
+    // const runningNo = parseInt(getRunningNo[0]['@sdccurrun']);
+    const runningNoFormat = NumberUtils.numberFormatPrefix0000(parseInt(runningNo));
+
+    saveBlHeaderDto.sono = `BL${whsCodeFormat}${posNo}-${dateFormat}-${runningNoFormat}`;
+    saveBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
+    saveBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok();
+    saveBlHeaderDto.sotime = getTimeTZAsiaBangkok();
+    this.logger.log(' body ' + JSON.stringify(saveBlHeaderDto.sono));
+    this.logger.debug(saveBlHeaderDto);
+
+    try {
+      const createOrderSale = await this.saveBlHeader(saveBlHeaderDto);
+
+      return createOrderSale
+    } catch (error) {
+      throw new InternalServerErrorException(error);
+    }
   }
 
   async createOrderSaleDetail(createBlDetailDto: CreateBlDetailDto): Promise<number> {

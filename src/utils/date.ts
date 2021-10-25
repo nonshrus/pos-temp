@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
+import { Logger } from '@nestjs/common';
 dayjs.extend(utc);
 dayjs.extend(timezone);
 dayjs.locale('th-TH');
@@ -142,9 +143,29 @@ export default class DateUtils {
     return getCurrentTime(date, tz);
   }
 
-  static isBefore(pastDate: string, futureDate: string) {
-    const pDate = dayjs(pastDate);
-    const fuDate = dayjs(futureDate);
+  static isBefore(pastDate: string, futureDate: string, tz = 'Asia/Bangkok') {
+    // dayjs.utc(date).tz(tz).format('YYYY-MM-DD HH:mm:ss')
+    const pDate = dayjs(dayjs.utc(pastDate).tz(tz).format('YYYY-MM-DD HH:mm:ss'));
+    const fuDate = dayjs(dayjs.utc(futureDate).tz(tz).format('YYYY-MM-DD HH:mm:ss'));
+    // const fuDate = dayjs(futureDate);
     return pDate.isBefore(fuDate);
+  }
+
+  static isSame(pastDate: string, futureDate: string, tz = 'Asia/Bangkok') {
+    // dayjs.utc(date).tz(tz).format('YYYY-MM-DD HH:mm:ss')
+    const pDate = dayjs(dayjs.utc(pastDate).tz(tz).format('YYYY-MM-DD'));
+    const fuDate = dayjs(dayjs.utc(futureDate).tz(tz).format('YYYY-MM-DD'));
+    // const fuDate = dayjs(futureDate);
+    return pDate.isSame(fuDate);
+  }
+
+  static isToday(date: string, tz = 'Asia/Bangkok') {
+    // dayjs.utc(date).tz(tz).format('YYYY-MM-DD HH:mm:ss')
+    const today = dayjs.utc(dayjs().format('YYYY-MM-DD')).tz(tz);
+    const currentDate = dayjs.utc(dayjs(date).format('YYYY-MM-DD')).tz(tz);
+    // const fuDate = dayjs(futureDate);
+    Logger.debug(`today ${today}`)
+    Logger.debug(`Current date ${currentDate}`)
+    return today.isSame(currentDate);
   }
 }
