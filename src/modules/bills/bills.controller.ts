@@ -185,28 +185,13 @@ export class BillsController {
     }
     this.logger.debug(saveBlHeaderDto.sotowhs);
     this.logger.debug(saveBlHeaderDto.soposno);
-    const dateFormat = getDateTHFormatYYMMDD();
-    const whsCodeFormat = NumberUtils.numberFormatPrefix000(parseInt(saveBlHeaderDto.sotowhs));
 
-    const posNo = saveBlHeaderDto.soposno;
-    const warehouseCode = saveBlHeaderDto.sotowhs;
-
-    const getRunningNo = await this.billsService.getOrderSaleRunningNo(warehouseCode, posNo);
-
-    const runningNo = parseInt(getRunningNo[0]['@sdccurrun']);
-    const runningNoFormat = NumberUtils.numberFormatPrefix0000(runningNo);
-
-    saveBlHeaderDto.sono = `BL${whsCodeFormat}${posNo}-${dateFormat}-${runningNoFormat}`;
-    saveBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
-    saveBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok();
-    saveBlHeaderDto.sotime = getTimeTZAsiaBangkok();
-    this.logger.log(' body ' + JSON.stringify(saveBlHeaderDto.sono));
-    this.logger.debug(saveBlHeaderDto);
     try {
-      await this.billsService.saveBlHeader(saveBlHeaderDto);
+      const createOrderSale = await this.billsService.createOrderSale(saveBlHeaderDto);
 
       return {
         message: 'create bl header success',
+        data: createOrderSale,
       };
     } catch (error) {
       throw new Error(error);
@@ -349,6 +334,7 @@ export class BillsController {
       return {
         msg: 'create bill return success',
         order_returns: createNewRtHeader,
+        data: createNewRtHeader,
       };
     } catch (error) {
       this.logger.error(error.code);

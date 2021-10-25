@@ -17,6 +17,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { LocationsModule } from './modules/locations/locations.module';
 import { ConfigurationModule } from './modules/configuration/configuration.module';
 import { InvoicesModule } from './modules/invoices/invoices.module';
+import { RunningModule } from './modules/running/running.module';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { InvoicesModule } from './modules/invoices/invoices.module';
     LocationsModule,
     ConfigurationModule,
     InvoicesModule,
+    RunningModule,
   ],
   controllers: [AppController],
   providers: [AppService],

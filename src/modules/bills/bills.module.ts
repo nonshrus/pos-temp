@@ -10,6 +10,9 @@ import { RtHeaderRepository } from './repositories/rt-header.repository';
 import { OrderReturnsController } from './order-returns.controller';
 import { OrderReturnsService } from './order-returns.service';
 import { RtReasonRepository } from './repositories/rt-reason.repository';
+import { RunningModule } from '../running/running.module';
+import { RunningOnlineRepository } from '../running/repositories/running-online.repository';
+import { RunningService } from '../running/running.service';
 
 @Module({
   imports: [
@@ -19,8 +22,10 @@ import { RtReasonRepository } from './repositories/rt-reason.repository';
       RtHeaderRepository,
       RtDetailRepository,
       RtReasonRepository,
+      RunningOnlineRepository
     ]),
     ItemsModule,
+    RunningModule,
   ],
   controllers: [BillsController, OrderReturnsController],
   providers: [BillsService, OrderReturnsService],

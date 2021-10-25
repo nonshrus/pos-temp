@@ -14,6 +14,8 @@ import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
 import { BlDetailRepository } from '../bills//repositories/bl-detail.repository';
 import { RtHeaderRepository } from '../bills//repositories/rt-header.repository';
 import { RtDetailRepository } from '../bills/repositories/rt-detail.repository';
+import { RunningOnlineRepository } from '../running/repositories/running-online.repository';
+import { RunningModule } from '../running/running.module';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -25,9 +27,11 @@ import { RtDetailRepository } from '../bills/repositories/rt-detail.repository';
       CashierReceiveRepository,
       RtHeaderRepository,
       RtDetailRepository,
+      RunningOnlineRepository,
     ]),
     UsersModule,
     BillsModule,
+    RunningModule
   ],
   controllers: [CashiersController],
   providers: [CashiersService, BillsService],
