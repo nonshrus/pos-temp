@@ -9,7 +9,6 @@ import { WarehousesModule } from './modules/warehouses/warehouses.module';
 import { CustomersModule } from './modules/customers/customers.module';
 import { BillsModule } from './modules/bills/bills.module';
 import { AmountModule } from './modules/amount/amount.module';
-import { TaxesModule } from './modules/taxes/taxes.module';
 import { PromotionsModule } from './modules/promotions/promotions.module';
 import { CashiersModule } from './modules/cashiers/cashiers.module';
 import { UsersModule } from './modules/users/users.module';
@@ -37,7 +36,6 @@ import { RunningModule } from './modules/running/running.module';
     WarehousesModule,
     CustomersModule,
     BillsModule,
-    TaxesModule,
     PromotionsModule,
     CashiersModule,
     AmountModule,
