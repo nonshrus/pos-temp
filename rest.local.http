@@ -987,5 +987,9 @@ GET {{hostname}}/running?running_type=BL
 ### get running
 GET {{hostname}}/running/get?warehouse_code=991&pos_no=1&running_type=BL
 
-### get running no
+### get running no bl
 GET {{hostname}}/running/new?warehouse_code=013&pos_no=1&running_type=BL
+### get running no rt
+GET {{hostname}}/running/new?warehouse_code=013&pos_no=1&running_type=RT
+### get running no bi
+GET {{hostname}}/running/new?warehouse_code=013&pos_no=1&running_type=BI

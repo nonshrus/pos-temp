@@ -334,6 +334,7 @@ export class BillsController {
       return {
         msg: 'create bill return success',
         order_returns: createNewRtHeader,
+        data: createNewRtHeader,
       };
     } catch (error) {
       this.logger.error(error.code);

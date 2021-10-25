@@ -13,6 +13,7 @@ import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { BlDetailRepository } from '../bills/repositories/bl-detail.repository';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
+import { RunningService } from '../running/running.service';
 import { CompletedTaxInvoiceDto } from './dto/completed-tax-invoice.dto';
 import { CreateTaxInvoice } from './dto/create-tax-invoice.dto';
 import { UpdateTaxInvoice } from './dto/update-tax-invoice.dto';
@@ -29,6 +30,7 @@ export class InvoicesService {
     private blDetailRepository: BlDetailRepository,
     private biHeaderRepository: BiHeaderRepository,
     private biDetailRepository: BiDetailRepository,
+    private runningService: RunningService,
   ) {}
 
   getAllTaxInvoice({ skip, take } = { skip: 0, take: 10 }) {
@@ -90,6 +92,7 @@ export class InvoicesService {
   }
 
   async createTaxInvoiceWithTransaction(createTaxInvoices: CreateTaxInvoice) {
+    this.logger.log('create tax invoice service');
     const orderId = parseInt(createTaxInvoices.blh_pid);
     const username = createTaxInvoices.uname;
     const posNo = createTaxInvoices.pos_no || '1';
@@ -110,12 +113,13 @@ export class InvoicesService {
       this.logger.debug({ ...billItems });
       const fromBillWarehouseCode = bill.sotowhs;
 
-      const countCurrentTaxInvoice = await this.countTaxInvoiceByWHSCodeWithQueryRunner(
-        queryRunner,
-        warehouseCode,
-      );
+      const dateFormat = DateUtils.getDateFormatYYMMDD();
+      const runningType = 'BI';
+      const runningNo = await this.runningService.getRunningNo(warehouseCode, posNo, runningType);
+      const runningNoFormat = NumberUtils.numberFormatPrefix0000(parseInt(runningNo));
+      const whsCodeFormat = NumberUtils.numberFormatPrefix000(+warehouseCode);
+      const nextBiNo = `BI${whsCodeFormat}${posNo}-${dateFormat}-${runningNoFormat}`;
 
-      const nextBiNo = this.generateBiNo(countCurrentTaxInvoice, warehouseCode, posNo);
       const currentDate = DateUtils.getDateTimeHasTime00();
       const currentDateTime = DateUtils.getDateTimeNowFormat();
       const currentTime = DateUtils.getCurrentTime();
@@ -227,14 +231,6 @@ export class InvoicesService {
       this.logger.log('end process create new tax invoice from bill');
       await queryRunner.release();
     }
-  }
-
-  private generateBiNo(currentRunningNumber: number, warehouseCode: string, posNo = '1') {
-    const dateFormat = DateUtils.getDateFormatYYMMDD();
-    const nextRunningNumber = NumberUtils.numberFormatPrefix0000(currentRunningNumber + 1);
-    const whsCodeFormat = NumberUtils.numberFormatPrefix000(+warehouseCode);
-    const no = `BI${whsCodeFormat}${posNo}-${dateFormat}-${nextRunningNumber}`;
-    return no;
   }
 
   // update tax invoice

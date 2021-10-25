@@ -431,28 +431,27 @@ export class BillsService {
   }
 
   async createOrderSale(saveBlHeaderDto: SaveBlHeaderDto) {
-    const dateFormat = getDateTHFormatYYMMDD();
-    const whsCodeFormat = NumberUtils.numberFormatPrefix000(parseInt(saveBlHeaderDto.sotowhs));
-
-    const posNo = saveBlHeaderDto.soposno;
-    const warehouseCode = saveBlHeaderDto.sotowhs;
-    const runningType = 'BL';
-    const runningNo = await this.runningService.getRunningNo(warehouseCode, posNo, runningType);
-
-    // const runningNo = parseInt(getRunningNo[0]['@sdccurrun']);
-    const runningNoFormat = NumberUtils.numberFormatPrefix0000(parseInt(runningNo));
-
-    saveBlHeaderDto.sono = `BL${whsCodeFormat}${posNo}-${dateFormat}-${runningNoFormat}`;
-    saveBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
-    saveBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok();
-    saveBlHeaderDto.sotime = getTimeTZAsiaBangkok();
-    this.logger.log(' body ' + JSON.stringify(saveBlHeaderDto.sono));
-    this.logger.debug(saveBlHeaderDto);
-
     try {
+      this.logger.log('create order sale service');
+      this.logger.log({ ...saveBlHeaderDto });
+      const dateFormat = getDateTHFormatYYMMDD();
+      const whsCodeFormat = NumberUtils.numberFormatPrefix000(parseInt(saveBlHeaderDto.sotowhs));
+
+      const posNo = saveBlHeaderDto.soposno;
+      const warehouseCode = saveBlHeaderDto.sotowhs;
+      const runningType = 'BL';
+      const runningNo = await this.runningService.getRunningNo(warehouseCode, posNo, runningType);
+      const runningNoFormat = NumberUtils.numberFormatPrefix0000(parseInt(runningNo));
+
+      saveBlHeaderDto.sono = `BL${whsCodeFormat}${posNo}-${dateFormat}-${runningNoFormat}`;
+      saveBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
+      saveBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok();
+      saveBlHeaderDto.sotime = getTimeTZAsiaBangkok();
+      this.logger.log('new sono ' + saveBlHeaderDto.sono);
+
       const createOrderSale = await this.saveBlHeader(saveBlHeaderDto);
 
-      return createOrderSale
+      return createOrderSale;
     } catch (error) {
       throw new InternalServerErrorException(error);
     }
@@ -669,15 +668,13 @@ export class BillsService {
     const posNo = createRtHeaderDto.pos_no || '1';
     const warehouseCode = createRtHeaderDto.warehouse_code || saleOrderHeader.sotowhs;
     const dateFormat = getDateFormatYYMMDD();
-    const countBillToday = await this.countRtHeaderByWHSCode(saleOrderHeader.sotowhs);
-
-    const countBillTodayFormat = (parseInt(countBillToday) + 1).toString().padStart(4, '0');
+    const runningType = 'RT';
+    const runningNo = await this.runningService.getRunningNo(warehouseCode, posNo, runningType);
+    const runningNoFormat = NumberUtils.numberFormatPrefix0000(parseInt(runningNo));
     const whsCodeFormat = NumberUtils.numberFormatPrefix000(warehouseCode);
 
-    const rtno = `RT${whsCodeFormat}${posNo}-${dateFormat}-${countBillTodayFormat}`;
+    const rtno = `RT${whsCodeFormat}${posNo}-${dateFormat}-${runningNoFormat}`;
     //  					-- เลขที่ใบรับคืน/ลดหนี้ (RTwwwc-yymmdd-nnnn)
-    // createRtHeaderDto.rtno = rtno;
-
     createRtHeaderDto = {
       ...createRtHeaderDto,
       // เลขที่ใบรับคืน/ลดหนี้ (RTwwwc-yymmdd-nnnn)
