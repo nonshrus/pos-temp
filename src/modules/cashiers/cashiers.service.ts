@@ -143,7 +143,6 @@ export class CashiersService {
   }
 
   async updateCashierHeaderByDate(cashierHeaderDto: CashierHeaderDto): Promise<any> {
-    // const date = new Date();
     return this.cashierHeaderRepository
       .createQueryBuilder('ch')
       .update(CashierHeaderEntity)
@@ -399,6 +398,7 @@ export class CashiersService {
 
         const createHeader = {         
           "ccfhamtcom": sumCom,
+          "ccfhamtclose": sumCom,
           "ccfhamtcom_noncash":  sumNonCash,
           "ccfhrtnetamt_com":  sumRtCash,
           "ccfhcloseby":  "F",
