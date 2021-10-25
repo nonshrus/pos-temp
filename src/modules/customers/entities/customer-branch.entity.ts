@@ -2,6 +2,7 @@ import { AmphurEntity } from 'src/modules/locations/entities/amphur.entity';
 import { ProvinceEntity } from 'src/modules/locations/entities/province.entity';
 import { TambonEntity } from 'src/modules/locations/entities/tambon.entity';
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import { CustomerEntity } from './customer.entity';
 
 @Entity('customer_branch')
 export class CustomerBranchEntity {
@@ -34,6 +35,10 @@ export class CustomerBranchEntity {
   cstbupdate?: string; //		    date		null,			-- วันที่ Update แลกแต้มล่าสุด (พ.ศ.)
   @Column({ default: 'Y' })
   cstbactive?: string; //		char (1)	null default 'Y',		-- สถานะใช้งาน ('Y'=ใช้งานอยู่, 'N'=ไม่ใช้งาน)
+
+  @ManyToOne((type) => CustomerEntity)
+  @JoinColumn({ name: 'cstcode' })
+  customer?: CustomerEntity;
 
   @ManyToOne((type) => TambonEntity)
   @JoinColumn({ name: 'tmbn_code' })

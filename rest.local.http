@@ -241,6 +241,13 @@ Content-Type:  application/json
     "score_aval": 0
 }
 
+### delete one customer by customer code
+DELETE {{hostname}}/customers/0873620870
+
+### delete one customer branch by customer code and customer branch code
+DELETE {{hostname}}/customers/0873620870/branches/00000
+
+
 ############################### Controller Customer Branchs ################################
 ### get all customer branchs
 GET {{hostname}}/customers/branches HTTP/1.1

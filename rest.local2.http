@@ -68,3 +68,18 @@ Content-Type:  application/json
       "cstcode": "0000",
       "cstbcode": "00000"
 }
+
+### create customer
+POST {{hostname}}/customers HTTP/1.1
+Content-Type:  application/json
+
+{
+    # รหัส
+    "cstcode": "0873620870"
+}
+
+### delete one customer by customer code
+DELETE {{hostname}}/customers/0873620870
+
+### delete one customer branch by customer code and customer branch code
+DELETE {{hostname}}/customers/0873620870/branches/00000

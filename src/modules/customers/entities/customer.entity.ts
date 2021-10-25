@@ -1,6 +1,6 @@
-/* eslint-disable prettier/prettier */
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryColumn } from 'typeorm';
 import { CustomerAmphurEntity } from './customer-amphur.entity';
+import { CustomerBranchEntity } from './customer-branch.entity';
 import { CustomerGenderEntity } from './customer-gender.entity';
 import { CustomerGroupEntity } from './customer-group.entity';
 import { CustomerOccupationEntity } from './customer-occupation.entity';
@@ -116,6 +116,10 @@ export class CustomerEntity {
   @ManyToOne((type) => CustomerTitleEntity)
   @JoinColumn({ name: 'title_code' })
   title?: CustomerTitleEntity;
+
+  @OneToMany((type) => CustomerBranchEntity, (entity) => entity.customer)
+  @JoinColumn({ name: 'cstcode' })
+  customer_branch?: CustomerBranchEntity[];
 
   @ManyToOne((type) => CustomerGroupEntity)
   @JoinColumn({ name: 'cgrcode' })

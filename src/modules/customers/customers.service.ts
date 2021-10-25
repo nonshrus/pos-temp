@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { getDateDC } from '../../utils/date';
 import { Connection } from 'typeorm';
@@ -33,14 +33,29 @@ export class CustomersService {
     private customerBranchesRepository: CustomerBranchRepository,
   ) {}
 
-  async getAllCustomers(
-    option: BaseOptionParam = { take: 20 },
-  ): Promise<CustomerEntity[]> {
+  async getAllCustomers(option: BaseOptionParam = { take: 20 }): Promise<CustomerEntity[]> {
     return this.customerRepository.find({ ...option });
   }
 
   async getOneCustomer(customerCode: string): Promise<CustomerEntity> {
     return this.customerRepository.findOne({ cstcode: customerCode });
+  }
+
+  async getOneCustomerMore(customerCode: string): Promise<CustomerEntity> {
+    return this.customerRepository.findOne(
+      { cstcode: customerCode },
+      {
+        relations: [
+          'title',
+          'customer_branch',
+          'customer_group',
+          'customer_type',
+          'customer_gender',
+          'customer_religion',
+          'customer_occupation',
+        ],
+      },
+    );
   }
 
   async searchCustomers(
@@ -290,5 +305,39 @@ export class CustomersService {
       { cstcode: customerCode, cstbcode: customerBranchCode },
       updateCustomerBranchDto,
     );
+  }
+
+  async removeOneCustomer(customerCode: string) {
+    return this.customerRepository.delete({ cstcode: customerCode });
+  }
+
+  async removeOneCustomerWithTransaction(customerCode: string) {
+    this.logger.log(`start process remove customer ${customerCode}`);
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      await queryRunner.manager.delete(CustomerBranchEntity, {
+        cstcode: customerCode,
+      });
+      await queryRunner.manager.delete(CustomerEntity, { cstcode: customerCode });
+      await queryRunner.commitTransaction();
+      this.logger.log(`remove customer and customer branch ${customerCode} successfully`);
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException(error);
+    } finally {
+      this.logger.log(`end process remove customer ${customerCode}`);
+      await queryRunner.release();
+    }
+  }
+
+  async removeOneCustomerBranch(customerCode: string, customerBranchCode: string) {
+    return this.customerBranchesRepository.delete({
+      cstcode: customerCode,
+      cstbcode: customerBranchCode,
+    });
   }
 }
