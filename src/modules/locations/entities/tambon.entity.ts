@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import { AmphurEntity } from './amphur.entity';
 
 @Entity('tambon')
 export class TambonEntity {
@@ -16,4 +17,8 @@ export class TambonEntity {
   tmbnactive: string; // char(1) COLLATE utf8_unicode_ci DEFAULT 'Y',
   @Column()
   tblactive: string; // date DEFAULT NULL,
+
+  @ManyToOne((type) => AmphurEntity, (entity) => entity.tambons)
+  @JoinColumn({ name: 'ampr_code', referencedColumnName: 'ampr_code' })
+  amphur?: AmphurEntity;
 }

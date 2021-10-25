@@ -131,7 +131,9 @@ export class InvoicesService {
         parseFloat(bill.soamount) - parseFloat(bill.sodisc),
       );
 
-      const taxAmount = NumberUtils.numberFormat2digit((7.0 * parseFloat(fromBillAfterDiscount)) / 107.0);
+      const taxAmount = NumberUtils.numberFormat2digit(
+        (7.0 * parseFloat(fromBillAfterDiscount)) / 107.0,
+      );
       const productAmount = NumberUtils.numberFormat2digit(
         parseFloat(fromBillAfterDiscount) - parseFloat(taxAmount),
       );
@@ -385,5 +387,10 @@ export class InvoicesService {
       this.logger.log('end process update tax invoice ' + taxInvoiceId);
       await queryRunner.release();
     }
+  }
+
+  async getTaxInvoiceRunningNo() {
+    return this.myposConnection.query('CALL usp_document_running_bi()');
+    // return this.myposConnection.query('EXEC procedures.usp_document_running_bi');
   }
 }

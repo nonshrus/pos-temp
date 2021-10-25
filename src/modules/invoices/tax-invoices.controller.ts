@@ -59,7 +59,7 @@ export class TaxInvoicesController {
     const posNo = createTaxInvoices.pos_no || '1';
     try {
       const taxInvoice = await this.invoicesService.createTaxInvoiceWithTransaction(
-        createTaxInvoices
+        createTaxInvoices,
       );
       return {
         message: 'create tax invoices success',

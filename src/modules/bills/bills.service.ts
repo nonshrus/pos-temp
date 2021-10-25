@@ -14,7 +14,7 @@ import { SaveBlDetailDto } from './dto/save-bl-detail-request.dto.js';
 import { BlHeaderEntity } from './entities/bl-header.entity';
 import { BlDetailEntity } from './entities/bl-detail.entity';
 import { ItemLineDiscountEntity } from '../items/entities/item-line-discount.entity';
-import {
+import DateUtils, {
   getCurrentTime,
   getDateFormatYYMMDD,
   getDateTimeNowFormat,
@@ -29,7 +29,6 @@ import { CreateRTHeaderDto } from './dto/create-rt-header-request.dto';
 import NumberUtils from 'src/utils/number';
 import { RtHeaderEntity } from './entities/rt-header.entity';
 import { RtDetailEntity } from './entities/rt-detail.entity';
-import { UpdateRTHeaderDto } from './dto/update-rt-header-request.dto';
 import { UpdateBlDetailDto } from './dto/update-bl-detail.dto';
 import { UpdateBlHeaderDto } from './dto/update-bl-header.dto';
 import { CreateBlDetailDto } from './dto/create-bl-detail.dto';
@@ -480,8 +479,10 @@ export class BillsService {
       const [orderSale, orderSaleDetails] = await Promise.all([queryHeader, queryDetails]);
       const { blh_pid, sono } = orderSale;
       const { soqty, untconv, sopricunit } = createBlDetailDto;
-      const countSeqNo = await queryRunner.manager.count(BlDetailEntity, { where: { blh_pid: orderId } });
-      // const countSeqNo = orderSaleDetails.length;
+      const countSeqNo = await queryRunner.manager.count(BlDetailEntity, {
+        where: { blh_pid: orderId },
+      });
+
       const nextSeqNo = NumberUtils.numberFormatPrefix000(countSeqNo + 1);
       const itemQty = parseFloat(soqty) * parseFloat(untconv);
       const itemAmount = parseFloat(soqty) * parseFloat(sopricunit);
@@ -1017,7 +1018,7 @@ export class BillsService {
       );
       const lineDiscount = parseFloat(prepareParams.sopricdisc);
       this.logger.debug(`lineDiscount ${lineDiscount} from sopricdisc ${prepareParams.sopricdisc}`);
-      const lineNetAmount = (lineAmount - lineDiscount)*parseFloat(prepareParams.soqty);
+      const lineNetAmount = (lineAmount - lineDiscount) * parseFloat(prepareParams.soqty);
       this.logger.debug(
         `lineNetAmount ${lineNetAmount} from lineAmount ${lineAmount} lineDiscount ${lineDiscount}`,
       );
@@ -1129,22 +1130,22 @@ export class BillsService {
         await this.removeSameBarcodeInOrderToOneRow(queryRunner, orderSaleId, barcode);
       });
       await Promise.all(queryUpdateQty);
-      this.logger.debug('queryUpdateQty: '+ queryUpdateQty);
+      this.logger.debug('queryUpdateQty: ' + queryUpdateQty);
       const [orderSaleDetailsAfterUpdate] = await Promise.all([
         this.getAllDetailOrderSale(orderSaleId),
       ]);
-      this.logger.debug('orderSaleDetailsAfterUpdate: '+ orderSaleDetailsAfterUpdate);
+      this.logger.debug('orderSaleDetailsAfterUpdate: ' + orderSaleDetailsAfterUpdate);
       const orderSaleLineAmountToUpdate = orderSaleDetailsAfterUpdate.filter(
         (detail) => detail.bldstatus !== 'C',
       );
-      this.logger.debug('orderSaleLineAmountToUpdate: '+ orderSaleLineAmountToUpdate);
+      this.logger.debug('orderSaleLineAmountToUpdate: ' + orderSaleLineAmountToUpdate);
       const orderSaleAmount = orderSaleLineAmountToUpdate.reduce(
         (sum, d) => parseFloat(d.solineamt) + sum,
         0.0,
       );
-      this.logger.debug('orderSaleAmount: '+ orderSaleAmount);
+      this.logger.debug('orderSaleAmount: ' + orderSaleAmount);
       const orderSaleDisc = parseFloat(orderSale.sodisc_bill) + parseFloat(orderSale.sodisc_score);
-      this.logger.debug('cal orderSaleDisc: '+orderSaleDisc);
+      this.logger.debug('cal orderSaleDisc: ' + orderSaleDisc);
       const updateOrderSale = {
         ...orderSale,
         // ...orderSaleHeader,
@@ -1152,7 +1153,7 @@ export class BillsService {
         // มูลค่าส่วนลดรวม
         sodisc: NumberUtils.numberFormat2digit(orderSaleDisc),
       };
-      this.logger.debug('save orderSaleDisc: '+ updateOrderSale);
+      this.logger.debug('save orderSaleDisc: ' + updateOrderSale);
       await queryRunner.manager.save(BlHeaderEntity, updateOrderSale);
 
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
@@ -1344,7 +1345,7 @@ export class BillsService {
       }
 
       const totalQty = parseFloat(soqty) * parseFloat(untconv);
-      const lineAmount = parseFloat(soqty) * (parseFloat(sopricunit)-parseFloat(sopricdisc));
+      const lineAmount = parseFloat(soqty) * (parseFloat(sopricunit) - parseFloat(sopricdisc));
 
       const prepareParams = {
         soqty: NumberUtils.numberFormat2digit(soqty),
@@ -1357,62 +1358,62 @@ export class BillsService {
     });
 
     await Promise.all(computed);
+  }
 
-    // ! เตรียมลบ 20210916
-    // const itemsQtyPerType = items.map(async (item) => {
-    //   const getQty = queryRunner.manager
-    //     .createQueryBuilder(BlDetailEntity, 'bld')
-    //     .select('SUM(bld.soqty)', 'sum_qty')
-    //     .where('bld.blh_pid = :order_id', {
-    //       order_id: orderId,
-    //     })
-    //     .andWhere('bld.iprod = :barcode', { barcode: item.iprod })
-    //     .andWhere('bld.untcode = :untcode', { untcode: item.untcode })
-    //     .andWhere('bld.solinetype = :solinetype', {
-    //       solinetype: item.solinetype,
-    //     })
-    //     .groupBy('bld.iprod')
-    //     .getRawOne();
+  async getOrderSaleRunningNo(
+    warehouseCode: string,
+    posNo?: string,
+    runningType = 'BL',
+  ): Promise<{ '@sdccurrun': string; '@mdcresetdte': string }> {
+    if (!warehouseCode) throw new NotFoundException(`warehouse code ${warehouseCode} not found`);
+    if (!posNo) throw new NotFoundException(`pos no ${posNo} not found`);
 
-    //   const sumQtyPerType = await getQty;
-    //   this.logger.debug(sumQtyPerType.sum_qty);
-    //   return sumQtyPerType.sum_qty || 0;
-    // });
+    try {
+      this.logger.log('get running online from db');
+      const getRunningOnline = await this.myposConnection.query(
+        `SELECT dccurrun, dcresetdte, dccode FROM running_online WHERE dcwhs = ? AND dccode = ? AND dcposno = ?`,
+        [warehouseCode, runningType, posNo],
+      );
 
-    //   const firstItemId = items[0].bld_pid;
-    //   const untconv = items[0].untconv;
-    //   const sopricunit = items[0].sopricunit;
-    //   const soqty = sumQty;
-    //   this.logger.debug('first item');
-    //   this.logger.debug(firstItemId);
-    //   if (items.length > 1) {
-    //     const itemsToRemove = items.filter(
-    //       (item) => item.bld_pid !== firstItemId,
-    //     );
+      const runningOnline = getRunningOnline[0];
+      this.logger.debug({ ...runningOnline });
 
-    //     const itemIdsToRemove = itemsToRemove.map((item) => item.bld_pid);
-    //     // this.logger.debug('item to remove');
-    //     // this.logger.debug({ ...itemIdsToRemove });
-    //     // ลบตัวซ้ำ
-    //     await queryRunner.manager.delete(BlDetailEntity, {
-    //       bld_pid: In(itemIdsToRemove),
-    //     });
-    //   }
+      if (!runningOnline) {
+        const callRunning = await this.myposConnection.query('CALL usp_document_running(?, ?, ?)', [
+          warehouseCode,
+          runningType,
+          posNo,
+        ]);
 
-    //   const totalQty = parseFloat(soqty) * parseFloat(untconv);
-    //   const lineAmount = parseFloat(soqty) * parseFloat(sopricunit);
+        return callRunning[0];
+      }
 
-    //   const prepareParams = {
-    //     soqty: NumberUtils.numberFormat2digit(soqty),
-    //     qty: NumberUtils.numberFormat2digit(totalQty),
-    //     solineamt: NumberUtils.numberFormat2digit(lineAmount),
-    //   };
+      const todayDateTime = DateUtils.getDateTimeNowFormat();
+      const lastDatetime = DateUtils.getDateTimeNowFormat(runningOnline.dcresetdte);
 
-    //   // อัพเดต soqty
-    //   await queryRunner.manager.update(
-    //     BlDetailEntity,
-    //     { bld_pid: firstItemId },
-    //     prepareParams,
-    //   );
+      const isDateBefore = DateUtils.isBefore(lastDatetime, todayDateTime);
+
+      // check last datetime
+      if (isDateBefore) {
+        this.logger.log('date not today,  update date is today');
+        await this.myposConnection.query(
+          `UPDATE running_online SET dccurrun = ?, dcresetdte = ? WHERE dcwhs = ? AND dccode = ? AND dcposno = ?`,
+          ['0', todayDateTime, warehouseCode, runningType, posNo],
+        );
+      }
+
+      const callRunning = await this.myposConnection.query('CALL usp_document_running(?, ?, ?)', [
+        warehouseCode,
+        runningType,
+        posNo,
+      ]);
+
+      this.logger.log('next running no');
+
+      return callRunning[0];
+    } catch (error) {
+      this.logger.error(error);
+      throw new InternalServerErrorException(error);
+    }
   }
 }

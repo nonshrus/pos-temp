@@ -46,3 +46,25 @@ Content-Type: application/json
     // update link
     "rth_link": "U"
 }
+
+### test get running no
+POST {{hostname}}/bills/running_no
+Content-Type: application/json
+
+{
+    "warehouse_code": "991",
+    "pos_no": "1"
+}
+
+### save one bill header
+POST {{hostname}}/bills/ HTTP/1.1
+Content-Type:  application/json
+
+{
+      "uname": "99101",
+      "soposno": "1",
+      "sotowhs": "991",
+      "soflag": "P",
+      "cstcode": "0000",
+      "cstbcode": "00000"
+}

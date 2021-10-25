@@ -15,10 +15,8 @@ import {
 import { BaseOptionParam } from 'src/common/query';
 import { BillsService } from './bills.service';
 import { SaveBlHeaderDto } from './dto/save-bl-header-request.dto.js';
-import { SaveBlDetailDto } from './dto/save-bl-detail-request.dto.js';
 import { ItemsService } from '../items/items.service';
 import {
-  getDateBC,
   getDateTHFormatYYMMDD,
   getDateTimeTZAsiaBangkok,
   getDateTimeTZAsiaBangkok0,
@@ -28,21 +26,16 @@ import { CreateRTHeaderDto } from './dto/create-rt-header-request.dto';
 import { UpdateBlDetailDto } from './dto/update-bl-detail.dto';
 import { UpdateBlHeaderDto } from './dto/update-bl-header.dto';
 import { CreateBlDetailDto } from './dto/create-bl-detail.dto';
+import NumberUtils from 'src/utils/number';
 
 @Controller('bills')
 export class BillsController {
   private logger = new Logger(BillsController.name);
 
-  constructor(
-    private billsService: BillsService,
-    private itemsService: ItemsService,
-  ) {}
+  constructor(private billsService: BillsService, private itemsService: ItemsService) {}
 
   @Get('/')
-  async getAllBlHeader(
-    @Query('limit') limit: string,
-    @Query('offset') offset: string,
-  ) {
+  async getAllBlHeader(@Query('limit') limit: string, @Query('offset') offset: string) {
     const option: BaseOptionParam = { take: +limit || 100, skip: +offset || 0 };
     const billHeaders = await this.billsService.getAllBlHeader(option);
     return {
@@ -51,10 +44,7 @@ export class BillsController {
   }
 
   @Get('/details')
-  async getAllBlDetail(
-    @Query('limit') limit: string,
-    @Query('offset') offset: string,
-  ) {
+  async getAllBlDetail(@Query('limit') limit: string, @Query('offset') offset: string) {
     const option: BaseOptionParam = { take: +limit || 100, skip: +offset || 0 };
     const details = await this.billsService.getAllBlDetail(option);
     return { bill_details: details };
@@ -73,9 +63,7 @@ export class BillsController {
       const headers = await this.billsService.searchBlHeaderSono(sono, option);
 
       const getChildsAndParcode = headers.childs.map(async (child) => {
-        const parcode = await this.itemsService.getParcodeItemByBarcode(
-          child.iprod,
-        );
+        const parcode = await this.itemsService.getParcodeItemByBarcode(child.iprod);
 
         return {
           ...child,
@@ -98,13 +86,12 @@ export class BillsController {
     @Query('uname') uname: string,
     @Query('posno') posno: string,
   ) {
-    this.logger.log('searchBlHeaderByWarehouseAndUname')
-    const countBlHeaders: any =
-      await this.billsService.countBlHeaderByWHSAndCashier(
-        warehouse_code,
-        uname,
-        posno
-      );
+    this.logger.log('searchBlHeaderByWarehouseAndUname');
+    const countBlHeaders: any = await this.billsService.countBlHeaderByWHSAndCashier(
+      warehouse_code,
+      uname,
+      posno,
+    );
     return { bill: countBlHeaders };
   }
 
@@ -114,18 +101,16 @@ export class BillsController {
     @Query('uname') uname: string,
     @Query('posno') posno: string,
   ) {
-    this.logger.log('searchBlHeaderByWarehouse')
+    this.logger.log('searchBlHeaderByWarehouse');
     const newBlHeaders: any = await this.billsService.searchBlHeaderWarehouse(
       warehouse_code,
       uname,
-      posno
+      posno,
     );
 
     const transformDateTime = newBlHeaders.map(async (header) => {
       const getChildsAndParcode = header.childs.map(async (child) => {
-        const parcode = await this.itemsService.getParcodeItemByBarcode(
-          child.iprod,
-        );
+        const parcode = await this.itemsService.getParcodeItemByBarcode(child.iprod);
 
         return {
           ...child,
@@ -201,17 +186,17 @@ export class BillsController {
     this.logger.debug(saveBlHeaderDto.sotowhs);
     this.logger.debug(saveBlHeaderDto.soposno);
     const dateFormat = getDateTHFormatYYMMDD();
-    const countBillToday = await this.billsService.countBlHeaderByWHSCode(
-      saveBlHeaderDto.sotowhs,saveBlHeaderDto.soposno
-    );
-    this.logger.debug(countBillToday);
-    const countBillTodayFormat = (parseInt(countBillToday) + 1)
-      .toString()
-      .padStart(4, '0');
-    const whsCodeFormat = saveBlHeaderDto.sotowhs.toString().padStart(3, '0');
-    // !FIXME: ทำให้ pos no มาจากระบบ
+    const whsCodeFormat = NumberUtils.numberFormatPrefix000(parseInt(saveBlHeaderDto.sotowhs));
+
     const posNo = saveBlHeaderDto.soposno;
-    saveBlHeaderDto.sono = `BL${whsCodeFormat}${posNo}-${dateFormat}-${countBillTodayFormat}`;
+    const warehouseCode = saveBlHeaderDto.sotowhs;
+
+    const getRunningNo = await this.billsService.getOrderSaleRunningNo(warehouseCode, posNo);
+
+    const runningNo = parseInt(getRunningNo[0]['@sdccurrun']);
+    const runningNoFormat = NumberUtils.numberFormatPrefix0000(runningNo);
+
+    saveBlHeaderDto.sono = `BL${whsCodeFormat}${posNo}-${dateFormat}-${runningNoFormat}`;
     saveBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
     saveBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok();
     saveBlHeaderDto.sotime = getTimeTZAsiaBangkok();
@@ -226,16 +211,31 @@ export class BillsController {
     } catch (error) {
       throw new Error(error);
     }
-
-    // return true;
   }
+
+  // !FIXME: remove 2021-10-24
+  // @Post('/running_no')
+  // async testRunningNo(@Body() testRunningNo: any) {
+  //   this.logger.debug('test running no');
+
+  //   this.logger.debug(testRunningNo);
+  //   const warehouseCode = testRunningNo.warehouse_code;
+  //   const posNo = testRunningNo.pos_no;
+  //   this.logger.debug(`warehouseCode ${warehouseCode}`);
+  //   this.logger.debug(`posNo ${posNo}`);
+
+  //   const getRunningNo = await this.billsService.getOrderSaleRunningNo(warehouseCode, posNo);
+  //   this.logger.debug('getRunningNo');
+  //   this.logger.debug({ ...getRunningNo[0] });
+  //   return getRunningNo[0];
+  // }
 
   @Post('/:blh_pid/details')
   async createOrderSaleDetail(
     @Body() createBlDetailDto: CreateBlDetailDto,
     @Param('blh_pid') blh_pid: string,
   ) {
-    this.logger.log('createOrderSaleDetail')
+    this.logger.log('createOrderSaleDetail');
     this.logger.debug(createBlDetailDto);
     this.logger.debug(blh_pid);
 
@@ -265,11 +265,10 @@ export class BillsController {
       });
 
       try {
-        const resCreateDetail =
-          await this.billsService.createOrderSaleDetailItemsWithTransaction(
-            +blh_pid,
-            extendsDetails,
-          );
+        const resCreateDetail = await this.billsService.createOrderSaleDetailItemsWithTransaction(
+          +blh_pid,
+          extendsDetails,
+        );
 
         return { message: 'save detail success', orders: resCreateDetail };
       } catch (error) {
@@ -287,11 +286,10 @@ export class BillsController {
       }
     } else {
       try {
-        const resCreateDetail =
-          await this.billsService.createOrderSaleDetailWithTransaction(
-            +blh_pid,
-            extendsDetails,
-          );
+        const resCreateDetail = await this.billsService.createOrderSaleDetailWithTransaction(
+          +blh_pid,
+          extendsDetails,
+        );
         return {
           message: 'create detail success',
           order: resCreateDetail,
@@ -320,13 +318,13 @@ export class BillsController {
     this.logger.log(blh_pid);
 
     const posNo = createRtHeaderDto.pos_no || '1';
-    const warehouseCode = createRtHeaderDto.warehouse_code
+    const warehouseCode = createRtHeaderDto.warehouse_code;
 
     if (isNaN(+blh_pid)) {
       throw new BadRequestException('Invalid wrong blh_pid not is number');
     }
 
-    if(!warehouseCode) {
+    if (!warehouseCode) {
       throw new BadRequestException('Invalid wrong warehouse_code not is not empty');
     }
 
@@ -342,12 +340,11 @@ export class BillsController {
         throw new BadRequestException('Invalid wrong blh_pid');
       }
 
-      const createNewRtHeader =
-        await this.billsService.createOrderReturnWithTransaction(
-          createRtHeaderDto,
-          saleOrderHeader,
-          saleOrderChildren,
-        );
+      const createNewRtHeader = await this.billsService.createOrderReturnWithTransaction(
+        createRtHeaderDto,
+        saleOrderHeader,
+        saleOrderChildren,
+      );
 
       return {
         msg: 'create bill return success',
@@ -375,11 +372,10 @@ export class BillsController {
     this.logger.debug({ ...updateBlDetailDto });
 
     try {
-      const update =
-        await this.billsService.updateOrderSaleDetailWithTransaction(
-          detailId,
-          updateBlDetailDto,
-        );
+      const update = await this.billsService.updateOrderSaleDetailWithTransaction(
+        detailId,
+        updateBlDetailDto,
+      );
 
       return {
         message: 'Update Order sale detail success',
@@ -469,15 +465,9 @@ export class BillsController {
   }
 
   @Put('/:blh_pid/payments')
-  async payments(
-    @Param('blh_pid') blh_pid: string,
-    @Body() updateBlHeaderDto: UpdateBlHeaderDto,
-  ) {
+  async payments(@Param('blh_pid') blh_pid: string, @Body() updateBlHeaderDto: UpdateBlHeaderDto) {
     try {
-      const update = await this.billsService.paymentsWithTransaction(
-        +blh_pid,
-        updateBlHeaderDto,
-      );
+      const update = await this.billsService.paymentsWithTransaction(+blh_pid, updateBlHeaderDto);
 
       return {
         message: 'payments order sale success',

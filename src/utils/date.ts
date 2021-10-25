@@ -5,8 +5,15 @@ dayjs.extend(utc);
 dayjs.extend(timezone);
 dayjs.locale('th-TH');
 
-export function getDateBC() {
-  return dayjs().format('YYYY-MM-DD');
+export function getDateBC(date = new Date(), tz = 'Asia/Bangkok') {
+  return dayjs.utc(date).tz(tz).format('YYYY-MM-DD');
+}
+
+export function getDateDC(date = new Date(), tz = 'Asia/Bangkok') {
+  const base = 543;
+  const baseDate = dayjs(date).add(base, 'year');
+  const timezone = dayjs.utc(baseDate).tz(tz).toDate();
+  return dayjs(timezone).format('YYYY-MM-DD');
 }
 
 export function getDateFormatYYMMDD(date = new Date(), tz = 'Asia/Bangkok') {
@@ -41,13 +48,6 @@ export function formatDateTimeYYYYMMDD0(date = new Date()) {
   return dayjs(date).format('YYYY-MM-DD 00:00:00');
 }
 
-export function getDateDC() {
-  const base = 543;
-  const date = dayjs().add(base, 'year');
-  const tz = dayjs.utc(date).tz('Asia/Bangkok').toDate();
-  return dayjs(tz).format('YYYY-MM-DD');
-}
-
 export function getDateTime() {
   return dayjs().format('YYYY-MM-DD HH:mm:ss');
 }
@@ -68,10 +68,7 @@ export function getDateTimeTZAsiaBangkok(date = new Date()) {
   return dayjs.utc(date).tz('Asia/Bangkok').format('YYYY-MM-DD HH:mm:ss');
 }
 
-export function getDateTimeTZAsiaBangkok0(
-  date = new Date(),
-  tz = 'Asia/Bangkok',
-) {
+export function getDateTimeTZAsiaBangkok0(date = new Date(), tz = 'Asia/Bangkok') {
   return dayjs.utc(date).tz(tz).format('YYYY-MM-DD 00:00:00');
 }
 
@@ -111,11 +108,11 @@ export function getCurrentTime(date = new Date(), tz = 'Asia/Bangkok') {
 }
 
 export default class DateUtils {
-  static getDateBC() {
-    return getDateBC();
+  static getDateBC(date?: Date, tz?: string) {
+    return getDateBC(date, tz);
   }
-  static getDateDC() {
-    return getDateDC();
+  static getDateDC(date?: Date, tz?: string) {
+    return getDateDC(date, tz);
   }
   static getDateTime() {
     return getDateTime();
@@ -143,5 +140,11 @@ export default class DateUtils {
   }
   static getCurrentTime(date?: Date, tz?: string) {
     return getCurrentTime(date, tz);
+  }
+
+  static isBefore(pastDate: string, futureDate: string) {
+    const pDate = dayjs(pastDate);
+    const fuDate = dayjs(futureDate);
+    return pDate.isBefore(fuDate);
   }
 }
