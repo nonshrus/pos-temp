@@ -38,6 +38,21 @@ export class CustomersController {
     return { total: countAllCustomer, customers: allCustomers };
   }
 
+  @Get('/count')
+  async count(@Query('customer_code') customerCode: string) {
+    const countOrderSale = await this.customersService.countOrderSaleByCustomer(customerCode);
+    const countOrderReturn = await this.customersService.countOrderReturnByCustomer(customerCode);
+    const countTaxInvioce = await this.customersService.countTaxInvoiceByCustomer(customerCode);
+    this.logger.debug('count order sales ' + countOrderSale);
+    this.logger.debug('count order return ' + countOrderReturn);
+    this.logger.debug('count tax invoice ' + countTaxInvioce);
+    return {
+      order_sale: countOrderSale,
+      order_return: countOrderReturn,
+      tax_invoice: countTaxInvioce,
+    };
+  }
+
   @Get('/search')
   async searchWarehouses(
     @Query('q') q: string,
@@ -202,11 +217,11 @@ export class CustomersController {
       const newCustomer = await this.customersService.createCustomer(createCustomerDto);
       await this.customersService.createCustomerBranch(createCustomerBranchDto);
 
-      const customer = await this.customersService.getOneCustomerMore(newCustomer.cstcode)
+      const customer = await this.customersService.getOneCustomerMore(newCustomer.cstcode);
 
       return {
         message: 'create customer success',
-        data: customer
+        data: customer,
       };
     } catch (error) {
       this.logger.error(error);
@@ -346,7 +361,11 @@ export class CustomersController {
         message: 'Customer removed successfully',
       };
     } catch (error) {
-      throw new InternalServerErrorException(error);
+      this.logger.error(error.status)
+      this.logger.error(error.message)
+      if (error.status === 400) throw new BadRequestException(error.message);
+      if (error.status === 404) throw new NotFoundException(error.message);
+      throw new InternalServerErrorException(error.message);
     }
   }
 
@@ -369,7 +388,11 @@ export class CustomersController {
         message: 'Customer branch removed successfully',
       };
     } catch (error) {
-      throw new InternalServerErrorException(error);
+      this.logger.error(error.status)
+      this.logger.error(error.message)
+      if (error.status === 400) throw new BadRequestException(error.message);
+      if (error.status === 404) throw new NotFoundException(error.message);
+      throw new InternalServerErrorException(error.message);
     }
   }
 }
