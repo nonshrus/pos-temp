@@ -54,7 +54,7 @@ export class ItemsService {
       .leftJoinAndSelect('item.unit', 'unit')
       .leftJoinAndSelect('item.brand', 'brand')
       .leftJoinAndSelect('item.group', 'group')
-      .where('item_barcode.barcode like :barcode', {
+      .where('item_barcode.barcode = :barcode', {
         barcode: '%' + barcode + '%',
       })
       .addOrderBy('item.idesc', 'ASC')

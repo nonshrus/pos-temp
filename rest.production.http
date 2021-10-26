@@ -355,7 +355,7 @@ GET {{hostname}}/bills/warehouse/991/new?uname=99101&posno=3 HTTP/1.1
 ### !FIXME update warehouse name
 ### !FIX2 update item barcode
 ### !FIX3 update customer and customer branch
-GET {{hostname}}/bills/search?sono=BL9913-211019-0011 HTTP/1.1
+GET {{hostname}}/bills/search?sono=BL9913-211019-0001 HTTP/1.1
 ### get one bill header
 GET {{hostname}}/bills/4198119 HTTP/1.1
 ### get one bill header childs
@@ -768,7 +768,7 @@ GET {{hostname}}/cashiers/991/receive?status=N  HTTP/1.1
 
 ############################### Controller Promotions ################################
 ### get promotion by barcode
-GET {{hostname}}/promotions/product/1110005032/warehouse/991 HTTP/1.1
+GET {{hostname}}/promotions/product/11100050301/warehouse/991 HTTP/1.1
 ### get promotion exchange by barcode
 GET {{hostname}}/promotions/exchange/991 HTTP/1.1
 
