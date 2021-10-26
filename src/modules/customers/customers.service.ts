@@ -1,7 +1,13 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { getDateDC } from '../../utils/date';
-import { Connection } from 'typeorm';
+import { Connection, QueryRunner } from 'typeorm';
 import { CustomerFilter } from './dto/customers.dto';
 import { CreateCustomerBranchDto, CreateCustomerDto } from './dto/request.dto';
 import { CustomerEntity } from './entities/customer.entity';
@@ -15,6 +21,9 @@ import { CustomerTypeRepository } from './repositories/customer-type.repository'
 import { CustomerRepository } from './repositories/customer.repository';
 import { CustomerBranchRepository } from './repositories/customer-branch.repository';
 import { CustomerBranchEntity } from './entities/customer-branch.entity';
+import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
+import { RtHeaderEntity } from '../bills/entities/rt-header.entity';
+import { BiHeaderEntity } from '../bills/entities/bi-header.entity';
 
 @Injectable()
 export class CustomersService {
@@ -33,14 +42,30 @@ export class CustomersService {
     private customerBranchesRepository: CustomerBranchRepository,
   ) {}
 
-  async getAllCustomers(
-    option: BaseOptionParam = { take: 20 },
-  ): Promise<CustomerEntity[]> {
+  async getAllCustomers(option: BaseOptionParam = { take: 20 }): Promise<CustomerEntity[]> {
     return this.customerRepository.find({ ...option });
   }
 
-  async getOneCustomer(customerCode: string): Promise<CustomerEntity> {
+  async getOneCustomer(customerCode: string, queryRunner?: QueryRunner): Promise<CustomerEntity> {
+    if (queryRunner) return queryRunner.manager.findOne(CustomerEntity, { cstcode: customerCode });
     return this.customerRepository.findOne({ cstcode: customerCode });
+  }
+
+  async getOneCustomerMore(customerCode: string): Promise<CustomerEntity> {
+    return this.customerRepository.findOne(
+      { cstcode: customerCode },
+      {
+        relations: [
+          'title',
+          'customer_branch',
+          'customer_group',
+          'customer_type',
+          'customer_gender',
+          'customer_religion',
+          'customer_occupation',
+        ],
+      },
+    );
   }
 
   async searchCustomers(
@@ -290,5 +315,85 @@ export class CustomersService {
       { cstcode: customerCode, cstbcode: customerBranchCode },
       updateCustomerBranchDto,
     );
+  }
+
+  async removeOneCustomerWithTransaction(customerCode: string) {
+    this.logger.log(`start process remove customer ${customerCode}`);
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+      const customer = await this.getOneCustomer(customerCode, queryRunner);
+      if (!customer) {
+        throw new NotFoundException(`Customer ${customerCode} not found!!`);
+      }
+      const canRemoveCustomer = await this.canRemoveCustomer(customerCode, queryRunner);
+      this.logger.log(`can remove customer is ${canRemoveCustomer}`);
+      if (!canRemoveCustomer) {
+        throw new BadRequestException(
+          `Can't remove customer ${customerCode} because has bill or return or tax invoice`,
+        );
+      }
+      await queryRunner.manager.delete(CustomerBranchEntity, {
+        cstcode: customerCode,
+      });
+      await queryRunner.manager.delete(CustomerEntity, { cstcode: customerCode });
+      await queryRunner.commitTransaction();
+      this.logger.log(`remove customer and customer branch ${customerCode} successfully`);
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      if (error.status === 404) throw new NotFoundException(error.message);
+      if (error.status === 400) throw new BadRequestException(error.message);
+      throw new InternalServerErrorException(error.message);
+    } finally {
+      this.logger.log(`end process remove customer ${customerCode}`);
+      await queryRunner.release();
+    }
+  }
+
+  async removeOneCustomerBranch(customerCode: string, customerBranchCode: string) {
+    return this.customerBranchesRepository.delete({
+      cstcode: customerCode,
+      cstbcode: customerBranchCode,
+    });
+  }
+
+  async canRemoveCustomer(customerCode: string, queryRunner?: QueryRunner): Promise<boolean> {
+    const [countOrderSale, countOrderReturn, countTaxInvoice] = await Promise.all([
+      this.countOrderSaleByCustomer(customerCode, queryRunner),
+      this.countOrderReturnByCustomer(customerCode, queryRunner),
+      this.countTaxInvoiceByCustomer(customerCode, queryRunner),
+    ]);
+
+    const count = countOrderSale || countOrderReturn || countTaxInvoice || 0;
+    return count === 0;
+  }
+
+  async countOrderSaleByCustomer(customerCode: string, queryRunner?: QueryRunner) {
+    const countOrderSale = await this.myposConnection
+      .createQueryBuilder()
+      .from(BlHeaderEntity, 'order_sale')
+      .where('order_sale.cstcode = :customer_code', { customer_code: customerCode })
+      .getCount();
+    return countOrderSale;
+  }
+
+  async countOrderReturnByCustomer(customerCode: string, queryRunner?: QueryRunner) {
+    const countOrderReturn = await this.myposConnection
+      .createQueryBuilder()
+      .from(RtHeaderEntity, 'order_return')
+      .where('order_return.cstcode = :customer_code', { customer_code: customerCode })
+      .getCount();
+    return countOrderReturn;
+  }
+
+  async countTaxInvoiceByCustomer(customerCode: string, queryRunner?: QueryRunner) {
+    const countTaxInvoice = await this.myposConnection
+      .createQueryBuilder()
+      .from(BiHeaderEntity, 'tax_invoice')
+      .where('tax_invoice.cstcode = :customer_code', { customer_code: customerCode })
+      .getCount();
+    return countTaxInvoice;
   }
 }

@@ -241,6 +241,13 @@ Content-Type:  application/json
     "score_aval": 0
 }
 
+### delete one customer by customer code
+DELETE {{hostname}}/customers/0873620870
+
+### delete one customer branch by customer code and customer branch code
+DELETE {{hostname}}/customers/0873620870/branches/00000
+
+
 ############################### Controller Customer Branchs ################################
 ### get all customer branchs
 GET {{hostname}}/customers/branches HTTP/1.1
@@ -970,3 +977,26 @@ Content-Type:  application/json
 # Content-Type:  application/json
 
 # {}
+
+
+#######################################################################################
+###############################   Controller Running   ################################
+#######################################################################################
+
+
+### get all running
+GET {{hostname}}/running?warehouse_code=001&pos_no=1
+###
+GET {{hostname}}/running?pos_no=1
+###
+GET {{hostname}}/running?running_type=BL
+
+### get running
+GET {{hostname}}/running/get?warehouse_code=991&pos_no=1&running_type=BL
+
+### get running no bl
+GET {{hostname}}/running/new?warehouse_code=013&pos_no=1&running_type=BL
+### get running no rt
+GET {{hostname}}/running/new?warehouse_code=013&pos_no=1&running_type=RT
+### get running no bi
+GET {{hostname}}/running/new?warehouse_code=013&pos_no=1&running_type=BI

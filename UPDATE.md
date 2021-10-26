@@ -1,6 +1,10 @@
 ### UPDATE LOG
 
 
+
+# 2021-10-24
+- fix: running no bill use call procedure from database
+
 # 2021-09-28
 - update get customer and customer branch in order return service
 - update complete order return in controller and service

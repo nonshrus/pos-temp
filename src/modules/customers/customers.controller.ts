@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   InternalServerErrorException,
@@ -33,10 +34,23 @@ export class CustomersController {
     const countAllCustomer = 100;
     this.logger.log('get all customer ' + countAllCustomer + ' item');
     const option: BaseOptionParam = { take: +query.limit || countAllCustomer };
-    const [allCustomers] = await Promise.all([
-      this.customersService.getAllCustomers(option),
-    ]);
+    const [allCustomers] = await Promise.all([this.customersService.getAllCustomers(option)]);
     return { total: countAllCustomer, customers: allCustomers };
+  }
+
+  @Get('/count')
+  async count(@Query('customer_code') customerCode: string) {
+    const countOrderSale = await this.customersService.countOrderSaleByCustomer(customerCode);
+    const countOrderReturn = await this.customersService.countOrderReturnByCustomer(customerCode);
+    const countTaxInvioce = await this.customersService.countTaxInvoiceByCustomer(customerCode);
+    this.logger.debug('count order sales ' + countOrderSale);
+    this.logger.debug('count order return ' + countOrderReturn);
+    this.logger.debug('count tax invoice ' + countTaxInvioce);
+    return {
+      order_sale: countOrderSale,
+      order_return: countOrderReturn,
+      tax_invoice: countTaxInvioce,
+    };
   }
 
   @Get('/search')
@@ -59,20 +73,14 @@ export class CustomersController {
 
       if (filter === 'phone_no') {
         if (q.length === 10) {
-          const customers = await this.customersService.searchCustomersByCode(
-            q,
-            option,
-          );
+          const customers = await this.customersService.searchCustomersByCode(q, option);
           return { customers: customers };
         }
       }
 
       if (filter === 'employee_code') {
         if (q.length === 5) {
-          const customers = await this.customersService.searchCustomersByCode(
-            q,
-            option,
-          );
+          const customers = await this.customersService.searchCustomersByCode(q, option);
           return { customers: customers };
         }
       }
@@ -84,10 +92,7 @@ export class CustomersController {
       if (phone_no.length !== 10) {
         throw new BadRequestException('phone_no wrong format 10 digit');
       }
-      const customers = await this.customersService.searchCustomersByCode(
-        phone_no,
-        option,
-      );
+      const customers = await this.customersService.searchCustomersByCode(phone_no, option);
       return { customers: customers };
     }
 
@@ -95,10 +100,7 @@ export class CustomersController {
       if (employee_code.length !== 5) {
         throw new BadRequestException('employee code wrong format 5 digit');
       }
-      const customers = await this.customersService.searchCustomersByCode(
-        employee_code,
-        option,
-      );
+      const customers = await this.customersService.searchCustomersByCode(employee_code, option);
       return { customers: customers };
     }
 
@@ -109,9 +111,7 @@ export class CustomersController {
     }
     if (personal_id) {
       this.logger.log('search query personal_id ' + personal_id);
-      const customers = await this.customersService.searchCustomerByPersonalId(
-        personal_id,
-      );
+      const customers = await this.customersService.searchCustomerByPersonalId(personal_id);
       return { customers: customers };
     }
 
@@ -123,9 +123,7 @@ export class CustomersController {
   @Get('/branches')
   async getAllCustomersBranches(@Query() query: QueryAllCustomersBranches) {
     const countAllCustomersBranches = 100;
-    this.logger.log(
-      'get all customer branches' + countAllCustomersBranches + ' item',
-    );
+    this.logger.log('get all customer branches' + countAllCustomersBranches + ' item');
     const option: BaseOptionParam = {
       take: +query.limit || countAllCustomersBranches,
     };
@@ -181,12 +179,8 @@ export class CustomersController {
   }
 
   @Get('/:customer_code/branches')
-  async getAllCustomersBranchesWithCustomer(
-    @Param('customer_code') customerCode: string,
-  ) {
-    this.logger.log(
-      'get all customer branches with customer code ' + customerCode,
-    );
+  async getAllCustomersBranchesWithCustomer(@Param('customer_code') customerCode: string) {
+    this.logger.log('get all customer branches with customer code ' + customerCode);
     const [allCustomersBranches] = await Promise.all([
       this.customersService.getAllBranchesWithCustomer(customerCode),
     ]);
@@ -199,7 +193,8 @@ export class CustomersController {
   @Post('/')
   @HttpCode(201)
   async createCustomer(@Body() createCustomerDto: CreateCustomerDto) {
-    this.logger.log('create customer ' + JSON.stringify(createCustomerDto));
+    this.logger.log('create new customer');
+    this.logger.log({ ...createCustomerDto });
     const createCustomerBranchDto: CreateCustomerBranchDto = {
       cstcode: createCustomerDto.cstcode,
       cstbcode: '00000',
@@ -219,15 +214,18 @@ export class CustomersController {
     this.logger.debug(createCustomerBranchDto);
 
     try {
-      await this.customersService.createCustomer(createCustomerDto);
+      const newCustomer = await this.customersService.createCustomer(createCustomerDto);
       await this.customersService.createCustomerBranch(createCustomerBranchDto);
+
+      const customer = await this.customersService.getOneCustomerMore(newCustomer.cstcode);
 
       return {
         message: 'create customer success',
+        data: customer,
       };
     } catch (error) {
       this.logger.error(error);
-      throw new Error(error);
+      throw new InternalServerErrorException(error.message);
     }
   }
 
@@ -237,14 +235,10 @@ export class CustomersController {
     @Param('customer_code') customerCode: string,
     @Body() createCustomerBranchDto: CreateCustomerBranchDto,
   ) {
-    const [customer] = await Promise.all([
-      this.customersService.getOneCustomer(customerCode),
-    ]);
+    const [customer] = await Promise.all([this.customersService.getOneCustomer(customerCode)]);
 
     if (!createCustomerBranchDto.cstcode && !customer) {
-      throw new BadRequestException(
-        'Invalid wrong cstcode or param customer_code not empty',
-      );
+      throw new BadRequestException('Invalid wrong cstcode or param customer_code not empty');
     }
 
     createCustomerBranchDto = {
@@ -253,9 +247,7 @@ export class CustomersController {
       cstbupdate: getDateDC(),
     };
 
-    this.logger.log(
-      'create customer branch' + JSON.stringify(createCustomerBranchDto),
-    );
+    this.logger.log('create customer branch' + JSON.stringify(createCustomerBranchDto));
 
     try {
       await this.customersService.createCustomerBranch(createCustomerBranchDto);
@@ -280,16 +272,12 @@ export class CustomersController {
     this.logger.log('update customer ' + JSON.stringify(updateCustomerDto));
     this.logger.log('update customer code ' + customer_code);
 
-    const [customer] = await Promise.all([
-      this.customersService.getOneCustomer(customer_code),
-    ]);
+    const [customer] = await Promise.all([this.customersService.getOneCustomer(customer_code)]);
 
     const updateCustomerJson = { ...customer, ...updateCustomerDto };
 
     try {
-      const updateCustomer = await this.customersService.updateCustomer(
-        updateCustomerJson,
-      );
+      const updateCustomer = await this.customersService.updateCustomer(updateCustomerJson);
       return { message: 'update customer success', customer: updateCustomer };
     } catch (error) {
       this.logger.error(error);
@@ -307,22 +295,15 @@ export class CustomersController {
     @Param('customer_branch_code') customerBranchCode: string,
   ) {
     this.logger.log('update customer code ' + customerCode);
-    this.logger.log(
-      'update customer ' + JSON.stringify(updateCustomerBranchDto),
-    );
+    this.logger.log('update customer ' + JSON.stringify(updateCustomerBranchDto));
 
     const [customer, customerBranch] = await Promise.all([
       this.customersService.getOneCustomer(customerCode),
-      this.customersService.getOneBranchesWithCustomer(
-        customerCode,
-        customerBranchCode,
-      ),
+      this.customersService.getOneBranchesWithCustomer(customerCode, customerBranchCode),
     ]);
 
     if (!updateCustomerBranchDto.cstcode && !customer) {
-      throw new BadRequestException(
-        'Invalid wrong cstcode or param customer_code not empty',
-      );
+      throw new BadRequestException('Invalid wrong cstcode or param customer_code not empty');
     }
     if (!customerBranch) {
       throw new NotFoundException('Invalid wrong customer branch not found');
@@ -342,11 +323,10 @@ export class CustomersController {
         updateCustomerBranchDto,
       );
 
-      const getNewCustomerBranch =
-        await this.customersService.getOneBranchesWithCustomer(
-          customer.cstcode,
-          customerBranchCode,
-        );
+      const getNewCustomerBranch = await this.customersService.getOneBranchesWithCustomer(
+        customer.cstcode,
+        customerBranchCode,
+      );
 
       if (updateCustomer.affected < 1) {
         throw new BadRequestException('customer branch not change');
@@ -367,6 +347,52 @@ export class CustomersController {
       }
 
       throw new BadRequestException(error.message);
+    }
+  }
+
+  @Delete('/:customer_code')
+  async removeOneCustomer(@Param('customer_code') customerCode: string) {
+    try {
+      this.logger.log(`remove customer ${customerCode}`);
+      await this.customersService.removeOneCustomerWithTransaction(customerCode);
+      this.logger.log('Customer removed successfully');
+
+      return {
+        message: 'Customer removed successfully',
+      };
+    } catch (error) {
+      this.logger.error(error.status)
+      this.logger.error(error.message)
+      if (error.status === 400) throw new BadRequestException(error.message);
+      if (error.status === 404) throw new NotFoundException(error.message);
+      throw new InternalServerErrorException(error.message);
+    }
+  }
+
+  @Delete('/:customer_code/branches/:customer_branch_code')
+  async removeOneCustomerBranch(
+    @Param('customer_code') customerCode: string,
+    @Param('customer_branch_code') customerBranchCode: string,
+  ) {
+    this.logger.log(
+      `remove customer ${customerCode} and customer branch code ${customerBranchCode}`,
+    );
+    try {
+      const removeCustomerBranch = await this.customersService.removeOneCustomerBranch(
+        customerCode,
+        customerBranchCode,
+      );
+      this.logger.log('Customer branch removed successfully');
+      this.logger.log({ ...removeCustomerBranch });
+      return {
+        message: 'Customer branch removed successfully',
+      };
+    } catch (error) {
+      this.logger.error(error.status)
+      this.logger.error(error.message)
+      if (error.status === 400) throw new BadRequestException(error.message);
+      if (error.status === 404) throw new NotFoundException(error.message);
+      throw new InternalServerErrorException(error.message);
     }
   }
 }

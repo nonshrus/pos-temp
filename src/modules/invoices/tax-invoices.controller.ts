@@ -64,6 +64,7 @@ export class TaxInvoicesController {
       return {
         message: 'create tax invoices success',
         tax_invoice: taxInvoice,
+        data: taxInvoice,
       };
     } catch (error) {}
   }

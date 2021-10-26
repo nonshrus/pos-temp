@@ -63,8 +63,33 @@ Content-Type:  application/json
 {
       "uname": "99101",
       "soposno": "1",
-      "sotowhs": "991",
+      "sotowhs": "013",
       "soflag": "P",
       "cstcode": "0000",
       "cstbcode": "00000"
 }
+
+############## customer controller ################
+
+### count customer
+GET {{hostname}}/customers/count?customer_code=0873620870
+
+### count customer
+GET {{hostname}}/customers/count?customer_code=62242
+
+### create customer
+POST {{hostname}}/customers HTTP/1.1
+Content-Type:  application/json
+
+{
+    # รหัส
+    "cstcode": "0873620870"
+}
+
+### delete one customer by customer code
+DELETE {{hostname}}/customers/0873620870
+### delete one customer by customer code
+DELETE {{hostname}}/customers/62242
+
+### delete one customer branch by customer code and customer branch code
+DELETE {{hostname}}/customers/0873620870/branches/00000
