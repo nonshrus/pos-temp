@@ -62,7 +62,11 @@ export class BillsController {
     if (sono) {
       const headers = await this.billsService.searchBlHeaderSono(sono, option);
 
-      const getChildsAndParcode = headers.childs.map(async (child) => {
+      if (!headers) {
+        return { message: 'search sono not found', bill: null };
+      }
+
+      const getChildsAndParcode = headers?.childs.map(async (child) => {
         const parcode = await this.itemsService.getParcodeItemByBarcode(child.iprod);
 
         return {
