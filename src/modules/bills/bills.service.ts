@@ -1139,8 +1139,8 @@ export class BillsService {
         this.getAllDetailOrderSale(orderSaleId),
       ]);
 
-      this.logger.debug('orderSale');
-      this.logger.debug({ ...orderSale });
+      this.logger.log('order sale');
+      this.logger.log({ ...orderSale });
 
       const orderSaleDetailFilterStatus = orderSaleDetails.filter(
         (detail) => detail.bldstatus !== 'C',
@@ -1151,8 +1151,8 @@ export class BillsService {
       });
 
       const duplicateBarcode = [...new Set(barcodes)];
-      this.logger.debug(barcodes);
-      this.logger.debug(duplicateBarcode);
+      this.logger.log(barcodes);
+      this.logger.log(duplicateBarcode);
 
       const queryUpdateQty = duplicateBarcode.map(async (barcode) => {
         await this.removeSameBarcodeInOrderToOneRow(queryRunner, orderSaleId, barcode);
@@ -1343,6 +1343,12 @@ export class BillsService {
     // this.logger.debug({ ...itemsTypeN });
 
     const computed = allTypeOfBarcode.map(async (type) => {
+      // ถ้า type D ไม่ต้อง รวม type
+      if (type === 'D') {
+        this.logger.log(' type of barcode is D not merge type');
+        return;
+      }
+
       const itemsSameType = items.filter((i) => i.solinetype === type);
       const sumQtySameType = itemsSameType.reduce((sum, i) => sum + parseFloat(i.soqty), 0.0);
 
