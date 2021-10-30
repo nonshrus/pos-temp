@@ -62,7 +62,11 @@ export class BillsController {
     if (sono) {
       const headers = await this.billsService.searchBlHeaderSono(sono, option);
 
-      const getChildsAndParcode = headers.childs.map(async (child) => {
+      if (!headers) {
+        return { message: 'search sono not found', bill: null };
+      }
+
+      const getChildsAndParcode = headers?.childs.map(async (child) => {
         const parcode = await this.itemsService.getParcodeItemByBarcode(child.iprod);
 
         return {
@@ -197,23 +201,6 @@ export class BillsController {
       throw new Error(error);
     }
   }
-
-  // !FIXME: remove 2021-10-24
-  // @Post('/running_no')
-  // async testRunningNo(@Body() testRunningNo: any) {
-  //   this.logger.debug('test running no');
-
-  //   this.logger.debug(testRunningNo);
-  //   const warehouseCode = testRunningNo.warehouse_code;
-  //   const posNo = testRunningNo.pos_no;
-  //   this.logger.debug(`warehouseCode ${warehouseCode}`);
-  //   this.logger.debug(`posNo ${posNo}`);
-
-  //   const getRunningNo = await this.billsService.getOrderSaleRunningNo(warehouseCode, posNo);
-  //   this.logger.debug('getRunningNo');
-  //   this.logger.debug({ ...getRunningNo[0] });
-  //   return getRunningNo[0];
-  // }
 
   @Post('/:blh_pid/details')
   async createOrderSaleDetail(

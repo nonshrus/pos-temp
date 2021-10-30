@@ -160,14 +160,9 @@ export class CustomersService {
       .leftJoinAndSelect('customer.customer_gender', 'customer.customer_gender')
       .leftJoinAndSelect('customer.customer_religion', 'customer_religion')
       .leftJoinAndSelect('customer.customer_occupation', 'customer_occupation')
-      .where('customer.csttaxid LIKE :csttaxid', { csttaxid: personalId })
-      .limit(1)
+      .where('customer.cstnationid LIKE :cstnationid', { cstnationid: personalId })
       .getMany();
     return customer;
-    //   return this.customerRepository.find({
-    //     where: { csttaxid: personalId },
-    //     take: 1,
-    // });
   }
 
   async searchCustomerByName(fullname: string) {

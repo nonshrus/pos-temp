@@ -93,3 +93,8 @@ DELETE {{hostname}}/customers/62242
 
 ### delete one customer branch by customer code and customer branch code
 DELETE {{hostname}}/customers/0873620870/branches/00000
+
+###
+GET {{hostname}}/bills/search?sono=BL9913-211019-0011
+###
+GET {{hostname}}/bills/search?sono=BL9919-211027-0001
