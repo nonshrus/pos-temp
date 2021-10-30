@@ -498,10 +498,12 @@ export class CashiersService {
  
           let ccfhamtcom  = 0.00;
           let ccfhamtcom_noncash  = 0.00;
+          let whsddpact_cash  = 0.00;
           cashierHeader.forEach(e => {
             if(e.ccfhstatus == 'F'){
               ccfhamtcom+=Number(e.ccfhamtcom)
               ccfhamtcom_noncash+=Number(e.ccfhamtcom_noncash)
+              whsddpact_cash += Number(e.ccfhamtpick)+Number(e.ccfhamtclose)-Number(e.ccfhamtchng)
             }      
            });
            let index = 0
@@ -541,15 +543,15 @@ export class CashiersService {
           });
 
           const createCashierReceive = {          
-            "whsddpact": ccfhamtcom+ccfhamtcom_noncash,
+            "whsddpact": whsddpact_cash+ccfhamtcom_noncash,
+            "whsddpact_cash": whsddpact_cash,
             "whsddpamount": soamount,            
             "whsddpdisc": sodisc,
             "whsddpafterdisc": soafterdisc,
             "whsddpprodamt": soprodamt,
             "whsddptax": sotax,
             "whsddpnetamt": sonetamt,
-            "whsddpnetcost": sototcost,
-            "whsddpact_cash": ccfhamtcom,
+            "whsddpnetcost": sototcost,            
             "whsddpnetamtonline": sototcost,
             "whsddpnetamt_cash": sonetamt_cash,
             "whsddpnetamt_credit": sonetamt_credit,
