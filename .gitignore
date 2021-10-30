@@ -39,20 +39,14 @@ lerna-debug.log*
 .env
 .env.*
 !.env.production
+!.env.example
 
 
 # Init ignore
 src/*
-!src/customers
-!src/warehouses
-!src/items
-!src/billing
-!src/odoo
-!src/common
-!src/config
 !src/app.*
 !src/main.ts
 !src/modules
 !src/utils
 
-.rest.local2.http
+rest.local2.http

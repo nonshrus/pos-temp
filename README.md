@@ -2,20 +2,32 @@
 
 Tuenjai Service POS
 
+##### SETUP
+1. setup configuration in .env file .env or .env.local for dev and .env.production for production
+
+##### DEV
+1. install nodejs version >= 16
+2. git clone https://gitlab.com/tuenjai/services/tuenjai_service_pos
+3. yarn
+4. yarn start:dev
+
+##### Production
+1. git merge to branch production
+2. wait ci/cd run to server
+
 ## ROADMAP
 
-- [/] customers
-- [/] customer_branches
-- [/] items
-- [/] item_barcodes
-- [/] warehouses
-- [x] bl_headers
-- [x] bl_details
-- [0] bi_headers
-- [0] bi_details
-- [0] rt_headers
-- [0] rt_details
-- [0] promotions
-- [0] item_reduces
-- [0] shift_survey
-- [/] configuration
+- [X] customers
+- [X] customer_branches
+- [X] items
+- [X] item_barcodes
+- [X] warehouses
+- [X] bl_headers
+- [X] bl_details
+- [X] bi_headers
+- [X] bi_details
+- [X] rt_headers
+- [X] rt_details
+- [X] promotions
+- [X] shift_survey
+- [X] configuration
