@@ -398,10 +398,10 @@ export class CashiersService {
 
         const createHeader = {         
           "ccfhamtcom": sumCom,
-          "ccfhamtclose": sumCom,
+          "ccfhamtclose": cashierHeaderDto.ccfhamtclose,
           "ccfhamtcom_noncash":  sumNonCash,
           "ccfhrtnetamt_com":  sumRtCash,
-          "ccfhcloseby":  "F",
+          "ccfhcloseby":  cashierHeaderDto.ccfhcloseby,
           "ccfhclosedt": getDateTimeNowFormat(),
           "ccfhstatus":  "F",
           "ccfh_link":  "U",
