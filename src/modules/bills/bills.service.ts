@@ -14,16 +14,6 @@ import { SaveBlDetailDto } from './dto/save-bl-detail-request.dto.js';
 import { BlHeaderEntity } from './entities/bl-header.entity';
 import { BlDetailEntity } from './entities/bl-detail.entity';
 import { ItemLineDiscountEntity } from '../items/entities/item-line-discount.entity';
-import DateUtils, {
-  getCurrentTime,
-  getDateFormatYYMMDD,
-  getDateTHFormatYYMMDD,
-  getDateTimeNowFormat,
-  getDateTimeTZAsiaBangkok,
-  getDateTimeTZAsiaBangkok0,
-  getDateTZAsiaBangkok,
-  getTimeTZAsiaBangkok,
-} from 'src/utils/date';
 import { RtHeaderRepository } from './repositories/rt-header.repository';
 import { RtDetailRepository } from './repositories/rt-detail.repository';
 import { CreateRTHeaderDto } from './dto/create-rt-header-request.dto';
@@ -34,6 +24,7 @@ import { UpdateBlDetailDto } from './dto/update-bl-detail.dto';
 import { UpdateBlHeaderDto } from './dto/update-bl-header.dto';
 import { CreateBlDetailDto } from './dto/create-bl-detail.dto';
 import { RunningService } from '../running/running.service';
+import { DateHelper } from '../../helpers/date.helper';
 
 @Injectable()
 export class BillsService {
@@ -69,7 +60,8 @@ export class BillsService {
       .select('count(item.blh_pid)', 'count')
       .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
       .where('DATE(item.sodate) = DATE(:datenow)', {
-        datenow: getDateTZAsiaBangkok(),
+        datenow: DateHelper.getDateFormat(),
+        // datenow: getDateTZAsiaBangkok(),
       })
       .getRawOne();
     return count;
@@ -82,7 +74,8 @@ export class BillsService {
       .andWhere('item.sostatus = "U"')
       .andWhere('item.uname = :uname', { uname: uname })
       .andWhere('DATE(item.sodate) = DATE(:datenow)', {
-        datenow: getDateTZAsiaBangkok(),
+        datenow: DateHelper.getDateFormat(),
+        // datenow: getDateTZAsiaBangkok(),
       })
       .getMany();
     return bill;
@@ -146,7 +139,8 @@ export class BillsService {
       .andWhere('item.uname = :uname', { uname: uname })
       .andWhere('item.soposno = :soposno', { soposno: soposno })
       .andWhere('DATE(item.sodate) = DATE(:datenow)', {
-        datenow: getDateTZAsiaBangkok(),
+        datenow: DateHelper.getDateFormat(),
+        // datenow: getDateTZAsiaBangkok(),
       })
       .getRawOne();
     return count;
@@ -159,7 +153,8 @@ export class BillsService {
       .where('item.sotowhs = :sotowhs', { sotowhs: sotowhs })
       .andWhere('item.soposno = :soposno', { soposno: soposno })
       .andWhere('DATE(item.sodate) = DATE(:datenow)', {
-        datenow: getDateTZAsiaBangkok(),
+        datenow: DateHelper.getDateFormat(),
+        // datenow: getDateTZAsiaBangkok(),
       })
       .getRawOne();
     return count;
@@ -183,7 +178,8 @@ export class BillsService {
       .select('count(rth.rth_pid)', 'count')
       .where('rth.sotowhs = :sotowhs', { sotowhs: sotowhs })
       .where('DATE(rth.rtdate) = DATE(:datenow)', {
-        datenow: getDateTZAsiaBangkok(),
+        datenow: DateHelper.getDateFormat(),
+        // datenow: getDateTZAsiaBangkok(),
       })
       .getRawOne();
     return count;
@@ -246,7 +242,8 @@ export class BillsService {
   }
 
   async searchBlHeaderWarehouse(warehouseCode: string, uname: string, posno: string) {
-    const currentDate = getDateTimeTZAsiaBangkok();
+    const currentDate = DateHelper.getDateTimeFormat();
+    // const currentDate = getDateTimeTZAsiaBangkok();
     this.logger.log('search blHeader by warehouse code ' + warehouseCode);
     this.logger.debug(currentDate);
     const bills = await this.blHeaderRepository
@@ -434,7 +431,8 @@ export class BillsService {
     try {
       this.logger.log('create order sale service');
       this.logger.log({ ...saveBlHeaderDto });
-      const dateFormat = getDateTHFormatYYMMDD();
+      const dateFormat = DateHelper.getDateFormatYYMMDD();
+      // const dateFormat = getDateTHFormatYYMMDD();
       const whsCodeFormat = NumberUtils.numberFormatPrefix000(parseInt(saveBlHeaderDto.sotowhs));
 
       const posNo = saveBlHeaderDto.soposno;
@@ -444,9 +442,12 @@ export class BillsService {
       const runningNoFormat = NumberUtils.numberFormatPrefix0000(parseInt(runningNo));
 
       saveBlHeaderDto.sono = `BL${whsCodeFormat}${posNo}-${dateFormat}-${runningNoFormat}`;
-      saveBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
-      saveBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok();
-      saveBlHeaderDto.sotime = getTimeTZAsiaBangkok();
+      saveBlHeaderDto.sodate = DateHelper.getDateTimeFormat00();
+      // saveBlHeaderDto.sodate = getDateTimeTZAsiaBangkok0();
+      saveBlHeaderDto.soduedate = DateHelper.getDateTimeFormat();
+      // saveBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok();
+      saveBlHeaderDto.sotime = DateHelper.getTime();
+      // saveBlHeaderDto.sotime = getTimeTZAsiaBangkok();
       this.logger.log('new sono ' + saveBlHeaderDto.sono);
 
       const createOrderSale = await this.saveBlHeader(saveBlHeaderDto);
@@ -523,7 +524,8 @@ export class BillsService {
         qty: NumberUtils.numberFormat2digit(itemQty),
         solineamt: NumberUtils.numberFormat2digit(itemAmount),
         soserlno: nextSeqNo,
-        soinserttime: getTimeTZAsiaBangkok(),
+        soinserttime: DateHelper.getTime(),
+        // soinserttime: getTimeTZAsiaBangkok(),
       };
       const newSoLineAmount = parseFloat(paramsCreateDetail.solineamt);
       const lastTotalAmount = orderSaleDetails.reduce(
@@ -605,7 +607,8 @@ export class BillsService {
           qty: NumberUtils.numberFormat2digit(parseFloat(soqty) * parseFloat(untconv)),
           solineamt: NumberUtils.numberFormat2digit(parseFloat(soqty) * parseFloat(sopricunit)),
           soserlno: nextSeqNo,
-          soinserttime: getTimeTZAsiaBangkok(),
+          soinserttime: DateHelper.getTime(),
+          // soinserttime: getTimeTZAsiaBangkok(),
         };
       });
       this.logger.debug(JSON.stringify(prepareItemsToSave));
@@ -667,7 +670,7 @@ export class BillsService {
   ) {
     const posNo = createRtHeaderDto.pos_no || '1';
     const warehouseCode = createRtHeaderDto.warehouse_code || saleOrderHeader.sotowhs;
-    const dateFormat = getDateFormatYYMMDD();
+    const dateFormat = DateHelper.getDateFormatYYMMDD();
     const runningType = 'RT';
     const runningNo = await this.runningService.getRunningNo(warehouseCode, posNo, runningType);
     const runningNoFormat = NumberUtils.numberFormatPrefix0000(parseInt(runningNo));
@@ -680,7 +683,8 @@ export class BillsService {
       // เลขที่ใบรับคืน/ลดหนี้ (RTwwwc-yymmdd-nnnn)
       rtno: rtno,
       // วันที่ใบรับคืน/ลดหนี้ (yyyy-mm-dd 00=00=00)
-      rtdate: getDateTimeTZAsiaBangkok0(),
+      rtdate: DateHelper.getDateTimeFormat00(),
+      // rtdate: getDateTimeTZAsiaBangkok0(),
       // รหัสลูกค้า (customer_branch)
       cstcode: saleOrderHeader.cstcode,
       // เลขที่สาขาลูกค้า (customer_branch)
@@ -688,13 +692,15 @@ export class BillsService {
       // เลขที่ใบบิลอย่างย่อ vat (bl_header.sono)
       rtsono: saleOrderHeader.sono,
       // วันที่ใบบิลอย่างย่อ vat (bl_header.sodate)
-      rtsodate: getDateTimeNowFormat(saleOrderHeader.sodate),
+      rtsodate: DateHelper.getDateTimeFormat(saleOrderHeader.sodate),
+      // rtsodate: getDateTimeNowFormat(saleOrderHeader.sodate),
       // คลังที่ขาย
       rttowhs: saleOrderHeader.sotowhs,
       // ประเภทการขาย (1=ขายสด, 2=ขายเชื่อ)
       rttype: saleOrderHeader.sotype,
       // เวลา คืนสินค้า
-      rttime: getCurrentTime(),
+      rttime: DateHelper.getTime(),
+      // rttime: getCurrentTime(),
     };
 
     const { items, ...extractItems } = createRtHeaderDto;
@@ -852,7 +858,8 @@ export class BillsService {
     const { items, ...orderSaleHeader } = updateBlHeaderDto;
     const queryRunner = this.myposConnection.createQueryRunner();
 
-    updateBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok0();
+    updateBlHeaderDto.soduedate = DateHelper.getDateTimeFormat00();
+    // updateBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok0();
 
     this.logger.log('item update');
     this.logger.log({ ...updateBlHeaderDto });
@@ -993,7 +1000,8 @@ export class BillsService {
       if (updateBlDetailDto.bldstatus === 'C' || updateBlDetailDto.solinetype === 'C') {
         updateBlDetailDto.bldstatus === 'C';
         updateBlDetailDto.solinetype = 'C';
-        updateBlDetailDto.socanceltime = getTimeTZAsiaBangkok();
+        updateBlDetailDto.socanceltime = DateHelper.getTime();
+        // updateBlDetailDto.socanceltime = getTimeTZAsiaBangkok();
       }
 
       const queryGetDetail = queryRunner.manager.findOneOrFail(BlDetailEntity, {
@@ -1125,7 +1133,8 @@ export class BillsService {
     // const { items, ...orderSaleHeader } = updateBlHeaderDto;
     const queryRunner = this.myposConnection.createQueryRunner();
     updateBlHeaderDto.sostatus = 'U';
-    updateBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok0();
+    updateBlHeaderDto.soduedate = DateHelper.getDateTimeFormat00();
+    // updateBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok0();
 
     this.logger.log('item update');
     this.logger.log({ ...updateBlHeaderDto });
@@ -1215,8 +1224,10 @@ export class BillsService {
   async paymentsWithTransaction(orderSaleId: number, updateBlHeaderDto: UpdateBlHeaderDto) {
     updateBlHeaderDto.sostatus = 'U';
     updateBlHeaderDto.blh_link = 'U';
-    updateBlHeaderDto.soclosetime = getTimeTZAsiaBangkok();
-    updateBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok0();
+    updateBlHeaderDto.soclosetime = DateHelper.getTime();
+    // updateBlHeaderDto.soclosetime = getTimeTZAsiaBangkok();
+    updateBlHeaderDto.soduedate = DateHelper.getDateTimeFormat00();
+    // updateBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok0();
 
     this.logger.log('running payment ' + orderSaleId);
     const { items, ...orderSaleHeader } = updateBlHeaderDto;
@@ -1422,10 +1433,12 @@ export class BillsService {
         return callRunning[0];
       }
 
-      const todayDateTime = DateUtils.getDateTimeNowFormat();
-      const lastDatetime = DateUtils.getDateTimeNowFormat(runningOnline.dcresetdte);
+      const todayDateTime = DateHelper.getDateTimeFormat();
+      // const todayDateTime = DateUtils.getDateTimeNowFormat();
+      const lastDatetime = DateHelper.getDateTimeFormat(runningOnline.dcresetdte);
+      // const lastDatetime = DateUtils.getDateTimeNowFormat(runningOnline.dcresetdte);
 
-      const isDateBefore = DateUtils.isBefore(lastDatetime, todayDateTime);
+      const isDateBefore = DateHelper.isBefore(lastDatetime, todayDateTime);
 
       // check last datetime
       if (isDateBefore) {

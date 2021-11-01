@@ -1,21 +1,8 @@
-import { Logger } from '@nestjs/common';
 import { CustomerBranchEntity } from 'src/modules/customers/entities/customer-branch.entity';
 import { CustomerEntity } from 'src/modules/customers/entities/customer.entity';
 import { UserXunEntity } from 'src/modules/users/entities/user-xun.entity';
 import { WarehouseEntity } from 'src/modules/warehouses/entities/warehouse.entity';
-import {
-  getDateTimeFormat0,
-  getDateTimeTZAsiaBangkok0TypeDate,
-} from 'src/utils/date';
-import {
-  AfterLoad,
-  Column,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  OneToMany,
-  PrimaryGeneratedColumn,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { BlDetailEntity } from './bl-detail.entity';
 
 @Entity('bl_header')
@@ -140,13 +127,4 @@ export class BlHeaderEntity {
   @ManyToOne((type) => CustomerBranchEntity)
   @JoinColumn({ name: 'cstbcode', referencedColumnName: 'cstbcode' })
   customer_branch?: CustomerBranchEntity;
-
-  // @AfterLoad()
-  // public transformDateTime() {
-  //   console.log('setting parent value'); // Printed 2nd
-  //   // this.logger.debug(getDateTimeFormat0(this.sodate));
-  //   this.sodate = getDateTimeTZAsiaBangkok0TypeDate(this.sodate);
-  //   // console.log('child Value: ', this.child.val); // Printed 3rd and this.child.val is undefined
-  //   // this.val = this.child.val * 2; // Errors as this.child.val is undefined
-  // }
 }

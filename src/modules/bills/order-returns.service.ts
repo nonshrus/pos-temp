@@ -6,18 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
-import { Connection, Like, QueryRunner } from 'typeorm';
-import { BlDetailRepository } from './repositories/bl-detail.repository';
-import { BlHeaderRepository } from './repositories/bl-header.repository';
-import {
-  getCurrentTime,
-  getDateFormatYYMMDD,
-  getDateTimeNowFormat,
-  getDateTimeTZAsiaBangkok,
-  getDateTimeTZAsiaBangkok0,
-  getDateTZAsiaBangkok,
-  getTimeTZAsiaBangkok,
-} from 'src/utils/date';
+import { Connection, QueryRunner } from 'typeorm';
 import { RtHeaderRepository } from './repositories/rt-header.repository';
 import { RtDetailRepository } from './repositories/rt-detail.repository';
 import { UpdateRtDetailDto } from './dto/update-rt-detail.dto';

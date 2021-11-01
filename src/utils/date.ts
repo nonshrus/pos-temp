@@ -6,21 +6,6 @@ dayjs.extend(utc);
 dayjs.extend(timezone);
 dayjs.locale('th-TH');
 
-export function getDateBC(date = new Date(), tz = 'Asia/Bangkok') {
-  return dayjs.utc(date).tz(tz).format('YYYY-MM-DD');
-}
-
-export function getDateDC(date = new Date(), tz = 'Asia/Bangkok') {
-  const base = 543;
-  const baseDate = dayjs(date).add(base, 'year');
-  const timezone = dayjs.utc(baseDate).tz(tz).toDate();
-  return dayjs(timezone).format('YYYY-MM-DD');
-}
-
-export function getDateFormatYYMMDD(date = new Date(), tz = 'Asia/Bangkok') {
-  return dayjs.utc(date).tz(tz).format('YYMMDD');
-}
-
 export function getDateTHFormatYYMMDD(date = new Date()) {
   return dayjs(date).tz('Asia/Bangkok').format('YYMMDD');
 }
@@ -109,12 +94,6 @@ export function getCurrentTime(date = new Date(), tz = 'Asia/Bangkok') {
 }
 
 export default class DateUtils {
-  static getDateBC(date?: Date, tz?: string) {
-    return getDateBC(date, tz);
-  }
-  static getDateDC(date?: Date, tz?: string) {
-    return getDateDC(date, tz);
-  }
   static getDateTime() {
     return getDateTime();
   }
@@ -130,9 +109,7 @@ export default class DateUtils {
   static getDateTimeTZAsiaBangkok(date?: Date) {
     return getDateTimeTZAsiaBangkok(date);
   }
-  static getDateFormatYYMMDD(date?: Date, tz?: string) {
-    return getDateFormatYYMMDD(date, tz);
-  }
+
   static getDateTimeHasTime00(date?: Date, tz?: string) {
     return getDateTimeHasTime00(date, tz);
   }
@@ -164,8 +141,8 @@ export default class DateUtils {
     const today = dayjs.utc(dayjs().format('YYYY-MM-DD')).tz(tz);
     const currentDate = dayjs.utc(dayjs(date).format('YYYY-MM-DD')).tz(tz);
     // const fuDate = dayjs(futureDate);
-    Logger.debug(`today ${today}`)
-    Logger.debug(`Current date ${currentDate}`)
+    Logger.debug(`today ${today}`);
+    Logger.debug(`Current date ${currentDate}`);
     return today.isSame(currentDate);
   }
 }

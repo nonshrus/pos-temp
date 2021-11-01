@@ -14,7 +14,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
-import { getDateDC } from 'src/utils/date';
+import { DateHelper } from 'src/helpers/date.helper';
 import { CustomersService } from './customers.service';
 import {
   CreateCustomerBranchDto,
@@ -195,6 +195,7 @@ export class CustomersController {
   async createCustomer(@Body() createCustomerDto: CreateCustomerDto) {
     this.logger.log('create new customer');
     this.logger.log({ ...createCustomerDto });
+    const dateDCFormat = DateHelper.getDateDC();
     const createCustomerBranchDto: CreateCustomerBranchDto = {
       cstcode: createCustomerDto.cstcode,
       cstbcode: '00000',
@@ -207,7 +208,7 @@ export class CustomersController {
       ampr_code: createCustomerDto.ampr_code || '00',
       prvn_code: createCustomerDto.prvn_code || '00',
       cstbtel: createCustomerDto.csttel || '001',
-      cstbupdate: getDateDC(),
+      cstbupdate: dateDCFormat,
       // cstbactive: 'Y',
     };
 
@@ -241,10 +242,12 @@ export class CustomersController {
       throw new BadRequestException('Invalid wrong cstcode or param customer_code not empty');
     }
 
+    const dateDCFormat = DateHelper.getDateDC();
+
     createCustomerBranchDto = {
       ...createCustomerBranchDto,
       cstcode: customer.cstcode,
-      cstbupdate: getDateDC(),
+      cstbupdate: dateDCFormat,
     };
 
     this.logger.log('create customer branch' + JSON.stringify(createCustomerBranchDto));
@@ -309,11 +312,13 @@ export class CustomersController {
       throw new NotFoundException('Invalid wrong customer branch not found');
     }
 
+    const dateDCFormat = DateHelper.getDateDC();
+
     updateCustomerBranchDto = {
       ...updateCustomerBranchDto,
       cstcode: customer.cstcode,
       cstbcode: customerBranch.cstbcode,
-      cstbupdate: getDateDC(),
+      cstbupdate: dateDCFormat,
     };
 
     try {
@@ -361,8 +366,8 @@ export class CustomersController {
         message: 'Customer removed successfully',
       };
     } catch (error) {
-      this.logger.error(error.status)
-      this.logger.error(error.message)
+      this.logger.error(error.status);
+      this.logger.error(error.message);
       if (error.status === 400) throw new BadRequestException(error.message);
       if (error.status === 404) throw new NotFoundException(error.message);
       throw new InternalServerErrorException(error.message);
@@ -388,8 +393,8 @@ export class CustomersController {
         message: 'Customer branch removed successfully',
       };
     } catch (error) {
-      this.logger.error(error.status)
-      this.logger.error(error.message)
+      this.logger.error(error.status);
+      this.logger.error(error.message);
       if (error.status === 400) throw new BadRequestException(error.message);
       if (error.status === 404) throw new NotFoundException(error.message);
       throw new InternalServerErrorException(error.message);

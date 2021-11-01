@@ -4,6 +4,7 @@ import {
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
+import { DateHelper } from 'src/helpers/date.helper';
 import DateUtils from 'src/utils/date';
 import NumberUtils from 'src/utils/number';
 import { Connection, Not, QueryRunner } from 'typeorm';
@@ -113,7 +114,7 @@ export class InvoicesService {
       this.logger.debug({ ...billItems });
       const fromBillWarehouseCode = bill.sotowhs;
 
-      const dateFormat = DateUtils.getDateFormatYYMMDD();
+      const dateFormat = DateHelper.getDateFormatYYMMDD();
       const runningType = 'BI';
       const runningNo = await this.runningService.getRunningNo(warehouseCode, posNo, runningType);
       const runningNoFormat = NumberUtils.numberFormatPrefix0000(parseInt(runningNo));

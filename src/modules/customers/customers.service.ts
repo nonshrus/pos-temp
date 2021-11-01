@@ -6,7 +6,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
-import { getDateDC } from '../../utils/date';
 import { Connection, QueryRunner } from 'typeorm';
 import { CustomerFilter } from './dto/customers.dto';
 import { CreateCustomerBranchDto, CreateCustomerDto } from './dto/request.dto';
@@ -24,6 +23,7 @@ import { CustomerBranchEntity } from './entities/customer-branch.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { RtHeaderEntity } from '../bills/entities/rt-header.entity';
 import { BiHeaderEntity } from '../bills/entities/bi-header.entity';
+import { DateHelper } from 'src/helpers/date.helper';
 
 @Injectable()
 export class CustomersService {
@@ -209,14 +209,16 @@ export class CustomersService {
   }
 
   async createCustomer(createCustomerDto: CreateCustomerDto) {
-    createCustomerDto.cstmemdate = getDateDC();
-    createCustomerDto.cstupdate = getDateDC();
+    const dateDCFormat = DateHelper.getDateDC();
+    createCustomerDto.cstmemdate = dateDCFormat;
+    createCustomerDto.cstupdate = dateDCFormat;
     return this.customerRepository.save(createCustomerDto);
   }
 
   async updateCustomer(createCustomerDto: CreateCustomerDto) {
-    createCustomerDto.cstmemdate = getDateDC();
-    createCustomerDto.cstupdate = getDateDC();
+    const dateDCFormat = DateHelper.getDateDC();
+    createCustomerDto.cstmemdate = dateDCFormat;
+    createCustomerDto.cstupdate = dateDCFormat;
     return this.customerRepository.save(createCustomerDto);
   }
 
@@ -296,7 +298,8 @@ export class CustomersService {
   }
 
   async createCustomerBranch(createCustomerBranchDto: CreateCustomerBranchDto) {
-    createCustomerBranchDto.cstbupdate = getDateDC();
+    const dateDCFormat = DateHelper.getDateDC();
+    createCustomerBranchDto.cstbupdate = dateDCFormat;
     return this.customerBranchesRepository.insert(createCustomerBranchDto);
   }
 
@@ -305,7 +308,8 @@ export class CustomersService {
     customerBranchCode: string,
     updateCustomerBranchDto: CreateCustomerBranchDto,
   ) {
-    updateCustomerBranchDto.cstbupdate = getDateDC();
+    const dateDCFormat = DateHelper.getDateDC();
+    updateCustomerBranchDto.cstbupdate = dateDCFormat;
     return this.customerBranchesRepository.update(
       { cstcode: customerCode, cstbcode: customerBranchCode },
       updateCustomerBranchDto,
