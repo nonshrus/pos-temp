@@ -287,10 +287,11 @@ export class BillsController {
     @Param('blh_pid') blh_pid: string,
     @Body() createRtHeaderDto: CreateRTHeaderDto,
   ) {
-    this.logger.log(blh_pid);
-
     const posNo = createRtHeaderDto.pos_no || '1';
     const warehouseCode = createRtHeaderDto.warehouse_code;
+    this.logger.log(
+      `create order return ${blh_pid} on pos ${posNo} from warehouse ${warehouseCode}`,
+    );
 
     if (isNaN(+blh_pid)) {
       throw new BadRequestException('Invalid wrong blh_pid not is number');

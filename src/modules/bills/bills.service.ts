@@ -804,8 +804,8 @@ export class BillsService {
   ) {
     const queryRunner = this.myposConnection.createQueryRunner();
 
-    const posNo = createRtHeaderDto.pos_no || '1';
-    const warehouseCode = createRtHeaderDto.warehouse_code;
+    // const posNo = createRtHeaderDto.pos_no || '1';
+    // const warehouseCode = createRtHeaderDto.warehouse_code;
 
     try {
       await queryRunner.connect();

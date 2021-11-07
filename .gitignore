@@ -48,5 +48,6 @@ src/*
 !src/main.ts
 !src/modules
 !src/utils
+!src/helpers
 
 rest.local2.http
