@@ -312,10 +312,14 @@ export class BillsController {
         throw new BadRequestException('Invalid wrong blh_pid');
       }
 
+      const saleOrderWithoutLineTypeC = saleOrderChildren.filter(
+        (child) => child.solinetype !== 'C',
+      ); // เอา type C ออก ไม่ต้องเอาไปคำนวน
+
       const createNewRtHeader = await this.billsService.createOrderReturnWithTransaction(
         createRtHeaderDto,
         saleOrderHeader,
-        saleOrderChildren,
+        saleOrderWithoutLineTypeC,
       );
 
       return {

@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
-import { Connection, QueryRunner } from 'typeorm';
+import { Connection, Not, QueryRunner } from 'typeorm';
 import { RtHeaderRepository } from './repositories/rt-header.repository';
 import { RtDetailRepository } from './repositories/rt-detail.repository';
 import { UpdateRtDetailDto } from './dto/update-rt-detail.dto';
@@ -328,8 +328,8 @@ export class OrderReturnsService {
         where: {
           iprod: iprod,
           sono: orderReturn.rtsono,
-          // solinetype: solinetype,
           untcode: untcode,
+          solinetype: Not('C'),
         },
       }),
       this.getCurrentRtQtyWithQueryRunner(queryRunner, orderReturn.rtsono, iprod),
@@ -392,44 +392,6 @@ export class OrderReturnsService {
       });
 
       await Promise.all(updateOrderSaleDetail);
-
-      // orderReturnItems.map(async (orderReturnItem) => {
-      //   const [orderSaleDetail, currentQty] = await Promise.all([
-      //     queryRunner.manager.findOne(BlDetailEntity, {
-      //       where: {
-      //         iprod: orderReturnItem.iprod,
-      //         sono: orderReturn.rtsono,
-      //         untcode: orderReturnItem.untcode,
-      //         // solinetype: solinetype,
-      //       },
-      //     }),
-      //     this.getCurrentRtQtyWithQueryRunner(
-      //       queryRunner,
-      //       orderReturn.rtsono,
-      //       orderReturnItem.iprod,
-      //     ),
-      //   ]);
-
-      //   this.logger.debug('orderSaleDetail');
-      //   this.logger.debug({ ...orderSaleDetail });
-
-      //   if (!orderSaleDetail) {
-      //     return;
-      //   }
-
-      //   const currentRtQty = currentQty || orderReturnItem.rtqty;
-
-      //   this.logger.debug('currentRtQty');
-      //   this.logger.debug(currentRtQty);
-
-      //   await queryRunner.manager.update(
-      //     BlDetailEntity,
-      //     { bld_pid: orderSaleDetail.bld_pid },
-      //     {
-      //       retqty: currentRtQty,
-      //     },
-      //   );
-      // });
 
       const getOrderReturnLastAfterUpdate = await queryRunner.manager.findOne(
         RtHeaderEntity,
