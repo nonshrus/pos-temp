@@ -25,20 +25,18 @@ export class PromotionsController {
       this.promotionService.getAllExchangeByPromotion(warehouse_code, barcode),
     ]);
     let setChilds;
-    if (sets.length>0 && promotion) {
+    if (sets.length > 0 && promotion) {
       setChilds = sets.map(async (item) => {
         const childs = await this.promotionService.getAllSet(item.setwhs, item.setid);
         const detailChilds = childs.map(async (item) => {
-          const detailChild = await this.promotionService.getItemByBarcode(
-            item.setprod,
-          );
+          const detailChild = await this.promotionService.getItemByBarcode(item.setprod);
           return { ...item, detailChild: detailChild };
         });
-      
+
         return await Promise.all(detailChilds);
       });
       setChilds = await Promise.all(setChilds);
-      setChilds= setChilds.shift();
+      setChilds = setChilds.shift();
     }
 
     return {
