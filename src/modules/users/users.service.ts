@@ -37,7 +37,7 @@ export class UsersService {
   async getAllCashierByWarehouse(uwhs: string) {
     const cashiers = await this.userXunRepository.find({ uwhs: uwhs, uactive: 'Y', ulevel: Not('S') });
     return cashiers.map((cashier) => {
-      const { upword, ...c } = cashier;
+      const { ...c } = cashier;
       return c;
     });
   }
