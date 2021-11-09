@@ -25,6 +25,7 @@ import { UpdateBlHeaderDto } from './dto/update-bl-header.dto';
 import { CreateBlDetailDto } from './dto/create-bl-detail.dto';
 import { RunningService } from '../running/running.service';
 import { DateHelper } from '../../helpers/date.helper';
+import { CustomerEntity } from '../customers/entities/customer.entity';
 
 @Injectable()
 export class BillsService {
@@ -1288,6 +1289,16 @@ export class BillsService {
       };
 
       await queryRunner.manager.save(BlHeaderEntity, updateOrderSale);
+
+      // re-balance member score
+      const customer = await queryRunner.manager.findOne(CustomerEntity, {
+        cstcode: updateOrderSale.cstcode,
+      });
+      const scoreExchange = Number(customer.score_aval) - Number(orderSale.score_use);
+      if (!scoreExchange) throw new InternalServerErrorException('Something wrong score exchange');
+      if (scoreExchange < 0)
+        throw new InternalServerErrorException('Something wrong score exchange over balance');
+      await queryRunner.manager.save(CustomerEntity, { score_aval: scoreExchange });
 
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
         BlHeaderEntity,
