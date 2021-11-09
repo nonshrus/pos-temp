@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { BaseOptionParam } from 'src/common/query';
-import { Connection } from 'typeorm';
+import { Connection, Not } from 'typeorm';
 import { UserXunRepository } from './repositories/user-xun.repository';
 import { EmployeeRepository } from './repositories/employee.repository';
 
@@ -23,14 +22,30 @@ export class UsersService {
   }
 
   async getOneUserByLogin(uname: string, upword: string, uwhs: string) {
-    return this.userXunRepository.findOne({ uname: uname, upword: upword, uwhs: uwhs, uactive: 'Y' });
+    return this.userXunRepository.findOne({
+      uname: uname,
+      upword: upword,
+      uwhs: uwhs,
+      uactive: 'Y',
+    });
   }
 
   async getUsersByWarehouse(uwhs: string) {
     return this.userXunRepository.find({ uwhs: uwhs, uactive: 'Y' });
   }
 
+  async getAllCashierByWarehouse(uwhs: string) {
+    const cashiers = await this.userXunRepository.find({ uwhs: uwhs, uactive: 'Y', ulevel: Not('S') });
+    return cashiers.map((cashier) => {
+      const { upword, ...c } = cashier;
+      return c;
+    });
+  }
+
   async getEmployeesByWarehouse(uwhs: string) {
-    return this.employeeRepository.find({ where:{zw_code: uwhs}, select: ["ze_code", "ze_name", "ze_level"] });
+    return this.employeeRepository.find({
+      where: { zw_code: uwhs },
+      select: ['ze_code', 'ze_name', 'ze_level'],
+    });
   }
 }

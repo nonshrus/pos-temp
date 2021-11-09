@@ -1,4 +1,4 @@
-import { Body, Param, Patch, Post, Put, Delete  } from '@nestjs/common';
+import { Body, Param, Patch, Post, Put, Delete } from '@nestjs/common';
 import { InternalServerErrorException } from '@nestjs/common';
 import { BadRequestException } from '@nestjs/common';
 import { Controller, Get, Logger, Query } from '@nestjs/common';
@@ -27,45 +27,40 @@ export class CashiersController {
     private userService: UsersService,
     private billService: BillsService,
   ) {}
-// get cashier header by date
-@Get('/:whs/date')
-async getCashierHeaderByWHSCodeAndDate(
-  @Param('whs') ccfhwhs: string,
-  @Query('date') ccfhdate: string,
-  @Query('pos_no') pos_no: string,
-) {
-  const date = ccfhdate.split('-'); 
-  var cashierHeaderDto: CashierHeaderDto = {
-    ...cashierHeaderDto,
-    "ccfhwhs": ccfhwhs,
-    "ccfhyyyy": date[0],
-    "ccfhmm": date[1],
-    "ccfhdd": date[2],
-  };
+  // get cashier header by date
+  @Get('/:whs/date')
+  async getCashierHeaderByWHSCodeAndDate(
+    @Param('whs') ccfhwhs: string,
+    @Query('date') ccfhdate: string,
+    @Query('pos_no') pos_no: string,
+  ) {
+    const date = ccfhdate.split('-');
+    const cashierHeaderDto: any = {
+      ccfhwhs: ccfhwhs,
+      ccfhyyyy: date[0],
+      ccfhmm: date[1],
+      ccfhdd: date[2],
+    };
 
-  let cashierHeader = await this.cashiersService.getAllCashierHeaderByWHSCodeAndDate(
-    cashierHeaderDto
-  );
-
-   if(pos_no){
-      cashierHeader = cashierHeader.filter( e =>
-        pos_no == e.ccfhcashno.slice(0,1)
+    let cashierHeader = await this.cashiersService.getAllCashierHeaderByWHSCodeAndDate(
+      cashierHeaderDto,
     );
-   } 
 
-  return {
-    cashiers: cashierHeader,
-  };
-}
+    if (pos_no) {
+      cashierHeader = cashierHeader.filter((e) => pos_no == e.ccfhcashno.slice(0, 1));
+    }
+
+    return {
+      cashiers: cashierHeader,
+    };
+  }
   // get all cashier
   @Get('/:ccfhwhs/all/:pos_no')
   async getAllCashierHeaderByWHSCode(
     @Param('ccfhwhs') ccfhwhs: string,
-    @Param('pos_no') pos_no: string
-    ) {
-    const cashiers = await this.cashiersService.getAllCashierHeaderByWHSCode(
-      ccfhwhs,pos_no
-    );
+    @Param('pos_no') pos_no: string,
+  ) {
+    const cashiers = await this.cashiersService.getAllCashierHeaderByWHSCode(ccfhwhs, pos_no);
     return {
       cashiers: cashiers,
     };
@@ -78,15 +73,35 @@ async getCashierHeaderByWHSCodeAndDate(
     @Param('ccfdcashno') ccfdcashno: string,
   ) {
     const details = await this.cashiersService.getAllCashierDetailByWHSCodeUid(
-      ccf_header_whs,ccfdcashno
+      ccf_header_whs,
+      ccfdcashno,
     );
     return {
       ccf_details: details,
     };
   }
 
+  // get cashier shift survey
+  @Get('/:whs/shift_survey/:cashno')
+  async getAllCashShiftSurveyByWHSCode(@Param('whs') whs: string, @Param('cashno') cashno: string) {
+    const details = await this.cashiersService.getAllCashShiftSurveyByWHSCodeUid(whs, cashno);
+    return {
+      details: details,
+    };
+  }
+
+  // get cashier can sale
+  @Get('/:warehouse/active')
+  async getAllCashierCanSale(@Param('warehouse') warehouse: string) {
+    const cashiers = await this.userService.getAllCashierByWarehouse(warehouse);
+    return { cashiers: cashiers };
+  }
+
   @Post('/:pos_no/cash')
-  async saveCashierHeader( @Param('pos_no') pos_no: string, @Body() cashierHeaderDto: CashierHeaderDto) {
+  async saveCashierHeader(
+    @Param('pos_no') pos_no: string,
+    @Body() cashierHeaderDto: CashierHeaderDto,
+  ) {
     /**
      // รหัสคลัง
     "ccfhwhs": "991",
@@ -106,9 +121,7 @@ async getCashierHeaderByWHSCodeAndDate(
       throw new BadRequestException('Invalid wrong ccfhuid not empty');
     }
     if (!cashierHeaderDto.ccfhamtchng_resve) {
-      throw new BadRequestException(
-        'Invalid wrong ccfhamtchng_resve not empty',
-      );
+      throw new BadRequestException('Invalid wrong ccfhamtchng_resve not empty');
     }
     if (!cashierHeaderDto.ccfhamtchng) {
       throw new BadRequestException('Invalid wrong ccfhamtchng not empty');
@@ -116,9 +129,7 @@ async getCashierHeaderByWHSCodeAndDate(
 
     const [userCashier, allCashierToDay] = await Promise.all([
       this.userService.getOneUser(cashierHeaderDto.ccfhuid),
-      this.cashiersService.getAllCashierHeaderByWHSCode(
-        cashierHeaderDto.ccfhwhs, pos_no
-      ),
+      this.cashiersService.getAllCashierHeaderByWHSCode(cashierHeaderDto.ccfhwhs, pos_no),
     ]);
     this.logger.debug(allCashierToDay.length);
     const posNo = pos_no;
@@ -148,9 +159,7 @@ async getCashierHeaderByWHSCodeAndDate(
 
   // create cashier put out
   @Post('/cash_pull_out')
-  async createCashPutOutByWHSCode(
-    @Body() createCashPullOut: CreateCashPullOutDto
-  ) {  
+  async createCashPutOutByWHSCode(@Body() createCashPullOut: CreateCashPullOutDto) {
     //! ccfdwhs - รหัสคลัง
     //! ccfdcashno - Cashier ลำดับที่ ("01", "02", )
     //! ccfdseqno - ครั้งที่ดึงเงิน ("01", "02", )
@@ -179,7 +188,7 @@ async getCashierHeaderByWHSCodeAndDate(
     createCashPullOut.ccfdmm = getMonth();
     createCashPullOut.ccfddd = getDate();
     createCashPullOut.ccfdpickdt = getDateTimeNowFormat();
-    createCashPullOut.ccfdstatus = 'U';  
+    createCashPullOut.ccfdstatus = 'U';
     try {
       await this.cashiersService.createCashPullOutWithTransaction(createCashPullOut);
       return {
@@ -205,25 +214,9 @@ async getCashierHeaderByWHSCodeAndDate(
     return this.cashiersService.deleteCashierHeader(cashierHeaderDto);
   }
 
-  // get cashier shift survey
-  @Get('/:whs/shift_survey/:cashno')
-  async getAllCashShiftSurveyByWHSCode(
-    @Param('whs') whs: string,
-    @Param('cashno') cashno: string,
-  ) {
-    const details = await this.cashiersService.getAllCashShiftSurveyByWHSCodeUid(
-      whs,cashno
-    );
-    return {
-      details: details,
-    };
-  }
-
   // post cashier shift survey
   @Post('/shift_survey')
-  async createShiftSurvey(
-    @Body() createShiftSurvey: CreateShiftSurveyDto,
-  ) {
+  async createShiftSurvey(@Body() createShiftSurvey: CreateShiftSurveyDto) {
     //! shsrywhs - รหัสคลัง
     //! shsrycashno - Cashier ลำดับที่ ("01", "02", )
     //! shsryseqno - ครั้งที่ดึงเงิน ("01", "02", )
@@ -282,9 +275,10 @@ async getCashierHeaderByWHSCodeAndDate(
   @Put('/shift_survey/:uid')
   async updateShiftSurvey(
     @Body() createShiftSurvey: CreateShiftSurveyDto,
-    @Param('uid') uid: string) {
-    this.logger.log(' updateShiftSurvey ' + JSON.stringify(createShiftSurvey));    
-    return this.cashiersService.updateShiftSurveyTransaction(createShiftSurvey,uid);
+    @Param('uid') uid: string,
+  ) {
+    this.logger.log(' updateShiftSurvey ' + JSON.stringify(createShiftSurvey));
+    return this.cashiersService.updateShiftSurveyTransaction(createShiftSurvey, uid);
   }
 
   @Delete('/shift_survey')
@@ -295,13 +289,8 @@ async getCashierHeaderByWHSCodeAndDate(
 
   // get cashier receive
   @Get('/:whs/receive')
-  async getDateCashReceiveByWHSCode(
-    @Param('whs') whs: string,
-    @Query('status') status: string,
-  ) {
-    const details = await this.cashiersService.getDateCashierReceiveByWHSCode(
-      whs,status
-    );
+  async getDateCashReceiveByWHSCode(@Param('whs') whs: string, @Query('status') status: string) {
+    const details = await this.cashiersService.getDateCashierReceiveByWHSCode(whs, status);
     return {
       details: details,
     };
@@ -316,13 +305,11 @@ async getCashierHeaderByWHSCodeAndDate(
   ) {
     var cashReceive: CashierReceiveDto = {
       ...cashReceive,
-      "whsddno": whs,
-      "whsddyyyy": whsddyyyy,
-      "whsddmm": whsddmm,
+      whsddno: whs,
+      whsddyyyy: whsddyyyy,
+      whsddmm: whsddmm,
     };
-    const details = await this.cashiersService.getDateCashierReceiveByWHSCodeAndDate(
-      cashReceive
-    );
+    const details = await this.cashiersService.getDateCashierReceiveByWHSCodeAndDate(cashReceive);
     return {
       details: details,
     };
@@ -334,22 +321,16 @@ async getCashierHeaderByWHSCodeAndDate(
     @Param('whs') whs: string,
     @Query('date') date: string,
   ) {
-    const details = await this.cashiersService.getAllDateCashierReceiveByWHSCodeAndDate(
-      whs, date
-    );
+    const details = await this.cashiersService.getAllDateCashierReceiveByWHSCodeAndDate(whs, date);
     return {
       details: details,
     };
   }
 
-  
- 
   @Put('/cash_com')
-  async updateCashCom(
-    @Body() cashierHeaderDto: CashierHeaderDto
-  ) {   
-     try {
-      await this.cashiersService.updateCashDailyWithTransaction(cashierHeaderDto)
+  async updateCashCom(@Body() cashierHeaderDto: CashierHeaderDto) {
+    try {
+      await this.cashiersService.updateCashDailyWithTransaction(cashierHeaderDto);
       return {
         msg: 'update cash com success',
       };
@@ -362,11 +343,12 @@ async getCashierHeaderByWHSCodeAndDate(
   }
 
   @Put('/receive')
-  async updateCashReceive(
-    @Body() receiveData: Array<any>,
-  ) {    
-     try {
-      await this.cashiersService.updateCashCloseWithTransaction(receiveData['whscode'],receiveData['whsdate']);      
+  async updateCashReceive(@Body() receiveData: Array<any>) {
+    try {
+      await this.cashiersService.updateCashCloseWithTransaction(
+        receiveData['whscode'],
+        receiveData['whsdate'],
+      );
       return {
         msg: 'update cash close receive success',
       };
@@ -379,11 +361,13 @@ async getCashierHeaderByWHSCodeAndDate(
   }
 
   @Put('/deposite')
-  async updateCashDeposite(
-    @Body() receiveData: Array<any>,
-  ) {    
-     try {
-      await this.cashiersService.updateCashDepositeWithTransaction(receiveData['whscode'],receiveData['whsdate'],receiveData['whsddtrnbank']);      
+  async updateCashDeposite(@Body() receiveData: Array<any>) {
+    try {
+      await this.cashiersService.updateCashDepositeWithTransaction(
+        receiveData['whscode'],
+        receiveData['whsdate'],
+        receiveData['whsddtrnbank'],
+      );
       return {
         msg: 'update cash deposite success',
       };
@@ -394,5 +378,4 @@ async getCashierHeaderByWHSCodeAndDate(
       throw new BadRequestException(error.message);
     }
   }
-
 }

@@ -12,41 +12,41 @@ export class CashierHeaderEntity {
   ccfhdd: string; // 	char (2)		not  null,			-- [PK] วันที่ทำรายการ ("01", "02", .., "31")
   @PrimaryColumn()
   ccfhcashno: string; // 	char (2)		not  null,			-- [PK] Cashier ลำดับที่ ("01", "02", )
-  @Column({name: "ccfhdate", type: 'datetime'})
+  @Column({ name: 'ccfhdate', type: 'datetime' })
   ccfhdate: string; // 	Date		not  null,			-- วันที่-เวลาปิดการขาย 2021-07-02 0:00:00
 
   @Column()
-  ccfhuid: string; // 	varchar (10)	null,			-- User Id. (รหัสพนักงาน = "61001")
+  ccfhuid?: string; // 	varchar (10)	null,			-- User Id. (รหัสพนักงาน = "61001")
   @Column()
-  ccfhuname: string; // 		varchar (50)	null,			-- ชื่อผู้ทำรายการ
+  ccfhuname?: string; // 		varchar (50)	null,			-- ชื่อผู้ทำรายการ
 
   @Column()
-  ccfhamtchng_resve: number; //		numeric (10,2)	null  default 0.00,		-- จำนวนเงินสำรองทอน
+  ccfhamtchng_resve?: number; //		numeric (10,2)	null  default 0.00,		-- จำนวนเงินสำรองทอน
   @Column()
-  ccfhamtchng: number; //		numeric (10,2)	null  default 0.00,		-- จำนวนเงินทอน
+  ccfhamtchng?: number; //		numeric (10,2)	null  default 0.00,		-- จำนวนเงินทอน
   @Column()
-  ccfhamtpick: number; //		numeric (10,2)	null  default 0.00,		-- จำนวนเงินที่ดึง
+  ccfhamtpick?: number; //		numeric (10,2)	null  default 0.00,		-- จำนวนเงินที่ดึง
   @Column()
-  ccfhamtclose: number; //		numeric (10,2)	null  default 0.00,		-- จำนวนเงินปิดการขาย
+  ccfhamtclose?: number; //		numeric (10,2)	null  default 0.00,		-- จำนวนเงินปิดการขาย
   @Column()
-  ccfhamtcom: number; //		numeric (10,2)	null  default 0.00,		-- จำนวนเงินที่ขายจากระบบ (Cash)
+  ccfhamtcom?: number; //		numeric (10,2)	null  default 0.00,		-- จำนวนเงินที่ขายจากระบบ (Cash)
   @Column()
-  ccfhamtcom_noncash: number; //		numeric (10,2)	null  default 0.00,		-- จำนวนเงินที่ขายจากระบบ (Credit, Transfer)
+  ccfhamtcom_noncash?: number; //		numeric (10,2)	null  default 0.00,		-- จำนวนเงินที่ขายจากระบบ (Credit, Transfer)
   @Column()
-  ccfhrtnetamt_com: number; // 	numeric (10,2)	null  default 0.00,		-- จำนวนเงินที่คืนจากระบบ (rt_header.rtnetamt)
+  ccfhrtnetamt_com?: number; // 	numeric (10,2)	null  default 0.00,		-- จำนวนเงินที่คืนจากระบบ (rt_header.rtnetamt)
 
   @Column()
-  ccfhcloseby: string; //	  varchar (50)	null,			-- ชื่อผู้ปิดการขาด
+  ccfhcloseby?: string; //	  varchar (50)	null,			-- ชื่อผู้ปิดการขาด
   @Column()
-  ccfhclosedt: string; //		datetime		null,			-- วันที่-เวลาปิดการขาย
+  ccfhclosedt?: string; //		datetime		null,			-- วันที่-เวลาปิดการขาย
 
   @Column()
-  ccfhstatus: string; //		char (1)		null  default 'N',		-- สถานะรายการ
+  ccfhstatus?: string; //		char (1)		null  default 'N',		-- สถานะรายการ
   //-- 'N' = Cashier ใหม่
   //-- 'C' = ยกเลิก Cashier
   //-- 'U' = มีการดึงเงินแล้ว และ ปรับปรุงรายการ
   //-- 'F' = ปิดการขายแล้ว (รวม Link1, Link2, Li nk3)
 
   @Column()
-  ccfh_link: string; //	char (1)		null  default 'N',		-- Status Link To Odoo
+  ccfh_link?: string; //	char (1)		null  default 'N',		-- Status Link To Odoo
 }

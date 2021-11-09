@@ -684,6 +684,8 @@ GET {{hostname}}/cashiers/991/details/21 HTTP/1.1
 
 ### get Cashier Shift Survey by warehouse code ans cash no
 GET {{hostname}}/cashiers/991/shift_survey/11 HTTP/1.1
+### get All Cashier Active by warehouse code
+GET {{hostname}}/cashiers/991/active HTTP/1.1
 
 ### save Cashier Shift Survey
 POST {{hostname}}/cashiers/shift_survey/ HTTP/1.1

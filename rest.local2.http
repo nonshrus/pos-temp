@@ -98,3 +98,6 @@ DELETE {{hostname}}/customers/0873620870/branches/00000
 GET {{hostname}}/bills/search?sono=BL9913-211019-0011
 ###
 GET {{hostname}}/bills/search?sono=BL9919-211027-0001
+
+### get All Cashier Active by warehouse code
+GET {{hostname}}/cashiers/070/active HTTP/1.1
