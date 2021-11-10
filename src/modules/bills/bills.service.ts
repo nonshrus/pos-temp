@@ -1282,6 +1282,7 @@ export class BillsService {
           cstcode: updateOrderSale.cstcode,
         });
         const scoreExchange = Number(customer.score_aval) - Number(orderSale.score_use);
+        this.logger.log(`customer score balance ${scoreExchange}`);
         if (!scoreExchange)
           throw new InternalServerErrorException('Something wrong score exchange');
         if (scoreExchange < 0)
