@@ -15,7 +15,7 @@ import { RtHeaderEntity } from './entities/rt-header.entity';
 import { RtDetailEntity } from './entities/rt-detail.entity';
 import { RtReasonRepository } from './repositories/rt-reason.repository';
 import NumberUtils from 'src/utils/number';
-import { BlDetailEntity } from './entities/bl-detail.entity';
+import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 
 @Injectable()
 export class OrderReturnsService {

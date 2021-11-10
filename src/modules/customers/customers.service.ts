@@ -21,7 +21,7 @@ import { CustomerRepository } from './repositories/customer.repository';
 import { CustomerBranchRepository } from './repositories/customer-branch.repository';
 import { CustomerBranchEntity } from './entities/customer-branch.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
-import { RtHeaderEntity } from '../bills/entities/rt-header.entity';
+import { RtHeaderEntity } from '../order-returns/entities/rt-header.entity';
 import { BiHeaderEntity } from '../bills/entities/bi-header.entity';
 import { DateHelper } from 'src/helpers/date.helper';
 

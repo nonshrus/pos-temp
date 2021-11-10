@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
 import { Connection, In, Like, Repository } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
-import { RtHeaderEntity } from '../bills/entities/rt-header.entity';
+import { RtHeaderEntity } from '../order-returns/entities/rt-header.entity';
 import { CashierHeaderEntity } from './entities/cashier-header.entity';
 import { CashierDetailEntity } from './entities/cashier-detail.entity';
 import { CashierShiftSurveyEntity } from './entities/cashier-shift-survey.entity';
@@ -258,7 +258,7 @@ export class CashiersService {
       await queryRunner.connect();
       await queryRunner.startTransaction();
       let sumCash = createShiftSurvey.shsryamt_com;
-      if(createShiftSurvey.shsrystatus == "U"){ 
+      if(createShiftSurvey.shsrystatus == "U"){
       const queryBillToDate = await queryRunner.manager.find(BlHeaderEntity, {
         where: {
           sotowhs: createShiftSurvey.shsrywhs,
@@ -362,7 +362,7 @@ export class CashiersService {
       try {
         await queryRunner.connect();
         await queryRunner.startTransaction();
-        const date = cashierHeaderDto.ccfhdate.split('-'); 
+        const date = cashierHeaderDto.ccfhdate.split('-');
         const queryBillClose =  queryRunner.manager.find(BlHeaderEntity, {
           where: {
             sotowhs: cashierHeaderDto.ccfhwhs,
@@ -373,7 +373,7 @@ export class CashiersService {
           },
         });
         const queryRtBillClose =   queryRunner.manager.find(RtHeaderEntity, {
-          where: {            
+          where: {
             rttowhs: cashierHeaderDto.ccfhwhs,
             rtstatus: "U",
             rtuname: cashierHeaderDto.ccfhuid,
@@ -390,13 +390,13 @@ export class CashiersService {
         const rtCashPosno = rtBillClose.filter( e =>
            cashierHeaderDto.ccfhcashno.slice(0,1) == e.rtno.slice(5,6)
         );
-        
+
         const sumRtCash = rtCashPosno.reduce(
           (sum, d) =>  parseFloat(d.rtnetamt) + sum,
           0.0,
         );
 
-        const createHeader = {         
+        const createHeader = {
           "ccfhamtcom": sumCom,
           "ccfhamtclose": cashierHeaderDto.ccfhamtclose,
           "ccfhamtcom_noncash":  sumNonCash,
@@ -415,7 +415,7 @@ export class CashiersService {
             ccfhdd: date[2]
         },createHeader);
 
-        const createShiftSurvey = {         
+        const createShiftSurvey = {
           "shsrystatus": "F",
           "shsry_link": "U",
         };
@@ -428,7 +428,7 @@ export class CashiersService {
           shsrydd: date[2]
         },createShiftSurvey);
 
-        const createCashPullOut = {    
+        const createCashPullOut = {
           "ccfdstatus": "F",
           "ccfd_link": "U",
         };
@@ -445,14 +445,14 @@ export class CashiersService {
           queryUpdateShift,
           queryUpdateCashPullOut
         ]);
-  
+
         await queryRunner.commitTransaction();
-  
+
         return queryUpdateHeader;
       } catch (error) {
         this.logger.error(error.code);
         await queryRunner.rollbackTransaction();
-  
+
         if (error.code === 'ER_DUP_ENTRY') {
           throw new BadRequestException('duplicate entity');
         }
@@ -464,7 +464,7 @@ export class CashiersService {
 
     async updateCashCloseWithTransaction(whscode: String, whsdate:String
       ) {
-        const date = whsdate.split('-'); 
+        const date = whsdate.split('-');
         const queryRunner = this.myposConnection.createQueryRunner();
         try {
           await queryRunner.connect();
@@ -487,7 +487,7 @@ export class CashiersService {
           });
 
           const queryRtBillClose = queryRunner.manager.find(RtHeaderEntity, {
-            where: {            
+            where: {
               rttowhs: whscode,
               rtstatus: "U",
               rtdate: whsdate+" 00:00:00",
@@ -495,7 +495,7 @@ export class CashiersService {
           });
 
           const [cashierHeader, billClose, rtBillClose] = await Promise.all([queryCashierHeader, queryBillClose, queryRtBillClose]);
- 
+
           let ccfhamtcom  = 0.00;
           let ccfhamtcom_noncash  = 0.00;
           let whsddpact_cash  = 0.00;
@@ -504,7 +504,7 @@ export class CashiersService {
               ccfhamtcom+=Number(e.ccfhamtcom)
               ccfhamtcom_noncash+=Number(e.ccfhamtcom_noncash)
               whsddpact_cash += Number(e.ccfhamtpick)+Number(e.ccfhamtclose)-Number(e.ccfhamtchng)
-            }      
+            }
            });
            let index = 0
            let soamount = 0.00
@@ -539,19 +539,19 @@ export class CashiersService {
             if(e.rtstatus == 'U'){
               rtnetamt+=parseFloat(e.rtnetamt)
               rttotcost+=parseFloat(e.rttotcost)
-            }      
+            }
           });
 
-          const createCashierReceive = {          
+          const createCashierReceive = {
             "whsddpact": whsddpact_cash+ccfhamtcom_noncash,
             "whsddpact_cash": whsddpact_cash,
-            "whsddpamount": soamount,            
+            "whsddpamount": soamount,
             "whsddpdisc": sodisc,
             "whsddpafterdisc": soafterdisc,
             "whsddpprodamt": soprodamt,
             "whsddptax": sotax,
             "whsddpnetamt": sonetamt,
-            "whsddpnetcost": sototcost,            
+            "whsddpnetcost": sototcost,
             "whsddpnetamtonline": sototcost,
             "whsddpnetamt_cash": sonetamt_cash,
             "whsddpnetamt_credit": sonetamt_credit,
@@ -569,14 +569,14 @@ export class CashiersService {
             whsddmm: date[1],
             whsdddd: date[2]
           },createCashierReceive);
-    
+
           await queryRunner.commitTransaction();
-    
+
           return queryUpdateHeader;
         } catch (error) {
           this.logger.error(error.code);
           await queryRunner.rollbackTransaction();
-    
+
           if (error.code === 'ER_DUP_ENTRY') {
             throw new BadRequestException('duplicate entity');
           }
@@ -588,13 +588,13 @@ export class CashiersService {
 
       async updateCashDepositeWithTransaction(whscode: String, whsdate:String, whsddtrnbank: string
         ) {
-          const date = whsdate.split('-'); 
+          const date = whsdate.split('-');
           const queryRunner = this.myposConnection.createQueryRunner();
           try {
             await queryRunner.connect();
             await queryRunner.startTransaction();
-            
-            const createCashierReceive = {          
+
+            const createCashierReceive = {
               "whsddtrnbank": parseFloat(whsddtrnbank),
               "whsddstatus": "F",
               "whsdd_link": "U"
@@ -605,14 +605,14 @@ export class CashiersService {
               whsddmm: date[1],
               whsdddd: date[2]
             },createCashierReceive);
-      
+
             await queryRunner.commitTransaction();
-      
+
             return queryUpdateHeader;
           } catch (error) {
             this.logger.error(error.code);
             await queryRunner.rollbackTransaction();
-      
+
             if (error.code === 'ER_DUP_ENTRY') {
               throw new BadRequestException('duplicate entity');
             }

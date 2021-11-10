@@ -6,15 +6,12 @@ import {
   Param,
   Post,
   Query,
-  HttpCode,
   Put,
   BadRequestException,
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
-import { ItemsService } from '../items/items.service';
-import { BillsService } from './bills.service';
-import { CompletedOrderReturnDto } from './dto/completed-order-return.dto';
+import { CompletedOrderReturnDto } from '../bills/dto/completed-order-return.dto';
 import { GetAllOrderReturnQuery } from './dto/get-all-order-return-query';
 import { GetOneOrderReturnParam } from './dto/get-one-order-return-param';
 import { UpdateRtDetailDto } from './dto/update-rt-detail.dto';
@@ -25,11 +22,7 @@ import { OrderReturnsService } from './order-returns.service';
 export class OrderReturnsController {
   private logger = new Logger(OrderReturnsController.name);
 
-  constructor(
-    private billsService: BillsService,
-    private itemsService: ItemsService,
-    private orderReturnsService: OrderReturnsService,
-  ) {}
+  constructor(private orderReturnsService: OrderReturnsService) {}
 
   @Get('/')
   async getAllOrderReturns(@Query() queryParams: GetAllOrderReturnQuery) {

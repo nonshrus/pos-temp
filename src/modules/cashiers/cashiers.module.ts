@@ -12,8 +12,8 @@ import { CashierDetailRepository } from './repositories/cashier-detail.repositor
 import { CashierShiftSurveyRepository } from './repositories/cashier-shift-survey.repository';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
 import { BlDetailRepository } from '../bills//repositories/bl-detail.repository';
-import { RtHeaderRepository } from '../bills//repositories/rt-header.repository';
-import { RtDetailRepository } from '../bills/repositories/rt-detail.repository';
+import { RtHeaderRepository } from '../order-returns/repositories/rt-header.repository';
+import { RtDetailRepository } from '../order-returns/repositories/rt-detail.repository';
 import { RunningOnlineRepository } from '../running/repositories/running-online.repository';
 import { RunningModule } from '../running/running.module';
 @Module({

@@ -17,6 +17,7 @@ import { LocationsModule } from './modules/locations/locations.module';
 import { ConfigurationModule } from './modules/configuration/configuration.module';
 import { InvoicesModule } from './modules/invoices/invoices.module';
 import { RunningModule } from './modules/running/running.module';
+import { OrderReturnsModule } from './modules/order-returns/order-returns.module';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { RunningModule } from './modules/running/running.module';
     ConfigurationModule,
     InvoicesModule,
     RunningModule,
+    OrderReturnsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

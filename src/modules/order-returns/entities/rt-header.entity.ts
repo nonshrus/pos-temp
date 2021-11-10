@@ -1,15 +1,7 @@
 import { CustomerBranchEntity } from 'src/modules/customers/entities/customer-branch.entity';
 import { CustomerEntity } from 'src/modules/customers/entities/customer.entity';
 import { WarehouseEntity } from 'src/modules/warehouses/entities/warehouse.entity';
-import {
-  Column,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  OneToMany,
-  PrimaryColumn,
-  PrimaryGeneratedColumn,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { RtDetailEntity } from './rt-detail.entity';
 
 @Entity('rt_header')
@@ -85,7 +77,6 @@ export class RtHeaderEntity {
   @JoinColumn({ name: 'cstcode', referencedColumnName: 'cstcode' })
   @JoinColumn({ name: 'cstbcode', referencedColumnName: 'cstbcode' })
   customer_branch?: CustomerBranchEntity;
-
 
   @ManyToOne((type) => WarehouseEntity)
   @JoinColumn({ name: 'rttowhs', referencedColumnName: 'wmwhs' })
