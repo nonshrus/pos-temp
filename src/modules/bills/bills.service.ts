@@ -1279,7 +1279,7 @@ export class BillsService {
       if (isCustomerMember) {
         this.logger.log(`is customer member ${updateOrderSale.cstcode}`);
         this.logger.log(`customer score before ${orderSale.score_blf}`);
-        const scoreExchange = Number(orderSale.score_bal);
+        const scoreExchange = Number(updateOrderSale.score_bal);
         this.logger.log(`customer score balance ${scoreExchange}`);
         if (typeof scoreExchange !== 'number')
           throw new InternalServerErrorException('Something wrong score exchange type');
