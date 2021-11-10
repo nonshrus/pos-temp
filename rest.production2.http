@@ -1,0 +1,941 @@
+@hostname=https://api-pos.tjinternal.work
+# @hostname=http://122.155.213.17:10117
+
+
+### Controller Items  ###
+### get item
+GET {{hostname}}/items HTTP/1.1
+
+### get item one
+GET {{hostname}}/items/000040000 HTTP/1.1
+
+### get item barcode
+GET {{hostname}}/items/0000400004/units HTTP/1.1
+
+
+### get item barcode
+GET {{hostname}}/items/000040000/barcode HTTP/1.1
+
+### search item
+GET {{hostname}}/items/search?q=0000400 HTTP/1.1
+
+### search item from barcode and product name
+GET {{hostname}}/items/search?q=0000400001 HTTP/1.1
+### search item from barcode and product name | default limit 20 and offset 0
+GET {{hostname}}/items/search?q=กล่อง HTTP/1.1
+### search item from barcode and product name
+GET {{hostname}}/items/search?q=กล่อง&limit=100&offset=0 HTTP/1.1
+
+### search item by only barcode  | default limit 20 and offset 0
+GET {{hostname}}/items/search?barcode=333 HTTP/1.1
+### search item by only product name | default limit 20 and offset 0
+GET {{hostname}}/items/search?product_name=333 HTTP/1.1
+### search item by only product name | default limit 20 and offset 0 ไม้แขวน
+GET {{hostname}}/items/search?product_name=ไม้แขวน&limit=20 HTTP/1.1
+### find multibar code by parcode
+GET {{hostname}}/items/1110002250/barcode HTTP/1.1
+### find line discounts by whs 991
+GET {{hostname}}/items/991/discount HTTP/1.1
+
+
+### Controller Warehouses
+### get all warehouses
+GET {{hostname}}/warehouses HTTP/1.1
+
+### get one warehouses
+GET {{hostname}}/warehouses/001 HTTP/1.1
+
+###! get one warehouses wrong
+GET {{hostname}}/warehouses/01 HTTP/1.1
+
+### search warehouses
+GET {{hostname}}/warehouses/search?q=01 HTTP/1.1
+
+
+############################### Controller Customers ################################
+### get all customers
+GET {{hostname}}/customers HTTP/1.1
+
+### get one customers
+GET {{hostname}}/customers/001 HTTP/1.1
+
+###! get one customers wrong
+GET {{hostname}}/customers/01 HTTP/1.1
+
+### search customers q
+GET {{hostname}}/customers/search?q=01 HTTP/1.1
+
+### search customers name
+GET {{hostname}}/customers/search?name=ตรีเพชร HTTP/1.1
+
+### search customers personal_id
+GET {{hostname}}/customers/search?personal_id=3841800068864 HTTP/1.1
+
+### search customers employee code
+GET {{hostname}}/customers/search?employee_code=63069 HTTP/1.1
+
+### search customers employee code
+GET {{hostname}}/customers/search?phone_no=0849081380 HTTP/1.1
+
+### more option
+
+### /ages
+GET {{hostname}}/customers/ages HTTP/1.1
+### /genders
+GET {{hostname}}/customers/genders HTTP/1.1
+### /groups
+GET {{hostname}}/customers/groups HTTP/1.1
+### /occupations
+GET {{hostname}}/customers/occupations HTTP/1.1
+### /religions
+GET {{hostname}}/customers/religions HTTP/1.1
+### /titles
+GET {{hostname}}/customers/titles HTTP/1.1
+### /types
+GET {{hostname}}/customers/types HTTP/1.1
+
+### create customer
+POST {{hostname}}/customers HTTP/1.1
+Content-Type:  application/json
+
+{
+    # รหัส
+    "cstcode": "081011002",
+    # คำนำหน้า
+    "title_code": "นาย",
+    # ชื่อลูกค้า ("CASH"=ลูกค้าเงินสด (Default), "XXXX"=ลูกค้าอื่นๆ)
+    "cstname": "NA",
+    # ประเภทลูกค้า (customer type) 'บุคคลธรรมดา'|'นิติบุคคล'|'ชาวต่างชาติ','อื่นๆ'
+    "csttype":  "บุคคลธรรมดา",
+    # ที่อยู่ (เลขที่)
+    "cstadd_no": "74",
+    # ที่อยู่ (ซอย)
+    "cstadd_alley": "-",
+    # ที่อยู่ (ถนน)
+    "cstadd_street": "ชนเกษม",
+    # ที่อยู่ (หมู่ที่)
+    "cstadd_moo": "6",
+
+    # รหัสตำบล
+    "tmbn_code": 840102,
+    # รหัสอำเภอ
+    "ampr_code": 840100,
+    # รหัสจังหวัด
+    "prvn_code": 840000,
+
+    # ประเภท Social Media ('1'=Phone No, '2'=Line ID, '3'=Facebook)
+    "cstline_type": "1",
+    # Social Media (Phone No/Line ID)
+    "cstline_code": "081011002",
+    # โทรศัพท์
+    "csttel": null,
+    # โทรสาร
+    "cstfax": null,
+    # Email
+    "cstemail": null,
+    # วงเงินเครดิต
+    "cstcdlimit": 0.00,
+    # เงื่อนไขการชำระ
+    "cstcdterm": "",
+    # เลขผู้เสียภาษี
+    "csttaxid": "081011002",
+    # วัน/เดือน/ปี เกิด (พ.ศ.)
+    "cstbthd": "2564-01-01",
+    # เลขบัตรประจำตัวประชาชน
+    "cstnationid": "081011002",
+    # คำนำหน้า (Eng)
+    "csttitle_eng": "Mr",
+    # ชื่อลูกค้า (Eng)
+    "cstname_eng": "Nana",
+
+    # สถานะใช้งาน ('Y'=ใช้งานอยู่, 'N'=ไม่ใช้งาน)
+    "cstactive": "Y",
+    # กลุ่มลูกค้า (customer_group)
+    "cgrcode": "00",
+    # รหัสประเภทลูกค้า
+    "ctycode": "00",
+    # รหัสเพศลูกค้า
+    "cgdcode": "00",
+    # รหัสศาสนาลูกค้า
+    "crgcode": "00",
+    # รหัสอาชีพลูกค้า
+    "copcode": "00",
+    "owner_code": "001",
+    "score_aval": 0
+}
+
+### update customer by customer code
+PUT {{hostname}}/customers/081011002 HTTP/1.1
+Content-Type:  application/json
+
+{
+        # รหัส
+    "cstcode": "081011002",
+    # คำนำหน้า
+    "title_code": "นาย",
+    # ชื่อลูกค้า ("CASH"=ลูกค้าเงินสด (Default), "XXXX"=ลูกค้าอื่นๆ)
+    "cstname": "NA",
+    # ประเภทลูกค้า (customer type) 'บุคคลธรรมดา'|'นิติบุคคล'|'ชาวต่างชาติ','อื่นๆ'
+    "csttype":  "บุคคลธรรมดา",
+    # ที่อยู่ (เลขที่)
+    "cstadd_no": "74",
+    # ที่อยู่ (ซอย)
+    "cstadd_alley": "-",
+    # ที่อยู่ (ถนน)
+    "cstadd_street": "ชนเกษม",
+    # ที่อยู่ (หมู่ที่)
+    "cstadd_moo": "6",
+
+    # รหัสตำบล
+    "tmbn_code": 840102,
+    # รหัสอำเภอ
+    "ampr_code": 840100,
+    # รหัสจังหวัด
+    "prvn_code": 840000,
+
+    # ประเภท Social Media ('1'=Phone No, '2'=Line ID, '3'=Facebook)
+    "cstline_type": "1",
+    # Social Media (Phone No/Line ID)
+    "cstline_code": "081011002",
+    # โทรศัพท์
+    "csttel": null,
+    # โทรสาร
+    "cstfax": null,
+    # Email
+    "cstemail": null,
+    # วงเงินเครดิต
+    "cstcdlimit": 0.00,
+    # เงื่อนไขการชำระ
+    "cstcdterm": "",
+    # เลขผู้เสียภาษี
+    "csttaxid": "081011002",
+    # วัน/เดือน/ปี เกิด (พ.ศ.)
+    "cstbthd": "2564-01-01",
+    # เลขบัตรประจำตัวประชาชน
+    "cstnationid": "081011002",
+    # คำนำหน้า (Eng)
+    "csttitle_eng": "Mr",
+    # ชื่อลูกค้า (Eng)
+    "cstname_eng": "Nana",
+
+    # สถานะใช้งาน ('Y'=ใช้งานอยู่, 'N'=ไม่ใช้งาน)
+    "cstactive": "Y",
+    # กลุ่มลูกค้า (customer_group)
+    "cgrcode": "00",
+    # รหัสประเภทลูกค้า
+    "ctycode": "00",
+    # รหัสเพศลูกค้า
+    "cgdcode": "00",
+    # รหัสศาสนาลูกค้า
+    "crgcode": "00",
+    # รหัสอาชีพลูกค้า
+    "copcode": "00",
+    "owner_code": "001",
+    "score_aval": 0
+}
+
+### delete one customer by customer code
+DELETE {{hostname}}/customers/0873620870
+
+### delete one customer branch by customer code and customer branch code
+DELETE {{hostname}}/customers/0873620870/branches/00000
+
+############################### Controller Customer Branchs ################################
+### get all customer branchs
+GET {{hostname}}/customers/branches HTTP/1.1
+
+### get all branches with one customers
+### fix: v2 | 001  081011002
+GET {{hostname}}/customers/081011002/branches HTTP/1.1
+
+### create one customer branchs 081011002
+POST {{hostname}}/customers/081011002/branches HTTP/1.1
+Content-Type: application/json
+
+{
+    // เลขที่สาขา "00000", "00001"
+    "cstbcode": "00002",
+    //ชื่อสาขา
+    "cstbname": "ที่อยู่ 2",
+    // ที่อยู่ (เลขที่)
+    "cstbadd_no": "74/1",
+    // ที่อยู่ (ซอย)
+    "cstbadd_alley": "-",
+    // ที่อยู่ (ถนน)
+    "cstbadd_street": "-",
+    // ที่อยู่ (หมู่ที่)
+    "cstbadd_moo": "6",
+
+    // รหัสตำบล
+    "tmbn_code": "840102" ,
+    // รหัสอำเภอ
+    "ampr_code": "840100",
+    // รหัสจังหวัด
+    "prvn_code": "840000",
+    // โทรศัพท์สาขาลูกค้า
+    "cstbtel": "00",
+    // active ค่าเริ่มต้น Y
+    "cstbactive": "Y"
+}
+
+### update one customer branchs 00002 at 081011002
+PUT {{hostname}}/customers/081011002/branches/00002 HTTP/1.1
+Content-Type: application/json
+
+{
+    //ชื่อสาขา
+    "cstbname": "ที่อยู่ 4",
+    // ที่อยู่ (เลขที่)
+    "cstbadd_no": "74/1",
+    // ที่อยู่ (ซอย)
+    "cstbadd_alley": "-",
+    // ที่อยู่ (ถนน)
+    "cstbadd_street": "-",
+    // ที่อยู่ (หมู่ที่)
+    "cstbadd_moo": "6",
+
+    // รหัสตำบล
+    "tmbn_code": "840102" ,
+    // รหัสอำเภอ
+    "ampr_code": "840100",
+    // รหัสจังหวัด
+    "prvn_code": "840000",
+    // โทรศัพท์สาขาลูกค้า
+    "cstbtel": "00",
+    // active ค่าเริ่มต้น Y
+    "cstbactive": "Y"
+}
+
+
+
+
+############################### Controller Location ################################
+### get all province
+GET {{hostname}}/locations/provinces HTTP/1.1
+
+### get one province
+GET {{hostname}}/locations/provinces/200000 HTTP/1.1
+
+### search province
+GET {{hostname}}/locations/provinces/search?name=ชลบุรี HTTP/1.1
+
+### get all amphures
+GET {{hostname}}/locations/amphures HTTP/1.1
+
+### get amphures with province
+GET {{hostname}}/locations/provinces/200000/amphures HTTP/1.1
+
+### get one amphur
+GET {{hostname}}/locations/amphures/200100 HTTP/1.1
+
+### search amphur
+GET {{hostname}}/locations/amphures/search?name=เมืองชลบุรี HTTP/1.1
+
+### get tambones with amphur
+GET {{hostname}}/locations/amphures/200100/tambones  HTTP/1.1
+
+### get amphurs with province
+GET {{hostname}}/locations/tambones/200101 HTTP/1.1
+
+### get all tambones
+GET {{hostname}}/locations/tambones HTTP/1.1
+
+### search tambones
+GET {{hostname}}/locations/tambones/search?name=บางปลาสร้อย HTTP/1.1
+
+### search tambones name พนม
+GET {{hostname}}/locations/tambones/search?name=พนม HTTP/1.1
+
+### search tambones zip_code
+GET {{hostname}}/locations/tambones/search?zip_code=20000 HTTP/1.1
+
+
+############################### Controller Bills ################################
+### get all bill header
+GET {{hostname}}/bills HTTP/1.1
+### get all bill header by warehouse and uname
+GET {{hostname}}/bills/warehouse/991?uname=99101&posno=3 HTTP/1.1
+### get all bill header New Status
+GET {{hostname}}/bills/warehouse/991/new?uname=99101&posno=3 HTTP/1.1
+### search bill header childs
+### !FIXME update warehouse name
+### !FIX2 update item barcode
+### !FIX3 update customer and customer branch
+GET {{hostname}}/bills/search?sono=BL9913-211019-0001 HTTP/1.1
+### get one bill header
+GET {{hostname}}/bills/4198119 HTTP/1.1
+### get one bill header childs
+GET {{hostname}}/bills/28353947/childs HTTP/1.1
+### get all bill deatils
+GET {{hostname}}/bills/details HTTP/1.1
+### get one bill detail
+GET {{hostname}}/bills/details/10837004 HTTP/1.1
+### save one bill header  auto default database
+POST {{hostname}}/bills/ HTTP/1.1
+Content-Type:  application/json
+
+{
+      "uname": "99101",
+      "soposno": "1",
+      "sotowhs": "991",
+      "soflag": "P",
+      "cstcode": "0000",
+      "cstbcode": "00000"
+}
+
+# {
+#   "sotype": "1",
+#   "cstcode": "0000",
+#   "cstbcode": "00000",
+#  // "sorectype": "",
+#   "soamount": 0.00,
+#   "sodisc": 0.00,
+#   "sodisc_bill": 0.00,
+#   "sodisc_score": 0.00,
+#   "soafterdisc": 0.00,
+#   "soprodamt": 0.00,
+#   "sotax": 0.00,
+#   "sonetamt": 0.00 ,
+#   "sonetamt_cash": 0.00,
+#   "sonetamt_credit": 0.00,
+#   "sonetamt_transfer": 0.00,
+#   "sotowhs": "991",
+#   "socashrec": 0.00,
+#   "socashret": 0.00,
+#   "sobino": "",
+#   "sostatus": "N",
+#   "socdterm": 1,
+#   //"soduedate": "",
+#   "sorefbill": "",
+#   "soflag": "P",
+#   "uname": "65001",
+#   //"sotime": "",
+#   //"soclosetime": "",
+#   // "soposno": "1",
+#   //"blh_link": "",
+#   "score_blf": 0,
+#   "score_rec": 0,
+#   "score_use": 0,
+#   "score_bal": 0,
+#   "sototsku": 0,
+#   "sototqty": 0,
+#   "sototcost": 0.00
+# }
+
+### create detail list v1
+POST {{hostname}}/bills/28353496/details HTTP/1.1
+Content-Type:  application/json
+
+{
+    "iprod": "0001900001",
+    "soqty": 5,
+    "solinetype": "C",
+    "untcode": "001",
+    // อัตราส่วน/หน่วยนับหลัก
+    "untconv": 1.00,
+    // ราคาขาย/หน่วยขาย
+    "sopricunit": 20.00,
+    // ต้นทุนเฉลี่ย/หน่วยหลัก
+    "socstunit": 15.00
+}
+
+# {
+#     "items": [
+#         {
+#             "bld_pid": "81463260",
+#             "iprod": "8851709016395",
+#             "soqty": 5,
+#             "solinetype": "C",
+#             "untcode": "001",
+#             // อัตราส่วน/หน่วยนับหลัก
+#             "untconv": 1.00,
+#             // ราคาขาย/หน่วยขาย
+#             "sopricunit": 20.00,
+#             // ต้นทุนเฉลี่ย/หน่วยหลัก
+#             "socstunit": 15.00
+#         },
+#         {
+#             "bld_pid": "",
+#             "iprod": "1110005034",
+#             "soqty": 2,
+#             "solinetype": "N",
+#             "untcode": "001",
+#             "untconv": 1.00,
+#             // ราคาขาย/หน่วยขาย
+#             "sopricunit": 20.00,
+#             // ต้นทุนเฉลี่ย/หน่วยหลัก
+#             "socstunit": 15.00
+#         },
+#         {
+#             "iprod": "2900400005740",
+#             "soqty": 3,
+#             "solinetype": "N",
+#             "untcode": "001",
+#             "untconv": 1.00,
+#             // ราคาขาย/หน่วยขาย
+#             "sopricunit": 20.00,
+#             // ต้นทุนเฉลี่ย/หน่วยหลัก
+#             "socstunit": 15.00
+#         }
+#     ]
+# }
+
+
+### update one bill header
+PUT {{hostname}}/bills/28353297 HTTP/1.1
+Content-Type:  application/json
+
+{
+    "cstcode": "0614205121",
+    "cstbcode": "00959",
+    # "items": [
+    #     {
+    #         "bld_pid": "81463260",
+    #         "iprod": "8851709016395",
+    #         "soqty": 5,
+    #         "solinetype": "C",
+    #         "untcode": "001",
+    #         // อัตราส่วน/หน่วยนับหลัก
+    #         "untconv": 1.00,
+    #         // ราคาขาย/หน่วยขาย
+    #         "sopricunit": 20.00,
+    #         // ต้นทุนเฉลี่ย/หน่วยหลัก
+    #         "socstunit": 15.00
+    #     }
+    # ]
+}
+
+### update one bill header 28354290
+PUT {{hostname}}/bills/28354290 HTTP/1.1
+Content-Type:  application/json
+
+{
+    "cstcode": "63070",
+    "cstbcode": "00000",
+    "soremark": "-",
+    "score_blf": "0",
+}
+
+### pre payment bill
+# 28353656 28353297 28353540
+PUT {{hostname}}/bills/28353947/pre_payments HTTP/1.1
+Content-Type:  application/json
+
+{}
+
+### payment bill
+# 28353656 28353297 28353540
+PUT {{hostname}}/bills/28353540/payments HTTP/1.1
+Content-Type:  application/json
+
+{}
+
+### update order sale detail
+PUT {{hostname}}/bills/details/81463824
+Content-Type:  application/json
+
+{
+    "soqty": "0",
+    "solinetype": "C"
+}
+
+# !ยกเลิก วันที่ 2021-09-11
+### save one bill detail
+# POST {{hostname}}/bills/detail HTTP/1.1
+# Content-Type:  application/json
+
+# {
+#     "blh_pid": 28353301,
+#     "sono": "BL0991-210725-0003",
+#     "iprod": "8851709016395",
+#     "soqty": 1,
+#     "qty": 1,
+#     "solinetype": "N"
+# }
+
+############################### Bill Return Controller  ################################
+
+### create one return bill by blh_pid
+POST {{hostname}}/bills/28353540/returns HTTP/1.1
+Content-Type:  application/json
+
+{
+    // * ต้องระบุ รหัสพนักงาน
+    "rtuname": "99101",
+    // * ต้องระบุ หมายเลขเครื่อง
+    "pos_no": "1",
+    // * ต้องระบุ หมายเลขสาขา
+    "warehouse_code": "991",
+    // * ต้องระบุ สินค้าที่จะคืน
+    "items": [
+        {"iprod": "8851709016395"},
+        {"iprod": "8851370160434"}
+    ],
+    // หมายเหตุของใบรับคืน/ลดหนี้,
+    "rtremark": "กำลังทำรายการ"
+}
+
+### get all order returns limit 20 page 0
+GET {{hostname}}/order_returns
+
+### get one order return by order return id
+### 2021-09-28 : update get customer and customer branch
+GET {{hostname}}/order_returns/14883
+
+### get all order return detail by order return id
+GET {{hostname}}/order_returns/14883/details
+
+### completed order return
+POST {{hostname}}/order_returns/completed
+Content-Type:  application/json
+
+{
+    "order_return_id": "15389"
+}
+
+### update order return detail by order return detail id
+### 52031723 52031730
+PUT {{hostname}}/order_returns/details/52031723 HTTP/1.1
+Content-Type: application/json
+
+{
+    // เหตุผลการยกเลิก
+    "rtrcode": "02",
+    // จำนวนที่ต้องการยกเลิก
+    "rtqty": 4
+}
+
+### update order return by order return header id
+### 14883
+PUT {{hostname}}/order_returns/14883 HTTP/1.1
+Content-Type: application/json
+
+{
+    // return status
+    "rtstatus": "U",
+    // update link
+    "rth_link": "U",
+
+    # "items": [
+    #     {
+    #     // detail id: ที่จะอัพเดค
+    #     "rtd_pid": 52031723,
+    #     // เหตุผลการยกเลิก
+    #     # "rtrcode": "01",
+    #     "rtlinetype": "R",
+    #     "rtd_link": "U"
+    #     },
+    #     {
+    #     // detail id: ที่จะอัพเดค
+    #     "rtd_pid": 52031724,
+    #      // เหตุผลการยกเลิก
+    #     # "rtrcode": "02",
+    #     "rtlinetype": "R",
+    #     "rtd_link": "U"
+    #     }
+    # ]
+}
+
+###### return reason  ########
+### get all return reason
+GET {{hostname}}/order_returns/reasons HTTP/1.1
+
+
+
+############################### Controller Configuration ################################
+### get configuration lasted
+GET {{hostname}}/configuration/current HTTP/1.1
+
+### update configuration by con_code เตือนอย่ากดเล่น มันอัพเดตจริง
+### ส่งค่าทีละเป็น ชุด object
+PUT {{hostname}}/configuration/0001 HTTP/1.1
+Content-Type:  application/json
+
+{
+    "con_print_inv": "Y",
+    "score_start_mem": 160,
+    "score_transfer_payment": 20,
+    "score_from_baht": "25.00",
+    "perc_baht_score": "0.125",
+    "item_return_day": 7,
+    "item_promotion_return_status": "Y",
+    "perc_disc_item": "10.00",
+    "perc_disc_bill": "5.00",
+    "con_rest_bill": "Y",
+    "bill_can_use_score": "200.00",
+    "emp_get_multi_score": 2,
+    "mem_reset_interval_day": 365
+}
+
+
+############################### Controller User ################################
+### get User Detail by user code (employee code)
+GET {{hostname}}/users/99101 HTTP/1.1
+
+### get User By user warehouse code
+GET {{hostname}}/users/991/warehouse HTTP/1.1
+
+### Login User
+POST {{hostname}}/users/ HTTP/1.1
+Content-Type:  application/json
+
+{
+    "uname": "10101",
+    "upword": "10102020"
+}
+
+############################### Controller Cashiers ################################
+### get Cashier by warehouse code
+GET {{hostname}}/cashiers/991 HTTP/1.1
+### get Cashier by warehouse code and date
+GET {{hostname}}/cashiers/991/date?date=2021-09-29&pos_no=2 HTTP/1.1
+### get detail Cashier by warehouse code
+### WARNING: for put out cash
+GET {{hostname}}/cashiers/991/details/21 HTTP/1.1
+
+### get Cashier Shift Survey by warehouse code ans cash no
+GET {{hostname}}/cashiers/991/shift_survey/11 HTTP/1.1
+### get All Cashier Active by warehouse code
+GET {{hostname}}/cashiers/991/active HTTP/1.1
+
+### save Cashier Shift Survey
+POST {{hostname}}/cashiers/shift_survey/ HTTP/1.1
+Content-Type:  application/json
+
+{
+    // รหัสคลัง
+    "shsrywhs": "991",
+    // Cashier ลำดับที่
+    "shsrycashno": "11",
+    //  ครั้งที่ Shift Survey
+    "shsryseqno": "01",
+    // จำนวนเงินสำรองทอน
+    "shsryamt_chng_resve": "3000",
+    // จำนวนเงินทอน
+    "shsryamt_chng": "2000",
+    // รหัสผู้ดึงเงิน
+    "shsryamt_pick": "3000",
+    // ชื่อผู้ทำรายการ
+    "shsryamt_drawer": "189",
+    // จำนวนเงินสำรองทอน
+    "shsryamt_com": "189",
+    // จำนวนเงินทอน
+    "shsryshiftby": "ผู้จัดการ1"
+}
+
+### update Cashier Shift Survey
+PUT {{hostname}}/cashiers/shift_survey/99101 HTTP/1.1
+Content-Type:  application/json
+
+{
+    // สถานะ
+    "shsrystatus": "U",
+    // รหัสคลัง
+    "shsrywhs": "991",
+    // Cashier ลำดับที่
+    "shsrycashno": "11",
+    //  ครั้งที่ Shift Survey
+    "shsryseqno": "01",
+    // จำนวนเงินสำรองทอน
+    "shsryamt_chng_resve": "3000",
+    // จำนวนเงินทอน
+    "shsryamt_chng": "2000",
+    // รหัสผู้ดึงเงิน
+    "shsryamt_pick": "3000",
+    // ชื่อผู้ทำรายการ
+    "shsryamt_drawer": "189"
+}
+
+### save Cashier Header
+POST {{hostname}}/cashiers/1/cash HTTP/1.1
+Content-Type:  application/json
+
+{
+    // รหัสคลัง
+    "ccfhwhs": "991",
+    // รหัสผู้ดึงเงิน
+    "ccfhuid": "99101",
+    // ชื่อผู้ทำรายการ
+    "ccfhuname": "ผู้จัดการ1",
+    // จำนวนเงินสำรองทอน
+    "ccfhamtchng_resve": "5000",
+    // จำนวนเงินทอน
+    "ccfhamtchng": "2500"
+}
+
+### save cash pull out
+POST {{hostname}}/cashiers/cash_pull_out/ HTTP/1.1
+Content-Type:  application/json
+
+{
+    // รหัสคลัง
+    "ccfdwhs": "991",
+    // Cashier ลำดับที่ ("01", "02", )
+    "ccfdcashno": "21",
+    // ครั้งที่ดึงเงิน ("01", "02", )
+    "ccfdseqno": "02",
+    // ทำรายการดึงเงินโดย
+    "ccfdpickby": "ผู้จัดการ1",
+    // รหัสผู้ดึงเงิน
+    "ccfduid": "99102",
+    // จำนวนเงินที่ดึงครั้งนี้
+    "ccfdamtpick": "2500.00"
+}
+
+### update Cashier Header cash
+PUT {{hostname}}/cashiers/ HTTP/1.1
+Content-Type:  application/json
+
+{
+    "ccfhwhs": "991",
+    "ccfhuid": "99102",
+    "ccfhamtchng_resve": "3000",
+    "ccfhamtchng": "0"
+}
+
+### delete Cashier Header cash
+DELETE  {{hostname}}/cashiers/ HTTP/1.1
+Content-Type:  application/json
+
+{
+    "ccfhwhs": "991",
+    "ccfhuid": "99101",
+    "ccfhcashno": "31"
+}
+
+### get date cash receive
+GET {{hostname}}/cashiers/991/receive?status=N  HTTP/1.1
+
+
+
+############################### Controller Promotions ################################
+### get promotion by barcode
+GET {{hostname}}/promotions/product/11100050301/warehouse/991 HTTP/1.1
+### get promotion exchange by barcode
+GET {{hostname}}/promotions/exchange/991 HTTP/1.1
+
+############################### Controller Amount Bath Rate ################################
+### get all amount Bath
+GET {{hostname}}/amount/ HTTP/1.1
+
+############################### Controller Money ################################
+
+### get amount thai text
+GET {{hostname}}/money/text_baht/345.40 HTTP/1.1
+
+############################### Controller Cashiers CCF ################################
+### get Cashier by warehouse code
+GET {{hostname}}/cashiers/991/ccf?whsddyyyy=2020&whsddmm=11 HTTP/1.1
+
+### UPDATE Cash Receive by warehouse code and date
+PUT {{hostname}}/cashiers/receive HTTP/1.1
+Content-Type:  application/json
+
+{
+    "whscode": "991",
+    "whsdate": "2021-09-14"
+}
+
+### UPDATE Cash Deposite by warehouse code and date
+PUT {{hostname}}/cashiers/deposite HTTP/1.1
+Content-Type:  application/json
+
+{
+    "whscode": "991",
+    "whsdate": "2021-09-14",
+    "whsddtrnbank": "10000.00"
+}
+
+
+
+############################### Controller Tax Invoice ################################
+
+### get all tax invoices
+GET {{hostname}}/tax_invoices
+
+### get all tax invoices
+#BI9911-210907-0001 1130179
+GET {{hostname}}/tax_invoices/1130179
+### get all tax invoices
+#BI9911-210907-0001 1130179
+GET {{hostname}}/tax_invoices/BI9911-210907-0001
+### create tax invoices
+POST {{hostname}}/tax_invoices
+Content-Type:  application/json
+
+{
+    // * ต้องระบุ bill header id
+    "blh_pid": "28353726",
+    // * ต้องระบุ username  ผู้สร้าง
+    "uname": "99101",
+    // * ต้องระบุ หมายเลขเครื่อง
+    "pos_no": "1",
+    // * ต้องระบุ หมายเลขคลังร้าน
+    "warehouse_code": "001"
+}
+
+# {
+#     "blh_pid": 28353726,
+#     "uname": "99101",
+#     "pos_no": 2
+# }
+
+### completed tax invoices
+POST {{hostname}}/tax_invoices/completed
+Content-Type:  application/json
+
+{
+    // จบ
+    "tax_invoice_id": "1130179"
+    # "tax_invoice_no": "BI-"
+}
+
+### update tax invoices
+### update ข้อมูลฟิลไหน ก็ส่งแค่ตัวนั้น
+### /update-tax-invoice.dto
+
+PUT {{hostname}}/tax_invoices/1130193
+Content-Type:  application/json
+
+{
+    // หมายเหตุ
+    "biremark": "หมายเหตุ",
+    // รหัสพนังานที่ทำรายการ
+    "biuname": "99101",
+    // รหัสสมาชิก
+    "cstcode": "0000",
+    // รหัสสาขาสมาชิก
+    "cstbcode": "000000",
+    // สถานะรายการ
+    "bistatus": "C"
+}
+
+### ! delicate ยกเลิกการใช้งาน
+### issued tax invoices  เอาไว้ปิด สำหรับเปลี่ยน link เป็น U
+# PUT {{hostname}}/tax_invoices/1130193/issued
+# Content-Type:  application/json
+
+# {}
+
+
+#######################################################################################
+###############################   Controller Running   ################################
+#######################################################################################
+
+
+### get all running
+GET {{hostname}}/running?warehouse_code=001&pos_no=1
+###
+GET {{hostname}}/running?pos_no=1
+###
+GET {{hostname}}/running?running_type=BL
+
+### get running
+GET {{hostname}}/running/get?warehouse_code=991&pos_no=1&running_type=BL
+
+### get running no bl
+GET {{hostname}}/running/new?warehouse_code=013&pos_no=1&running_type=BL
+### get running no rt
+GET {{hostname}}/running/new?warehouse_code=013&pos_no=1&running_type=RT
+### get running no bi
+GET {{hostname}}/running/new?warehouse_code=013&pos_no=1&running_type=BI

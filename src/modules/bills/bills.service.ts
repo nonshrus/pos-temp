@@ -862,7 +862,7 @@ export class BillsService {
     updateBlHeaderDto.soduedate = DateHelper.getDateTimeFormat00();
     // updateBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok0();
 
-    this.logger.log('item update');
+    this.logger.log('ordersale for update');
     this.logger.log({ ...updateBlHeaderDto });
 
     try {
@@ -1278,16 +1278,19 @@ export class BillsService {
 
       if (isCustomerMember) {
         this.logger.log(`is customer member ${updateOrderSale.cstcode}`);
-        const customer = await queryRunner.manager.findOne(CustomerEntity, {
-          cstcode: updateOrderSale.cstcode,
-        });
-        const scoreExchange = Number(customer.score_aval) - Number(orderSale.score_use);
+        this.logger.log(`customer score before ${orderSale.score_blf}`);
+        const scoreExchange = Number(orderSale.score_blf) - Number(orderSale.score_use);
         this.logger.log(`customer score balance ${scoreExchange}`);
         if (!scoreExchange)
           throw new InternalServerErrorException('Something wrong score exchange');
         if (scoreExchange < 0)
           throw new InternalServerErrorException('Something wrong score exchange over balance');
-        await queryRunner.manager.save(CustomerEntity, { score_aval: scoreExchange });
+        await queryRunner.manager.update(
+          CustomerEntity,
+          { cstcode: updateOrderSale.cstcode },
+          { score_aval: scoreExchange },
+        );
+        this.logger.log('update score_aval on customer success');
       }
 
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
