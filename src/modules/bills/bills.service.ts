@@ -1275,7 +1275,9 @@ export class BillsService {
 
       // step 3 : re-balance member score
       const isCustomerMember = Number(updateOrderSale.cstcode.trim()) > 0;
+
       if (isCustomerMember) {
+        this.logger.log(`is customer member ${updateOrderSale.cstcode}`);
         const customer = await queryRunner.manager.findOne(CustomerEntity, {
           cstcode: updateOrderSale.cstcode,
         });
