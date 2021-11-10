@@ -1266,39 +1266,26 @@ export class BillsService {
       orderSaleHeader.sotax = taxAmount;
       orderSaleHeader.sonetamt = netAmountWithTax;
 
-      // const [orderSaleDetailsAfterUpdate] = await Promise.all([
-      //   this.getAllDetailOrderSale(orderSaleId),
-      // ]);
-
-      // const orderSaleLineAmountToUpdate = orderSaleDetailsAfterUpdate.filter(
-      //   (detail) => detail.bldstatus !== 'C',
-      // );
-      // const orderSaleAmount = orderSaleLineAmountToUpdate.reduce(
-      //   (sum, d) => parseFloat(d.solineamt) + sum,
-      //   0.0,
-      // );
-      // const orderSaleDisc =
-      //   parseFloat(orderSale.sodisc_bill) + parseFloat(orderSale.sodisc_score);
-
       const updateOrderSale = {
         ...orderSale,
         ...orderSaleHeader,
-        // soamount: NumberUtils.numberFormat2digit(orderSaleAmount),
-        // มูลค่าส่วนลดรวม
-        // sodisc: NumberUtils.numberFormat2digit(orderSaleDisc),
       };
 
       await queryRunner.manager.save(BlHeaderEntity, updateOrderSale);
 
-      // re-balance member score
-      const customer = await queryRunner.manager.findOne(CustomerEntity, {
-        cstcode: updateOrderSale.cstcode,
-      });
-      const scoreExchange = Number(customer.score_aval) - Number(orderSale.score_use);
-      if (!scoreExchange) throw new InternalServerErrorException('Something wrong score exchange');
-      if (scoreExchange < 0)
-        throw new InternalServerErrorException('Something wrong score exchange over balance');
-      await queryRunner.manager.save(CustomerEntity, { score_aval: scoreExchange });
+      // step 3 : re-balance member score
+      const isCustomerMember = Number(updateOrderSale.cstcode.trim()) > 0;
+      if (isCustomerMember) {
+        const customer = await queryRunner.manager.findOne(CustomerEntity, {
+          cstcode: updateOrderSale.cstcode,
+        });
+        const scoreExchange = Number(customer.score_aval) - Number(orderSale.score_use);
+        if (!scoreExchange)
+          throw new InternalServerErrorException('Something wrong score exchange');
+        if (scoreExchange < 0)
+          throw new InternalServerErrorException('Something wrong score exchange over balance');
+        await queryRunner.manager.save(CustomerEntity, { score_aval: scoreExchange });
+      }
 
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
         BlHeaderEntity,
