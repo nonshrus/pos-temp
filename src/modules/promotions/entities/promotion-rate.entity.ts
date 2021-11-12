@@ -8,7 +8,7 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 export class PromotionRateEntity {
   @PrimaryColumn()
   prwhs: string; //		varchar (4)	not  null,		-- [PK] รหัสคลัง
-  @Column()
+  @PrimaryColumn()
   prno: string; //		date		null,		-- วันที่เริ่มจัด Promotion
   @Column()
   prfamt: string; //		time		null,		-- เวลาที่เริ่มจัด Promotion
