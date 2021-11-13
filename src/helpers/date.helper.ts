@@ -124,6 +124,9 @@ export class DateHelper {
     return dayjs.utc(date).tz(tz).format('DD');
   }
 
+  /*
+    format: HH:mm:ss''
+  */
   static getTime(date = new Date(), tz = 'Asia/Bangkok') {
     return dayjs.utc(date).tz(tz).format('HH:mm:ss');
   }

@@ -17,13 +17,16 @@ export class PromotionsController {
       throw new BadRequestException('Invalid wrong');
     }
 
-    const [promotion, discounts, sets, promotionDate, exchanges] = await Promise.all([
-      this.promotionService.getItemByBarcode(barcode),
-      this.promotionService.getAllDiscount(barcode, warehouse_code),
-      this.promotionService.getAllSet(warehouse_code, '', barcode),
-      this.promotionService.getDatePromotionInWarehouse(warehouse_code),
-      this.promotionService.getAllExchangeByPromotion(warehouse_code, barcode),
-    ]);
+    const [promotion, discounts, sets, promotionDate, exchanges, exchangesRate] = await Promise.all(
+      [
+        this.promotionService.getItemByBarcode(barcode),
+        this.promotionService.getAllDiscount(barcode, warehouse_code),
+        this.promotionService.getAllSet(warehouse_code, '', barcode),
+        this.promotionService.getDatePromotionInWarehouse(warehouse_code),
+        this.promotionService.getAllExchangeByPromotion(warehouse_code, barcode),
+        this.promotionService.getAllExchangeRateByPromotion(warehouse_code),
+      ],
+    );
     let setChilds;
     if (sets.length > 0 && promotion) {
       setChilds = sets.map(async (item) => {
@@ -45,6 +48,7 @@ export class PromotionsController {
       discounts,
       set: setChilds,
       exchanges,
+      exchanges_rate: exchangesRate,
     };
   }
 

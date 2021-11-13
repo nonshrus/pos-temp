@@ -38,7 +38,7 @@ export class PromotionsService {
   }
 
   async getAllExchangeRateByPromotion(warehouseCode: string) {
-    return await this.promotionRateRepository
+    return this.promotionRateRepository
       .createQueryBuilder('item')
       .where('item.prwhs = :prwhs', { prwhs: warehouseCode })
       .getMany();
