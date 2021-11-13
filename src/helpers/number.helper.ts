@@ -1,6 +1,6 @@
 import numberFormat from 'number-format.js';
 
-export default class NumberHelper {
+export class NumberHelper {
   static numberFormat2digit(number: number) {
     return numberFormat('#.##', number);
   }

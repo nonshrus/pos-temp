@@ -26,6 +26,7 @@ import { CreateBlDetailDto } from './dto/create-bl-detail.dto';
 import { RunningService } from '../running/running.service';
 import { DateHelper } from '../../helpers/date.helper';
 import { CustomerEntity } from '../customers/entities/customer.entity';
+import { NumberHelper } from 'src/helpers/number.helper';
 
 @Injectable()
 export class BillsService {
@@ -1131,13 +1132,11 @@ export class BillsService {
 
   async prePaymentsWithTransaction(orderSaleId: number, updateBlHeaderDto: UpdateBlHeaderDto) {
     this.logger.log('running pre payment ' + orderSaleId);
-    // const { items, ...orderSaleHeader } = updateBlHeaderDto;
     const queryRunner = this.myposConnection.createQueryRunner();
     updateBlHeaderDto.sostatus = 'U';
     updateBlHeaderDto.soduedate = DateHelper.getDateTimeFormat00();
-    // updateBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok0();
 
-    this.logger.log('item update');
+    this.logger.log('pre payment item');
     this.logger.log({ ...updateBlHeaderDto });
 
     try {
@@ -1165,7 +1164,7 @@ export class BillsService {
       this.logger.log(duplicateBarcode);
 
       const queryUpdateQty = duplicateBarcode.map(async (barcode) => {
-        await this.removeSameBarcodeInOrderToOneRow(queryRunner, orderSaleId, barcode);
+        await this.removeSameBarcodeInOrderToOneRow(orderSaleId, barcode, queryRunner);
       });
       await Promise.all(queryUpdateQty);
       this.logger.debug('queryUpdateQty: ' + queryUpdateQty);
@@ -1226,38 +1225,36 @@ export class BillsService {
     updateBlHeaderDto.sostatus = 'U';
     updateBlHeaderDto.blh_link = 'U';
     updateBlHeaderDto.soclosetime = DateHelper.getTime();
-    // updateBlHeaderDto.soclosetime = getTimeTZAsiaBangkok();
     updateBlHeaderDto.soduedate = DateHelper.getDateTimeFormat00();
-    // updateBlHeaderDto.soduedate = getDateTimeTZAsiaBangkok0();
 
     this.logger.log('running payment ' + orderSaleId);
     const { items, ...orderSaleHeader } = updateBlHeaderDto;
     const queryRunner = this.myposConnection.createQueryRunner();
 
-    this.logger.log('payment item update');
+    this.logger.log('payment item');
     this.logger.log({ ...updateBlHeaderDto });
 
     try {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
-      const [orderSale, orderSaleDetails] = await Promise.all([
+      const [orderSale] = await Promise.all([
         this.getOneBlHeader(orderSaleId),
-        this.getAllDetailOrderSale(orderSaleId),
+        // this.getAllDetailOrderSale(orderSaleId),
       ]);
 
       // calculate tax
-      const afterDiscount = NumberUtils.numberFormat2digit(
+      const afterDiscount = NumberHelper.numberFormat2digit(
         parseFloat(orderSale.soamount) - parseFloat(orderSale.sodisc),
       );
 
       const calculateInsideTax = (7.0 * parseFloat(afterDiscount)) / 107.0;
 
-      const taxAmount = NumberUtils.numberFormat2digit(calculateInsideTax);
-      const productAmount = NumberUtils.numberFormat2digit(
+      const taxAmount = NumberHelper.numberFormat2digit(calculateInsideTax);
+      const productAmount = NumberHelper.numberFormat2digit(
         parseFloat(afterDiscount) - parseFloat(taxAmount),
       );
-      const netAmountWithTax = NumberUtils.numberFormat2digit(
+      const netAmountWithTax = NumberHelper.numberFormat2digit(
         parseFloat(productAmount) + parseFloat(taxAmount),
       );
 
@@ -1322,9 +1319,9 @@ export class BillsService {
   }
 
   private async removeSameBarcodeInOrderToOneRow(
-    queryRunner: QueryRunner,
     orderId: number,
     barcode: string,
+    queryRunner: QueryRunner,
   ) {
     const getItemIds = queryRunner.manager
       .createQueryBuilder(BlDetailEntity, 'bld')
@@ -1341,28 +1338,24 @@ export class BillsService {
       })
       .andWhere('bld.iprod = :barcode', { barcode: barcode })
       .orderBy('bld.soserlno', 'ASC')
-      // .groupBy('bld')
       .getRawMany();
 
     const items = await getItemIds;
-    // this.logger.debug({ ...items });
     const typeOfBarcode = items.map((item) => item.solinetype);
-    // this.logger.debug('typeOfBarcode');
-    // this.logger.debug({ ...typeOfBarcode });
+    const unitCodeOfBarcode = items.map((item) => item.untcode);
     const allTypeOfBarcode = [...new Set(typeOfBarcode)];
-    this.logger.debug('allTypeOfBarcode');
-    this.logger.debug({ ...allTypeOfBarcode });
-    // const itemsTypeN = items.filter((item) => item.solinetype === 'N');
-
-    // this.logger.debug('itemsTypeN');
-    // this.logger.debug({ ...itemsTypeN });
+    const allUnitCodeOfBarcode = [...new Set(unitCodeOfBarcode)];
+    this.logger.log('all type of barcode');
+    this.logger.log({ ...allTypeOfBarcode });
+    this.logger.log('all unit code of barcode');
+    this.logger.log({ ...allUnitCodeOfBarcode });
 
     const computed = allTypeOfBarcode.map(async (type) => {
       // ถ้า type D ไม่ต้อง รวม type
-      if (type === 'D') {
-        this.logger.log(' type of barcode is D not merge type');
-        return;
-      }
+      // if (type === 'D') {
+      //   this.logger.log(' type of barcode is D not merge type');
+      //   return;
+      // }
 
       const itemsSameType = items.filter((i) => i.solinetype === type);
       const sumQtySameType = itemsSameType.reduce((sum, i) => sum + parseFloat(i.soqty), 0.0);
@@ -1373,20 +1366,17 @@ export class BillsService {
       const sopricdisc = itemsSameType[0].sopricdisc;
       const soqty = sumQtySameType;
 
-      this.logger.debug('itemsSameType');
-      this.logger.debug({ ...itemsSameType });
+      this.logger.log('items same type');
+      this.logger.log({ ...itemsSameType });
 
-      this.logger.debug('soqty');
-      this.logger.debug(soqty);
+      this.logger.log('item sum soqty');
+      this.logger.log(soqty);
 
       if (itemsSameType.length > 1) {
         const itemsToRemove = itemsSameType.filter((item) => item.bld_pid !== firstItemId);
-        // this.logger.debug('itemsToRemove');
-        // this.logger.debug({ ...itemsToRemove });
-
         const itemIdsToRemove = itemsToRemove.map((itemRemove) => itemRemove.bld_pid);
-        this.logger.debug('item to remove');
-        this.logger.debug({ ...itemIdsToRemove });
+        this.logger.log('item to remove');
+        this.logger.log({ ...itemIdsToRemove });
         // ลบตัวซ้ำ
         await queryRunner.manager.delete(BlDetailEntity, {
           bld_pid: In(itemIdsToRemove),
@@ -1397,9 +1387,9 @@ export class BillsService {
       const lineAmount = parseFloat(soqty) * (parseFloat(sopricunit) - parseFloat(sopricdisc));
 
       const prepareParams = {
-        soqty: NumberUtils.numberFormat2digit(soqty),
-        qty: NumberUtils.numberFormat2digit(totalQty),
-        solineamt: NumberUtils.numberFormat2digit(lineAmount),
+        soqty: NumberHelper.numberFormat2digit(soqty),
+        qty: NumberHelper.numberFormat2digit(totalQty),
+        solineamt: NumberHelper.numberFormat2digit(lineAmount),
       };
 
       // อัพเดต soqty
