@@ -16,17 +16,11 @@ import { BaseOptionParam } from 'src/common/query';
 import { BillsService } from './bills.service';
 import { SaveBlHeaderDto } from './dto/save-bl-header-request.dto.js';
 import { ItemsService } from '../items/items.service';
-import {
-  getDateTHFormatYYMMDD,
-  getDateTimeTZAsiaBangkok,
-  getDateTimeTZAsiaBangkok0,
-  getTimeTZAsiaBangkok,
-} from 'src/utils/date';
+import { getDateTimeTZAsiaBangkok, getDateTimeTZAsiaBangkok0 } from 'src/utils/date';
 import { CreateRTHeaderDto } from './dto/create-rt-header-request.dto';
 import { UpdateBlDetailDto } from './dto/update-bl-detail.dto';
 import { UpdateBlHeaderDto } from './dto/update-bl-header.dto';
 import { CreateBlDetailDto } from './dto/create-bl-detail.dto';
-import NumberUtils from 'src/utils/number';
 
 @Controller('bills')
 export class BillsController {

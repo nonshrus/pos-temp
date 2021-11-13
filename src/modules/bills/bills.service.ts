@@ -765,34 +765,23 @@ export class BillsService {
     const initialRtRCode = '01';
     const initialRtQty = '1.00';
 
-    const newRtDetail = saleOrderChildren.map((child, index) => {
+    const newRtDetail = saleOrderChildren.map((item, index) => {
       const rtserlno = NumberUtils.numberFormatPrefix000(index + 1);
       return {
-        // rt_header [FK]
-        rth_pid: newRtHeader.rth_pid,
-        // เลขที่ใบรับคืน
-        rtno: newRtHeader.rtno,
-        // รหัสสินค้า (item)
-        iprod: child.iprod,
-        //  Line No Sequence ("###")
-        rtserlno: rtserlno,
-        //  		จำนวนรับคืน ตามหน่วยขาย
-        rtqty: initialRtQty,
-        //  		ราคาขาย/หน่วยขาย
-        rtpricunit: child.sopricunit,
-        //		ส่วนลด/หน่วยขาย (ส่วนลดเป็นบาท)
-        rtpricdisc: child.sopricdisc,
-        //  		มูลค่าสินค้า (rtqty * rtpricunit)
-        rtlineamt: parseFloat(initialRtQty) * child.sopricunit,
-        // ต้นทุนเฉลี่ย/หน่วยหลัก
-        rtcstunit: child.socstunit,
-        // หน่วยนับขาย
-        untcode: child.untcode,
-        //  		อัตราส่วน/หน่วยนับหลัก
-        untconv: child.untconv,
-        // จำนวนตามหน่วยนับหลัก (rtqty * untconv)}
-        qty: parseFloat(initialRtQty) * child.untconv,
+        rth_pid: newRtHeader.rth_pid, // rt_header [FK]
+        rtno: newRtHeader.rtno, // เลขที่ใบรับคืน
+        iprod: item.iprod, // รหัสสินค้า (item)
+        rtserlno: rtserlno, //  Line No Sequence ("###")
+        rtqty: initialRtQty, //  		จำนวนรับคืน ตามหน่วยขาย
+        rtpricunit: item.sopricunit, //  		ราคาขาย/หน่วยขาย
+        rtpricdisc: item.sopricdisc, //		ส่วนลด/หน่วยขาย (ส่วนลดเป็นบาท)
+        rtlineamt: parseFloat(initialRtQty) * parseFloat(item.sopricunit), //  		มูลค่าสินค้า (rtqty * rtpricunit)
+        rtcstunit: item.socstunit, // ต้นทุนเฉลี่ย/หน่วยหลัก
+        untcode: item.untcode, // หน่วยนับขาย
+        untconv: item.untconv, //  		อัตราส่วน/หน่วยนับหลัก
+        qty: parseFloat(initialRtQty) * parseFloat(item.untconv), // จำนวนตามหน่วยนับหลัก (rtqty * untconv)}
         rtrcode: initialRtRCode,
+        rtlinetype: item.solinetype, // ประเภทรายการ
       };
     });
 

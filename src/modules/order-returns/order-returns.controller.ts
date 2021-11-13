@@ -7,9 +7,8 @@ import {
   Post,
   Query,
   Put,
-  BadRequestException,
-  InternalServerErrorException,
   NotFoundException,
+  HttpException,
 } from '@nestjs/common';
 import { CompletedOrderReturnDto } from '../bills/dto/completed-order-return.dto';
 import { GetAllOrderReturnQuery } from './dto/get-all-order-return-query';
@@ -25,86 +24,107 @@ export class OrderReturnsController {
   constructor(private orderReturnsService: OrderReturnsService) {}
 
   @Get('/')
-  async getAllOrderReturns(@Query() queryParams: GetAllOrderReturnQuery) {
-    const params = { skip: queryParams.offset, take: queryParams.limit || 20 };
+  async getAllOrderReturns(@Query() queryString: GetAllOrderReturnQuery) {
+    this.logger.log(
+      `get all order return offset ${queryString.offset} and limit ${queryString.limit}`,
+    );
+    const params = { skip: queryString.offset, take: queryString.limit || 20 };
     try {
       const orderReturns = await this.orderReturnsService.getAllOrderReturn(params);
+      this.logger.log(' get all order return completed');
       return {
         order_returns: orderReturns,
       };
     } catch (error) {
-      this.logger.error(error);
-
-      if (error.code === 400) {
-        throw new BadRequestException('Wrong Param');
-      }
-
-      throw new InternalServerErrorException('Something wrong');
+      this.logger.error({ ...error });
+      throw new HttpException(
+        {
+          status: error.status,
+          message: error.message,
+        },
+        error.status,
+      );
     }
   }
 
   @Get('/reasons')
   async getAllReasons() {
+    this.logger.log('get all reasons');
     try {
       const reasons = await this.orderReturnsService.getAllReasons();
+      this.logger.log('get all reasons completed');
       return {
         reasons: reasons,
       };
     } catch (error) {
-      this.logger.error(error);
-
-      if (error.code === 400) {
-        throw new BadRequestException('Wrong Param');
-      }
-
-      throw new InternalServerErrorException('Something wrong');
+      this.logger.error({ ...error });
+      throw new HttpException(
+        {
+          status: error.status,
+          message: error.message,
+        },
+        error.status,
+      );
     }
   }
 
   // !FIXME: test params number
   @Get('/:order_return_id')
   async getOneOrderReturn(@Param() orderReturnParam: GetOneOrderReturnParam) {
+    this.logger.log('get one order return by id ' + orderReturnParam.order_return_id);
     try {
       const orderReturn = await this.orderReturnsService.getOneOrderReturn(
         orderReturnParam.order_return_id,
       );
-      return orderReturn;
-    } catch (error) {
-      this.logger.error(error);
 
-      if (error.code === 400) {
-        throw new BadRequestException('Wrong Param');
+      if (!orderReturn) {
+        throw new NotFoundException(
+          'not found order return by id ' + orderReturnParam.order_return_id,
+        );
       }
-
-      throw new InternalServerErrorException('Something wrong');
+      this.logger.debug(orderReturn);
+      this.logger.log('get one order return completed');
+      return orderReturn || null;
+    } catch (error) {
+      this.logger.error({ ...error });
+      throw new HttpException(
+        {
+          status: error.status,
+          message: error.message,
+        },
+        error.status,
+      );
     }
   }
 
   @Get('/:order_return_id/details')
   async getAllDetailOrderReturn(@Param('order_return_id') orderReturnId: string) {
+    this.logger.log('get all detail of order return by order_return_id ' + orderReturnId);
     try {
       const orderReturnDetails = await this.orderReturnsService.getAllDetailOrderReturn(
         +orderReturnId,
       );
+      this.logger.log('get all detail of order return completed');
       return {
         order_return_details: orderReturnDetails,
       };
     } catch (error) {
-      this.logger.error(error);
-
-      if (error.code === 400) {
-        throw new BadRequestException('Wrong Param');
-      }
-
-      throw new InternalServerErrorException('Something wrong');
+      this.logger.error({ ...error });
+      throw new HttpException(
+        {
+          status: error.status,
+          message: error.message,
+        },
+        error.status,
+      );
     }
   }
 
   @Post('/completed')
   async completedOrderReturn(@Body() completedOrderReturnDto: CompletedOrderReturnDto) {
     const orderReturnId = parseInt(completedOrderReturnDto.order_return_id);
+    this.logger.log('completed order return ' + orderReturnId);
     try {
-      this.logger.log('completed order return ' + orderReturnId);
       const completedOrderReturn =
         await this.orderReturnsService.completedOrderReturnWithTransaction(orderReturnId);
       return {
@@ -112,13 +132,14 @@ export class OrderReturnsController {
         order_return: completedOrderReturn,
       };
     } catch (error) {
-      this.logger.error(error);
-
-      if (error.code === 400) {
-        throw new BadRequestException('Wrong Param');
-      }
-
-      throw new InternalServerErrorException('Something wrong');
+      this.logger.error({ ...error });
+      throw new HttpException(
+        {
+          status: error.status,
+          message: error.message,
+        },
+        error.status,
+      );
     }
   }
 
@@ -129,8 +150,8 @@ export class OrderReturnsController {
   ) {
     const detailId: number = +orderReturnDetailId;
 
-    this.logger.debug('update rt detail dto');
-    this.logger.debug({ ...updateRtDetailDto });
+    this.logger.log('update rt detail dto');
+    this.logger.log({ ...updateRtDetailDto });
 
     try {
       const update = await this.orderReturnsService.updateOrderReturnDetail(
@@ -140,17 +161,14 @@ export class OrderReturnsController {
 
       return update;
     } catch (error) {
-      this.logger.error(error);
-
-      if (error.code === 400) {
-        throw new BadRequestException('Wrong Param');
-      }
-
-      if (error.code === 404 || error.code === undefined) {
-        throw new NotFoundException('Not Found');
-      }
-
-      throw new InternalServerErrorException('Something wrong');
+      this.logger.error({ ...error });
+      throw new HttpException(
+        {
+          status: error.status,
+          message: error.message,
+        },
+        error.status,
+      );
     }
   }
 
@@ -172,17 +190,14 @@ export class OrderReturnsController {
 
       return update;
     } catch (error) {
-      this.logger.error(error);
-
-      if (error.code === 400) {
-        throw new BadRequestException('Wrong Param');
-      }
-
-      if (error.code === 404 || error.code === undefined) {
-        throw new NotFoundException('Not Found');
-      }
-
-      throw new InternalServerErrorException('Something wrong');
+      this.logger.error({ ...error });
+      throw new HttpException(
+        {
+          status: error.status,
+          message: error.message,
+        },
+        error.status,
+      );
     }
   }
 }
