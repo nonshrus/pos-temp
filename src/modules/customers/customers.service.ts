@@ -24,6 +24,7 @@ import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { RtHeaderEntity } from '../order-returns/entities/rt-header.entity';
 import { BiHeaderEntity } from '../bills/entities/bi-header.entity';
 import { DateHelper } from 'src/helpers/date.helper';
+import { UpdateCustomerDto } from './dto/update-customer.dto';
 
 @Injectable()
 export class CustomersService {
@@ -42,7 +43,11 @@ export class CustomersService {
     private customerBranchesRepository: CustomerBranchRepository,
   ) {}
 
-  async getAllCustomers(option: BaseOptionParam = { take: 20 }): Promise<CustomerEntity[]> {
+  async getAllCustomers(
+    option: BaseOptionParam = { take: 20 },
+    queryRunner?: QueryRunner,
+  ): Promise<CustomerEntity[]> {
+    if (queryRunner) return queryRunner.manager.find(CustomerEntity, { ...option });
     return this.customerRepository.find({ ...option });
   }
 
@@ -51,7 +56,26 @@ export class CustomersService {
     return this.customerRepository.findOne({ cstcode: customerCode });
   }
 
-  async getOneCustomerMore(customerCode: string): Promise<CustomerEntity> {
+  async getOneCustomerMore(
+    customerCode: string,
+    queryRunner?: QueryRunner,
+  ): Promise<CustomerEntity> {
+    if (queryRunner)
+      return queryRunner.manager.findOne(
+        CustomerEntity,
+        { cstcode: customerCode },
+        {
+          relations: [
+            'title',
+            'customer_branch',
+            'customer_group',
+            'customer_type',
+            'customer_gender',
+            'customer_religion',
+            'customer_occupation',
+          ],
+        },
+      );
     return this.customerRepository.findOne(
       { cstcode: customerCode },
       {
@@ -215,11 +239,31 @@ export class CustomersService {
     return this.customerRepository.save(createCustomerDto);
   }
 
-  async updateCustomer(createCustomerDto: CreateCustomerDto) {
+  async updateCustomer(createCustomerDto: CreateCustomerDto, queryRunner?: QueryRunner) {
     const dateDCFormat = DateHelper.getDateDC();
     createCustomerDto.cstmemdate = dateDCFormat;
     createCustomerDto.cstupdate = dateDCFormat;
+    if (queryRunner) {
+      return queryRunner.manager.save(CustomerEntity, createCustomerDto);
+    }
     return this.customerRepository.save(createCustomerDto);
+  }
+
+  async updateCustomerWithTransaction(updateCustomerDto: UpdateCustomerDto) {
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const customerUpdate = await this.updateCustomer(updateCustomerDto, queryRunner);
+
+      await queryRunner.commitTransaction();
+      return customerUpdate;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
   // ดึงข้อมูลสาขาของลูกค้าทั้งหมด
@@ -300,7 +344,15 @@ export class CustomersService {
   async createCustomerBranch(createCustomerBranchDto: CreateCustomerBranchDto) {
     const dateDCFormat = DateHelper.getDateDC();
     createCustomerBranchDto.cstbupdate = dateDCFormat;
-    return this.customerBranchesRepository.insert(createCustomerBranchDto);
+    const customerCreate = await this.customerBranchesRepository.insert(createCustomerBranchDto);
+
+    const customerCode = customerCreate.identifiers[0]?.cstcode;
+    const customerBranchCode = customerCreate.identifiers[0]?.cstbcode;
+
+    return this.customerBranchesRepository.findOne({
+      cstcode: customerCode,
+      cstbcode: customerBranchCode,
+    });
   }
 
   async updateCustomerBranch(

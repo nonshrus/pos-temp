@@ -49,5 +49,6 @@ src/*
 !src/modules
 !src/utils
 !src/helpers
+!src/common
 
 restapi
