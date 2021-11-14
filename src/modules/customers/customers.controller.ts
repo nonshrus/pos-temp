@@ -24,7 +24,9 @@ import {
   QueryAllCustomers,
   QueryAllCustomersBranches,
 } from './dto/request.dto';
+import { UpdateCustomerBranchDto } from './dto/update-customer-branch.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
+import { CustomerBranchEntity } from './entities/customer-branch.entity';
 import { CustomerEntity } from './entities/customer.entity';
 
 @Controller('customers')
@@ -207,7 +209,6 @@ export class CustomersController {
   }
 
   @Post('/')
-  // @HttpCode(201)
   async createCustomer(@Body() createCustomerDto: CreateCustomerDto) {
     this.logger.log('create new customer');
     this.logger.log({ ...createCustomerDto });
@@ -247,7 +248,6 @@ export class CustomersController {
   }
 
   @Post('/:customer_code/branches')
-  // @HttpCode(201)
   async createCustomerBranch(
     @Param('customer_code') customerCode: string,
     @Body() createCustomerBranchDto: CreateCustomerBranchDto,
@@ -275,7 +275,7 @@ export class CustomersController {
         createCustomerBranchDto,
       );
 
-      this.logger.debug({ ...customerCreate });
+      this.logger.log({ ...customerCreate });
 
       return {
         message: 'create customer branch success',
@@ -292,9 +292,9 @@ export class CustomersController {
     @Body() updateCustomerDto: UpdateCustomerDto,
   ) {
     this.logger.log('update customer by code ' + customer_code);
-    this.logger.log('update customer dto' + { ...updateCustomerDto });
+    this.logger.log({ ...updateCustomerDto });
 
-    const [customer] = await Promise.all([this.customersService.getOneCustomer(customer_code)]);
+    const customer = await this.customersService.getOneCustomer(customer_code);
 
     if (!customer) {
       throw new NotFoundException(`not found customer by ${customer_code} please re-check`);
@@ -303,7 +303,10 @@ export class CustomersController {
     const updateCustomerJson: CustomerEntity = { ...customer, ...updateCustomerDto };
 
     try {
-      const updateCustomer = await this.customersService.updateCustomer(updateCustomerJson);
+      const updateCustomer = await this.customersService.updateCustomerWithTransaction(
+        customer_code,
+        updateCustomerJson,
+      );
       return {
         message: 'update customer success',
         customer: updateCustomer,
@@ -315,53 +318,45 @@ export class CustomersController {
 
   @Put('/:customer_code/branches/:customer_branch_code')
   async updateCustomerBranch(
-    @Body() updateCustomerBranchDto: CreateCustomerBranchDto,
     @Param('customer_code') customerCode: string,
     @Param('customer_branch_code') customerBranchCode: string,
+    @Body() updateCustomerBranchDto: UpdateCustomerBranchDto,
   ) {
-    this.logger.log('update customer code ' + customerCode);
-    this.logger.log('update customer ' + JSON.stringify(updateCustomerBranchDto));
+    this.logger.log(`update customer ${customerCode}  branch ${customerBranchCode}`);
+    this.logger.log('request update customer');
+    this.logger.log({ ...updateCustomerBranchDto });
 
     const [customer, customerBranch] = await Promise.all([
       this.customersService.getOneCustomer(customerCode),
       this.customersService.getOneBranchesWithCustomer(customerCode, customerBranchCode),
     ]);
 
-    if (!updateCustomerBranchDto.cstcode && !customer) {
-      throw new BadRequestException('Invalid wrong cstcode or param customer_code not empty');
+    if (!customer) {
+      throw new NotFoundException(`customer ${customerCode} not found`);
     }
     if (!customerBranch) {
-      throw new NotFoundException('Invalid wrong customer branch not found');
+      throw new NotFoundException(`customer branch ${customerBranchCode} not found`);
     }
 
     const dateDCFormat = DateHelper.getDateDC();
 
-    updateCustomerBranchDto = {
+    const updateCustomerBranch: CustomerBranchEntity = {
       ...updateCustomerBranchDto,
-      cstcode: customer.cstcode,
+      cstcode: customerBranch.cstcode,
       cstbcode: customerBranch.cstbcode,
       cstbupdate: dateDCFormat,
     };
 
     try {
-      const updateCustomer = await this.customersService.updateCustomerBranch(
+      const customerBranchUpdate = await this.customersService.updateCustomerBranch(
         customer.cstcode,
         customerBranchCode,
-        updateCustomerBranchDto,
+        updateCustomerBranch,
       );
-
-      const getNewCustomerBranch = await this.customersService.getOneBranchesWithCustomer(
-        customer.cstcode,
-        customerBranchCode,
-      );
-
-      if (updateCustomer.affected < 1) {
-        throw new BadRequestException('customer branch not change');
-      }
 
       return {
         message: 'update customer branch success',
-        customer_branch: getNewCustomerBranch,
+        customer_branch: customerBranchUpdate,
       };
     } catch (error) {
       throw new CommonHttpException(error);

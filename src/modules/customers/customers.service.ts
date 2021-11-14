@@ -25,6 +25,7 @@ import { RtHeaderEntity } from '../order-returns/entities/rt-header.entity';
 import { BiHeaderEntity } from '../bills/entities/bi-header.entity';
 import { DateHelper } from 'src/helpers/date.helper';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
+import { UpdateCustomerBranchDto } from './dto/update-customer-branch.dto';
 
 @Injectable()
 export class CustomersService {
@@ -239,26 +240,48 @@ export class CustomersService {
     return this.customerRepository.save(createCustomerDto);
   }
 
-  async updateCustomer(createCustomerDto: CreateCustomerDto, queryRunner?: QueryRunner) {
+  async updateCustomer(updateCustomerDto: UpdateCustomerDto, queryRunner?: QueryRunner) {
     const dateDCFormat = DateHelper.getDateDC();
-    createCustomerDto.cstmemdate = dateDCFormat;
-    createCustomerDto.cstupdate = dateDCFormat;
+
+    const updateCustomerParams: CustomerEntity = {
+      ...updateCustomerDto,
+      // cstmemdate: dateDCFormat,
+      cstupdate: dateDCFormat,
+    };
     if (queryRunner) {
-      return queryRunner.manager.save(CustomerEntity, createCustomerDto);
+      return queryRunner.manager.save(CustomerEntity, updateCustomerParams);
     }
-    return this.customerRepository.save(createCustomerDto);
+    return this.customerRepository.save(updateCustomerParams);
   }
 
-  async updateCustomerWithTransaction(updateCustomerDto: UpdateCustomerDto) {
+  async updateCustomerWithTransaction(customerCode: string, updateCustomerDto: UpdateCustomerDto) {
     const queryRunner = this.myposConnection.createQueryRunner();
     try {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
       const customerUpdate = await this.updateCustomer(updateCustomerDto, queryRunner);
+      const customerBranchCode = '00000';
+      const customerAddressParams = {
+        cstcode: customerCode,
+        cstbcode: customerBranchCode,
+        cstbadd_no: customerUpdate.cstadd_no,
+        cstbadd_alley: customerUpdate.cstadd_alley,
+        cstbadd_street: customerUpdate.cstadd_street,
+        cstbadd_moo: customerUpdate.cstadd_moo,
+        tmbn_code: customerUpdate.tmbn_code,
+        ampr_code: customerUpdate.ampr_code,
+        prvn_code: customerUpdate.prvn_code,
+      };
+      const customerBranchUpdate = await this.updateCustomerBranch(
+        customerCode,
+        customerBranchCode,
+        customerAddressParams,
+        queryRunner,
+      );
 
       await queryRunner.commitTransaction();
-      return customerUpdate;
+      return { ...customerUpdate, customer_branch: customerBranchUpdate };
     } catch (error) {
       await queryRunner.rollbackTransaction();
     } finally {
@@ -278,7 +301,14 @@ export class CustomersService {
   async getOneBranchesWithCustomer(
     customerCode: string,
     customerBranchCode: string,
+    queryRunner?: QueryRunner,
   ): Promise<CustomerBranchEntity> {
+    if (queryRunner) {
+      return queryRunner.manager.findOne(CustomerBranchEntity, {
+        cstcode: customerCode,
+        cstbcode: customerBranchCode,
+      });
+    }
     return this.customerBranchesRepository.findOne({
       cstcode: customerCode,
       cstbcode: customerBranchCode,
@@ -358,13 +388,37 @@ export class CustomersService {
   async updateCustomerBranch(
     customerCode: string,
     customerBranchCode: string,
-    updateCustomerBranchDto: CreateCustomerBranchDto,
+    updateCustomerBranchDto: UpdateCustomerBranchDto,
+    queryRunner?: QueryRunner,
   ) {
     const dateDCFormat = DateHelper.getDateDC();
-    updateCustomerBranchDto.cstbupdate = dateDCFormat;
-    return this.customerBranchesRepository.update(
+    // updateCustomerBranchDto.cstbupdate = dateDCFormat;
+    const customerBranchParams = { ...updateCustomerBranchDto, cstbupdate: dateDCFormat };
+    if (queryRunner) {
+      const customerBranchUpdate = await queryRunner.manager.update(
+        CustomerBranchEntity,
+        { cstcode: customerCode, cstbcode: customerBranchCode },
+        customerBranchParams,
+      );
+
+      this.logger.log(`customer branch update ${customerBranchUpdate.affected} record`);
+
+      return this.getOneBranchesWithCustomer(
+        customerBranchParams.cstcode,
+        customerBranchParams.cstbcode,
+        queryRunner,
+      );
+    }
+    const customerBranchUpdate = await this.customerBranchesRepository.update(
       { cstcode: customerCode, cstbcode: customerBranchCode },
-      updateCustomerBranchDto,
+      customerBranchParams,
+    );
+
+    this.logger.log(`customer branch update ${customerBranchUpdate.affected} record`);
+
+    return this.getOneBranchesWithCustomer(
+      customerBranchParams.cstcode,
+      customerBranchParams.cstbcode,
     );
   }
 
