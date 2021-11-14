@@ -176,7 +176,7 @@ PUT {{hostname}}/customers/081011002 HTTP/1.1
 Content-Type:  application/json
 
 {
-        # รหัส
+    # รหัส
     "cstcode": "081011002",
     # คำนำหน้า
     "title_code": "นาย",

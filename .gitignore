@@ -50,4 +50,4 @@ src/*
 !src/utils
 !src/helpers
 
-rest.local2.http
+restapi
