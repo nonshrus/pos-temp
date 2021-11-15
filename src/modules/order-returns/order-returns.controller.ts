@@ -10,6 +10,7 @@ import {
   NotFoundException,
   HttpException,
 } from '@nestjs/common';
+import { CommonHttpException } from 'src/common/common-http.exception';
 import { CompletedOrderReturnDto } from '../bills/dto/completed-order-return.dto';
 import { GetAllOrderReturnQuery } from './dto/get-all-order-return-query';
 import { GetOneOrderReturnParam } from './dto/get-one-order-return-param';
@@ -36,14 +37,7 @@ export class OrderReturnsController {
         order_returns: orderReturns,
       };
     } catch (error) {
-      this.logger.error({ ...error });
-      throw new HttpException(
-        {
-          status: error.status,
-          message: error.message,
-        },
-        error.status,
-      );
+      throw new CommonHttpException(error);
     }
   }
 
@@ -57,14 +51,7 @@ export class OrderReturnsController {
         reasons: reasons,
       };
     } catch (error) {
-      this.logger.error({ ...error });
-      throw new HttpException(
-        {
-          status: error.status,
-          message: error.message,
-        },
-        error.status,
-      );
+      throw new CommonHttpException(error);
     }
   }
 
@@ -82,18 +69,11 @@ export class OrderReturnsController {
           'not found order return by id ' + orderReturnParam.order_return_id,
         );
       }
-      this.logger.debug(orderReturn);
+      this.logger.log({ ...orderReturn });
       this.logger.log('get one order return completed');
       return orderReturn || null;
     } catch (error) {
-      this.logger.error({ ...error });
-      throw new HttpException(
-        {
-          status: error.status,
-          message: error.message,
-        },
-        error.status,
-      );
+      throw new CommonHttpException(error);
     }
   }
 
@@ -109,14 +89,7 @@ export class OrderReturnsController {
         order_return_details: orderReturnDetails,
       };
     } catch (error) {
-      this.logger.error({ ...error });
-      throw new HttpException(
-        {
-          status: error.status,
-          message: error.message,
-        },
-        error.status,
-      );
+      throw new CommonHttpException(error);
     }
   }
 
@@ -132,14 +105,7 @@ export class OrderReturnsController {
         order_return: completedOrderReturn,
       };
     } catch (error) {
-      this.logger.error({ ...error });
-      throw new HttpException(
-        {
-          status: error.status,
-          message: error.message,
-        },
-        error.status,
-      );
+      throw new CommonHttpException(error);
     }
   }
 
@@ -161,14 +127,7 @@ export class OrderReturnsController {
 
       return update;
     } catch (error) {
-      this.logger.error({ ...error });
-      throw new HttpException(
-        {
-          status: error.status,
-          message: error.message,
-        },
-        error.status,
-      );
+      throw new CommonHttpException(error);
     }
   }
 
@@ -179,8 +138,8 @@ export class OrderReturnsController {
   ) {
     const headerId = +orderReturnHeaderId;
 
-    this.logger.log('update order return');
-    this.logger.debug({ ...updateRtHeaderItemsDto });
+    this.logger.log('update order return by ' + orderReturnHeaderId);
+    this.logger.log({ ...updateRtHeaderItemsDto });
 
     try {
       const update = await this.orderReturnsService.updateOrderReturnWithTransaction(
@@ -190,14 +149,7 @@ export class OrderReturnsController {
 
       return update;
     } catch (error) {
-      this.logger.error({ ...error });
-      throw new HttpException(
-        {
-          status: error.status,
-          message: error.message,
-        },
-        error.status,
-      );
+      throw new CommonHttpException(error);
     }
   }
 }
