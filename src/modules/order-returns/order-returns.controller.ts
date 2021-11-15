@@ -8,7 +8,6 @@ import {
   Query,
   Put,
   NotFoundException,
-  HttpException,
 } from '@nestjs/common';
 import { CommonHttpException } from 'src/common/common-http.exception';
 import { CompletedOrderReturnDto } from '../bills/dto/completed-order-return.dto';
@@ -29,9 +28,9 @@ export class OrderReturnsController {
     this.logger.log(
       `get all order return offset ${queryString.offset} and limit ${queryString.limit}`,
     );
-    const params = { skip: queryString.offset, take: queryString.limit || 20 };
+
     try {
-      const orderReturns = await this.orderReturnsService.getAllOrderReturn(params);
+      const orderReturns = await this.orderReturnsService.getAllOrderReturn(queryString);
       this.logger.log(' get all order return completed');
       return {
         order_returns: orderReturns,

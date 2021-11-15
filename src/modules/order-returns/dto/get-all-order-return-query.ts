@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsInt } from 'class-validator';
+import { IsInt, IsString } from 'class-validator';
 
 export class GetAllOrderReturnQuery {
   @IsInt()
@@ -9,4 +9,20 @@ export class GetAllOrderReturnQuery {
   @IsInt()
   @Type(() => Number)
   offset?: number;
+
+  @IsString()
+  @Type(() => String)
+  pos_no?: string;
+
+  @IsString()
+  @Type(() => String)
+  warehouse_code?: string;
+
+  @IsString()
+  @Type(() => String)
+  date?: string;
+
+  @IsString()
+  @Type(() => String)
+  status?: string;
 }

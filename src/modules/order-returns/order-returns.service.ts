@@ -10,6 +10,8 @@ import { RtDetailEntity } from './entities/rt-detail.entity';
 import { RtReasonRepository } from './repositories/rt-reason.repository';
 import NumberUtils from 'src/utils/number';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
+import { GetAllOrderReturnQuery } from './dto/get-all-order-return-query';
+import { DateHelper } from 'src/helpers/date.helper';
 
 @Injectable()
 export class OrderReturnsService {
@@ -22,11 +24,42 @@ export class OrderReturnsService {
     private rtReasonRepository: RtReasonRepository,
   ) {}
 
-  async getAllOrderReturn(option: BaseOptionParam = { take: 100, skip: 0 }) {
-    return this.rtHeaderRepository.find({
-      ...option,
-      order: { rtno: 'DESC' },
-    });
+  async getAllOrderReturn(option: GetAllOrderReturnQuery = { limit: 100, offset: 0 }) {
+    const { offset, limit, date, pos_no, warehouse_code, status } = option;
+    const queryBuilder = this.rtHeaderRepository.createQueryBuilder('rt');
+    // queryBuilder.select();
+    queryBuilder.leftJoinAndSelect('rt.items', 'i');
+    queryBuilder.leftJoin('i.item', 'product');
+    queryBuilder.leftJoin('i.unit', 'unit');
+    queryBuilder.addSelect('product.iprod');
+    queryBuilder.addSelect('product.idesc');
+    queryBuilder.addSelect('unit.untcode');
+    queryBuilder.addSelect('unit.untdesc');
+    // queryBuilder.addSelect('i.iprod');
+    if (warehouse_code) {
+      queryBuilder.andWhere({ rttowhs: warehouse_code });
+    }
+    if (status) {
+      queryBuilder.andWhere({ rtstatus: status });
+    }
+    if (date) {
+      queryBuilder.andWhere({ rtdate: DateHelper.getDateTimeFormat00(new Date(date)) });
+    }
+    // queryBuilder.orderBy({ rtno: 'DESC' });
+    queryBuilder.skip(offset);
+    queryBuilder.take(limit);
+
+    const result = await queryBuilder.getMany();
+
+    if (pos_no) {
+      return result.filter((item) => {
+        const posNoInRow = item.rtno.substring(5, 6);
+        this.logger.log('pos_no : ' + posNoInRow);
+        return '' + pos_no === posNoInRow;
+      });
+    }
+
+    return result;
   }
 
   async getOneOrderReturn(orderReturnHeaderId: number) {

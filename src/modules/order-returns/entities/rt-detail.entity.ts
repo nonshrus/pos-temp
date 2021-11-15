@@ -1,3 +1,5 @@
+import { ItemUnitEntity } from 'src/modules/items/entities/item-unit.entity';
+import { ItemEntity } from 'src/modules/items/entities/item.entity';
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { RtHeaderEntity } from './rt-header.entity';
 
@@ -58,4 +60,12 @@ export class RtDetailEntity {
   @ManyToOne((type) => RtHeaderEntity, (rtHeader) => rtHeader.items)
   @JoinColumn({ name: 'rth_pid', referencedColumnName: 'rth_pid' })
   rt_header?: RtHeaderEntity;
+
+  @ManyToOne((type) => ItemEntity)
+  @JoinColumn({ name: 'iprod', referencedColumnName: 'iprod' })
+  item?: ItemEntity;
+
+  @ManyToOne((type) => ItemUnitEntity)
+  @JoinColumn({ name: 'untcode', referencedColumnName: 'untcode' })
+  unit?: ItemUnitEntity;
 }
