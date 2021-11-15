@@ -566,6 +566,19 @@ Content-Type:  application/json
 
 ### get all order returns limit 20 page 0
 GET {{hostname}}/order_returns
+### get all order returns limit 20 page 0
+GET {{hostname}}/order_returns?limit=1&offset=0
+### get all order returns date
+GET {{hostname}}/order_returns?date=2021-11-15
+### get all order returns status
+GET {{hostname}}/order_returns?status=N
+### get all order returns warehouse_code
+GET {{hostname}}/order_returns?warehouse_code=991
+### get all order returns full
+GET {{hostname}}/order_returns?warehouse_code=991&status=N&date=2021-11-14
+### get all order returns full2
+GET {{hostname}}/order_returns?warehouse_code=991&pos_no=9&date=2021-11-13&status=U
+
 
 ### get one order return by order return id
 ### 2021-09-28 : update get customer and customer branch
