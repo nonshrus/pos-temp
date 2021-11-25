@@ -8,10 +8,6 @@ export default () => ({
     database: process.env.DATABASE_MYPOS_NAME,
     username: process.env.DATABASE_MYPOS_USERNAME,
     password: process.env.DATABASE_MYPOS_PASSWORD,
-    // logger:
-    //   process.env.NODE_ENV === 'production'
-    //     ? process.env.DATABASE_LOGGER === 'true'
-    //     : false,
     entities: ['dist/**/*.entity{.ts,.js}'],
     dateStrings: true,
     logging: process.env.NODE_ENV !== 'production',

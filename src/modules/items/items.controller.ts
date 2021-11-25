@@ -44,10 +44,7 @@ export class ItemsController {
 
     if (query?.barcode) {
       try {
-        const searchItem = await this.itemsService.searchMultiItemByBarcode(
-          query.barcode,
-          option,
-        );
+        const searchItem = await this.itemsService.searchMultiItemByBarcode(query.barcode, option);
 
         const calculated = searchItem.map(async (prepareItem: any) => {
           const multiBarcode = await this.itemsService.getMultiBarcodeByParcode(

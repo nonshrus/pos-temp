@@ -41,6 +41,10 @@ content-type: application/json
     "iprod":"000001"
 }
 
+### Controller Item Type
+### get all item types
+GET {{hostname}}/item_types
+
 
 ### Controller Warehouses
 ### get all warehouses
