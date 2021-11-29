@@ -39,11 +39,28 @@ export class CustomersController {
   async getAllCustomers(@Query() query: QueryAllCustomers) {
     const initQueryLimit = 100;
     const initQueryOffset = 0;
+    let initQuerySort = 'ASC';
+    let initQuerySortField = 'cstname';
+    
+    if (query.order){
+    if(query.order.substr(-4)==='desc'){
+      initQuerySort = 'DESC'
+      initQuerySortField = query.order.slice(0, -4);
+    }else if(query.order.substr(-3)==='asc'){
+      initQuerySortField = query.order.slice(0, -3);
+    }}
+    this.logger.log(initQuerySortField);
+   
     const option: BaseOptionParam = {
       skip: +query.offset || initQueryOffset,
       take: +query.limit || initQueryLimit,
+      order: {
+        [initQuerySortField]: initQuerySort,
+      }
     };
-    this.logger.log('get all customer offset ' + option.skip + ' limit ' + option.take + ' item');
+    this.logger.log(option.order);
+   
+    this.logger.log('get all customer offset ' + option.skip + ' limit ' + option.take + ' item' + option.order + ' order');
     const [allCustomers] = await Promise.all([this.customersService.getAllCustomers(option)]);
     const countCustomers = allCustomers.length;
     return { total: countCustomers, customers: allCustomers };
@@ -151,14 +168,17 @@ export class CustomersController {
   async getAllAge() {
     return { ages: await this.customersService.getAllAge() };
   }
+
   @Get('/genders')
   async getAllGender() {
     return { genders: await this.customersService.getAllGender() };
   }
+
   @Get('/groups')
   async getAllGroup() {
     return { groups: await this.customersService.getAllGroup() };
   }
+
   @Get('/occupations')
   async getAllOccupation() {
     return { occupations: await this.customersService.getAllOccupation() };
