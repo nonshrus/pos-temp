@@ -147,6 +147,33 @@ export class CustomersService {
     return search;
   }
 
+  async searchCustomersByOwnerCode(
+    searchQuery: string,
+    option: BaseOptionParam = { take: 10 },
+    filter: CustomerFilter = { active: 'Y' },
+  ) {
+    // searchQuery: ค้นหาสาขาที่สมัครสมาชิก
+
+    this.logger.log('search ' + searchQuery);
+    const search = await this.customerRepository
+      .createQueryBuilder('customer')
+      .leftJoinAndSelect('customer.title', 'title')
+      .leftJoinAndSelect('customer.customer_group', 'customer_group')
+      .leftJoinAndSelect('customer.customer_type', 'customer_type')
+      .leftJoinAndSelect('customer.customer_gender', 'customer.customer_gender')
+      .leftJoinAndSelect('customer.customer_religion', 'customer_religion')
+      .leftJoinAndSelect('customer.customer_occupation', 'customer_occupation')
+      .where('customer.owner_code LIKE :owner_code AND cstactive = :cstactive', {
+        owner_code: searchQuery,
+        cstactive: filter.active,
+      })
+      .take(option.take)
+      .skip(option.skip)
+      .orderBy(option.order)
+      .getMany();
+    return search;
+  }
+
   async searchCustomersByPhoneNo(
     phoneNo: string,
     option: BaseOptionParam = { take: 10 },

@@ -59,7 +59,7 @@ GET {{hostname}}/warehouses/search?q=01 HTTP/1.1
 
 ############################### Controller Customers ################################
 ### get all customers
-GET {{hostname}}/customers HTTP/1.1
+GET {{hostname}}/customers?order=cstnameasc&offset=21&limit=25 HTTP/1.1
 
 ### get one customers
 GET {{hostname}}/customers/001 HTTP/1.1

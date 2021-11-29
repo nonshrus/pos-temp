@@ -86,14 +86,30 @@ export class CustomersController {
     @Query('q') q: string,
     @Query('name') name: string,
     @Query('personal_id') personal_id: string,
+    @Query('owner_code') owner_code: string,
     @Query('phone_no') phone_no: string,
     @Query('employee_code') employee_code: string,
     @Query() query: QueryAllCustomers,
     @Query('filter') filter: string,
   ) {
+
+    let initQuerySort = 'ASC';
+    let initQuerySortField = 'cstname';
+    
+    if (query.order){
+    if(query.order.substr(-4)==='desc'){
+      initQuerySort = 'DESC'
+      initQuerySortField = query.order.slice(0, -4);
+    }else if(query.order.substr(-3)==='asc'){
+      initQuerySortField = query.order.slice(0, -3);
+    }}
+
     const option: BaseOptionParam = {
       take: +query.limit || 10,
       skip: +query.offset || 0,
+      order: {
+        ['customer.'+initQuerySortField]: initQuerySort,
+      }
     };
 
     if (q) {
@@ -114,6 +130,11 @@ export class CustomersController {
       }
       const customers = await this.customersService.searchCustomers(q, option);
       return { customers: customers };
+    }
+
+    if (owner_code) {
+        const customers = await this.customersService.searchCustomersByOwnerCode(owner_code, option);
+        return { customers: customers };
     }
 
     if (phone_no) {

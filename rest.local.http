@@ -76,6 +76,9 @@ GET {{hostname}}/customers/search?q=081011002 HTTP/1.1
 ### search customers name
 GET {{hostname}}/customers/search?name=ตรีเพชร HTTP/1.1
 
+### search customers owner code
+GET {{hostname}}/customers/search?owner_code=001&order=cstnamedesc&offset=2&limit=5 HTTP/1.1
+
 ### search customers personal_id
 GET {{hostname}}/customers/search?personal_id=3841800068864 HTTP/1.1
 
