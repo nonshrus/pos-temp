@@ -10,20 +10,16 @@ import { ItemExchangeRepository } from './repositories/item-exchange.repository'
 import { ItemSetRepository } from './repositories/item-set.repository';
 import { ItemRepository } from './repositories/item.repository';
 import { UnitRepository } from './repositories/unit.repository';
-import { ItemTypeRepository } from './repositories/item-type.repository';
-import { ItemTypeEntity } from './entities/item-type.entity';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
       ItemBarcodeRepository,
       ItemUnitEntity,
-      ItemTypeEntity,
       ItemRepository,
       ItemDiscountRepository,
       ItemLineDiscountRepository,
       ItemSetRepository,
-      ItemTypeRepository,
       ItemExchangeRepository,
       UnitRepository,
     ]),

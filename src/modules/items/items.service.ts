@@ -37,10 +37,6 @@ export class ItemsService {
     return this.itemRepository.find(option);
   }
 
-  async getAllTypesInformation(option: BaseOptionParam): Promise<ItemTypeEntity[]> {
-    return this.itemTypeRepository.find(option);
-  }
-
   async getOneItem(barcode: string): Promise<ItemEntity> {
     const search = await this.itemRepository
       .createQueryBuilder('item')

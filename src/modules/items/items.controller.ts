@@ -226,25 +226,4 @@ export class ItemsController {
     return { item: item };
   }
 
-  @Get('/info/category')
-  async getCategoryInfomation(@Query() query: QueryAllItems): Promise<any> {
-    let initQuerySort = 'DESC';
-    let initQuerySortField = 'itycode';
-    
-    if (query.order){
-      const order = query.order.split(":");
-      initQuerySort = order[1].toUpperCase()
-      initQuerySortField = order[0];
-     }
-
-    const option: BaseOptionParam = {
-      take: parseInt(query.limit)  || 50,
-      skip: parseInt(query.offset) || 0,
-      order: {
-        [initQuerySortField]: initQuerySort,
-      }
-    };
-    const item = await this.itemsService.getAllTypesInformation(option);
-    return { category: item };
-  }
 }
