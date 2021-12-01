@@ -5,15 +5,15 @@
 ### get item
 GET {{hostname}}/items HTTP/1.1
 
+### get item Infomation
+GET {{hostname}}/items/info?order=ipunit3:asc&limit=25&offset=0 HTTP/1.1
+
 ### get item one 0001900001
 GET {{hostname}}/items/0001900001 HTTP/1.1
 
 ### search item Infomation from barcode and product name
-GET {{hostname}}/items/info/search?q=00004 HTTP/1.1
+GET {{hostname}}/items/info/search?q=a&order=ipunit3:asc&limit=25&offset=0 HTTP/1.1
 
-
-### search item category Infomation
-GET {{hostname}}/items/info/category HTTP/1.1
 
 ### get item barcode
 GET {{hostname}}/items/0000400004/units HTTP/1.1

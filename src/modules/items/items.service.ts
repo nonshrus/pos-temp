@@ -31,7 +31,16 @@ export class ItemsService {
   }
 
   async getAllItemsInformation(option: BaseOptionParam): Promise<ItemEntity[]> {
-    return this.itemRepository.find(option);
+    const data = await this.itemRepository
+    .createQueryBuilder('item')
+    .leftJoinAndSelect('item.unit', 'unit')
+    .leftJoinAndSelect('item.brand', 'brand')
+    .leftJoinAndSelect('item.group', 'group')
+    .take(option.take)
+    .skip(option.skip)
+    .orderBy(option.order)
+    .getMany();
+    return data;
   }
 
   async getOneItem(barcode: string): Promise<ItemEntity> {

@@ -35,13 +35,12 @@ export class ItemsController {
       take: parseInt(query.limit)  || 10,
       skip: parseInt(query.offset) || 0,
       order: {
-        [initQuerySortField]: initQuerySort,
-        iprod: 'DESC',
+        ['item.'+initQuerySortField]: initQuerySort,
+        'item.iprod': 'DESC',
       }
     };
 
-
-    const [items] = await Promise.all([this.itemsService.getAllItems(option)]);
+    const [items] = await Promise.all([this.itemsService.getAllItemsInformation(option)]);
 
     return { items: items };
   }
