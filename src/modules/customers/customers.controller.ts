@@ -47,13 +47,13 @@ export class CustomersController {
      initQuerySort = order[1].toUpperCase()
      initQuerySortField = order[0];
     }
-    this.logger.log(initQuerySortField);
    
     const option: BaseOptionParam = {
       skip: +query.offset || initQueryOffset,
       take: +query.limit || initQueryLimit,
       order: {
         [initQuerySortField]: initQuerySort,
+        cstmemdate: 'DESC'
       }
     };
     this.logger.log(option.order);
@@ -95,18 +95,17 @@ export class CustomersController {
     let initQuerySortField = 'cstname';
     
     if (query.order){
-    if(query.order.substr(-4)==='desc'){
-      initQuerySort = 'DESC'
-      initQuerySortField = query.order.slice(0, -4);
-    }else if(query.order.substr(-3)==='asc'){
-      initQuerySortField = query.order.slice(0, -3);
-    }}
+      const order = query.order.split(":");
+      initQuerySort = order[1].toUpperCase()
+      initQuerySortField = order[0];
+     }
 
     const option: BaseOptionParam = {
       take: +query.limit || 10,
       skip: +query.offset || 0,
       order: {
         ['customer.'+initQuerySortField]: initQuerySort,
+        cstmemdate: 'DESC'
       }
     };
 
