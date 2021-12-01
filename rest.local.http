@@ -8,6 +8,12 @@ GET {{hostname}}/items HTTP/1.1
 ### get item one 0001900001
 GET {{hostname}}/items/0001900001 HTTP/1.1
 
+### search item Infomation from barcode and product name
+GET {{hostname}}/items/info/search?q=00004 HTTP/1.1
+
+
+### search item category Infomation
+GET {{hostname}}/items/info/category HTTP/1.1
 
 ### get item barcode
 GET {{hostname}}/items/0000400004/units HTTP/1.1
@@ -62,7 +68,7 @@ GET {{hostname}}/warehouses/search?q=01 HTTP/1.1
 
 ############################### Controller Customers ################################
 ### get all customers
-GET {{hostname}}/customers?order=cstcodesasc&offset=21&limit=25 HTTP/1.1
+GET {{hostname}}/customers?order=cstcode:asc&offset=21&limit=25 HTTP/1.1
 
 ### get one customers
 GET {{hostname}}/customers/001 HTTP/1.1
@@ -77,7 +83,7 @@ GET {{hostname}}/customers/search?q=081011002 HTTP/1.1
 GET {{hostname}}/customers/search?name=ตรีเพชร HTTP/1.1
 
 ### search customers owner code
-GET {{hostname}}/customers/search?owner_code=001&order=cstnamedesc&offset=2&limit=5 HTTP/1.1
+GET {{hostname}}/customers/search?owner_code=991&order=score_avalasc&offset=0&limit=100 HTTP/1.1
 
 ### search customers personal_id
 GET {{hostname}}/customers/search?personal_id=3841800068864 HTTP/1.1

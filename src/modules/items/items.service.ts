@@ -8,8 +8,10 @@ import { ItemLineDiscountEntity } from './entities/item-line-discount.entity';
 import { ItemLineDiscountRepository } from './repositories/item-line-discount.repository';
 import { ItemExchangeRepository } from './repositories/item-exchange.repository';
 import { ItemSetRepository } from './repositories/item-set.repository';
+import { ItemTypeRepository } from './repositories/item-type.repository';
 import { ItemRepository } from './repositories/item.repository';
 import { UnitRepository } from './repositories/unit.repository';
+import { ItemTypeEntity } from './entities/item-type.entity';
 
 @Injectable()
 export class ItemsService {
@@ -20,6 +22,7 @@ export class ItemsService {
     private itemRepository: ItemRepository,
     private itemDiscountRepository: ItemDiscountRepository,
     private itemSetRepository: ItemSetRepository,
+    private itemTypeRepository: ItemTypeRepository,
     private itemExchangeRepository: ItemExchangeRepository,
     private itemBarcodeRepository: ItemBarcodeRepository,
     private unitRepository: UnitRepository,
@@ -28,6 +31,14 @@ export class ItemsService {
 
   async getAllItems(option: BaseOptionParam): Promise<ItemEntity[]> {
     return this.itemRepository.find(option);
+  }
+
+  async getAllItemsInformation(option: BaseOptionParam): Promise<ItemEntity[]> {
+    return this.itemRepository.find(option);
+  }
+
+  async getAllTypesInformation(option: BaseOptionParam): Promise<ItemTypeEntity[]> {
+    return this.itemTypeRepository.find(option);
   }
 
   async getOneItem(barcode: string): Promise<ItemEntity> {
@@ -196,6 +207,28 @@ export class ItemsService {
 
       .take(option.take)
       .skip(option.skip)
+      .getMany();
+    return search;
+  }
+
+  async searchItemInfo(
+    searchQuery: string,
+    option: BaseOptionParam = { take: 10, skip: 0 },
+  ): Promise<any> {
+    this.logger.log('search search query ' + searchQuery);
+    const search = await this.itemRepository
+      .createQueryBuilder('item')
+      .leftJoinAndSelect('item.unit', 'unit')
+      .leftJoinAndSelect('item.brand', 'brand')
+      .leftJoinAndSelect('item.group', 'group')
+      .where('(item.iprod LIKE :iprod) OR (item.idesc LIKE :idesc) AND item.iactive =:iactive', {
+        iprod: '%' + searchQuery + '%',
+        idesc: '%' + searchQuery + '%',
+        iactive: 'Y',
+      })      
+      .take(option.take)
+      .skip(option.skip)
+      .orderBy(option.order)
       .getMany();
     return search;
   }

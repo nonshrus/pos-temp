@@ -43,12 +43,10 @@ export class CustomersController {
     let initQuerySortField = 'cstname';
     
     if (query.order){
-    if(query.order.substr(-4)==='desc'){
-      initQuerySort = 'DESC'
-      initQuerySortField = query.order.slice(0, -4);
-    }else if(query.order.substr(-3)==='asc'){
-      initQuerySortField = query.order.slice(0, -3);
-    }}
+     const order = query.order.split(":");
+     initQuerySort = order[1].toUpperCase()
+     initQuerySortField = order[0];
+    }
     this.logger.log(initQuerySortField);
    
     const option: BaseOptionParam = {

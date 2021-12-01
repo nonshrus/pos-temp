@@ -19,6 +19,114 @@ export class ItemsController {
     return { items: items };
   }
 
+  @Get('/info')
+  async getAllItemsInformation(@Query() query: QueryAllItems): Promise<ResAllItems> {
+   
+    let initQuerySort = 'DESC';
+    let initQuerySortField = 'iupdate';
+    
+    if (query.order){
+      const order = query.order.split(":");
+      initQuerySort = order[1].toUpperCase()
+      initQuerySortField = order[0];
+     }
+
+    const option: BaseOptionParam = {
+      take: parseInt(query.limit)  || 10,
+      skip: parseInt(query.offset) || 0,
+      order: {
+        [initQuerySortField]: initQuerySort,
+        iprod: 'DESC',
+      }
+    };
+
+
+    const [items] = await Promise.all([this.itemsService.getAllItems(option)]);
+
+    return { items: items };
+  }
+
+  @Get('/info/search/')
+  async searchItemInfo(@Query() query: QuerySearchItem): Promise<any> {
+    let initQuerySort = 'DESC';
+    let initQuerySortField = 'iupdate';
+    
+    if (query.order){
+      const order = query.order.split(":");
+      initQuerySort = order[1].toUpperCase()
+      initQuerySortField = order[0];
+     }
+
+    const option: BaseOptionParam = {
+      take: parseInt(query.limit)  || 10,
+      skip: parseInt(query.offset) || 0,
+      order: {
+        ['item.'+initQuerySortField]: initQuerySort,
+        'item.iprod': 'DESC',
+      }
+    };
+
+    if (query?.q) {
+      try {
+        const searchItem = await this.itemsService.searchItemInfo(query.q, option);
+        return { items: searchItem };
+      } catch (error) {
+        this.logger.error(error);
+      }
+    }
+
+    // if (query?.barcode) {
+    //   try {
+    //     const searchItem = await this.itemsService.searchMultiItemByBarcode(query.barcode, option);
+
+    //     const calculated = searchItem.map(async (prepareItem: any) => {
+    //       const multiBarcode = await this.itemsService.getMultiBarcodeByParcode(
+    //         prepareItem.parcode,
+    //       );
+
+    //       return {
+    //         ...prepareItem,
+    //         multi_barcode: multiBarcode,
+    //       };
+    //     });
+
+    //     const s = await Promise.all(calculated);
+
+    //     return { items: s };
+    //   } catch (error) {
+    //     this.logger.error(error);
+    //   }
+    // }
+
+    // if (query?.product_name) {
+    //   try {
+    //     const searchItem = await this.itemsService.searchMultiItemByProductName(
+    //       query.product_name,
+    //       option,
+    //     );
+
+    //     const calculated = searchItem.map(async (prepareItem: any) => {
+    //       const multiBarcode = await this.itemsService.getMultiBarcodeByParcode(
+    //         prepareItem.parcode,
+    //       );
+
+    //       return {
+    //         ...prepareItem,
+    //         multi_barcode: multiBarcode,
+    //       };
+    //     });
+
+    //     const s = await Promise.all(calculated);
+
+    //     return { items: s };
+    //   } catch (error) {
+    //     this.logger.error(error);
+    //   }
+    // }
+
+    throw new BadRequestException('Invalid wrong search query');
+  }
+
   /**
    *
    * @param q ภาครวม
@@ -116,5 +224,27 @@ export class ItemsController {
   async getLineDiscountByWhsCode(@Param('whs') whs: string): Promise<any> {
     const item = await this.itemsService.getLineDiscountByWhsCode(whs);
     return { item: item };
+  }
+
+  @Get('/info/category')
+  async getCategoryInfomation(@Query() query: QueryAllItems): Promise<any> {
+    let initQuerySort = 'DESC';
+    let initQuerySortField = 'itycode';
+    
+    if (query.order){
+      const order = query.order.split(":");
+      initQuerySort = order[1].toUpperCase()
+      initQuerySortField = order[0];
+     }
+
+    const option: BaseOptionParam = {
+      take: parseInt(query.limit)  || 50,
+      skip: parseInt(query.offset) || 0,
+      order: {
+        [initQuerySortField]: initQuerySort,
+      }
+    };
+    const item = await this.itemsService.getAllTypesInformation(option);
+    return { category: item };
   }
 }
