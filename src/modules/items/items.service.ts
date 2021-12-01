@@ -8,10 +8,8 @@ import { ItemLineDiscountEntity } from './entities/item-line-discount.entity';
 import { ItemLineDiscountRepository } from './repositories/item-line-discount.repository';
 import { ItemExchangeRepository } from './repositories/item-exchange.repository';
 import { ItemSetRepository } from './repositories/item-set.repository';
-import { ItemTypeRepository } from './repositories/item-type.repository';
 import { ItemRepository } from './repositories/item.repository';
 import { UnitRepository } from './repositories/unit.repository';
-import { ItemTypeEntity } from './entities/item-type.entity';
 
 @Injectable()
 export class ItemsService {
@@ -22,7 +20,6 @@ export class ItemsService {
     private itemRepository: ItemRepository,
     private itemDiscountRepository: ItemDiscountRepository,
     private itemSetRepository: ItemSetRepository,
-    private itemTypeRepository: ItemTypeRepository,
     private itemExchangeRepository: ItemExchangeRepository,
     private itemBarcodeRepository: ItemBarcodeRepository,
     private unitRepository: UnitRepository,
