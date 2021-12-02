@@ -10,7 +10,7 @@ export class ItemGroupEntity {
   itycode: string; // varchar(10) COLLATE utf8_unicode_ci DEFAULT NULL,
   @Column({ select: false })
   igrupdate: string; // date DEFAULT NULL,
-  @Column({ select: false })
+  @Column()
   igractive: string; // char(1) COLLATE utf8_unicode_ci DEFAULT 'Y',
   @Column({ select: false })
   tblactive: string; // date DEFAULT NULL,

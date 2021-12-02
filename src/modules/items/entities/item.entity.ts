@@ -1,14 +1,7 @@
-import {
-  Column,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  OneToMany,
-  PrimaryColumn,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryColumn } from 'typeorm';
 import { ItemBarcodeEntity } from './item-barcode.entity';
 import { ItemBrandEntity } from './item-brand.entity';
-import { ItemGroupEntity } from './item-group.entity';
+import { ItemGroupEntity } from '../../item-groups/entities/item-group.entity';
 import { ItemUnitEntity } from './item-unit.entity';
 
 export class ItemUnit {

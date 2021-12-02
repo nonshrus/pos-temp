@@ -21,23 +21,22 @@ export class ItemsController {
 
   @Get('/info')
   async getAllItemsInformation(@Query() query: QueryAllItems): Promise<ResAllItems> {
-   
     let initQuerySort = 'DESC';
     let initQuerySortField = 'iupdate';
-    
-    if (query.order){
-      const order = query.order.split(":");
-      initQuerySort = order[1].toUpperCase()
+
+    if (query.order) {
+      const order = query.order.split(':');
+      initQuerySort = order[1].toUpperCase();
       initQuerySortField = order[0];
-     }
+    }
 
     const option: BaseOptionParam = {
-      take: parseInt(query.limit)  || 10,
+      take: parseInt(query.limit) || 10,
       skip: parseInt(query.offset) || 0,
       order: {
-        ['item.'+initQuerySortField]: initQuerySort,
+        ['item.' + initQuerySortField]: initQuerySort,
         'item.iprod': 'DESC',
-      }
+      },
     };
 
     const [items] = await Promise.all([this.itemsService.getAllItemsInformation(option)]);
@@ -49,20 +48,20 @@ export class ItemsController {
   async searchItemInfo(@Query() query: QuerySearchItem): Promise<any> {
     let initQuerySort = 'DESC';
     let initQuerySortField = 'iupdate';
-    
-    if (query.order){
-      const order = query.order.split(":");
-      initQuerySort = order[1].toUpperCase()
+
+    if (query.order) {
+      const order = query.order.split(':');
+      initQuerySort = order[1].toUpperCase();
       initQuerySortField = order[0];
-     }
+    }
 
     const option: BaseOptionParam = {
-      take: parseInt(query.limit)  || 10,
+      take: parseInt(query.limit) || 10,
       skip: parseInt(query.offset) || 0,
       order: {
-        ['item.'+initQuerySortField]: initQuerySort,
+        ['item.' + initQuerySortField]: initQuerySort,
         'item.iprod': 'DESC',
-      }
+      },
     };
 
     if (query?.q) {
@@ -224,5 +223,4 @@ export class ItemsController {
     const item = await this.itemsService.getLineDiscountByWhsCode(whs);
     return { item: item };
   }
-
 }

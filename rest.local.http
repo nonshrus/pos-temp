@@ -47,9 +47,21 @@ content-type: application/json
     "iprod":"000001"
 }
 
-### Controller Item Type
+############ Controller Item Type ###############
 ### get all item types
 GET {{hostname}}/item_types
+### get one item types
+GET {{hostname}}/item_types/02
+### get all groups by types
+GET {{hostname}}/item_types/02/groups
+
+############ Controller Item Group ###############
+### get all item group
+GET {{hostname}}/item_groups
+### get all item group limit offset
+GET {{hostname}}/item_groups?offset=0&limit=50
+### get one item group
+GET {{hostname}}/item_groups/01001
 
 
 ### Controller Warehouses

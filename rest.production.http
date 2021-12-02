@@ -38,9 +38,13 @@ GET {{hostname}}/items/1110002250/barcode HTTP/1.1
 GET {{hostname}}/items/991/discount HTTP/1.1
 
 
-### Controller Item Type
+############ Controller Item Type ###############
 ### get all item types
 GET {{hostname}}/item_types
+### get one item types
+GET {{hostname}}/item_types/02
+### get all groups by types
+GET {{hostname}}/item_types/02/groups
 
 
 ### Controller Warehouses

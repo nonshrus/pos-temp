@@ -19,6 +19,7 @@ import { InvoicesModule } from './modules/invoices/invoices.module';
 import { RunningModule } from './modules/running/running.module';
 import { OrderReturnsModule } from './modules/order-returns/order-returns.module';
 import { ItemTypesModule } from './modules/item-types/item-types.module';
+import { ItemGroupsModule } from './modules/item-groups/item-groups.module';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { ItemTypesModule } from './modules/item-types/item-types.module';
     RunningModule,
     OrderReturnsModule,
     ItemTypesModule,
+    ItemGroupsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
