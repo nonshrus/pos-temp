@@ -12,4 +12,12 @@ export class ItemTypesService {
   getAllItemType() {
     return this.itemTypeRepository.find({ ityactive: 'Y' });
   }
+
+  countAllItemType() {
+    return this.itemTypeRepository.count({ ityactive: 'Y' });
+  }
+
+  getOneItemType(typeCode: string) {
+    return this.itemTypeRepository.findOne({ itycode: typeCode });
+  }
 }
