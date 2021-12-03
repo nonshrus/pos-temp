@@ -24,15 +24,15 @@ export class ItemsController {
     let initQuerySort = 'DESC';
     let initQuerySortField = 'iupdate';
 
-    if (query.order) {
+    if (query?.order) {
       const order = query.order.split(':');
       initQuerySort = order[1].toUpperCase();
       initQuerySortField = order[0];
     }
 
     const option: BaseOptionParam = {
-      take: parseInt(query.limit) || 10,
-      skip: parseInt(query.offset) || 0,
+      take: parseInt(query?.limit) || 10,
+      skip: parseInt(query?.offset) || 0,
       order: {
         ['item.' + initQuerySortField]: initQuerySort,
         'item.iprod': 'DESC',

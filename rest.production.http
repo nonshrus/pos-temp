@@ -53,6 +53,11 @@ GET {{hostname}}/item_groups
 GET {{hostname}}/item_groups?offset=0&limit=50
 ### get one item group
 GET {{hostname}}/item_groups/01001
+### get all item in same group
+GET {{hostname}}/item_groups/01001/items
+### get all item in same group
+### limit,offset,field:sort
+GET {{hostname}}/item_groups/01001/items?limit=1
 
 ### Controller Warehouses
 ### get all warehouses

@@ -32,14 +32,42 @@ export class ItemsService {
 
   async getAllItemsInformation(option: BaseOptionParam): Promise<ItemEntity[]> {
     const data = await this.itemRepository
-    .createQueryBuilder('item')
-    .leftJoinAndSelect('item.unit', 'unit')
-    .leftJoinAndSelect('item.brand', 'brand')
-    .leftJoinAndSelect('item.group', 'group')
-    .take(option.take)
-    .skip(option.skip)
-    .orderBy(option.order)
-    .getMany();
+      .createQueryBuilder('item')
+      .leftJoinAndSelect('item.unit', 'unit')
+      .leftJoinAndSelect('item.brand', 'brand')
+      .leftJoinAndSelect('item.group', 'group')
+      .take(option.take)
+      .skip(option.skip)
+      .orderBy(option.order)
+      .getMany();
+    return data;
+  }
+
+  async getAllItemsByGroup(groupCode: string, option: BaseOptionParam): Promise<ItemEntity[]> {
+    const data = await this.itemRepository
+      .createQueryBuilder('item')
+      .leftJoinAndSelect('item.unit', 'unit')
+      .leftJoinAndSelect('item.brand', 'brand')
+      .leftJoinAndSelect('item.group', 'group')
+      .where({ igrcode: groupCode })
+      .take(option.take)
+      .skip(option.skip)
+      .orderBy(option.order)
+      .getMany();
+    return data;
+  }
+
+  async countAllItemsByGroup(groupCode: string, option: BaseOptionParam): Promise<number> {
+    const data = await this.itemRepository
+      .createQueryBuilder('item')
+      .leftJoinAndSelect('item.unit', 'unit')
+      .leftJoinAndSelect('item.brand', 'brand')
+      .leftJoinAndSelect('item.group', 'group')
+      .where({ igrcode: groupCode })
+      .take(option.take)
+      .skip(option.skip)
+      .orderBy(option.order)
+      .getCount();
     return data;
   }
 
@@ -227,7 +255,7 @@ export class ItemsService {
         iprod: '%' + searchQuery + '%',
         idesc: '%' + searchQuery + '%',
         iactive: 'Y',
-      })      
+      })
       .take(option.take)
       .skip(option.skip)
       .orderBy(option.order)
