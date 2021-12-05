@@ -84,7 +84,7 @@ export class ItemGroupsController {
       take: parseInt(query?.limit) || 20,
       skip: parseInt(query?.offset) || 0,
       order: {
-        ['item.' + initQuerySortField]: initQuerySort,
+        [`item.${initQuerySortField}`]: initQuerySort,
         'item.iprod': 'DESC',
       },
     };

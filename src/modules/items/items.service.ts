@@ -35,7 +35,10 @@ export class ItemsService {
       .createQueryBuilder('item')
       .leftJoinAndSelect('item.unit', 'unit')
       .leftJoinAndSelect('item.brand', 'brand')
-      .leftJoinAndSelect('item.group', 'group')
+      .leftJoin('item.group', 'group')
+      .addSelect('group.igrcode')
+      .addSelect('group.igrdesc')
+      .addSelect('group.itycode')
       .take(option.take)
       .skip(option.skip)
       .orderBy(option.order)
@@ -48,7 +51,10 @@ export class ItemsService {
       .createQueryBuilder('item')
       .leftJoinAndSelect('item.unit', 'unit')
       .leftJoinAndSelect('item.brand', 'brand')
-      .leftJoinAndSelect('item.group', 'group')
+      .leftJoin('item.group', 'group')
+      .addSelect('group.igrcode')
+      .addSelect('group.igrdesc')
+      .addSelect('group.itycode')
       .where({ igrcode: groupCode })
       .take(option.take)
       .skip(option.skip)
@@ -57,20 +63,89 @@ export class ItemsService {
     return data;
   }
 
-  async countAllItemsByGroup(groupCode: string, option: BaseOptionParam): Promise<number> {
+  async getAllItemsByType(typeCode: string, option: BaseOptionParam): Promise<ItemEntity[]> {
     const data = await this.itemRepository
+      .createQueryBuilder('item')
+      .leftJoinAndSelect('item.unit', 'unit')
+      .leftJoinAndSelect('item.brand', 'brand')
+      .leftJoin('item.group', 'group')
+      .addSelect('group.igrcode')
+      .addSelect('group.igrdesc')
+      .addSelect('group.itycode')
+      .where('group.itycode = :typeCode', { typeCode })
+      .andWhere('item.iactive = :active', { active: 'Y' })
+      .take(option.take)
+      .skip(option.skip)
+      .orderBy(option.order)
+      .getMany();
+    return data;
+  }
+
+  async getAllItemsByBrand(brandCode: string, option: BaseOptionParam): Promise<ItemEntity[]> {
+    const data = await this.itemRepository
+      .createQueryBuilder('item')
+      .leftJoinAndSelect('item.unit', 'unit')
+      .leftJoinAndSelect('item.brand', 'brand')
+      .leftJoin('item.group', 'group')
+      .addSelect('group.igrcode')
+      .addSelect('group.igrdesc')
+      .addSelect('group.itycode')
+      .where('item.brncode = :brandCode', { brandCode })
+      .andWhere('item.iactive = :active', { active: 'Y' })
+      .take(option.take)
+      .skip(option.skip)
+      .orderBy(option.order)
+      .getMany();
+    return data;
+  }
+
+  async countAllItemsByGroup(groupCode: string, option: BaseOptionParam): Promise<number> {
+    const count = await this.itemRepository
       .createQueryBuilder('item')
       .leftJoinAndSelect('item.unit', 'unit')
       .leftJoinAndSelect('item.brand', 'brand')
       .leftJoinAndSelect('item.group', 'group')
       .where({ igrcode: groupCode })
+      .andWhere('item.iactive = :active', { active: 'Y' })
       .take(option.take)
       .skip(option.skip)
       .orderBy(option.order)
       .getCount();
-    return data;
+    return count;
   }
 
+  async countAllItemsByType(typeCode: string, option: BaseOptionParam): Promise<number> {
+    const count = await this.itemRepository
+      .createQueryBuilder('item')
+      .leftJoinAndSelect('item.unit', 'unit')
+      .leftJoinAndSelect('item.brand', 'brand')
+      .leftJoinAndSelect('item.group', 'group')
+      .where('group.itycode = :typeCode', { typeCode })
+      .andWhere('item.iactive = :active', { active: 'Y' })
+      .take(option.take)
+      .skip(option.skip)
+      .orderBy(option.order)
+      .getCount();
+    return count;
+  }
+
+  async countAllItemsByBrand(brandCode: string, option: BaseOptionParam): Promise<number> {
+    const count = await this.itemRepository
+      .createQueryBuilder('item')
+      .leftJoinAndSelect('item.unit', 'unit')
+      .leftJoinAndSelect('item.brand', 'brand')
+      .leftJoin('item.group', 'group')
+      .addSelect('group.igrcode')
+      .addSelect('group.igrdesc')
+      .addSelect('group.itycode')
+      .where('item.brncode = :brandCode', { brandCode })
+      .andWhere('item.iactive = :active', { active: 'Y' })
+      .take(option.take)
+      .skip(option.skip)
+      .orderBy(option.order)
+      .getCount();
+    return count;
+  }
   async getOneItem(barcode: string): Promise<ItemEntity> {
     const search = await this.itemRepository
       .createQueryBuilder('item')

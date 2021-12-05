@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { ItemTypeEntity } from 'src/modules/item-types/entities/item-type.entity';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 
 @Entity('item_group')
 export class ItemGroupEntity {
@@ -14,4 +15,8 @@ export class ItemGroupEntity {
   igractive: string; // char(1) COLLATE utf8_unicode_ci DEFAULT 'Y',
   @Column({ select: false })
   tblactive: string; // date DEFAULT NULL,
+
+  @ManyToOne((type) => ItemTypeEntity)
+  @JoinColumn({ name: 'itycode' })
+  type?: ItemTypeEntity;
 }

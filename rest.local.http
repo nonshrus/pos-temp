@@ -54,6 +54,8 @@ GET {{hostname}}/item_types
 GET {{hostname}}/item_types/02
 ### get all groups by types
 GET {{hostname}}/item_types/02/groups
+### get all item by types
+GET {{hostname}}/item_types/02/items
 
 ############ Controller Item Group ###############
 ### get all item group
@@ -68,8 +70,12 @@ GET {{hostname}}/item_groups/01001/items
 ### limit,offset,field:sort
 GET {{hostname}}/item_groups/01001/items?limit=1
 
+############ Controller Item Brand ###############
+### get all item by brand
+GET {{hostname}}/item_brands/00005/items
 
-### Controller Warehouses
+
+############ Controller Warehouses ###############
 ### get all warehouses
 GET {{hostname}}/warehouses HTTP/1.1
 
