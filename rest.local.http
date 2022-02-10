@@ -28,6 +28,8 @@ GET {{hostname}}/items/search?q=กล่อง HTTP/1.1
 ### search item from barcode and product name
 GET {{hostname}}/items/search?q=กล่อง&limit=100&offset=0 HTTP/1.1
 
+### search item by only barcode or product name | default limit 20
+GET {{hostname}}/items/search?barcode=กล่อง&product_name=กล่อง HTTP/1.1
 ### search item by only barcode  | default limit 20 and offset 0 1110008644 333 1110002250
 GET {{hostname}}/items/search?barcode=333 HTTP/1.1
 ### search item by only product name | default limit 20 and offset 0

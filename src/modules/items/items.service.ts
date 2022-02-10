@@ -239,6 +239,35 @@ export class ItemsService {
     return search;
   }
 
+  async searchMultiItemByBarcodeOrName(
+    barcode: string,
+    productName: string,
+    option: BaseOptionParam = { take: 10 },
+  ): Promise<any> {
+    // this.logger.log('search name ' + barcode);
+    const search = await this.itemBarcodeRepository
+      .createQueryBuilder('item_barcode')
+      .select('item_barcode.parcode')
+      .addSelect('item_barcode.barcode')
+      .addSelect('item.iprod')
+      .addSelect('item.idesc')
+      .addSelect('item.iscst')
+      .addSelect('item.ipunit1')
+      .addSelect('item.ipunit3')
+      .leftJoin('item_barcode.item', 'item')
+      .leftJoinAndSelect('item.unit', 'unit')
+      .leftJoinAndSelect('item.brand', 'brand')
+      .leftJoinAndSelect('item.group', 'group')
+      .where('item_barcode.barcode like :barcode OR item.idesc like :product_name ', {
+        barcode: '%' + barcode + '%',
+        product_name: '%' + productName + '%',
+      })
+      .addOrderBy('item.idesc', 'ASC')
+      .take(option.take)
+      .getMany();
+    return search;
+  }
+
   async searchMultiItemByBarcode(
     barcode: string,
     option: BaseOptionParam = { take: 10 },

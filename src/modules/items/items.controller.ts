@@ -148,6 +148,33 @@ export class ItemsController {
       }
     }
 
+    if (query?.barcode && query?.product_name) {
+      try {
+        const searchItem = await this.itemsService.searchMultiItemByBarcodeOrName(
+          query.barcode,
+          query?.product_name,
+          option,
+        );
+
+        const calculated = searchItem.map(async (prepareItem: any) => {
+          const multiBarcode = await this.itemsService.getMultiBarcodeByParcode(
+            prepareItem.parcode,
+          );
+
+          return {
+            ...prepareItem,
+            multi_barcode: multiBarcode,
+          };
+        });
+
+        const s = await Promise.all(calculated);
+
+        return { items: s };
+      } catch (error) {
+        this.logger.error(error);
+      }
+    }
+
     if (query?.barcode) {
       try {
         const searchItem = await this.itemsService.searchMultiItemByBarcode(query.barcode, option);

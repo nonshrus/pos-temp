@@ -5,6 +5,8 @@
 ### Controller Items  ###
 ### get item
 GET {{hostname}}/items HTTP/1.1
+### get item Infomation
+GET {{hostname}}/items/info?order=ipunit3:asc&limit=25&offset=0 HTTP/1.1
 
 ### get item one
 GET {{hostname}}/items/000040000 HTTP/1.1
@@ -21,6 +23,8 @@ GET {{hostname}}/items/search?q=0000400 HTTP/1.1
 
 ### search item from barcode and product name
 GET {{hostname}}/items/search?q=0000400001 HTTP/1.1
+### search item by only barcode or product name | default limit 20
+GET {{hostname}}/items/search?barcode=กล่อง&product_name=กล่อง HTTP/1.1
 ### search item from barcode and product name | default limit 20 and offset 0
 GET {{hostname}}/items/search?q=กล่อง HTTP/1.1
 ### search item from barcode and product name
