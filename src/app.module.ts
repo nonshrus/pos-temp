@@ -22,6 +22,7 @@ import { ItemTypesModule } from './modules/item-types/item-types.module';
 import { ItemGroupsModule } from './modules/item-groups/item-groups.module';
 import { ItemBrandsModule } from './modules/item-brands/item-brands.module';
 import { ItemMembersModule } from './modules/item-members/item-members.module';
+import { OrderSalesModule } from './modules/order-sales/order-sales.module';
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { ItemMembersModule } from './modules/item-members/item-members.module';
     ItemGroupsModule,
     ItemBrandsModule,
     ItemMembersModule,
+    OrderSalesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

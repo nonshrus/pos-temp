@@ -1,0 +1,24 @@
+@hostname=http://localhost:10117
+
+### Create Item of sale order General customer
+POST {{hostname}}/sales/orders/34115386/items
+content-type: application/json
+
+{
+    "barcode": "1110005032",
+    "sale_qty": "1.0",
+    "line_type": "N",
+    // อัตราส่วน/หน่วยนับหลัก
+    "unit_conversion": "1.0"
+}
+### Create Item of sale order member customer
+POST {{hostname}}/sales/orders/34115388/items
+content-type: application/json
+
+{
+    "barcode": "010033456",
+    "sale_qty": "1.0",
+    "line_type": "N"
+    // อัตราส่วน/หน่วยนับหลัก
+    // "unit_conversion": "1.0"
+}

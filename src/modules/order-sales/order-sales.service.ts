@@ -1,0 +1,179 @@
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { DateHelper } from '../../helpers/date.helper';
+import NumberUtils from '../../utils/number';
+import { Connection } from 'typeorm';
+import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
+import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
+import { ItemMember } from '../item-members/entities/item-member.entity';
+import { ItemEntity } from '../items/entities/item.entity';
+import { CreateSaleOrderItemDto } from './dto/create-sale-order-item.dto';
+import { ItemBarcodeEntity } from '../items/entities/item-barcode.entity';
+import { CreateSaleOrderDto } from './dto/create-sale-order.dto';
+
+@Injectable()
+export class OrderSalesService {
+  private logger = new Logger(OrderSalesService.name);
+
+  constructor(private myposConnection: Connection) {}
+
+  async createOrder(createSaleOrderDto: CreateSaleOrderDto) {
+    const { username, warehouse_code, pos_no, flag, customer_code, customer_branch_code } =
+      createSaleOrderDto;
+  }
+
+  async createOrderItem(orderId: number, createSaleOrderItemDto: CreateSaleOrderItemDto) {
+    const { sale_qty, unit_conversion, barcode } = createSaleOrderItemDto;
+
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const queryHeader = queryRunner.manager.findOneOrFail(BlHeaderEntity, {
+        where: { blh_pid: orderId },
+      });
+      const queryDetails = queryRunner.manager.find(BlDetailEntity, {
+        where: { blh_pid: orderId },
+      });
+      // const queryProduct = queryRunner.manager.findOne(ItemEntity, {
+      //   select: ['iprod', 'untcode', 'ipunit3', 'iacst'],
+      //   where: { iprod: barcode },
+      // });
+
+      const queryProduct = queryRunner.manager
+        .createQueryBuilder(ItemEntity, 'item')
+        .select(['iprod', 'untcode', 'ipunit3', 'iacst'])
+        .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
+        .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
+        .getRawOne();
+
+      const [orderSale, orderSaleDetails, product] = await Promise.all([
+        queryHeader,
+        queryDetails,
+        queryProduct,
+      ]);
+
+      if (!product) {
+        throw new NotFoundException('Product ' + barcode + ' not found');
+      }
+
+      const { blh_pid, sono, sotowhs, cstcode } = orderSale;
+      const { untcode, ipunit3, iacst } = product;
+      // const { soqty, untconv, sopricunit } = createBlDetailDto;
+
+      const price = ipunit3;
+      const cost = iacst;
+      const unitCode = untcode;
+      const saleQty = sale_qty;
+      const unitConversion = unit_conversion || 1.0;
+      const saleWarehouse = sotowhs;
+      const customerCode = cstcode;
+
+      const queryProductOnlyMember = queryRunner.manager.findOne(ItemMember, {
+        where: {
+          member_warehouse: saleWarehouse,
+          member_barcode: barcode,
+        },
+      });
+      const queryCountSeqNo = queryRunner.manager.count(BlDetailEntity, {
+        where: { blh_pid: orderId },
+      });
+
+      const [productOnlyMember, countSeqNo] = await Promise.all([
+        queryProductOnlyMember,
+        queryCountSeqNo,
+      ]);
+      const guestCustomer = '0000' || '00000';
+      const isCustomerMember = customerCode !== guestCustomer;
+      const isProductForMember = productOnlyMember?.member_barcode === barcode ? true : false;
+      const discount =
+        (isCustomerMember &&
+          isProductForMember &&
+          parseFloat(productOnlyMember?.member_discount)) ||
+        parseFloat('0.00');
+      const nextSeqNo = NumberUtils.numberFormatPrefix000(countSeqNo + 1);
+      const itemQty = parseFloat(saleQty) * parseFloat(unitConversion.toString());
+      const itemAmount = parseFloat(saleQty) * parseFloat(price.toString());
+
+      this.logger.log('Before create item of sale order');
+      const paramsNewItem = {
+        blh_pid: blh_pid,
+        iprod: barcode,
+        sono: sono,
+        sopricunit: NumberUtils.numberFormat2digit(price),
+        sopricdisc: (discount && NumberUtils.numberFormat2digit(discount)) || '0.00',
+        socstunit: NumberUtils.numberFormat2digit(cost),
+        untcode: unitCode,
+        untconv: NumberUtils.numberFormat2digit(unitConversion),
+        qty: NumberUtils.numberFormat2digit(itemQty),
+        soqty: NumberUtils.numberFormat2digit(parseFloat(saleQty)),
+        solineamt: NumberUtils.numberFormat2digit(itemAmount),
+        soserlno: nextSeqNo,
+        soinserttime: DateHelper.getTime(),
+        // soinserttime: getTimeTZAsiaBangkok(),
+      };
+      const newSoLineAmount = parseFloat(paramsNewItem.solineamt);
+      const lastTotalAmount = orderSaleDetails.reduce(
+        (sum, d) => parseFloat(d.solineamt) + sum,
+        0.0,
+      );
+      const nextTotalAmount = lastTotalAmount + newSoLineAmount;
+
+      this.logger.log(paramsNewItem);
+
+      const queryCreateDetail = queryRunner.manager.insert(BlDetailEntity, paramsNewItem);
+      const resCreateDetail = await queryCreateDetail;
+      this.logger.log('After create item of sale order');
+      const { bld_pid } = resCreateDetail.generatedMaps[0];
+      if (!bld_pid) {
+        throw new InternalServerErrorException('something wrong create item detail');
+      }
+
+      this.logger.log('Before update header');
+      const paramsUpdateHeader = {
+        soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
+      };
+
+      const queryUpdateHeader = queryRunner.manager.update(
+        BlHeaderEntity,
+        {
+          blh_pid: blh_pid,
+        },
+        paramsUpdateHeader,
+      );
+      await queryUpdateHeader;
+      this.logger.log('After update header');
+
+      const queryGetLastUpdate = queryRunner.manager.findOneOrFail(BlDetailEntity, {
+        bld_pid: bld_pid,
+      });
+      const resGetLastUpdate = await queryGetLastUpdate;
+
+      await queryRunner.commitTransaction();
+
+      return resGetLastUpdate;
+    } catch (error) {
+      this.logger.error(error);
+      await queryRunner.rollbackTransaction();
+
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new BadRequestException('duplicate entity');
+      }
+
+      if (error.status === 404) {
+        throw new NotFoundException(error.message);
+      }
+
+      throw new InternalServerErrorException('something wrong');
+    } finally {
+      await queryRunner.release();
+    }
+  }
+}
