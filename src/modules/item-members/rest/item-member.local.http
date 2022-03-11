@@ -1,0 +1,6 @@
+@hostname=http://localhost:3000
+
+### Get All Item Only Warehouse
+GET {{hostname}}/warehouses/001/items
+### Get All Item Only Warehouse {limit:20, page:2}
+GET {{hostname}}/warehouses/001/items?page=1
