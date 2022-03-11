@@ -15,16 +15,61 @@ import { ItemEntity } from '../items/entities/item.entity';
 import { CreateSaleOrderItemDto } from './dto/create-sale-order-item.dto';
 import { ItemBarcodeEntity } from '../items/entities/item-barcode.entity';
 import { CreateSaleOrderDto } from './dto/create-sale-order.dto';
+import { RunningService } from '../running/running.service';
+import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
 
 @Injectable()
 export class OrderSalesService {
   private logger = new Logger(OrderSalesService.name);
 
-  constructor(private myposConnection: Connection) {}
+  constructor(
+    private readonly myposConnection: Connection,
+    private readonly runningService: RunningService,
+    private readonly blHeaderRepository: BlHeaderRepository,
+  ) {}
 
   async createOrder(createSaleOrderDto: CreateSaleOrderDto) {
+    this.logger.log('[service] Create sale order');
     const { username, warehouse_code, pos_no, flag, customer_code, customer_branch_code } =
       createSaleOrderDto;
+
+    try {
+      const dateFormat = DateHelper.getDateFormatYYMMDD();
+      // const dateFormat = getDateTHFormatYYMMDD();
+      const whsCodeFormat = NumberUtils.numberFormatPrefix000(parseInt(warehouse_code));
+
+      const runningType = 'BL';
+      const runningNo = await this.runningService.getRunningNo(
+        warehouse_code,
+        pos_no.toString(),
+        runningType,
+      );
+      const runningNoFormat = NumberUtils.numberFormatPrefix0000(parseInt(runningNo));
+
+      const customerGuest = '0000';
+      const customerBranch = '00000';
+      const soFlag = 'P';
+
+      const order = new BlHeaderEntity();
+
+      order.sono = `BL${whsCodeFormat}${pos_no}-${dateFormat}-${runningNoFormat}`;
+      order.sodate = DateHelper.getDateTimeFormat00();
+      order.soduedate = DateHelper.getDateTimeFormat();
+      order.sotime = DateHelper.getTime();
+
+      order.uname = username;
+      order.cstcode = customer_code || customerGuest;
+      order.cstbcode = customer_branch_code || customerBranch;
+
+      order.soflag = flag || soFlag;
+      order.sotowhs = warehouse_code;
+      order.soposno = pos_no.toString();
+
+      this.logger.log('new sono ' + order.sono);
+
+      const createOrderSale = await this.blHeaderRepository.save(order);
+      return createOrderSale;
+    } catch (error) {}
   }
 
   async createOrderItem(orderId: number, createSaleOrderItemDto: CreateSaleOrderItemDto) {

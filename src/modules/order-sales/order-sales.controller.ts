@@ -17,10 +17,11 @@ export class OrderSalesController {
   constructor(private readonly orderSaleService: OrderSalesService) {}
   @Post('/')
   @UsePipes(new ValidationPipe({ transform: true }))
-  createOrder(@Body() createSaleOrderDto: CreateSaleOrderDto) {
+  async createOrder(@Body() createSaleOrderDto: CreateSaleOrderDto) {
+    const item = await this.orderSaleService.createOrder(createSaleOrderDto);
     return {
       message: 'Create order successfully',
-      data: createSaleOrderDto,
+      data: item,
     };
   }
 

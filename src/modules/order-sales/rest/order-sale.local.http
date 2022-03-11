@@ -7,7 +7,7 @@ Content-Type:  application/json
 
 {
       "username": "99101",
-      "pos_no": 1,
+      "pos_no": 3,
       "warehouse_code": "001"
 }
 
