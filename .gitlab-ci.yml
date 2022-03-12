@@ -16,9 +16,9 @@ build_testing:
     - docker_testing
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
-  image: docker:20.10.1
+  image: docker:20.10.12
   services:
-    - docker:20.10.1-dind
+    - docker:20.10.12-dind
   before_script:
     - echo "login docker gitlab registry"
     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
@@ -61,9 +61,9 @@ build:
     - docker
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
-  image: docker:20.10.1
+  image: docker:20.10.12
   services:
-    - docker:20.10.1-dind
+    - docker:20.10.12-dind
   before_script:
     - echo "login docker gitlab registry"
     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
@@ -81,20 +81,20 @@ deploy_production:
   tags:
     - shell
   before_script:
-    - sudo chown -R gitlab-runner:gitlab-runner /home/gitlab-runner
+    # - sudo chown -R gitlab-runner:gitlab-runner /home/gitlab-runner
     - echo "login docker gitlab registry"
-    - sudo docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
+    - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
   script:
     # fetches the latest image (not failing if image is not found)
     # builds the project, passing proxy variables, and vcs vars for LABEL
     # notice the cache-from, which is going to use the image we just pulled locally
     # the built image is tagged locally with the commit SHA, and then pushed to
     # the GitLab registry
-    - sudo docker pull $IMAGE_TAG
-    - sudo docker container rm -f $APP_CONTAINER_NAME || true
-    - sudo docker-compose -f docker-compose-prod.yml down || true
-    - sudo docker-compose -f docker-compose-prod.yml up -d
-    - sudo docker image prune -f
+    - docker pull $IMAGE_TAG
+    - docker container rm -f $APP_CONTAINER_NAME || true
+    - docker-compose -f docker-compose-prod.yml down || true
+    - docker-compose -f docker-compose-prod.yml up -d
+    - docker image prune -f
   environment:
     name: production
   # when: manual
