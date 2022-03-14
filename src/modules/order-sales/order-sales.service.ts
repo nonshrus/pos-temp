@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  HttpException,
+  HttpStatus,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -17,6 +19,7 @@ import { ItemBarcodeEntity } from '../items/entities/item-barcode.entity';
 import { CreateSaleOrderDto } from './dto/create-sale-order.dto';
 import { RunningService } from '../running/running.service';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
+import { UpdateSaleOrderDto } from './dto/update-sale-order.dto';
 
 @Injectable()
 export class OrderSalesService {
@@ -27,6 +30,14 @@ export class OrderSalesService {
     private readonly runningService: RunningService,
     private readonly blHeaderRepository: BlHeaderRepository,
   ) {}
+
+  async getOrder(orderId: number) {
+    return this.blHeaderRepository.findOne({ blh_pid: orderId });
+  }
+
+  async getOrderAndItems(orderId: number) {
+    return this.blHeaderRepository.findOne({ relations: ['items'], where: { blh_pid: orderId } });
+  }
 
   async createOrder(createSaleOrderDto: CreateSaleOrderDto) {
     this.logger.log('[service] Create sale order');
@@ -219,6 +230,58 @@ export class OrderSalesService {
       throw new InternalServerErrorException('something wrong');
     } finally {
       await queryRunner.release();
+    }
+  }
+
+  async updateOrder(orderId: number, body: UpdateSaleOrderDto) {
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const queryHeader = queryRunner.manager.findOne(BlHeaderEntity, {
+        where: { blh_pid: orderId },
+      });
+
+      const [foundOrder] = await Promise.all([queryHeader]);
+
+      if (!foundOrder) {
+        throw new HttpException('Not found Order ' + orderId, HttpStatus.NOT_FOUND);
+      }
+
+      const { username, warehouse_code, pos_no, flag, customer_code, customer_branch_code } = body;
+
+      const paramsToUpdate: Partial<BlHeaderEntity> = {};
+      if (username) paramsToUpdate.uname = username;
+      if (flag) paramsToUpdate.soflag = flag;
+      if (customer_code) paramsToUpdate.cstcode = customer_code;
+      if (customer_branch_code) paramsToUpdate.cstbcode = customer_branch_code;
+      if (pos_no) paramsToUpdate.soposno = pos_no.toString();
+      if (warehouse_code) paramsToUpdate.sotowhs = warehouse_code;
+
+      const queryUpdateOrder = queryRunner.manager
+        .createQueryBuilder()
+        .update(BlHeaderEntity)
+        .set(paramsToUpdate)
+        .where('blh_pid = :id', { id: orderId })
+        .execute();
+
+      await queryUpdateOrder;
+      this.logger.log(`Update Order ${orderId} successfully `);
+      await queryRunner.commitTransaction();
+      return true;
+    } catch (error) {
+      this.logger.error(error);
+      await queryRunner.rollbackTransaction();
+      return false;
+      // if (error.status === 404) {
+      //   throw new NotFoundException(error.message);
+      // }
+
+      // throw new InternalServerErrorException('something wrong');
+    } finally {
+      queryRunner.release();
     }
   }
 }
