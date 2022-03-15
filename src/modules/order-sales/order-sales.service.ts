@@ -13,7 +13,7 @@ import { Connection, In } from 'typeorm';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { ItemMember } from '../item-members/entities/item-member.entity';
-import { ItemEntity } from '../items/entities/item.entity';
+import { ItemEntity, ItemUnit } from '../items/entities/item.entity';
 import { CreateSaleOrderItemDto } from './dto/create-sale-order-item.dto';
 import { ItemBarcodeEntity } from '../items/entities/item-barcode.entity';
 import { CreateSaleOrderDto } from './dto/create-sale-order.dto';
@@ -21,6 +21,8 @@ import { RunningService } from '../running/running.service';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
 import { UpdateSaleOrderDto } from './dto/update-sale-order.dto';
 import { CustomerEntity } from '../customers/entities/customer.entity';
+import { UnitEntity } from '../items/entities/unit.entity';
+import { ItemUnitEntity } from '../items/entities/item-unit.entity';
 
 @Injectable()
 export class OrderSalesService {
@@ -37,7 +39,47 @@ export class OrderSalesService {
   }
 
   async getOrderAndItems(orderId: number) {
-    return this.blHeaderRepository.findOne({ relations: ['items'], where: { blh_pid: orderId } });
+    const [order, items] = await Promise.all([
+      this.blHeaderRepository.findOne({
+        where: { blh_pid: orderId },
+      }),
+      this.getOrderItems(orderId),
+    ]);
+
+    return { ...order, items: items };
+  }
+
+  async getProduct(barcode: string) {
+    return this.myposConnection.manager
+      .createQueryBuilder(ItemEntity, 'item')
+      .select(['iprod', 'untcode', 'ipunit3', 'iacst', 'idesc'])
+      .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
+      .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
+      .getRawOne();
+  }
+
+  async getOrderItems(orderId: number) {
+    const items = await this.myposConnection.manager.find(BlDetailEntity, {
+      relations: ['unit'],
+      where: { blh_pid: orderId },
+    });
+
+    const itemHasProduct = await Promise.all(
+      items.map(async (item) => {
+        const barcode = item.iprod;
+        const product = await this.getProduct(barcode);
+        return { ...item, product: product };
+      }),
+    );
+
+    return itemHasProduct;
+
+    // .createQueryBuilder(BlDetailEntity, 'item')
+    // // .select('iprod')
+    // // .addSelect(['unit.untcode', 'unit.untdesc'])
+    // // .innerJoin(ItemUnitEntity, 'unit', 'unit.untcode = item.untcode')
+    // .where({ blh_pid: orderId })
+    // .getMany()
   }
 
   async createOrder(createSaleOrderDto: CreateSaleOrderDto) {
@@ -323,8 +365,9 @@ export class OrderSalesService {
             ]);
 
             const price = foundOrderItem.sopricunit;
+            let lineType = foundOrderItem.solinetype;
+            // Customer checking
             const customerCode = foundCustomer?.cstcode;
-
             const guestCustomer = '0000' || '00000';
             const isCustomerMember = (foundCustomer && customerCode !== guestCustomer) || false;
             if (isCustomerMember) {
@@ -333,6 +376,7 @@ export class OrderSalesService {
               this.logger.log(`Customer ${customer_code} is not member`);
             }
 
+            // Product member Checking
             const isProductForMember =
               FoundProductOnlyMember?.member_barcode === barcode ? true : false;
             const discountPercent = parseFloat(FoundProductOnlyMember?.member_discount) || 0.0;
@@ -343,23 +387,27 @@ export class OrderSalesService {
                 isProductForMember &&
                 NumberUtils.numberFormat2digit(discountAmount)) ||
               '0.00';
+
+            if (isCustomerMember && isProductForMember) {
+              lineType = 'H';
+            } else {
+              if (lineType === 'H') {
+                lineType = 'D';
+              }
+            }
+
+            // Amount Of item
             const itemAmount =
               parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
 
+            // Param To Update Item
             const paramsToUpdateItem: Partial<BlDetailEntity> = {
               sopricunit: NumberUtils.numberFormat2digit(parseFloat(price)),
               sopricdisc: priceDiscount,
               solineamt: NumberUtils.numberFormat2digit(itemAmount),
               // soinserttime: DateHelper.getTime(),
+              solinetype: lineType,
             };
-
-            if (isCustomerMember && isProductForMember) {
-              paramsToUpdateItem.solinetype = 'H';
-            } else {
-              if (foundOrderItem.solinetype === 'H') {
-                paramsToUpdateItem.solinetype = 'D';
-              }
-            }
 
             await queryRunner.manager.update(
               BlDetailEntity,

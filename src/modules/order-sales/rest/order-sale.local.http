@@ -1,6 +1,9 @@
 @hostname=http://localhost:10117
 
 
+### get sale order with order id
+GET {{hostname}}/sales/orders/34115394
+
 ### V2 Create sale order general customer
 POST {{hostname}}/sales/orders/ HTTP/1.1
 Content-Type:  application/json

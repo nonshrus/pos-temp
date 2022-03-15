@@ -19,6 +19,33 @@ import { OrderSalesService } from './order-sales.service';
 @Controller('sales/orders')
 export class OrderSalesController {
   constructor(private readonly orderSaleService: OrderSalesService) {}
+
+  @Get('/:order_id')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async getOrder(@Param('order_id') orderId: number) {
+    const foundOrder = await this.orderSaleService.getOrder(orderId);
+    if (!foundOrder) {
+      throw new HttpException(`Not found order ${orderId}`, HttpStatus.NOT_FOUND);
+    }
+    const order = await this.orderSaleService.getOrderAndItems(orderId);
+    return {
+      data: order,
+    };
+  }
+
+  @Get('/:order_id/items')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async getOrderItems(@Param('order_id') orderId: number) {
+    const foundOrder = await this.orderSaleService.getOrder(orderId);
+    if (!foundOrder) {
+      throw new HttpException(`Not found order ${orderId}`, HttpStatus.NOT_FOUND);
+    }
+    const items = await this.orderSaleService.getOrderItems(orderId);
+    return {
+      data: items,
+    };
+  }
+
   @Post('/')
   @UsePipes(new ValidationPipe({ transform: true }))
   async createOrder(@Body() createSaleOrderDto: CreateSaleOrderDto) {
