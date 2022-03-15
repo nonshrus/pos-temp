@@ -1,5 +1,8 @@
 @hostname=http://localhost:10117
 
+### get order items for order
+GET {{hostname}}/sales/orders/34115394/items
+
 ### Create Item of sale order General customer
 POST {{hostname}}/sales/orders/34115386/items
 content-type: application/json
@@ -12,7 +15,7 @@ content-type: application/json
     "unit_conversion": "1.0"
 }
 ### Create Item of sale order member customer
-POST {{hostname}}/sales/orders/34115388/items
+POST {{hostname}}/sales/orders/34115394/items
 content-type: application/json
 
 {
