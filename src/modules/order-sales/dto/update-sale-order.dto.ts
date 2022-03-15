@@ -5,4 +5,5 @@ export class UpdateSaleOrderDto {
   flag?: string; // ประเภทการขาย (H=wholesale , P=retailsale/piece)
   customer_code?: string;
   customer_branch_code?: string;
+  remark?: string;
 }

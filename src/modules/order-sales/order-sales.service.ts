@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { DateHelper } from '../../helpers/date.helper';
 import NumberUtils from '../../utils/number';
-import { Connection } from 'typeorm';
+import { Connection, In } from 'typeorm';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { ItemMember } from '../item-members/entities/item-member.entity';
@@ -20,6 +20,7 @@ import { CreateSaleOrderDto } from './dto/create-sale-order.dto';
 import { RunningService } from '../running/running.service';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
 import { UpdateSaleOrderDto } from './dto/update-sale-order.dto';
+import { CustomerEntity } from '../customers/entities/customer.entity';
 
 @Injectable()
 export class OrderSalesService {
@@ -149,22 +150,25 @@ export class OrderSalesService {
       const guestCustomer = '0000' || '00000';
       const isCustomerMember = customerCode !== guestCustomer;
       const isProductForMember = productOnlyMember?.member_barcode === barcode ? true : false;
-      const discount =
+      const discountPercent = parseFloat(productOnlyMember?.member_discount) || 0.0;
+      const discountAmount = discountPercent >= 1 && parseFloat(price) / discountPercent;
+      const priceDiscount =
         (isCustomerMember &&
           isProductForMember &&
-          parseFloat(productOnlyMember?.member_discount)) ||
-        parseFloat('0.00');
+          NumberUtils.numberFormat2digit(discountAmount)) ||
+        '0.00';
       const nextSeqNo = NumberUtils.numberFormatPrefix000(countSeqNo + 1);
       const itemQty = parseFloat(saleQty) * parseFloat(unitConversion.toString());
-      const itemAmount = parseFloat(saleQty) * parseFloat(price.toString());
+      const itemAmount =
+        parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
 
       this.logger.log('Before create item of sale order');
-      const paramsNewItem = {
+      const paramsNewItem: Partial<BlDetailEntity> = {
         blh_pid: blh_pid,
         iprod: barcode,
         sono: sono,
         sopricunit: NumberUtils.numberFormat2digit(price),
-        sopricdisc: (discount && NumberUtils.numberFormat2digit(discount)) || '0.00',
+        sopricdisc: priceDiscount,
         socstunit: NumberUtils.numberFormat2digit(cost),
         untcode: unitCode,
         untconv: NumberUtils.numberFormat2digit(unitConversion),
@@ -175,6 +179,11 @@ export class OrderSalesService {
         soinserttime: DateHelper.getTime(),
         // soinserttime: getTimeTZAsiaBangkok(),
       };
+
+      if (isCustomerMember && isProductForMember) {
+        paramsNewItem.solinetype = 'H';
+      }
+
       const newSoLineAmount = parseFloat(paramsNewItem.solineamt);
       const lastTotalAmount = orderSaleDetails.reduce(
         (sum, d) => parseFloat(d.solineamt) + sum,
@@ -234,6 +243,7 @@ export class OrderSalesService {
   }
 
   async updateOrder(orderId: number, body: UpdateSaleOrderDto) {
+    this.logger.log(`Starting Update Order ${orderId} `);
     const queryRunner = this.myposConnection.createQueryRunner();
 
     try {
@@ -250,8 +260,16 @@ export class OrderSalesService {
         throw new HttpException('Not found Order ' + orderId, HttpStatus.NOT_FOUND);
       }
 
-      const { username, warehouse_code, pos_no, flag, customer_code, customer_branch_code } = body;
-
+      const {
+        username,
+        warehouse_code,
+        pos_no,
+        flag,
+        customer_code,
+        customer_branch_code,
+        remark,
+      } = body;
+      // step 1: Update Header
       const paramsToUpdate: Partial<BlHeaderEntity> = {};
       if (username) paramsToUpdate.uname = username;
       if (flag) paramsToUpdate.soflag = flag;
@@ -259,6 +277,7 @@ export class OrderSalesService {
       if (customer_branch_code) paramsToUpdate.cstbcode = customer_branch_code;
       if (pos_no) paramsToUpdate.soposno = pos_no.toString();
       if (warehouse_code) paramsToUpdate.sotowhs = warehouse_code;
+      if (remark) paramsToUpdate.soremark = remark;
 
       const queryUpdateOrder = queryRunner.manager
         .createQueryBuilder()
@@ -269,6 +288,112 @@ export class OrderSalesService {
 
       await queryUpdateOrder;
       this.logger.log(`Update Order ${orderId} successfully `);
+
+      // FIXME: 2. After customer change checking discount for customer member
+      if (customer_code) {
+        const queryHeader = queryRunner.manager.findOne(BlHeaderEntity, {
+          where: { blh_pid: orderId },
+        });
+        const queryOrderItems = queryRunner.manager.find(BlDetailEntity, {
+          where: { blh_pid: orderId },
+        });
+        const [foundOrder, foundOrderItems] = await Promise.all([queryHeader, queryOrderItems]);
+
+        let orderTotalAmount = 0;
+
+        await Promise.all(
+          foundOrderItems.map(async (foundOrderItem) => {
+            const barcode = foundOrderItem.iprod;
+            const saleQty = foundOrderItem.soqty;
+
+            const queryProductsOnlyMember = queryRunner.manager.findOne(ItemMember, {
+              where: {
+                member_warehouse: foundOrder.sotowhs,
+                member_barcode: barcode,
+              },
+            });
+            const queryCustomer = queryRunner.manager.findOne(CustomerEntity, {
+              where: {
+                cstcode: customer_code,
+              },
+            });
+            const [FoundProductOnlyMember, foundCustomer] = await Promise.all([
+              queryProductsOnlyMember,
+              queryCustomer,
+            ]);
+
+            const price = foundOrderItem.sopricunit;
+            const customerCode = foundCustomer?.cstcode;
+
+            const guestCustomer = '0000' || '00000';
+            const isCustomerMember = (foundCustomer && customerCode !== guestCustomer) || false;
+            if (isCustomerMember) {
+              this.logger.log(`Customer ${customer_code} is member`);
+            } else {
+              this.logger.log(`Customer ${customer_code} is not member`);
+            }
+
+            const isProductForMember =
+              FoundProductOnlyMember?.member_barcode === barcode ? true : false;
+            const discountPercent = parseFloat(FoundProductOnlyMember?.member_discount) || 0.0;
+            const discountAmount = discountPercent >= 1 && parseFloat(price) / discountPercent;
+
+            const priceDiscount =
+              (isCustomerMember &&
+                isProductForMember &&
+                NumberUtils.numberFormat2digit(discountAmount)) ||
+              '0.00';
+            const itemAmount =
+              parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
+
+            const paramsToUpdateItem: Partial<BlDetailEntity> = {
+              sopricunit: NumberUtils.numberFormat2digit(parseFloat(price)),
+              sopricdisc: priceDiscount,
+              solineamt: NumberUtils.numberFormat2digit(itemAmount),
+              // soinserttime: DateHelper.getTime(),
+            };
+
+            if (isCustomerMember && isProductForMember) {
+              paramsToUpdateItem.solinetype = 'H';
+            } else {
+              if (foundOrderItem.solinetype === 'H') {
+                paramsToUpdateItem.solinetype = 'D';
+              }
+            }
+
+            await queryRunner.manager.update(
+              BlDetailEntity,
+              {
+                bld_pid: foundOrderItem.bld_pid,
+              },
+              paramsToUpdateItem,
+            );
+
+            orderTotalAmount += itemAmount;
+          }),
+        );
+        const nextTotalAmount = orderTotalAmount;
+
+        // Update last soamount
+        const paramsUpdateHeader = {
+          soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
+        };
+
+        await queryRunner.manager.update(
+          BlHeaderEntity,
+          {
+            blh_pid: orderId,
+          },
+          paramsUpdateHeader,
+        );
+
+        const queryGetLastUpdate = queryRunner.manager.findOne(BlHeaderEntity, {
+          blh_pid: orderId,
+        });
+        const resGetLastUpdate = await queryGetLastUpdate;
+        this.logger.log('After Update completed', resGetLastUpdate);
+      }
+
       await queryRunner.commitTransaction();
       return true;
     } catch (error) {
