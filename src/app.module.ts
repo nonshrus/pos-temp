@@ -23,6 +23,7 @@ import { ItemGroupsModule } from './modules/item-groups/item-groups.module';
 import { ItemBrandsModule } from './modules/item-brands/item-brands.module';
 import { ItemMembersModule } from './modules/item-members/item-members.module';
 import { OrderSalesModule } from './modules/order-sales/order-sales.module';
+import { ProductsModule } from './modules/products/products.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { OrderSalesModule } from './modules/order-sales/order-sales.module';
     ItemBrandsModule,
     ItemMembersModule,
     OrderSalesModule,
+    ProductsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

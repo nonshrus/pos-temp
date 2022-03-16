@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -9,11 +10,11 @@ import {
 } from '@nestjs/common';
 import { DateHelper } from '../../helpers/date.helper';
 import NumberUtils from '../../utils/number';
-import { Connection, In } from 'typeorm';
+import { Connection } from 'typeorm';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { ItemMember } from '../item-members/entities/item-member.entity';
-import { ItemEntity, ItemUnit } from '../items/entities/item.entity';
+import { ItemEntity } from '../items/entities/item.entity';
 import { CreateSaleOrderItemDto } from './dto/create-sale-order-item.dto';
 import { ItemBarcodeEntity } from '../items/entities/item-barcode.entity';
 import { CreateSaleOrderDto } from './dto/create-sale-order.dto';
@@ -21,8 +22,6 @@ import { RunningService } from '../running/running.service';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
 import { UpdateSaleOrderDto } from './dto/update-sale-order.dto';
 import { CustomerEntity } from '../customers/entities/customer.entity';
-import { UnitEntity } from '../items/entities/unit.entity';
-import { ItemUnitEntity } from '../items/entities/item-unit.entity';
 
 @Injectable()
 export class OrderSalesService {
@@ -49,15 +48,6 @@ export class OrderSalesService {
     return { ...order, items: items };
   }
 
-  async getProduct(barcode: string) {
-    return this.myposConnection.manager
-      .createQueryBuilder(ItemEntity, 'item')
-      .select(['iprod', 'untcode', 'ipunit3', 'iacst', 'idesc'])
-      .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
-      .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
-      .getRawOne();
-  }
-
   async getOrderItems(orderId: number) {
     const items = await this.myposConnection.manager.find(BlDetailEntity, {
       relations: ['unit'],
@@ -73,13 +63,38 @@ export class OrderSalesService {
     );
 
     return itemHasProduct;
+  }
 
-    // .createQueryBuilder(BlDetailEntity, 'item')
-    // // .select('iprod')
-    // // .addSelect(['unit.untcode', 'unit.untdesc'])
-    // // .innerJoin(ItemUnitEntity, 'unit', 'unit.untcode = item.untcode')
-    // .where({ blh_pid: orderId })
-    // .getMany()
+  async getProduct(barcode: string) {
+    return this.myposConnection.manager
+      .createQueryBuilder(ItemEntity, 'item')
+      .select(['iprod', 'untcode', 'ipunit3', 'iacst', 'idesc'])
+      .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
+      .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
+      .getRawOne();
+  }
+
+  // async getProductPriceMember(warehouse: string, barcode: string) {}
+
+  async getPriceDiscountOnlyMember(warehouseCode: string, barcode: string) {
+    const priceDiscountOnlyMember = await this.myposConnection.manager.findOne(ItemMember, {
+      where: {
+        member_warehouse: warehouseCode,
+        member_barcode: barcode,
+      },
+    });
+
+    return priceDiscountOnlyMember;
+  }
+
+  async getPriceDiscountsOnlyMember(warehouseCode: string) {
+    const priceDiscountOnlyMember = await this.myposConnection.manager.find(ItemMember, {
+      where: {
+        member_warehouse: warehouseCode,
+      },
+    });
+
+    return priceDiscountOnlyMember;
   }
 
   async createOrder(createSaleOrderDto: CreateSaleOrderDto) {
@@ -89,7 +104,6 @@ export class OrderSalesService {
 
     try {
       const dateFormat = DateHelper.getDateFormatYYMMDD();
-      // const dateFormat = getDateTHFormatYYMMDD();
       const whsCodeFormat = NumberUtils.numberFormatPrefix000(parseInt(warehouse_code));
 
       const runningType = 'BL';
@@ -141,10 +155,6 @@ export class OrderSalesService {
       const queryDetails = queryRunner.manager.find(BlDetailEntity, {
         where: { blh_pid: orderId },
       });
-      // const queryProduct = queryRunner.manager.findOne(ItemEntity, {
-      //   select: ['iprod', 'untcode', 'ipunit3', 'iacst'],
-      //   where: { iprod: barcode },
-      // });
 
       const queryProduct = queryRunner.manager
         .createQueryBuilder(ItemEntity, 'item')
@@ -165,7 +175,6 @@ export class OrderSalesService {
 
       const { blh_pid, sono, sotowhs, cstcode } = orderSale;
       const { untcode, ipunit3, iacst } = product;
-      // const { soqty, untconv, sopricunit } = createBlDetailDto;
 
       const price = ipunit3;
       const cost = iacst;
@@ -219,7 +228,6 @@ export class OrderSalesService {
         solineamt: NumberUtils.numberFormat2digit(itemAmount),
         soserlno: nextSeqNo,
         soinserttime: DateHelper.getTime(),
-        // soinserttime: getTimeTZAsiaBangkok(),
       };
 
       if (isCustomerMember && isProductForMember) {
@@ -271,7 +279,7 @@ export class OrderSalesService {
       await queryRunner.rollbackTransaction();
 
       if (error.code === 'ER_DUP_ENTRY') {
-        throw new BadRequestException('duplicate entity');
+        throw new ConflictException('duplicate id');
       }
 
       if (error.status === 404) {
@@ -405,7 +413,6 @@ export class OrderSalesService {
               sopricunit: NumberUtils.numberFormat2digit(parseFloat(price)),
               sopricdisc: priceDiscount,
               solineamt: NumberUtils.numberFormat2digit(itemAmount),
-              // soinserttime: DateHelper.getTime(),
               solinetype: lineType,
             };
 
@@ -448,11 +455,6 @@ export class OrderSalesService {
       this.logger.error(error);
       await queryRunner.rollbackTransaction();
       return false;
-      // if (error.status === 404) {
-      //   throw new NotFoundException(error.message);
-      // }
-
-      // throw new InternalServerErrorException('something wrong');
     } finally {
       queryRunner.release();
     }
