@@ -1,0 +1,30 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { ItemUnitEntity } from '../items/entities/item-unit.entity';
+import { ItemBarcodeRepository } from '../items/repositories/item-barcode.repository';
+import { ItemDiscountRepository } from '../items/repositories/item-discount.repository';
+import { ItemExchangeRepository } from '../items/repositories/item-exchange.repository';
+import { ItemLineDiscountRepository } from '../items/repositories/item-line-discount.repository';
+import { ItemSetRepository } from '../items/repositories/item-set.repository';
+import { ItemRepository } from '../items/repositories/item.repository';
+import { UnitRepository } from '../items/repositories/unit.repository';
+import { ProductsController } from './products.controller';
+import { ProductsService } from './products.service';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([
+      ItemBarcodeRepository,
+      ItemUnitEntity,
+      ItemRepository,
+      ItemDiscountRepository,
+      ItemLineDiscountRepository,
+      ItemSetRepository,
+      ItemExchangeRepository,
+      UnitRepository,
+    ]),
+  ],
+  controllers: [ProductsController],
+  providers: [ProductsService],
+})
+export class ProductsModule {}

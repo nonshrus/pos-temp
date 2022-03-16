@@ -1,0 +1,10 @@
+@hostname=http://localhost:10117
+
+### Get All Products
+GET {{hostname}}/products
+### Get All Products limit page
+GET {{hostname}}/products?limit=20&page=2
+### Get Products Only member
+GET {{hostname}}/products?warehouse_code=001&only_member=true
+### Get Products Only member limit page
+GET {{hostname}}/products?warehouse_code=001&only_member=true&limit=20&page=2
