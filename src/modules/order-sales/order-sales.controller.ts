@@ -28,9 +28,7 @@ export class OrderSalesController {
       throw new HttpException(`Not found order ${orderId}`, HttpStatus.NOT_FOUND);
     }
     const order = await this.orderSaleService.getOrderAndItems(orderId);
-    return {
-      data: order,
-    };
+    return order;
   }
 
   @Get('/:order_id/items')
