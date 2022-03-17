@@ -459,4 +459,8 @@ export class OrderSalesService {
       queryRunner.release();
     }
   }
+
+  updateOrderItem() {
+    return false;
+  }
 }

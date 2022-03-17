@@ -83,4 +83,21 @@ export class OrderSalesController {
       data: order,
     };
   }
+
+  @Patch('/:order_id/items/:item_id')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async updateOrderItemSomeField(
+    @Param('order_id') orderId: number,
+    @Param('item_id') itemId: number,
+    @Body() updateBody: UpdateSaleOrderDto,
+  ) {
+    if (!Object.keys(updateBody).length) {
+      throw new HttpException(
+        'Not found field To update ' + orderId + ' item ' + itemId,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    // Update item
+  }
 }
