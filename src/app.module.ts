@@ -24,6 +24,7 @@ import { ItemBrandsModule } from './modules/item-brands/item-brands.module';
 import { ItemMembersModule } from './modules/item-members/item-members.module';
 import { OrderSalesModule } from './modules/order-sales/order-sales.module';
 import { ProductsModule } from './modules/products/products.module';
+import { CouponsModule } from './modules/coupons/coupons.module';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { ProductsModule } from './modules/products/products.module';
     ItemMembersModule,
     OrderSalesModule,
     ProductsModule,
+    CouponsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
