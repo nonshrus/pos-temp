@@ -13,7 +13,10 @@ import { ItemSetRepository } from 'src/modules/items/repositories/item-set.repos
 import { ItemRepository } from 'src/modules/items/repositories/item.repository';
 import { UnitRepository } from 'src/modules/items/repositories/unit.repository';
 import { Connection } from 'typeorm';
-import { ProductOnlyMember } from './model/product.model';
+import { ProductMemberResponseDto } from './dto/product-member-response.dto';
+import { ProductMemberDto } from './dto/product-member.dto';
+import { ProductDto } from './dto/product.dto';
+import { ProductsResponseDto } from './dto/products-response.dto';
 
 @Injectable()
 export class ProductsService {
@@ -37,35 +40,22 @@ export class ProductsService {
   }
 
   async getProductWithBarcode(barcode: string): Promise<ItemEntity> {
-    return (
-      this.myposConnection.manager
-        .createQueryBuilder(ItemEntity, 'item')
-        .select([
-          'iprod',
-          'idesc',
-          'ipunit3',
-          'iacst',
-          'untcode',
-          'brncode',
-          'igrcode',
-          'iactive',
-          'istatus',
-        ])
-        // .addSelect('item.iprod', 'iprod')
-        // .addSelect('item.idesc', 'idesc')
-        // .addSelect('item.ipunit3', 'ipunit3')
-        // .addSelect('item.iacst', 'iacst')
-        // .addSelect('item.untcode', 'untcode')
-        // .addSelect('item.brncode', 'brncode')
-        // .addSelect('item.igrcode', 'igrcode')
-        // .addSelect('item.iactive', 'iactive')
-        // .addSelect('item.istatus', 'istatus')
-        // .addSelect('item_unit.untcode')
-        .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
-        // .innerJoin(ItemUnitEntity, 'item_unit', 'item.untcode = item_unit.untcode')
-        .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
-        .getRawOne()
-    );
+    return this.myposConnection.manager
+      .createQueryBuilder(ItemEntity, 'item')
+      .select([
+        'iprod',
+        'idesc',
+        'ipunit3',
+        'iacst',
+        'untcode',
+        'brncode',
+        'igrcode',
+        'iactive',
+        'istatus',
+      ])
+      .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
+      .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
+      .getRawOne();
   }
 
   async getProductUnit(unitCode: string) {
@@ -134,5 +124,124 @@ export class ProductsService {
     });
 
     return priceDiscountOnlyMember;
+  }
+
+  async getPriceDiscountOnlyMember(warehouseCode: string, barcode: string) {
+    const priceDiscountOnlyMember = await this.myposConnection.manager.findOne(ItemMember, {
+      where: {
+        member_warehouse: warehouseCode,
+        member_barcode: barcode,
+      },
+    });
+
+    return priceDiscountOnlyMember;
+  }
+
+  async searchProductsOnlyMember(querySearch: string, warehouseCode: string) {
+    const searchProductOnlyMemberWithBarcode: ProductMemberDto[] =
+      await this.myposConnection.manager
+        .createQueryBuilder(ItemEntity, 'item')
+        .select('item.iprod', 'parcode')
+        .addSelect('item_member.memprod', 'barcode')
+        .addSelect('item.idesc', 'product_name')
+        .addSelect('item.ipunit3', 'price')
+        .addSelect('item.iacst', 'cost')
+        .addSelect('item.untcode', 'unit_code')
+        .addSelect('item.brncode', 'brand_code')
+        .addSelect('item.igrcode', 'group_code')
+        .addSelect('item.iactive', 'active')
+        .addSelect('item.istatus', 'status')
+        .addSelect('item_member.mempricepdisc', 'discount_percent')
+        .innerJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
+        .innerJoin(ItemMember, 'item_member', 'item_member.memprod = item_barcode.barcode')
+        .where('item_member.memwhs = :warehouseCode', { warehouseCode: warehouseCode })
+        .andWhere('item_member.memprod LIKE :barcode', { barcode: `%${querySearch}` })
+        .getRawMany();
+
+    const withProduct = await Promise.all(
+      searchProductOnlyMemberWithBarcode.map(async (product) => {
+        const [unit, group, brand] = await Promise.all([
+          this.getProductUnit(product.unit_code),
+          this.getProductGroup(product.group_code),
+          this.getProductBrand(product.brand_code),
+        ]);
+
+        const priceOnlyMember =
+          parseFloat(product.price.toString()) - parseFloat(product.discount_percent);
+        const discountPercent = parseFloat(product.discount_percent);
+        const memberPrice = {
+          price_only_member: priceOnlyMember.toString(),
+          discount_percent: discountPercent.toString(),
+        };
+        const productMemberResponse: ProductMemberResponseDto = {
+          parcode: product.parcode,
+          barcode: product.barcode,
+          product_name: product.product_name,
+          price: product.price,
+          cost: product.cost,
+          unit_code: product.unit_code,
+          brand_code: product.brand_code,
+          group_code: product.group_code,
+          active: product.active,
+          status: product.status,
+          member_price: memberPrice,
+          unit: { unit_code: unit.untcode, unit_name: unit.untdesc },
+          group: { group_code: group.igrcode, group_name: group.igrdesc, type_code: group.itycode },
+          brand: { brand_code: brand.brncode, brand_name: brand.brndesc },
+        };
+        return productMemberResponse;
+      }),
+    );
+
+    return withProduct;
+  }
+
+  async searchProducts(querySearch: string) {
+    const searchProductWithBarcode: ProductDto[] = await this.myposConnection.manager
+      .createQueryBuilder(ItemEntity, 'item')
+      .select('item.iprod', 'parcode')
+      .addSelect('item_barcode.barcode', 'barcode')
+      .addSelect('item.idesc', 'product_name')
+      .addSelect('item.ipunit3', 'price')
+      .addSelect('item.iacst', 'cost')
+      .addSelect('item.untcode', 'unit_code')
+      .addSelect('item.brncode', 'brand_code')
+      .addSelect('item.igrcode', 'group_code')
+      .addSelect('item.iactive', 'active')
+      .addSelect('item.istatus', 'status')
+      .innerJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
+      .andWhere('item_barcode.barcode LIKE :barcode', { barcode: `%${querySearch}` })
+      .take(20)
+      .getRawMany();
+
+    const withProduct = await Promise.all(
+      searchProductWithBarcode.map(async (product) => {
+        const [unit, group, brand] = await Promise.all([
+          this.getProductUnit(product.unit_code),
+          this.getProductGroup(product.group_code),
+          this.getProductBrand(product.brand_code),
+        ]);
+
+        const response: ProductsResponseDto = {
+          parcode: product.parcode,
+          barcode: product.barcode,
+          product_name: product.product_name,
+          price: product.price,
+          cost: product.cost,
+          unit_code: product.unit_code,
+          brand_code: product.brand_code,
+          group_code: product.group_code,
+          active: product.active,
+          status: product.status,
+          unit: { unit_code: unit.untcode, unit_name: unit.untdesc },
+          group: { group_code: group.igrcode, group_name: group.igrdesc, type_code: group.itycode },
+          brand: { brand_code: brand.brncode, brand_name: brand.brndesc },
+        };
+
+        return response;
+      }),
+    );
+
+    return withProduct;
   }
 }
