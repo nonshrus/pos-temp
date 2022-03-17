@@ -156,6 +156,7 @@ export class ProductsService {
         .innerJoin(ItemMember, 'item_member', 'item_member.memprod = item_barcode.barcode')
         .where('item_member.memwhs = :warehouseCode', { warehouseCode: warehouseCode })
         .andWhere('item_member.memprod LIKE :barcode', { barcode: `%${querySearch}` })
+        .take(20)
         .getRawMany();
 
     const withProduct = await Promise.all(
