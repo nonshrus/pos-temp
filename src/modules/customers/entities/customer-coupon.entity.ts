@@ -14,20 +14,20 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 @Entity('customer_coupon')
 export class CustomerCouponEntity {
-  @PrimaryColumn('cstcode')
+  @PrimaryColumn({ name: 'cstcode', type: 'varchar', length: 15 })
   customer_code: string;
-  @PrimaryColumn('couponno')
+  @PrimaryColumn({ name: 'couponno', type: 'varchar', length: 16 })
   coupon_no: string;
-  @Column('billissue')
+  @Column({ name: 'billissue', type: 'varchar', length: 20 })
   issue_bill: string;
-  @Column('billuse')
-  use_bill: string;
-  @Column('couponamt')
+  @Column({ name: 'billuse', type: 'varchar', length: 20 })
+  use_bill?: string;
+  @Column({ name: 'couponamt', type: 'decimal', scale: 2, precision: 8 })
   discount: string;
-  @Column('begdate')
+  @Column({ name: 'begdate', type: 'date' })
   begin_date: string;
-  @Column('expdate')
+  @Column({ name: 'expdate', type: 'date' })
   expire_date: string;
-  @Column('couponstatus')
-  status: string;
+  @Column({ name: 'couponstatus', type: 'char', length: 1 })
+  status?: string;
 }

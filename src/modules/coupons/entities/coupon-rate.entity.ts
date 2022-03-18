@@ -12,14 +12,14 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 @Entity('coupon')
 export class CouponRateEntity {
-  @PrimaryColumn('cpid')
+  @PrimaryColumn({ name: 'cpid', type: 'int' })
   id: number;
-  @Column('cpfamt')
+  @Column({ name: 'cpfamt', type: 'decimal', precision: 10, scale: 2 })
   from: string;
-  @Column('cptamt')
+  @Column({ name: 'cptamt', type: 'decimal', precision: 10, scale: 2 })
   to: string;
-  @Column('cpdisc')
+  @Column({ name: 'cpdisc', type: 'int', default: 0 })
   discount: number;
-  @Column('cpactive')
+  @Column({ name: 'cpactive', type: 'char', length: 1 })
   active: string;
 }

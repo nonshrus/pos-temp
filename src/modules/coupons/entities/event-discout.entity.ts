@@ -5,18 +5,20 @@
   `dbpenddate` date DEFAULT NULL,
   `dbpminbuy` decimal(10,2) DEFAULT '0.00',
   PRIMARY KEY (`dbpcode`)
+
+  กิจกรรมจับไข่
  */
 
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 @Entity('discount_bill_period')
 export class EventDiscountSpacialEntity {
-  @PrimaryColumn('dbpcode')
+  @PrimaryColumn({ name: 'dbpcode', type: 'char', length: 3 })
   code: string;
-  @Column('dbpbegdate')
+  @Column({ name: 'dbpbegdate', type: 'date' })
   begin_date: string;
-  @Column('dbpenddate')
+  @Column({ name: 'dbpenddate', type: 'date' })
   end_date: string;
-  @Column('dbpminbuy')
+  @Column({ name: 'dbpminbuy', type: 'decimal', precision: 10, scale: 2 })
   min_buy: string;
 }

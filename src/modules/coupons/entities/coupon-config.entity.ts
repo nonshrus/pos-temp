@@ -12,12 +12,12 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 @Entity('coupon_expire')
 export class CouponConfigEntity {
-  @PrimaryColumn('cepno')
+  @PrimaryColumn({ name: 'cepno', type: 'char', length: 3 })
   no: string;
-  @Column('cepbegdate')
+  @Column({ name: 'cepbegdate', type: 'date' })
   begin_date: string;
-  @Column('cepexpire')
+  @Column({ name: 'cepexpire', type: 'date' })
   expire_date: string;
-  @Column('cepminbuy')
+  @Column({ name: 'cepminbuy', type: 'decimal', precision: 10, scale: 2 })
   min_buy: string;
 }

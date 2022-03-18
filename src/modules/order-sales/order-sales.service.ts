@@ -8,7 +8,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Connection, In, Not } from 'typeorm';
+import { Connection, In, LessThan, MoreThanOrEqual, Not } from 'typeorm';
 import { DateHelper } from '../../helpers/date.helper';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
@@ -28,6 +28,11 @@ import {
   CreateReturnDto,
 } from './dto';
 import { RtHeaderEntity, RtDetailEntity } from '../order-returns/entities';
+import { CustomersService } from '../customers/customers.service';
+import { CreateCustomerCouponDto } from '../customers/dto';
+import { CustomerCouponEntity } from '../customers/entities';
+import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
+import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 
 @Injectable()
 export class OrderSalesService {
@@ -37,6 +42,7 @@ export class OrderSalesService {
     private readonly myposConnection: Connection,
     private readonly runningService: RunningService,
     private readonly blHeaderRepository: BlHeaderRepository,
+    private readonly customersService: CustomersService,
   ) {}
 
   async getOrder(orderId: number) {
@@ -875,8 +881,10 @@ export class OrderSalesService {
       await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, updateOrderParam);
 
       // step 3 : re-balance member score
+      // ? New Feature: [2022-03-18] Create cuepon for member
       const guestCustomer = '0000' || '00000';
       const isCustomerMember = foundOrder.cstcode.trim() !== guestCustomer;
+      const saleAmount = updateOrderParam.sonetamt;
 
       if (isCustomerMember) {
         this.logger.log(`is customer member ${foundOrder.cstcode}`);
@@ -890,7 +898,60 @@ export class OrderSalesService {
           { cstcode: foundOrder.cstcode },
           { score_aval: scoreExchange },
         );
+
         this.logger.log('update score_aval on customer success');
+        // const couponConfig = await this.couponConfigRepository.findOne();
+        // const couponRate = await this.couponRateRepository.findOne({
+        //   where: {
+        //     from: MoreThanOrEqual(parseFloat(saleAmount)),
+        //     to: LessThan(parseFloat(saleAmount)),
+        //     active: 'Y',
+        //   },
+        // });
+
+        const [foundCouponConfig, foundCouponRate] = await Promise.all([
+          queryRunner.manager.findOne(CouponConfigEntity, {
+            where: { blh_pid: orderId },
+          }),
+          queryRunner.manager.findOne(CouponRateEntity, {
+            where: {
+              from: MoreThanOrEqual(parseFloat(saleAmount)),
+              to: LessThan(parseFloat(saleAmount)),
+              active: 'Y',
+            },
+          }),
+        ]);
+
+        if (foundCouponConfig && foundCouponRate) {
+          this.logger.log(
+            `Found coupon for member active ${foundCouponConfig.begin_date} - ${foundCouponConfig.expire_date}`,
+          );
+
+          const couponNo = DateHelper.generateCoupon();
+
+          const createParams: CustomerCouponEntity = {
+            customer_code: foundOrder.cstcode,
+            issue_bill: foundOrder.sono,
+            begin_date: foundCouponConfig.begin_date,
+            expire_date: foundCouponConfig.expire_date,
+            discount: foundCouponRate.discount.toString(),
+            coupon_no: couponNo,
+            status: 'N',
+          };
+          const coupon = await queryRunner.manager.save(CustomerCouponEntity, createParams);
+
+          const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
+            BlHeaderEntity,
+            {
+              blh_pid: orderId,
+            },
+            { relations: ['items'] },
+          );
+
+          await queryRunner.commitTransaction();
+
+          return { ...getOrderSaleLastAfterUpdate, coupon_member: coupon };
+        }
       }
 
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(

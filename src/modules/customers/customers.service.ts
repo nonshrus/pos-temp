@@ -6,10 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
-import { Connection, QueryRunner } from 'typeorm';
-import { CustomerFilter } from './dto/customers.dto';
-import { CreateCustomerBranchDto, CreateCustomerDto } from './dto/request.dto';
-import { CustomerEntity } from './entities/customer.entity';
+import { Connection, LessThan, MoreThanOrEqual, QueryRunner, Repository } from 'typeorm';
 import { CustomerAgeRepository } from './repositories/customer-age.repository';
 import { CustomerGenderRepository } from './repositories/customer-gender.repository';
 import { CustomerGroupRepository } from './repositories/customer-group.repository';
@@ -19,13 +16,22 @@ import { CustomerTitleRepository } from './repositories/customer-title.repositor
 import { CustomerTypeRepository } from './repositories/customer-type.repository';
 import { CustomerRepository } from './repositories/customer.repository';
 import { CustomerBranchRepository } from './repositories/customer-branch.repository';
-import { CustomerBranchEntity } from './entities/customer-branch.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { RtHeaderEntity } from '../order-returns/entities/rt-header.entity';
 import { BiHeaderEntity } from '../bills/entities/bi-header.entity';
 import { DateHelper } from 'src/helpers/date.helper';
-import { UpdateCustomerDto } from './dto/update-customer.dto';
-import { UpdateCustomerBranchDto } from './dto/update-customer-branch.dto';
+import {
+  UpdateCustomerBranchDto,
+  UpdateCustomerDto,
+  CreateCustomerBranchDto,
+  CreateCustomerDto,
+  CustomerFilter,
+  CreateCustomerCouponDto,
+} from './dto';
+import { CustomerCouponEntity, CustomerEntity, CustomerBranchEntity } from './entities';
+import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
+import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
+import { InjectRepository } from '@nestjs/typeorm';
 
 @Injectable()
 export class CustomersService {
@@ -42,6 +48,12 @@ export class CustomersService {
     private customerTitleRepository: CustomerTitleRepository,
     private customerTypeRepository: CustomerTypeRepository,
     private customerBranchesRepository: CustomerBranchRepository,
+    @InjectRepository(CustomerCouponEntity)
+    private customerCouponRepository: Repository<CustomerCouponEntity>,
+    @InjectRepository(CouponConfigEntity)
+    private couponConfigRepository: Repository<CouponConfigEntity>,
+    @InjectRepository(CouponRateEntity)
+    private couponRateRepository: Repository<CouponRateEntity>,
   ) {}
 
   async getAllCustomers(
@@ -527,5 +539,38 @@ export class CustomersService {
       .where('tax_invoice.cstcode = :customer_code', { customer_code: customerCode })
       .getCount();
     return countTaxInvoice;
+  }
+
+  /**
+   * Create Customer Coupon
+   */
+  async createCustomerCoupon(createCustomerCoupon: CreateCustomerCouponDto) {
+    const couponConfig = await this.couponConfigRepository.findOne();
+    const couponRate = await this.couponRateRepository.findOne({
+      where: {
+        from: MoreThanOrEqual(parseFloat(createCustomerCoupon.sale_amount)),
+        to: LessThan(parseFloat(createCustomerCoupon.sale_amount)),
+        active: 'Y',
+      },
+    });
+
+    if (!couponRate) {
+      return false;
+    }
+
+    const couponNo = DateHelper.generateCoupon();
+
+    const createParams: CustomerCouponEntity = {
+      customer_code: createCustomerCoupon.customer_code,
+      issue_bill: createCustomerCoupon.issue_bill,
+      begin_date: couponConfig.begin_date,
+      expire_date: couponConfig.expire_date,
+      discount: couponRate.discount.toString(),
+      coupon_no: couponNo,
+      status: 'N',
+    };
+    const coupon = await this.customerCouponRepository.save(createParams);
+
+    return coupon;
   }
 }

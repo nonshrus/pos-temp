@@ -108,6 +108,10 @@ export class DateHelper {
     return dayjs.utc(date).tz(tz).format('YYYY-MM-DD HH:mm:ss');
   }
 
+  static generateCoupon(date = new Date() || '', tz = 'Asia/Bangkok') {
+    return dayjs.utc(date).tz(tz).format('YYMMDDHHmmss');
+  }
+
   static getDateTimeFormat00(date = new Date(), tz = 'Asia/Bangkok') {
     return dayjs.utc(date).tz(tz).format('YYYY-MM-DD 00:00:00');
   }
