@@ -8,9 +8,8 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { DateHelper } from '../../helpers/date.helper';
-import NumberUtils from '../../utils/number';
 import { Connection, In, Not } from 'typeorm';
+import { DateHelper } from '../../helpers/date.helper';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { ItemMember } from '../item-members/entities/item-member.entity';
@@ -20,13 +19,15 @@ import { RunningService } from '../running/running.service';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
 import { CustomerEntity } from '../customers/entities/customer.entity';
 import { ItemLineDiscountEntity } from '../items/entities/item-line-discount.entity';
-import { NumberHelper } from 'src/helpers/number.helper';
+import { NumberHelper } from '../../helpers/number.helper';
 import {
   UpdateOrderItemDto,
   CreateSaleOrderDto,
   UpdateSaleOrderDto,
   CreateSaleOrderItemDto,
+  CreateReturnDto,
 } from './dto';
+import { RtHeaderEntity, RtDetailEntity } from '../order-returns/entities';
 
 @Injectable()
 export class OrderSalesService {
@@ -109,7 +110,7 @@ export class OrderSalesService {
 
     try {
       const dateFormat = DateHelper.getDateFormatYYMMDD();
-      const whsCodeFormat = NumberUtils.numberFormatPrefix000(parseInt(warehouse_code));
+      const whsCodeFormat = NumberHelper.numberFormatPrefix000(parseInt(warehouse_code));
 
       const runningType = 'BL';
       const runningNo = await this.runningService.getRunningNo(
@@ -117,7 +118,7 @@ export class OrderSalesService {
         pos_no.toString(),
         runningType,
       );
-      const runningNoFormat = NumberUtils.numberFormatPrefix0000(parseInt(runningNo));
+      const runningNoFormat = NumberHelper.numberFormatPrefix0000(parseInt(runningNo));
 
       const customerGuest = '0000';
       const customerBranch = '00000';
@@ -211,9 +212,9 @@ export class OrderSalesService {
       const priceDiscount =
         (isCustomerMember &&
           isProductForMember &&
-          NumberUtils.numberFormat2digit(discountAmount)) ||
+          NumberHelper.numberFormat2digit(discountAmount)) ||
         '0.00';
-      const nextSeqNo = NumberUtils.numberFormatPrefix000(countSeqNo + 1);
+      const nextSeqNo = NumberHelper.numberFormatPrefix000(countSeqNo + 1);
       const itemQty = parseFloat(saleQty) * parseFloat(unitConversion.toString());
       const itemAmount =
         parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
@@ -223,14 +224,14 @@ export class OrderSalesService {
         blh_pid: blh_pid,
         iprod: barcode,
         sono: sono,
-        sopricunit: NumberUtils.numberFormat2digit(price),
+        sopricunit: NumberHelper.numberFormat2digit(price),
         sopricdisc: priceDiscount,
-        socstunit: NumberUtils.numberFormat2digit(cost),
+        socstunit: NumberHelper.numberFormat2digit(cost),
         untcode: unitCode,
-        untconv: NumberUtils.numberFormat2digit(unitConversion),
-        qty: NumberUtils.numberFormat2digit(itemQty),
-        soqty: NumberUtils.numberFormat2digit(parseFloat(saleQty)),
-        solineamt: NumberUtils.numberFormat2digit(itemAmount),
+        untconv: NumberHelper.numberFormat2digit(unitConversion),
+        qty: NumberHelper.numberFormat2digit(itemQty),
+        soqty: NumberHelper.numberFormat2digit(parseFloat(saleQty)),
+        solineamt: NumberHelper.numberFormat2digit(itemAmount),
         soserlno: nextSeqNo,
         soinserttime: DateHelper.getTime(),
       };
@@ -258,7 +259,7 @@ export class OrderSalesService {
 
       this.logger.log('Before update header');
       const paramsUpdateHeader = {
-        soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
+        soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
       };
 
       const queryUpdateHeader = queryRunner.manager.update(
@@ -398,7 +399,7 @@ export class OrderSalesService {
             const priceDiscount =
               (isCustomerMember &&
                 isProductForMember &&
-                NumberUtils.numberFormat2digit(discountAmount)) ||
+                NumberHelper.numberFormat2digit(discountAmount)) ||
               '0.00';
 
             if (isCustomerMember && isProductForMember) {
@@ -415,9 +416,9 @@ export class OrderSalesService {
 
             // Param To Update Item
             const paramsToUpdateItem: Partial<BlDetailEntity> = {
-              sopricunit: NumberUtils.numberFormat2digit(parseFloat(price)),
+              sopricunit: NumberHelper.numberFormat2digit(parseFloat(price)),
               sopricdisc: priceDiscount,
-              solineamt: NumberUtils.numberFormat2digit(itemAmount),
+              solineamt: NumberHelper.numberFormat2digit(itemAmount),
               solinetype: lineType,
             };
 
@@ -436,7 +437,7 @@ export class OrderSalesService {
 
         // Update last soamount
         const paramsUpdateHeader = {
-          soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
+          soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
         };
 
         await queryRunner.manager.update(
@@ -510,7 +511,7 @@ export class OrderSalesService {
           solinetype: 'C',
           socanceltime: DateHelper.getTime(),
 
-          sopricdisc: NumberUtils.numberFormat2digit(parseFloat(initDiscount)),
+          sopricdisc: NumberHelper.numberFormat2digit(parseFloat(initDiscount)),
           untconv: '1.00',
           qty: '0.00',
           solineamt: '0.00',
@@ -528,7 +529,7 @@ export class OrderSalesService {
         const nextTotalAmount = oldTotalAmount + newSoLineAmount;
 
         const paramsUpdateOrder = {
-          soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
+          soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
         };
 
         await queryRunner.manager.update(
@@ -601,11 +602,11 @@ export class OrderSalesService {
 
       const updateParam: Partial<BlDetailEntity> = {
         solinetype: lineType,
-        soqty: NumberUtils.numberFormat2digit(saleQtyValue),
-        sopricdisc: NumberUtils.numberFormat2digit(lineDiscountValue),
-        untconv: NumberUtils.numberFormat2digit(unitConversionValue) || '1.00',
-        qty: NumberUtils.numberFormat2digit(qty) || '0.00',
-        solineamt: NumberUtils.numberFormat2digit(lineNetAmount) || '0.00',
+        soqty: NumberHelper.numberFormat2digit(saleQtyValue),
+        sopricdisc: NumberHelper.numberFormat2digit(lineDiscountValue),
+        untconv: NumberHelper.numberFormat2digit(unitConversionValue) || '1.00',
+        qty: NumberHelper.numberFormat2digit(qty) || '0.00',
+        solineamt: NumberHelper.numberFormat2digit(lineNetAmount) || '0.00',
       };
 
       // Update Order Item
@@ -618,7 +619,7 @@ export class OrderSalesService {
       const nextTotalAmount = oldTotalAmount + newSoLineAmount;
 
       const paramsUpdateOrder = {
-        soamount: NumberUtils.numberFormat2digit(nextTotalAmount),
+        soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
       };
       await queryRunner.manager.update(
         BlHeaderEntity,
@@ -779,9 +780,9 @@ export class OrderSalesService {
         // sostatus: 'U',
         // soduedate: DateHelper.getDateTimeFormat00(),
         // มูลค่ารวม
-        soamount: NumberUtils.numberFormat2digit(newTotalAmount),
+        soamount: NumberHelper.numberFormat2digit(newTotalAmount),
         // มูลค่าส่วนลดรวม
-        sodisc: NumberUtils.numberFormat2digit(orderDiscount),
+        sodisc: NumberHelper.numberFormat2digit(orderDiscount),
       };
 
       this.logger.debug('save order new amount -> ', updateParam);
@@ -921,7 +922,160 @@ export class OrderSalesService {
     }
   }
 
-  returnOrder(orderId: number) {
-    return '';
+  async returnOrder(orderId: number, createReturnOrder: CreateReturnDto) {
+    this.logger.log('--> start process <-- Return order' + orderId);
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const [foundOrder, foundOrderItems] = await Promise.all([
+        queryRunner.manager.findOne(BlHeaderEntity, {
+          where: { blh_pid: orderId },
+        }),
+        queryRunner.manager.find(BlDetailEntity, {
+          where: { blh_pid: orderId },
+        }),
+      ]);
+
+      if (!foundOrder) {
+        throw new HttpException(`Order is wrong ${orderId}`, HttpStatus.FORBIDDEN);
+      }
+
+      // STEP: 1 Create Order Return
+
+      const posNo = createReturnOrder.pos_no || '1';
+      const warehouseCode = createReturnOrder.warehouse_code;
+      const dateFormat = DateHelper.getDateFormatYYMMDD();
+      const runningType = 'RT';
+      const runningNo = await this.runningService.getRunningNo(warehouseCode, posNo, runningType);
+      const runningNoFormat = NumberHelper.numberFormatPrefix0000(parseInt(runningNo));
+      const whsCodeFormat = NumberHelper.numberFormatPrefix000(parseInt(warehouseCode));
+
+      const rtno = `RT${whsCodeFormat}${posNo}-${dateFormat}-${runningNoFormat}`;
+      const returnDate = DateHelper.getDateTimeFormat00();
+      //  					-- เลขที่ใบรับคืน/ลดหนี้ (RTwwwc-yymmdd-nnnn)
+      const createOrderReturn: Partial<RtHeaderEntity> = {
+        // เลขที่ใบรับคืน/ลดหนี้ (RTwwwc-yymmdd-nnnn)
+        rtno: rtno,
+        rtdate: returnDate,
+        cstcode: foundOrder.cstcode,
+        cstbcode: foundOrder.cstbcode,
+        rtsono: foundOrder.sono,
+        rttowhs: warehouseCode,
+        rtsodate: DateHelper.getDateTimeFormat(foundOrder.sodate),
+        rttype: foundOrder.sotype,
+        rttime: DateHelper.getTime(),
+        rtstatus: 'N',
+        rth_link: 'N',
+        rtuname: createReturnOrder.username,
+      };
+
+      // A
+      // createRtHeaderDto.rtamount = 0.0; //  				-- รวมเงินค่าสินค้า (A)
+      const rtamount = foundOrderItems.reduce((sum, saleOrder) => {
+        const amount = +saleOrder.solineamt;
+        return sum + amount;
+      }, 0.0);
+      // B
+      //-- มูลค่าส่วนลด (ต้องเทียบสัดส่วนจาก Invoice เดิม) (B)
+      const rtdisc = foundOrderItems.reduce((sum, saleOrder) => {
+        const discount = +saleOrder.sopricdisc;
+        return sum + discount;
+      }, 0.0);
+      // C
+      //-- ยอดหลังหักส่วนลด (C = A - B)
+      const rtafterdisc = rtamount - rtdisc;
+      // D
+      //-- มูลค่าสินค้าตามใบกำกับภาษีเดิม (D)
+      // ? FIXME: ไม่แน่ใจ สูตรคำนวนนี้มาจากค่าไหน
+      const rtsoamount_org = parseFloat(foundOrder.soamount);
+      // E
+      //-- ภาษีมูลค่าเพิ่ม VAT (E = (7.00 * C)/107.00))
+      const rttax = (7.0 * rtafterdisc) / 107.0;
+      // F
+      //-- ผลต่าง (มูลค่าสินค้า) (F = C - E)
+      const rtprodamt = rtafterdisc - rttax;
+      // G
+      //-- มูลค่าสินค้าที่ถูกต้อง (G = D - F)
+      const rtsoamount_act = rtsoamount_org - rtprodamt;
+      // H
+      //-- จำนวนเงินรวมทั้งสิ้น (H = E + F)
+      const rtnetamt = rttax + rtprodamt;
+      //-- จำนวนต้นทุนรับคืน
+      const rttotcost = foundOrderItems.reduce((sum, saleOrder) => {
+        const cost = +saleOrder.socstunit;
+        return sum + cost;
+      }, 0.0);
+
+      createOrderReturn.rtamount = NumberHelper.numberFormat2digit(rtamount);
+      createOrderReturn.rtdisc = NumberHelper.numberFormat2digit(rtdisc);
+      createOrderReturn.rtafterdisc = NumberHelper.numberFormat2digit(rtafterdisc);
+      createOrderReturn.rtsoamount_org = NumberHelper.numberFormat2digit(rtsoamount_org);
+      createOrderReturn.rtsoamount_act = NumberHelper.numberFormat2digit(rtsoamount_act);
+      createOrderReturn.rtprodamt = NumberHelper.numberFormat2digit(rtprodamt);
+      createOrderReturn.rttax = NumberHelper.numberFormat2digit(rttax);
+      createOrderReturn.rtnetamt = NumberHelper.numberFormat2digit(rtnetamt);
+      createOrderReturn.rttotcost = NumberHelper.numberFormat2digit(rttotcost);
+
+      const newOrderReturn = await queryRunner.manager.save(RtHeaderEntity, createOrderReturn);
+
+      // initial detail
+      const initialRtRCode = '01';
+      const initialRtQty = '1.00';
+
+      const newOrderReturnLines = foundOrderItems.map((item, index) => {
+        const rtserlno = NumberHelper.numberFormatPrefix000(index + 1);
+        const returnLineAmount = parseFloat(initialRtQty) * parseFloat(item.sopricunit);
+        const qty = parseFloat(initialRtQty) * parseFloat(item.untconv);
+
+        const createOrderReturnLine: Partial<RtDetailEntity> = {
+          rth_pid: newOrderReturn.rth_pid, // rt_header [FK]
+          rtno: newOrderReturn.rtno, // เลขที่ใบรับคืน
+          iprod: item.iprod, // รหัสสินค้า (item)
+          rtserlno: rtserlno, //  Line No Sequence ("###")
+          rtqty: initialRtQty, //  		จำนวนรับคืน ตามหน่วยขาย
+          rtpricunit: item.sopricunit, //  		ราคาขาย/หน่วยขาย
+          rtpricdisc: item.sopricdisc, //		ส่วนลด/หน่วยขาย (ส่วนลดเป็นบาท)
+          rtlineamt: NumberHelper.numberFormat2digit(returnLineAmount), //  		มูลค่าสินค้า (rtqty * rtpricunit)
+          rtcstunit: item.socstunit, // ต้นทุนเฉลี่ย/หน่วยหลัก
+          untcode: item.untcode, // หน่วยนับขาย
+          untconv: item.untconv, //  		อัตราส่วน/หน่วยนับหลัก
+          qty: NumberHelper.numberFormat2digit(qty), // จำนวนตามหน่วยนับหลัก (rtqty * untconv)}
+          rtrcode: initialRtRCode,
+          rtlinetype: item.solinetype, // ประเภทรายการ
+          rtdstatus: 'N',
+          rtd_link: 'N',
+        };
+
+        return createOrderReturnLine;
+      });
+
+      const lines = await queryRunner.manager.save(RtDetailEntity, newOrderReturnLines);
+
+      const response = {
+        ...newOrderReturn,
+        items: lines,
+      };
+
+      await queryRunner.commitTransaction();
+      return response;
+    } catch (error) {
+      this.logger.error(error);
+      await queryRunner.rollbackTransaction();
+      if (error.status === 400) {
+        throw new BadRequestException(error.message);
+      }
+
+      if (error.status === 404) {
+        throw new NotFoundException(error.message);
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      await queryRunner.release();
+      this.logger.log('--> end process <-- Return order' + orderId);
+    }
   }
 }

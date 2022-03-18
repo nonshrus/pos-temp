@@ -5,16 +5,19 @@ import {
   HttpException,
   HttpStatus,
   Param,
-  ParseIntPipe,
   Patch,
   Post,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
-import { UpdateOrderItemDto } from './dto';
-import { CreateSaleOrderItemDto } from './dto/create-sale-order-item.dto';
-import { CreateSaleOrderDto } from './dto/create-sale-order.dto';
-import { UpdateSaleOrderDto } from './dto/update-sale-order.dto';
+import {
+  UpdateSaleOrderDto,
+  CreateSaleOrderDto,
+  CreateSaleOrderItemDto,
+  UpdateOrderItemDto,
+  CreateReturnDto,
+} from './dto';
+
 import { OrderSalesService } from './order-sales.service';
 
 @Controller('sales/orders')
@@ -116,13 +119,24 @@ export class OrderSalesController {
     };
   }
 
-  @Post('/:order_id/payment')
+  @Post('/:order_id/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
   async paymentOrder(@Param('order_id') orderId: number) {
     const order = await this.orderSaleService.paymentOrder(orderId);
 
     return {
       message: 'Summary order completed',
+      ...order,
+    };
+  }
+
+  @Post('/:order_id/returns')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async returnOrder(@Param('order_id') orderId: number, createReturnDto: CreateReturnDto) {
+    const order = await this.orderSaleService.returnOrder(orderId, createReturnDto);
+
+    return {
+      message: 'Return order completed',
       ...order,
     };
   }

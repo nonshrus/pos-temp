@@ -104,7 +104,7 @@ export class DateHelper {
     return dayjs.utc(date).tz(tz).format('YYMMDD');
   }
 
-  static getDateTimeFormat(date = new Date(), tz = 'Asia/Bangkok') {
+  static getDateTimeFormat(date = new Date() || '', tz = 'Asia/Bangkok') {
     return dayjs.utc(date).tz(tz).format('YYYY-MM-DD HH:mm:ss');
   }
 
