@@ -11,6 +11,7 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
+import { UpdateOrderItemDto } from './dto';
 import { CreateSaleOrderItemDto } from './dto/create-sale-order-item.dto';
 import { CreateSaleOrderDto } from './dto/create-sale-order.dto';
 import { UpdateSaleOrderDto } from './dto/update-sale-order.dto';
@@ -61,15 +62,12 @@ export class OrderSalesController {
     @Param('order_id') orderId: number,
   ) {
     const item = await this.orderSaleService.createOrderItem(orderId, createSaleOrderItemDto);
-    return { message: 'Create item of sale order successfully', data: item };
+    return { message: 'Create item of sale order successfully', ...item };
   }
 
   @Patch('/:order_id')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async updateOrderSomeField(
-    @Param('order_id') orderId: number,
-    @Body() updateBody: UpdateSaleOrderDto,
-  ) {
+  async updateOrder(@Param('order_id') orderId: number, @Body() updateBody: UpdateSaleOrderDto) {
     if (!Object.keys(updateBody).length) {
       throw new HttpException('Not found field To update ' + orderId, HttpStatus.BAD_REQUEST);
     }
@@ -80,16 +78,16 @@ export class OrderSalesController {
 
     return {
       message: 'Update successfully',
-      data: order,
+      ...order,
     };
   }
 
   @Patch('/:order_id/items/:item_id')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async updateOrderItemSomeField(
+  async updateOrderItem(
     @Param('order_id') orderId: number,
     @Param('item_id') itemId: number,
-    @Body() updateBody: UpdateSaleOrderDto,
+    @Body() updateBody: UpdateOrderItemDto,
   ) {
     if (!Object.keys(updateBody).length) {
       throw new HttpException(
@@ -99,5 +97,33 @@ export class OrderSalesController {
     }
 
     // Update item
+    const item = await this.orderSaleService.updateOrderItem(orderId, itemId, updateBody);
+
+    return {
+      message: 'Update successfully',
+      ...item,
+    };
+  }
+
+  @Post('/:order_id/summary')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async summaryOrder(@Param('order_id') orderId: number) {
+    const order = await this.orderSaleService.summaryOrder(orderId);
+
+    return {
+      message: 'Summary order completed',
+      ...order,
+    };
+  }
+
+  @Post('/:order_id/payment')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async paymentOrder(@Param('order_id') orderId: number) {
+    const order = await this.orderSaleService.paymentOrder(orderId);
+
+    return {
+      message: 'Summary order completed',
+      ...order,
+    };
   }
 }

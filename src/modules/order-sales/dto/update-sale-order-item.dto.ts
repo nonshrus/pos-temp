@@ -1,13 +1,18 @@
-import { IsOptional } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsOptional, IsString } from 'class-validator';
 
 export class UpdateOrderItemDto {
+  @IsString()
   @IsOptional()
   sale_qty: string;
+  @IsString()
   @IsOptional()
   line_type: string;
-  // @IsNotEmpty()
-  // customer_code: string;
   // unit_code: string;
+  @IsString()
   @IsOptional()
-  unit_conversion: number;
+  unit_conversion: string;
+  @IsString()
+  @IsOptional()
+  price_discount: '0.00';
 }

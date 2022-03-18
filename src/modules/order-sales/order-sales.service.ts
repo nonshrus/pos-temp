@@ -15,15 +15,18 @@ import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { ItemMember } from '../item-members/entities/item-member.entity';
 import { ItemEntity } from '../items/entities/item.entity';
-import { CreateSaleOrderItemDto } from './dto/create-sale-order-item.dto';
 import { ItemBarcodeEntity } from '../items/entities/item-barcode.entity';
-import { CreateSaleOrderDto } from './dto/create-sale-order.dto';
 import { RunningService } from '../running/running.service';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
-import { UpdateSaleOrderDto } from './dto/update-sale-order.dto';
 import { CustomerEntity } from '../customers/entities/customer.entity';
 import { ItemLineDiscountEntity } from '../items/entities/item-line-discount.entity';
 import { NumberHelper } from 'src/helpers/number.helper';
+import {
+  UpdateOrderItemDto,
+  CreateSaleOrderDto,
+  UpdateSaleOrderDto,
+  CreateSaleOrderItemDto,
+} from './dto';
 
 @Injectable()
 export class OrderSalesService {
@@ -471,18 +474,7 @@ export class OrderSalesService {
   -- "C"= สินค้ายกเลิก  (*** ไม่โอนให้ Odoo ***)
   */
 
-  cancelOrderItem(orderId: number, orderItemId: string) {}
-
-  async updateOrderItem(
-    orderId: number,
-    orderItemId: number,
-    updateOrderItem = {
-      line_type: 'C',
-      price_discount: '0.00',
-      sale_qty: '1.00',
-      unit_conversion: '1.00',
-    },
-  ) {
+  async updateOrderItem(orderId: number, orderItemId: number, updateOrderItem: UpdateOrderItemDto) {
     this.logger.log('--> start process <-- Update order item');
     this.logger.log(`Update item ${orderItemId} on order ${orderId}`);
     const queryRunner = this.myposConnection.createQueryRunner();
@@ -677,6 +669,10 @@ export class OrderSalesService {
         }),
       ]);
 
+      if (!foundOrder || !foundOrderItems) {
+        throw new HttpException(`Order is wrong ${orderId}`, HttpStatus.FORBIDDEN);
+      }
+
       const orderItemsActive = foundOrderItems.filter((detail) => detail.bldstatus !== 'C');
       const barcodes = orderItemsActive.map((item) => {
         return item.iprod;
@@ -838,14 +834,15 @@ export class OrderSalesService {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
-      const [foundOrder, foundOrderItems] = await Promise.all([
+      const [foundOrder] = await Promise.all([
         queryRunner.manager.findOne(BlHeaderEntity, {
           where: { blh_pid: orderId },
         }),
-        queryRunner.manager.find(BlDetailEntity, {
-          where: { blh_pid: orderId },
-        }),
       ]);
+
+      if (!foundOrder) {
+        throw new HttpException(`Order is wrong ${orderId}`, HttpStatus.FORBIDDEN);
+      }
 
       // calculate tax to save
       const afterDiscount = NumberHelper.numberFormat2digit(
@@ -862,8 +859,9 @@ export class OrderSalesService {
         parseFloat(productAmount) + parseFloat(taxAmount),
       );
 
-      // หลังส่วนลด
+      // มูลค่าหลังส่วนลด
       updateOrderParam.soafterdisc = afterDiscount;
+      // มูลค่าสินค้า
       updateOrderParam.soprodamt = productAmount;
       // จำนวนภาษี
       updateOrderParam.sotax = taxAmount;
@@ -921,5 +919,9 @@ export class OrderSalesService {
       await queryRunner.release();
       this.logger.log('--> end process <-- Payment order' + orderId);
     }
+  }
+
+  returnOrder(orderId: number) {
+    return '';
   }
 }
