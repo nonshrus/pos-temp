@@ -155,7 +155,7 @@ export class ProductsService {
         .innerJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
         .innerJoin(ItemMember, 'item_member', 'item_member.memprod = item_barcode.barcode')
         .where('item_member.memwhs = :warehouseCode', { warehouseCode: warehouseCode })
-        .andWhere('item_member.memprod LIKE :barcode', { barcode: `%${querySearch}` })
+        .andWhere('item_member.memprod LIKE :barcode', { barcode: `%${querySearch.trim()}` })
         .take(20)
         .getRawMany();
 
