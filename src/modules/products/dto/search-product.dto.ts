@@ -1,8 +1,10 @@
 import { Type } from 'class-transformer';
-import { IsOptional } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class SearchProductsDto {
-  q?: string;
+  @IsNotEmpty()
+  @IsString()
+  q: string;
 
   @IsOptional()
   warehouse_code?: string;
