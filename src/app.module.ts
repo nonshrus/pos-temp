@@ -2,8 +2,6 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import configuration from './config/configuration';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { ItemsModule } from './modules/items/items.module';
 import { WarehousesModule } from './modules/warehouses/warehouses.module';
 import { CustomersModule } from './modules/customers/customers.module';
@@ -24,6 +22,7 @@ import { ItemBrandsModule } from './modules/item-brands/item-brands.module';
 import { ItemMembersModule } from './modules/item-members/item-members.module';
 import { OrderSalesModule } from './modules/order-sales/order-sales.module';
 import { ProductsModule } from './modules/products/products.module';
+import { CouponsModule } from './modules/coupons/coupons.module';
 
 @Module({
   imports: [
@@ -59,8 +58,7 @@ import { ProductsModule } from './modules/products/products.module';
     ItemMembersModule,
     OrderSalesModule,
     ProductsModule,
+    CouponsModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}
