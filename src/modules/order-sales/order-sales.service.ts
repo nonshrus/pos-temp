@@ -738,25 +738,25 @@ export class OrderSalesService {
           //   return;
           // }
 
-          const itemsSameType = items.filter((i) => i.solinetype === type);
-          const sumQtySameType: number = itemsSameType.reduce(
+          const itemsSameTypes = items.filter((i) => i.solinetype === type);
+          const sumQtySameType: number = itemsSameTypes.reduce(
             (sum, i) => sum + parseFloat(i.soqty),
             0.0,
           );
 
-          const firstItemId = itemsSameType[0].bld_pid;
-          const untconv = itemsSameType[0].untconv;
-          const sopricunit = itemsSameType[0].sopricunit;
-          const sopricdisc = itemsSameType[0].sopricdisc;
+          const firstItemId = itemsSameTypes[0].bld_pid;
+          const untconv = itemsSameTypes[0].untconv;
+          const sopricunit = itemsSameTypes[0].sopricunit;
+          const sopricdisc = itemsSameTypes[0].sopricdisc;
           const soqty = sumQtySameType;
 
-          this.logger.log('items same type', itemsSameType);
+          this.logger.log('items same type', [...itemsSameTypes]);
           this.logger.log('item sum soqty ' + soqty);
 
-          if (itemsSameType.length > 1) {
-            const itemsToRemove = itemsSameType.filter((item) => item.bld_pid !== firstItemId);
+          if (itemsSameTypes.length > 1) {
+            const itemsToRemove = itemsSameTypes.filter((item) => item.bld_pid !== firstItemId);
             const itemIdsToRemove = itemsToRemove.map((itemRemove) => itemRemove.bld_pid);
-            this.logger.log('item to remove', itemIdsToRemove);
+            this.logger.log('item to remove', [...itemIdsToRemove]);
             // ลบตัวซ้ำ
             await queryRunner.manager.delete(BlDetailEntity, {
               bld_pid: In(itemIdsToRemove),
@@ -876,29 +876,29 @@ export class OrderSalesService {
       }
 
       // calculate tax to save
-      const afterDiscount = NumberHelper.numberFormat2digit(
-        parseFloat(foundOrder.soamount) - parseFloat(foundOrder.sodisc),
-      );
+      await this.updateSummaryAmountToOrder(orderId, parseFloat(foundOrder.soamount), queryRunner);
+      // const afterDiscount = NumberHelper.numberFormat2digit(
+      //   parseFloat(foundOrder.soamount) - parseFloat(foundOrder.sodisc),
+      // );
 
-      const calculateInsideTax = this.vatService.calculateInsideTax(parseFloat(afterDiscount));
-      // const calculateInsideTax = (7.0 * parseFloat(afterDiscount)) / 107.0;
+      // const calculateInsideTax = this.vatService.calculateInsideTax(parseFloat(afterDiscount));
 
-      const taxAmount = NumberHelper.numberFormat2digit(calculateInsideTax);
-      const productAmount = NumberHelper.numberFormat2digit(
-        parseFloat(afterDiscount) - parseFloat(taxAmount),
-      );
-      const netAmountWithTax = NumberHelper.numberFormat2digit(
-        parseFloat(productAmount) + parseFloat(taxAmount),
-      );
+      // const taxAmount = NumberHelper.numberFormat2digit(calculateInsideTax);
+      // const productAmount = NumberHelper.numberFormat2digit(
+      //   parseFloat(afterDiscount) - parseFloat(taxAmount),
+      // );
+      // const netAmountWithTax = NumberHelper.numberFormat2digit(
+      //   parseFloat(productAmount) + parseFloat(taxAmount),
+      // );
 
       // มูลค่าหลังส่วนลด
-      updateOrderParam.soafterdisc = afterDiscount;
-      // มูลค่าสินค้า
-      updateOrderParam.soprodamt = productAmount;
-      // จำนวนภาษี
-      updateOrderParam.sotax = taxAmount;
-      // มูลค่ารวม
-      updateOrderParam.sonetamt = netAmountWithTax;
+      // updateOrderParam.soafterdisc = afterDiscount;
+      // // มูลค่าสินค้า
+      // updateOrderParam.soprodamt = productAmount;
+      // // จำนวนภาษี
+      // updateOrderParam.sotax = taxAmount;
+      // // มูลค่ารวม
+      // updateOrderParam.sonetamt = netAmountWithTax;
 
       // Order Item uplink U
       await queryRunner.manager.update(BlDetailEntity, { blh_pid: orderId }, updateOrderItemParam);
@@ -1283,6 +1283,10 @@ export class OrderSalesService {
         throw new BadRequestException(error.message);
       }
 
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
+      }
+
       if (error.status === 404) {
         throw new NotFoundException(error.message);
       }
@@ -1304,7 +1308,7 @@ export class OrderSalesService {
     const afterDiscountToAmount = parseFloat(order.soamount) - totalDiscount;
     const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
-    const netAmount = productAmount - taxAmount;
+    const netAmount = productAmount + taxAmount;
 
     order.sodisc_bill = NumberHelper.numberFormat2digit(discountToOrder);
     order.sodisc = NumberHelper.numberFormat2digit(totalDiscount);
