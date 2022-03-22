@@ -1304,7 +1304,7 @@ export class OrderSalesService {
     const afterDiscountToAmount = parseFloat(order.soamount) - totalDiscount;
     const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
-    const netAmount = productAmount - taxAmount;
+    const netAmount = productAmount + taxAmount;
 
     order.sodisc_bill = NumberHelper.numberFormat2digit(discountToOrder);
     order.sodisc = NumberHelper.numberFormat2digit(totalDiscount);
