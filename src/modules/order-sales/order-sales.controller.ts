@@ -35,7 +35,9 @@ export class OrderSalesController {
       throw new HttpException(`Not found order ${orderId}`, HttpStatus.NOT_FOUND);
     }
     const order = await this.orderSaleService.getOrderAndItems(orderId);
-    return order;
+    return {
+      data: order,
+    };
   }
 
   @Get('/:order_id/items')
@@ -68,7 +70,10 @@ export class OrderSalesController {
     @Param('order_id') orderId: number,
   ) {
     const item = await this.orderSaleService.createOrderItem(orderId, createSaleOrderItemDto);
-    return { message: 'Create item of sale order successfully', ...item };
+    return {
+      message: 'Create item of sale order successfully',
+      data: item,
+    };
   }
 
   @Post('/:order_id/summary')
@@ -78,7 +83,7 @@ export class OrderSalesController {
 
     return {
       message: 'Summary order completed',
-      ...order,
+      data: order,
     };
   }
 
@@ -89,7 +94,7 @@ export class OrderSalesController {
 
     return {
       message: 'Summary order completed',
-      ...order,
+      data: order,
     };
   }
 
@@ -101,7 +106,7 @@ export class OrderSalesController {
 
     return {
       message: 'Return order completed',
-      ...order,
+      data: order,
     };
   }
 
@@ -120,7 +125,7 @@ export class OrderSalesController {
 
     return {
       message: 'Discount order completed',
-      ...order,
+      data: order,
     };
   }
 
@@ -137,7 +142,7 @@ export class OrderSalesController {
 
     return {
       message: 'Update successfully',
-      ...order,
+      data: order,
     };
   }
 
@@ -160,7 +165,7 @@ export class OrderSalesController {
 
     return {
       message: 'Update successfully',
-      ...item,
+      data: item,
     };
   }
 }

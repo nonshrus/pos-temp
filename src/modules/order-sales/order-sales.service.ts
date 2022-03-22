@@ -194,7 +194,7 @@ export class OrderSalesService {
       ]);
 
       if (!product) {
-        throw new NotFoundException('Product ' + barcode + ' not found');
+        throw new ForbiddenException('Product ' + barcode + ' not found');
       }
 
       const { blh_pid, sono, sotowhs, cstcode } = orderSale;
