@@ -9,5 +9,5 @@ export class ProductMemberDto {
   'group_code': string;
   'active': string;
   'status': string;
-  'discount_percent': string;
+  'member_discount': string;
 }
