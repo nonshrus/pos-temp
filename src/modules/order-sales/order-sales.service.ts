@@ -274,20 +274,22 @@ export class OrderSalesService {
       if (!bld_pid) {
         throw new InternalServerErrorException('something wrong create item detail');
       }
+      // !FIXME:
+      await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
 
       this.logger.log('Before update header');
-      const paramsUpdateHeader = {
-        soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
-      };
+      // const paramsUpdateHeader = {
+      //   soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
+      // };
 
-      const queryUpdateHeader = queryRunner.manager.update(
-        BlHeaderEntity,
-        {
-          blh_pid: blh_pid,
-        },
-        paramsUpdateHeader,
-      );
-      await queryUpdateHeader;
+      // const queryUpdateHeader = queryRunner.manager.update(
+      //   BlHeaderEntity,
+      //   {
+      //     blh_pid: blh_pid,
+      //   },
+      //   paramsUpdateHeader,
+      // );
+      // await queryUpdateHeader;
       this.logger.log('After update header');
 
       const queryGetLastUpdate = queryRunner.manager.findOneOrFail(BlDetailEntity, {
@@ -331,7 +333,7 @@ export class OrderSalesService {
       const [foundOrder] = await Promise.all([queryHeader]);
 
       if (!foundOrder) {
-        throw new HttpException('Not found Order ' + orderId, HttpStatus.NOT_FOUND);
+        throw new HttpException('Order ' + orderId + ' is wrong', HttpStatus.FORBIDDEN);
       }
 
       const {
@@ -343,6 +345,9 @@ export class OrderSalesService {
         customer_branch_code,
         remark,
       } = body;
+
+      this.logger.log(`Order ${orderId} has body`, body);
+
       // step 1: Update Header
       const paramsToUpdate: Partial<BlHeaderEntity> = {};
       if (username) paramsToUpdate.uname = username;
@@ -454,17 +459,18 @@ export class OrderSalesService {
         const nextTotalAmount = orderTotalAmount;
 
         // Update last soamount
-        const paramsUpdateHeader = {
-          soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
-        };
+        await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
+        // const paramsUpdateHeader = {
+        //   soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
+        // };
 
-        await queryRunner.manager.update(
-          BlHeaderEntity,
-          {
-            blh_pid: orderId,
-          },
-          paramsUpdateHeader,
-        );
+        // await queryRunner.manager.update(
+        //   BlHeaderEntity,
+        //   {
+        //     blh_pid: orderId,
+        //   },
+        //   paramsUpdateHeader,
+        // );
 
         const queryGetLastUpdate = queryRunner.manager.findOne(BlHeaderEntity, {
           blh_pid: orderId,
@@ -546,15 +552,16 @@ export class OrderSalesService {
           parseFloat(foundOrder.soamount) - parseFloat(foundOrderItem.solineamt);
         const nextTotalAmount = oldTotalAmount + newSoLineAmount;
 
-        const paramsUpdateOrder = {
-          soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
-        };
+        await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
+        // const paramsUpdateOrder = {
+        //   soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
+        // };
 
-        await queryRunner.manager.update(
-          BlHeaderEntity,
-          { blh_pid: foundOrder.blh_pid },
-          paramsUpdateOrder,
-        );
+        // await queryRunner.manager.update(
+        //   BlHeaderEntity,
+        //   { blh_pid: foundOrder.blh_pid },
+        //   paramsUpdateOrder,
+        // );
 
         const response = await queryRunner.manager.findOne(BlDetailEntity, {
           bld_pid: orderItemId,
@@ -636,14 +643,15 @@ export class OrderSalesService {
       const oldTotalAmount = parseFloat(foundOrder.soamount) - parseFloat(foundOrderItem.solineamt);
       const nextTotalAmount = oldTotalAmount + newSoLineAmount;
 
-      const paramsUpdateOrder = {
-        soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
-      };
-      await queryRunner.manager.update(
-        BlHeaderEntity,
-        { blh_pid: foundOrder.blh_pid },
-        paramsUpdateOrder,
-      );
+      await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
+      // const paramsUpdateOrder = {
+      //   soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
+      // };
+      // await queryRunner.manager.update(
+      //   BlHeaderEntity,
+      //   { blh_pid: foundOrder.blh_pid },
+      //   paramsUpdateOrder,
+      // );
 
       const response = await queryRunner.manager.findOne(BlDetailEntity, {
         bld_pid: orderItemId,
@@ -1195,23 +1203,6 @@ export class OrderSalesService {
             discountToOrder,
             queryRunner,
           );
-          // const totalDiscount = parseFloat(discountToOrder) + parseFloat(order.sodisc_score);
-          // const afterDiscountToAmount = parseFloat(order.soamount) - totalDiscount;
-          // const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
-          // const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
-          // const netAmount = productAmount - taxAmount;
-
-          // order.sodisc_bill = discountToOrder;
-          // order.sodisc = NumberHelper.numberFormat2digit(totalDiscount);
-          // order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount);
-          // order.soprodamt = NumberHelper.numberFormat2digit(productAmount);
-          // order.sotax = NumberHelper.numberFormat2digit(taxAmount);
-          // order.sonetamt = NumberHelper.numberFormat2digit(netAmount);
-
-          // // เพิ่มส่วนลด
-          // const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
-
-          // const orderUpdated = await queryRunner.manager.save(BlHeaderEntity, paramsToOrderUpdate);
 
           const discountOrderResponse = {
             ...orderUpdated,
@@ -1234,23 +1225,6 @@ export class OrderSalesService {
             discountToOrder,
             queryRunner,
           );
-          // const totalDiscount = discountToOrder + parseFloat(order.sodisc_score);
-          // const afterDiscountToAmount = parseFloat(order.soamount) - totalDiscount;
-          // const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
-          // const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
-          // const netAmount = productAmount - taxAmount;
-
-          // order.sodisc_bill = NumberHelper.numberFormat2digit(discountToOrder);
-          // order.sodisc = NumberHelper.numberFormat2digit(totalDiscount);
-          // order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount);
-          // order.soprodamt = NumberHelper.numberFormat2digit(productAmount);
-          // order.sotax = NumberHelper.numberFormat2digit(taxAmount);
-          // order.sonetamt = NumberHelper.numberFormat2digit(netAmount);
-
-          // // เพิ่มส่วนลด
-          // const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
-
-          // const orderUpdated = await queryRunner.manager.save(BlHeaderEntity, paramsToOrderUpdate);
 
           const discountOrderResponse = {
             ...orderUpdated,
@@ -1288,25 +1262,6 @@ export class OrderSalesService {
             parseFloat(discountToOrder),
             queryRunner,
           );
-
-          // const discountToOrder = foundCustomerCoupon.discount;
-          // const totalDiscount = parseFloat(discountToOrder) + parseFloat(order.sodisc_score);
-          // const afterDiscountToAmount = parseFloat(order.soamount) - totalDiscount;
-          // const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
-          // const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
-          // const netAmount = productAmount - taxAmount;
-
-          // order.sodisc_bill = discountToOrder;
-          // order.sodisc = NumberHelper.numberFormat2digit(totalDiscount);
-          // order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount);
-          // order.soprodamt = NumberHelper.numberFormat2digit(productAmount);
-          // order.sotax = NumberHelper.numberFormat2digit(taxAmount);
-          // order.sonetamt = NumberHelper.numberFormat2digit(netAmount);
-
-          // // เพิ่มส่วนลด
-          // const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
-
-          // const orderUpdated = await queryRunner.manager.save(BlHeaderEntity, paramsToOrderUpdate);
 
           const discountOrderResponse = {
             ...orderUpdated,
@@ -1367,18 +1322,19 @@ export class OrderSalesService {
 
     return orderUpdated;
   }
-  async updateSummaryAmountToOrder(orderId: number, queryRunner?: QueryRunner) {
+  async updateSummaryAmountToOrder(orderId: number, amount: number, queryRunner?: QueryRunner) {
     const order = queryRunner
       ? await queryRunner.manager.findOne(BlHeaderEntity, { blh_pid: orderId })
       : await this.myposConnection.manager.findOne(BlHeaderEntity, { blh_pid: orderId });
 
     const discountToOrder = parseFloat(order.sodisc);
     const totalDiscount = discountToOrder + parseFloat(order.sodisc_score);
-    const afterDiscountToAmount = parseFloat(order.soamount) - totalDiscount;
+    const afterDiscountToAmount = amount - totalDiscount;
     const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
     const netAmount = productAmount - taxAmount;
 
+    order.soamount = NumberHelper.numberFormat2digit(amount);
     order.sodisc_bill = NumberHelper.numberFormat2digit(discountToOrder);
     order.sodisc = NumberHelper.numberFormat2digit(totalDiscount);
     order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount);
