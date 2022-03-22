@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { getDateTimeTZAsiaBangkok, getDateTZAsiaBangkok } from 'src/utils/date';
 import { ItemsService } from '../items/items.service';
+import { ProductsService } from '../products/products.service';
 import { PromotionDateRepository } from './repositories/promotion-date.repository';
 import { PromotionRateRepository } from './repositories/promotion-rate.repository';
 
@@ -11,6 +12,7 @@ export class PromotionsService {
     private promotionRateRepository: PromotionRateRepository,
     private promotionDateRepository: PromotionDateRepository,
     private itemsService: ItemsService,
+    private productsService: ProductsService,
   ) {}
 
   async searchOnePromotionWithBarcode(barcode: string) {
@@ -35,6 +37,10 @@ export class PromotionsService {
 
   async getAllExchangeByPromotion(warehouseCode: string, barcode?: string) {
     return this.itemsService.getAllExchangeByPromotion(warehouseCode, barcode);
+  }
+
+  async getAllDiscountOnlyMemberByPromotion(warehouseCode: string, barcode?: string) {
+    return this.productsService.getPriceDiscountOnlyMember(warehouseCode, barcode);
   }
 
   async getAllExchangeRateByPromotion(warehouseCode: string) {
