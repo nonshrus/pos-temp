@@ -44,6 +44,8 @@ import { CustomerCouponEntity } from '../customers/entities';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { VatService } from './vat.service';
+import { BiDetailChildEntity } from '../bills/entities/bi-detail-child.entity';
+import { BlDetailChildEntity } from '../bills/entities/bl-detail-child.entity';
 
 @Injectable()
 export class OrderSalesService {
@@ -758,6 +760,9 @@ export class OrderSalesService {
             const itemIdsToRemove = itemsToRemove.map((itemRemove) => itemRemove.bld_pid);
             this.logger.log('item to remove', [...itemIdsToRemove]);
             // ลบตัวซ้ำ
+            await queryRunner.manager.delete(BlDetailChildEntity, {
+              bld_pid: In(itemIdsToRemove),
+            });
             await queryRunner.manager.delete(BlDetailEntity, {
               bld_pid: In(itemIdsToRemove),
             });
@@ -775,6 +780,8 @@ export class OrderSalesService {
 
           // อัพเดต new soqty
           await queryRunner.manager.update(BlDetailEntity, { bld_pid: firstItemId }, prepareParams);
+
+
         });
 
         await Promise.all(computed);
@@ -793,26 +800,28 @@ export class OrderSalesService {
       //   (detail) => detail.bldstatus !== 'C',
       // );
       // this.logger.debug('orderSaleLineAmountToUpdate: ' + orderSaleLineAmountToUpdate);
-      const newTotalAmount = orderItemsAfterSummaryQty.reduce(
+      const nextTotalAmount: number = orderItemsAfterSummaryQty.reduce(
         (sum, d) => parseFloat(d.solineamt) + sum,
         0.0,
       );
-      this.logger.debug('New total amount -> ' + newTotalAmount);
-      const orderDiscount =
-        parseFloat(foundOrder.sodisc_bill) + parseFloat(foundOrder.sodisc_score);
-      this.logger.debug('cal order discount: ' + orderDiscount);
 
-      const updateParam: Partial<BlHeaderEntity> = {
-        // sostatus: 'U',
-        // soduedate: DateHelper.getDateTimeFormat00(),
-        // มูลค่ารวม
-        soamount: NumberHelper.numberFormat2digit(newTotalAmount),
-        // มูลค่าส่วนลดรวม
-        sodisc: NumberHelper.numberFormat2digit(orderDiscount),
-      };
+      await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner)
+      // this.logger.debug('New total amount -> ' + newTotalAmount);
+      // const orderDiscount =
+      //   parseFloat(foundOrder.sodisc_bill) + parseFloat(foundOrder.sodisc_score);
+      // this.logger.debug('cal order discount: ' + orderDiscount);
 
-      this.logger.debug('save order new amount -> ', updateParam);
-      await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, updateParam);
+      // const updateParam: Partial<BlHeaderEntity> = {
+      //   // sostatus: 'U',
+      //   // soduedate: DateHelper.getDateTimeFormat00(),
+      //   // มูลค่ารวม
+      //   soamount: NumberHelper.numberFormat2digit(newTotalAmount),
+      //   // มูลค่าส่วนลดรวม
+      //   sodisc: NumberHelper.numberFormat2digit(orderDiscount),
+      // };
+
+      // this.logger.debug('save order new amount -> ', updateParam);
+      // await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, updateParam);
 
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
         BlHeaderEntity,
@@ -1336,7 +1345,7 @@ export class OrderSalesService {
     const afterDiscountToAmount = amount - totalDiscount;
     const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
-    const netAmount = productAmount - taxAmount;
+    const netAmount = productAmount + taxAmount;
 
     order.soamount = NumberHelper.numberFormat2digit(amount);
     order.sodisc_bill = NumberHelper.numberFormat2digit(discountToOrder);
