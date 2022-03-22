@@ -900,6 +900,10 @@ Content-Type:  application/json
 ### get date cash receive
 GET {{hostname}}/cashiers/991/receive?status=N HTTP/1.1
 
+### search products
+GET {{hostname}}/products/search?q=11&warehouse_code=991&only_member=true HTTP/1.1
+
+
 ### update Cashier Header cash
 PUT {{hostname}}/cashiers/cash_com HTTP/1.1
 Content-Type:  application/json
@@ -918,7 +922,7 @@ GET {{hostname}}/promotions/product/1110005031/warehouse/991 HTTP/1.1
 ### get promotion by barcode 8880002728
 GET {{hostname}}/promotions/product/8880002728/warehouse/001 HTTP/1.1
 ### get promotion by barcode 1110005032
-GET {{hostname}}/promotions/product/1110005032/warehouse/991 HTTP/1.1
+GET {{hostname}}/promotions/product/0600400011/warehouse/991 HTTP/1.1
 ### get promotion exchange by warehouse
 GET {{hostname}}/promotions/exchange/991 HTTP/1.1
 ### get promotion exchange 001
