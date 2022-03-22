@@ -5,7 +5,7 @@ export class DiscountOrderDto {
   // discount order
   @IsOptional()
   @Type(() => Number)
-  discount: string;
+  discount: number;
   @IsOptional()
   @IsString()
   discount_type: string;

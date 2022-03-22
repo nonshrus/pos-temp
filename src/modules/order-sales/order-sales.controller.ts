@@ -95,8 +95,8 @@ export class OrderSalesController {
 
   @Post('/:order_id/returns')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async returnOrder(@Param('order_id') orderId: number, createReturnDto: CreateReturnDto) {
-    this.logger.log(`--> Start Process return on ${orderId}`)
+  async returnOrder(@Param('order_id') orderId: number, @Body() createReturnDto: CreateReturnDto) {
+    this.logger.log(`--> Start Process return on ${orderId}`);
     const order = await this.orderSaleService.returnOrder(orderId, createReturnDto);
 
     return {
@@ -112,7 +112,10 @@ export class OrderSalesController {
    */
   @Post('/:order_id/discount')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async discountOrder(@Param('order_id') orderId: number, discountOrderDto: DiscountOrderDto) {
+  async discountOrder(
+    @Param('order_id') orderId: number,
+    @Body() discountOrderDto: DiscountOrderDto,
+  ) {
     const order = await this.orderSaleService.discountOrder(orderId, discountOrderDto);
 
     return {
