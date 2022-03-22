@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -8,7 +9,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Connection, In, LessThan, MoreThanOrEqual, Not } from 'typeorm';
+import { Connection, In, LessThan, LessThanOrEqual, MoreThanOrEqual, Not } from 'typeorm';
 import { DateHelper } from '../../helpers/date.helper';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
@@ -26,6 +27,7 @@ import {
   UpdateSaleOrderDto,
   CreateSaleOrderItemDto,
   CreateReturnDto,
+  DiscountOrderDto,
 } from './dto';
 import { RtHeaderEntity, RtDetailEntity } from '../order-returns/entities';
 import { CustomersService } from '../customers/customers.service';
@@ -33,6 +35,7 @@ import { CreateCustomerCouponDto } from '../customers/dto';
 import { CustomerCouponEntity } from '../customers/entities';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
+import { VatService } from './vat.service';
 
 @Injectable()
 export class OrderSalesService {
@@ -43,6 +46,7 @@ export class OrderSalesService {
     private readonly runningService: RunningService,
     private readonly blHeaderRepository: BlHeaderRepository,
     private readonly customersService: CustomersService,
+    private readonly vatService: VatService,
   ) {}
 
   async getOrder(orderId: number) {
@@ -856,7 +860,8 @@ export class OrderSalesService {
         parseFloat(foundOrder.soamount) - parseFloat(foundOrder.sodisc),
       );
 
-      const calculateInsideTax = (7.0 * parseFloat(afterDiscount)) / 107.0;
+      const calculateInsideTax = this.vatService.calculateInsideTax(parseFloat(afterDiscount));
+      // const calculateInsideTax = (7.0 * parseFloat(afterDiscount)) / 107.0;
 
       const taxAmount = NumberHelper.numberFormat2digit(calculateInsideTax);
       const productAmount = NumberHelper.numberFormat2digit(
@@ -1137,6 +1142,163 @@ export class OrderSalesService {
     } finally {
       await queryRunner.release();
       this.logger.log('--> end process <-- Return order' + orderId);
+    }
+  }
+
+  async discountOrder(orderId: number, discountOrderDto: DiscountOrderDto) {
+    this.logger.log(`--> Start Process use discount on ${orderId}`);
+    // const { discount, discount_type, type, coupon } = discountOrderDto;
+    // const typeOfDiscounts = ['event', 'manually', 'coupon'];
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+      const order = await queryRunner.manager.findOne(BlHeaderEntity, {
+        where: { blh_pid: orderId },
+      });
+
+      if (!order) {
+        throw new ForbiddenException(`Order ${orderId} is wrong`);
+      }
+      /**
+       * type:
+       *    event: กิจกรรมจับไข่
+       *    manually: ตัดยอดตามที่ระบุมา
+       *    coupon: รหัสคูปองสมาชิก
+       */
+      if (discountOrderDto?.event_type === 'event') {
+        // await queryRunner.commitTransaction()
+      }
+      if (discountOrderDto?.event_type === 'manually') {
+        if (discountOrderDto?.discount_type === 'bath' && discountOrderDto?.discount) {
+          const discountToOrder = discountOrderDto.discount;
+          const totalDiscount = parseFloat(discountToOrder) + parseFloat(order.sodisc_score);
+          const afterDiscountToAmount = parseFloat(order.soamount) - totalDiscount;
+          const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
+          const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
+          const netAmount = productAmount - taxAmount;
+
+          order.sodisc_bill = discountToOrder;
+          order.sodisc = NumberHelper.numberFormat2digit(totalDiscount);
+          order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount);
+          order.soprodamt = NumberHelper.numberFormat2digit(productAmount);
+          order.sotax = NumberHelper.numberFormat2digit(taxAmount);
+          order.sonetamt = NumberHelper.numberFormat2digit(netAmount);
+
+          // เพิ่มส่วนลด
+          const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
+
+          const orderUpdated = await queryRunner.manager.save(BlHeaderEntity, paramsToOrderUpdate);
+
+          const discountOrderResponse = {
+            ...orderUpdated,
+          };
+
+          await queryRunner.commitTransaction();
+          return discountOrderResponse;
+        }
+
+        if (discountOrderDto?.discount_type === 'percent' && discountOrderDto?.discount) {
+          const discountPercent = parseFloat(discountOrderDto.discount);
+          if (discountPercent < 1) {
+            throw new ForbiddenException(`Discount percent more then 1 only`);
+          }
+          const discountToBath = Math.round(parseFloat(order.soamount) * (discountPercent / 100));
+          const discountToOrder = discountToBath;
+          const totalDiscount = discountToOrder + parseFloat(order.sodisc_score);
+          const afterDiscountToAmount = parseFloat(order.soamount) - totalDiscount;
+          const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
+          const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
+          const netAmount = productAmount - taxAmount;
+
+          order.sodisc_bill = NumberHelper.numberFormat2digit(discountToOrder);
+          order.sodisc = NumberHelper.numberFormat2digit(totalDiscount);
+          order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount);
+          order.soprodamt = NumberHelper.numberFormat2digit(productAmount);
+          order.sotax = NumberHelper.numberFormat2digit(taxAmount);
+          order.sonetamt = NumberHelper.numberFormat2digit(netAmount);
+
+          // เพิ่มส่วนลด
+          const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
+
+          const orderUpdated = await queryRunner.manager.save(BlHeaderEntity, paramsToOrderUpdate);
+
+          const discountOrderResponse = {
+            ...orderUpdated,
+          };
+
+          await queryRunner.commitTransaction();
+          return discountOrderResponse;
+        }
+      }
+      if (discountOrderDto?.event_type === 'coupon') {
+        if (discountOrderDto?.coupon) {
+          const stateCanUse = 'Y';
+
+          const currentDate = DateHelper.getDateFormat();
+          this.logger.debug(currentDate);
+          const foundCustomerCoupon = await queryRunner.manager.findOne(CustomerCouponEntity, {
+            where: {
+              coupon_no: discountOrderDto.coupon,
+              customer_code: order.cstcode,
+              status: stateCanUse,
+              begin_date: MoreThanOrEqual(currentDate),
+              expire_date: LessThanOrEqual(currentDate),
+            },
+          });
+          this.logger.debug(foundCustomerCoupon);
+          const canUseCoupon = !!foundCustomerCoupon;
+          if (!canUseCoupon) {
+            throw new ForbiddenException(`Coupon Expire or useded`);
+          }
+
+          const discountToOrder = foundCustomerCoupon.discount;
+          const totalDiscount = parseFloat(discountToOrder) + parseFloat(order.sodisc_score);
+          const afterDiscountToAmount = parseFloat(order.soamount) - totalDiscount;
+          const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
+          const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
+          const netAmount = productAmount - taxAmount;
+
+          order.sodisc_bill = discountToOrder;
+          order.sodisc = NumberHelper.numberFormat2digit(totalDiscount);
+          order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount);
+          order.soprodamt = NumberHelper.numberFormat2digit(productAmount);
+          order.sotax = NumberHelper.numberFormat2digit(taxAmount);
+          order.sonetamt = NumberHelper.numberFormat2digit(netAmount);
+
+          // เพิ่มส่วนลด
+          const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
+
+          const orderUpdated = await queryRunner.manager.save(BlHeaderEntity, paramsToOrderUpdate);
+
+          const discountOrderResponse = {
+            ...orderUpdated,
+          };
+
+          await queryRunner.commitTransaction();
+
+          return discountOrderResponse;
+
+          // foundCustomerCoupon.use_bill = order.sono;
+          // foundCustomerCoupon.status = 'N';
+          // await queryRunner.manager.save(CustomerCouponEntity, foundCustomerCoupon);
+        }
+      }
+    } catch (error) {
+      this.logger.error(error);
+      await queryRunner.rollbackTransaction();
+      if (error.status === 400) {
+        throw new BadRequestException(error.message);
+      }
+
+      if (error.status === 404) {
+        throw new NotFoundException(error.message);
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      await queryRunner.release();
+      this.logger.log('--> end process <-- Discout on order ' + orderId);
     }
   }
 }

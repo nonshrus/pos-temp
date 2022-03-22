@@ -14,6 +14,42 @@ Content-Type:  application/json
       "warehouse_code": "001"
 }
 
+### V2 use discount tail bill event use coupon
+POST {{hostname}}/sales/orders/34115408/discount HTTP/1.1
+Content-Type:  application/json
+
+{
+      "event_type": "coupon",
+      "coupon": "220202130013"
+}
+### V2 use discount tail bill event use manually bath
+POST {{hostname}}/sales/orders/34115408/discount HTTP/1.1
+Content-Type:  application/json
+
+{
+      "event_type": "manually",
+      "discount_type": "bath",
+      "discount": 100
+}
+### V2 use discount tail bill event use manually percent
+POST {{hostname}}/sales/orders/34115408/discount HTTP/1.1
+Content-Type:  application/json
+
+{
+      "event_type": "manually",
+      "discount_type": "percent",
+      "discount": 8
+}
+### V2 use discount tail bill event use event
+POST {{hostname}}/sales/orders/34115408/discount HTTP/1.1
+Content-Type:  application/json
+
+{
+      "event_type": "event",
+      "discount_type": "bath",
+      "discount": 100
+}
+
 ### V2 Update some field sale order
 PATCH  {{hostname}}/sales/orders/34115391 HTTP/1.1
 Content-Type:  application/json

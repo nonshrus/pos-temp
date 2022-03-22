@@ -5,10 +5,11 @@ import { CustomersModule } from '../customers/customers.module';
 import { RunningModule } from '../running/running.module';
 import { OrderSalesController } from './order-sales.controller';
 import { OrderSalesService } from './order-sales.service';
+import { VatService } from './vat.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([BlHeaderRepository]), RunningModule, CustomersModule],
   controllers: [OrderSalesController],
-  providers: [OrderSalesService],
+  providers: [OrderSalesService, VatService],
 })
 export class OrderSalesModule {}
