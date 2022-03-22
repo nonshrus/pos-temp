@@ -1283,6 +1283,10 @@ export class OrderSalesService {
         throw new BadRequestException(error.message);
       }
 
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
+      }
+
       if (error.status === 404) {
         throw new NotFoundException(error.message);
       }
