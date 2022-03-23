@@ -1,0 +1,4 @@
+@hostname=http://localhost:10117
+
+################################
+GET {{hostname}}/discounts/events
