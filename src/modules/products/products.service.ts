@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { NumberHelper } from 'src/helpers/number.helper';
 import { ItemGroupEntity } from 'src/modules/item-groups/entities/item-group.entity';
 import { ItemMember } from 'src/modules/item-members/entities/item-member.entity';
 import { ItemBarcodeEntity } from 'src/modules/items/entities/item-barcode.entity';
@@ -91,13 +92,17 @@ export class ProductsService {
           this.getProductGroup(fountProduct.igrcode),
           this.getProductBrand(fountProduct.brncode),
         ]);
-
-        const priceOnlyMember =
-          parseFloat(fountProduct.ipunit3.toString()) - parseFloat(product.member_discount);
+        const productPrice = parseFloat(fountProduct.ipunit3.toString());
+        const discountPrice = Math.round(
+          productPrice * (parseFloat(product.member_discount) / 100),
+        );
+        const priceOnlyMember = productPrice - discountPrice;
         const discountPercent = parseFloat(product.member_discount);
+
         const memberPrice = {
-          price_only_member: priceOnlyMember,
-          discount_percent: discountPercent,
+          price_only_member: NumberHelper.numberFormat2digit(priceOnlyMember),
+          discount_percent: NumberHelper.numberFormat2digit(discountPercent),
+          discount_price: NumberHelper.numberFormat2digit(discountPrice),
         };
         return {
           ...fountProduct,
@@ -151,7 +156,8 @@ export class ProductsService {
         .addSelect('item.igrcode', 'group_code')
         .addSelect('item.iactive', 'active')
         .addSelect('item.istatus', 'status')
-        .addSelect('item_member.mempricepdisc', 'discount_percent')
+        .addSelect('item_member.mempricepdisc', 'member_discount')
+        .addSelect('item_member.memprodscore', 'member_point')
         .innerJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
         .innerJoin(ItemMember, 'item_member', 'item_member.memprod = item_barcode.barcode')
         .where('item_member.memwhs = :warehouseCode', { warehouseCode: warehouseCode })
@@ -167,13 +173,26 @@ export class ProductsService {
           this.getProductBrand(product.brand_code),
         ]);
 
-        const priceOnlyMember =
-          parseFloat(product.price.toString()) - parseFloat(product.discount_percent);
-        const discountPercent = parseFloat(product.discount_percent);
+        const productPrice = parseFloat(product.price.toString());
+        const discountPrice = Math.round(
+          productPrice * (parseFloat(product.member_discount) / 100),
+        );
+        const priceOnlyMember = productPrice - discountPrice;
+        const discountPercent = parseFloat(product.member_discount);
+
         const memberPrice = {
-          price_only_member: priceOnlyMember.toString(),
-          discount_percent: discountPercent.toString(),
+          price_only_member: NumberHelper.numberFormat2digit(priceOnlyMember),
+          point_only_member: product.member_point.toString(),
+          discount_percent: NumberHelper.numberFormat2digit(discountPercent),
+          discount_price: NumberHelper.numberFormat2digit(discountPrice),
         };
+        // const priceOnlyMember =
+        //   parseFloat(product.price.toString()) - parseFloat(product.discount_percent);
+        // const discountPercent = parseFloat(product.discount_percent);
+        // const memberPrice = {
+        //   price_only_member: priceOnlyMember.toString(),
+        //   discount_percent: discountPercent.toString(),
+        // };
         const productMemberResponse: ProductMemberResponseDto = {
           parcode: product.parcode,
           barcode: product.barcode,
