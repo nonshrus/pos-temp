@@ -12,7 +12,7 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 @Entity('discount_bill_period')
-export class EventDiscountSpacialEntity {
+export class DiscountBillPeriodEntity {
   @PrimaryColumn({ name: 'dbpcode', type: 'char', length: 3 })
   code: string;
   @Column({ name: 'dbpbegdate', type: 'date' })
