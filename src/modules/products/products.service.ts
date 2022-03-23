@@ -181,10 +181,10 @@ export class ProductsService {
         const discountPercent = parseFloat(product.member_discount);
 
         const memberPrice = {
-          price_only_member: NumberHelper.numberFormat2digit(priceOnlyMember),
+          price_only_member: priceOnlyMember.toFixed(2),
           point_only_member: product.member_point.toString(),
-          discount_percent: NumberHelper.numberFormat2digit(discountPercent),
-          discount_price: NumberHelper.numberFormat2digit(discountPrice),
+          discount_percent: discountPercent.toFixed(2),
+          discount_price: discountPrice.toFixed(2),
         };
         // const priceOnlyMember =
         //   parseFloat(product.price.toString()) - parseFloat(product.discount_percent);
