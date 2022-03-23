@@ -1,4 +1,5 @@
 import { BadRequestException, Controller, Get, Logger, Param, Query } from '@nestjs/common';
+import { NumberHelper } from 'src/helpers/number.helper';
 import { LessThan } from 'typeorm';
 import { PromotionsService } from './promotions.service';
 
@@ -44,14 +45,18 @@ export class PromotionsController {
     }
     let member_price = {};
     if (discountsMember) {
-      const price_only_member =
-        parseFloat(promotion.ipunit3.toString()) -
-        (parseFloat(promotion.ipunit3.toString()) * parseFloat(discountsMember.member_discount)) /
-          100;
+      const productPrice = parseFloat(promotion.ipunit3);
+      const discountPrice = Math.round(
+        productPrice * (parseFloat(discountsMember.member_discount) / 100),
+      );
+      const priceOnlyMember = productPrice - discountPrice;
+      const discountPercent = parseFloat(discountsMember.member_discount);
+      
       member_price = {
-        price_only_member: Math.round(price_only_member).toFixed(2),
-        score_only_member: discountsMember.member_score.toString(),
-        discount_percent: discountsMember.member_discount,
+        price_only_member: NumberHelper.numberFormat2digit(priceOnlyMember),
+        point_only_member: discountsMember.member_score.toString(),
+        discount_percent: NumberHelper.numberFormat2digit(discountPercent),
+        discount_price: NumberHelper.numberFormat2digit(discountPrice),
       };
     }
 
