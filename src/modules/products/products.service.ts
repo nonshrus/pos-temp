@@ -157,6 +157,7 @@ export class ProductsService {
         .addSelect('item.iactive', 'active')
         .addSelect('item.istatus', 'status')
         .addSelect('item_member.mempricepdisc', 'member_discount')
+        .addSelect('item_member.memprodscore', 'member_point')
         .innerJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
         .innerJoin(ItemMember, 'item_member', 'item_member.memprod = item_barcode.barcode')
         .where('item_member.memwhs = :warehouseCode', { warehouseCode: warehouseCode })
@@ -181,6 +182,7 @@ export class ProductsService {
 
         const memberPrice = {
           price_only_member: NumberHelper.numberFormat2digit(priceOnlyMember),
+          point_only_member: product.member_point.toString(),
           discount_percent: NumberHelper.numberFormat2digit(discountPercent),
           discount_price: NumberHelper.numberFormat2digit(discountPrice),
         };
