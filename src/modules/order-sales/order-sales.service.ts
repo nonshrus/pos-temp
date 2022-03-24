@@ -9,15 +9,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  Connection,
-  In,
-  LessThan,
-  LessThanOrEqual,
-  MoreThanOrEqual,
-  Not,
-  QueryRunner,
-} from 'typeorm';
+import { Connection, In, LessThanOrEqual, MoreThanOrEqual, Not, QueryRunner } from 'typeorm';
 import { DateHelper } from '../../helpers/date.helper';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
@@ -39,12 +31,10 @@ import {
 } from './dto';
 import { RtHeaderEntity, RtDetailEntity } from '../order-returns/entities';
 import { CustomersService } from '../customers/customers.service';
-import { CreateCustomerCouponDto } from '../customers/dto';
 import { CustomerCouponEntity } from '../customers/entities';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { VatService } from './vat.service';
-import { BiDetailChildEntity } from '../bills/entities/bi-detail-child.entity';
 import { BlDetailChildEntity } from '../bills/entities/bl-detail-child.entity';
 import { DiscountBillPeriodEntity } from '../coupons/entities/discount-bill-period.entity';
 
@@ -60,25 +50,25 @@ export class OrderSalesService {
     private readonly vatService: VatService,
   ) {}
 
-  async getOrder(orderId: number) {
-    return this.blHeaderRepository.findOne({ blh_pid: orderId });
+  async getOrder(orderNo: string) {
+    return this.blHeaderRepository.findOne({ where: { sono: orderNo } });
   }
 
-  async getOrderAndItems(orderId: number) {
+  async getOrderAndItems(orderNo: string) {
     const [order, items] = await Promise.all([
       this.blHeaderRepository.findOne({
-        where: { blh_pid: orderId },
+        where: { sono: orderNo },
       }),
-      this.getOrderItems(orderId),
+      this.getOrderItems(orderNo),
     ]);
 
     return { ...order, items: items };
   }
 
-  async getOrderItems(orderId: number) {
+  async getOrderItems(orderNo: string) {
     const items = await this.myposConnection.manager.find(BlDetailEntity, {
       relations: ['unit'],
-      where: { blh_pid: orderId },
+      where: { sono: orderNo },
     });
 
     const itemHasProduct = await Promise.all(
@@ -191,7 +181,7 @@ export class OrderSalesService {
     }
   }
 
-  async createOrderItem(orderId: number, createSaleOrderItemDto: CreateSaleOrderItemDto) {
+  async createOrderItem(orderNo: string, createSaleOrderItemDto: CreateSaleOrderItemDto) {
     const { sale_qty, unit_conversion, barcode } = createSaleOrderItemDto;
 
     const queryRunner = this.myposConnection.createQueryRunner();
@@ -201,10 +191,10 @@ export class OrderSalesService {
       await queryRunner.startTransaction();
 
       const queryHeader = queryRunner.manager.findOne(BlHeaderEntity, {
-        where: { blh_pid: orderId },
+        where: { sono: orderNo },
       });
       const queryDetails = queryRunner.manager.find(BlDetailEntity, {
-        where: { blh_pid: orderId },
+        where: { sono: orderNo },
       });
 
       const queryProduct = queryRunner.manager
@@ -242,7 +232,7 @@ export class OrderSalesService {
         },
       });
       const queryCountSeqNo = queryRunner.manager.count(BlDetailEntity, {
-        where: { blh_pid: orderId },
+        where: { sono: orderNo },
       });
 
       const [productOnlyMember, countSeqNo] = await Promise.all([
@@ -302,7 +292,7 @@ export class OrderSalesService {
         throw new InternalServerErrorException('something wrong create item detail');
       }
       // !FIXME:
-      await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
+      await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
 
       this.logger.log('Before update header');
       // const paramsUpdateHeader = {
@@ -348,8 +338,8 @@ export class OrderSalesService {
     }
   }
 
-  async updateOrder(orderId: number, body: UpdateSaleOrderDto) {
-    this.logger.log(`Starting Update Order ${orderId} `);
+  async updateOrder(orderNo: string, body: UpdateSaleOrderDto) {
+    this.logger.log(`Starting Update Order ${orderNo} `);
     const queryRunner = this.myposConnection.createQueryRunner();
 
     try {
@@ -357,13 +347,13 @@ export class OrderSalesService {
       await queryRunner.startTransaction();
 
       const queryHeader = queryRunner.manager.findOne(BlHeaderEntity, {
-        where: { blh_pid: orderId },
+        where: { sono: orderNo },
       });
 
       const [foundOrder] = await Promise.all([queryHeader]);
 
       if (!foundOrder) {
-        throw new HttpException('Order ' + orderId + ' is wrong', HttpStatus.FORBIDDEN);
+        throw new HttpException('Order ' + orderNo + ' is wrong', HttpStatus.FORBIDDEN);
       }
 
       const {
@@ -376,7 +366,7 @@ export class OrderSalesService {
         remark,
       } = body;
 
-      this.logger.log(`Order ${orderId} has body`, body);
+      this.logger.log(`Order ${orderNo} has body`, body);
 
       // step 1: Update Header
       const paramsToUpdate: Partial<BlHeaderEntity> = {};
@@ -392,19 +382,19 @@ export class OrderSalesService {
         .createQueryBuilder()
         .update(BlHeaderEntity)
         .set(paramsToUpdate)
-        .where('blh_pid = :id', { id: orderId })
+        .where('sono = :order_no', { order_no: orderNo })
         .execute();
 
       await queryUpdateOrder;
-      this.logger.log(`Update Order ${orderId} successfully `);
+      this.logger.log(`Update Order ${orderNo} successfully `);
 
       // FIXME: 2. After customer change checking discount for customer member
       if (customer_code) {
         const queryHeader = queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { blh_pid: orderId },
+          where: { sono: orderNo },
         });
         const queryOrderItems = queryRunner.manager.find(BlDetailEntity, {
-          where: { blh_pid: orderId },
+          where: { sono: orderNo },
         });
         const [foundOrder, foundOrderItems] = await Promise.all([queryHeader, queryOrderItems]);
 
@@ -489,7 +479,7 @@ export class OrderSalesService {
         const nextTotalAmount = orderTotalAmount;
 
         // Update last soamount
-        await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
+        await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
         // const paramsUpdateHeader = {
         //   soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
         // };
@@ -503,7 +493,7 @@ export class OrderSalesService {
         // );
 
         const queryGetLastUpdate = queryRunner.manager.findOne(BlHeaderEntity, {
-          blh_pid: orderId,
+          sono: orderNo,
         });
         const resGetLastUpdate = await queryGetLastUpdate;
         this.logger.log('After Update completed', resGetLastUpdate);
@@ -529,9 +519,9 @@ export class OrderSalesService {
   -- "C"= สินค้ายกเลิก  (*** ไม่โอนให้ Odoo ***)
   */
 
-  async updateOrderItem(orderId: number, orderItemId: number, updateOrderItem: UpdateOrderItemDto) {
+  async updateOrderItem(orderNo: string, orderItemId: number, updateOrderItem: UpdateOrderItemDto) {
     this.logger.log('--> start process <-- Update order item');
-    this.logger.log(`Update item ${orderItemId} on order ${orderId}`);
+    this.logger.log(`Update item ${orderItemId} on order ${orderNo}`);
     const queryRunner = this.myposConnection.createQueryRunner();
     try {
       await queryRunner.connect();
@@ -539,7 +529,7 @@ export class OrderSalesService {
 
       const [foundOrder, foundOrderItem] = await Promise.all([
         queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { blh_pid: orderId },
+          where: { sono: orderNo },
         }),
         queryRunner.manager.findOne(BlDetailEntity, {
           where: { bld_pid: orderItemId },
@@ -547,7 +537,7 @@ export class OrderSalesService {
       ]);
 
       if (!foundOrder) {
-        throw new BadRequestException(`Update Order ${orderId} is wrong`);
+        throw new BadRequestException(`Update Order ${orderNo} is wrong`);
       }
 
       if (!foundOrderItem) {
@@ -582,7 +572,7 @@ export class OrderSalesService {
           parseFloat(foundOrder.soamount) - parseFloat(foundOrderItem.solineamt);
         const nextTotalAmount = oldTotalAmount + newSoLineAmount;
 
-        await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
+        await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
         // const paramsUpdateOrder = {
         //   soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
         // };
@@ -673,7 +663,7 @@ export class OrderSalesService {
       const oldTotalAmount = parseFloat(foundOrder.soamount) - parseFloat(foundOrderItem.solineamt);
       const nextTotalAmount = oldTotalAmount + newSoLineAmount;
 
-      await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
+      await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
       // const paramsUpdateOrder = {
       //   soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
       // };
@@ -713,8 +703,8 @@ export class OrderSalesService {
     }
   }
 
-  async summaryOrder(orderId: number) {
-    this.logger.log('--> start process<-- Summary order' + orderId);
+  async summaryOrder(orderNo: string) {
+    this.logger.log('--> start process<-- Summary order' + orderNo);
     const queryRunner = this.myposConnection.createQueryRunner();
 
     try {
@@ -723,15 +713,15 @@ export class OrderSalesService {
 
       const [foundOrder, foundOrderItems] = await Promise.all([
         queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { blh_pid: orderId },
+          where: { sono: orderNo },
         }),
         queryRunner.manager.find(BlDetailEntity, {
-          where: { blh_pid: orderId },
+          where: { sono: orderNo },
         }),
       ]);
 
       if (!foundOrder || !foundOrderItems || foundOrderItems.length < 1) {
-        throw new HttpException(`Order is wrong ${orderId}`, HttpStatus.FORBIDDEN);
+        throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
       }
 
       const orderItemsActive = foundOrderItems.filter((detail) => detail.bldstatus !== 'C');
@@ -753,8 +743,8 @@ export class OrderSalesService {
           .addSelect('bld.solinetype', 'solinetype')
           .addSelect('bld.sopricdisc', 'sopricdisc')
           .addSelect('bld.soqty', 'soqty')
-          .where('bld.blh_pid = :order_id', {
-            order_id: orderId,
+          .where('bld.sono = :order_no', {
+            order_no: orderNo,
           })
           .andWhere('bld.iprod = :barcode', { barcode: barcode })
           .orderBy('bld.soserlno', 'ASC')
@@ -822,7 +812,7 @@ export class OrderSalesService {
       // update new total Amount
       const [orderItemsAfterSummaryQty] = await Promise.all([
         queryRunner.manager.find(BlDetailEntity, {
-          where: { blh_pid: orderId, solinetype: Not('C') },
+          where: { sono: orderNo, solinetype: Not('C') },
         }),
       ]);
       this.logger.debug('Order Items after summary qty -> ', orderItemsAfterSummaryQty);
@@ -835,7 +825,7 @@ export class OrderSalesService {
         0.0,
       );
 
-      await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
+      await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
       // this.logger.debug('New total amount -> ' + newTotalAmount);
       // const orderDiscount =
       //   parseFloat(foundOrder.sodisc_bill) + parseFloat(foundOrder.sodisc_score);
@@ -856,7 +846,7 @@ export class OrderSalesService {
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
         BlHeaderEntity,
         {
-          blh_pid: orderId,
+          sono: orderNo,
         },
         { relations: ['items'] },
       );
@@ -881,12 +871,12 @@ export class OrderSalesService {
       throw new InternalServerErrorException('Something wrong');
     } finally {
       await queryRunner.release();
-      this.logger.log('--> end process <-- Summary order ' + orderId);
+      this.logger.log('--> end process <-- Summary order ' + orderNo);
     }
   }
 
-  async paymentOrder(orderId: number) {
-    this.logger.log('--> start process <-- Payment order ' + orderId);
+  async paymentOrder(orderNo: string) {
+    this.logger.log('--> start process <-- Payment order ' + orderNo);
 
     const updateOrderParam: Partial<BlHeaderEntity> = {
       sostatus: 'U',
@@ -906,16 +896,16 @@ export class OrderSalesService {
 
       const [foundOrder] = await Promise.all([
         queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { blh_pid: orderId },
+          where: { sono: orderNo },
         }),
       ]);
 
       if (!foundOrder) {
-        throw new HttpException(`Order is wrong ${orderId}`, HttpStatus.FORBIDDEN);
+        throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
       }
 
       // calculate tax to save
-      await this.updateSummaryAmountToOrder(orderId, parseFloat(foundOrder.soamount), queryRunner);
+      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
       // const afterDiscount = NumberHelper.numberFormat2digit(
       //   parseFloat(foundOrder.soamount) - parseFloat(foundOrder.sodisc),
       // );
@@ -940,9 +930,9 @@ export class OrderSalesService {
       // updateOrderParam.sonetamt = netAmountWithTax;
 
       // Order Item uplink U
-      await queryRunner.manager.update(BlDetailEntity, { blh_pid: orderId }, updateOrderItemParam);
+      await queryRunner.manager.update(BlDetailEntity, { sono: orderNo }, updateOrderItemParam);
       // Order uplink U
-      await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, updateOrderParam);
+      await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, updateOrderParam);
 
       // step 3 : re-balance member score
       // ? New Feature: [2022-03-18] Create cuepon for member
@@ -975,7 +965,7 @@ export class OrderSalesService {
 
         const [foundCouponConfig, foundCouponRate] = await Promise.all([
           queryRunner.manager.findOne(CouponConfigEntity, {
-            where: { blh_pid: orderId },
+            where: { sono: orderNo },
           }),
           // SELECT * FROM coupon WHERE  cpfamt <= '200.00' AND cptamt >= '200.00';
           queryRunner.manager.findOne(CouponRateEntity, {
@@ -1008,7 +998,7 @@ export class OrderSalesService {
           const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
             BlHeaderEntity,
             {
-              blh_pid: orderId,
+              sono: orderNo,
             },
             { relations: ['items'] },
           );
@@ -1022,7 +1012,7 @@ export class OrderSalesService {
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
         BlHeaderEntity,
         {
-          blh_pid: orderId,
+          sono: orderNo,
         },
         { relations: ['items'] },
       );
@@ -1044,7 +1034,7 @@ export class OrderSalesService {
       throw new InternalServerErrorException('Something wrong');
     } finally {
       await queryRunner.release();
-      this.logger.log('--> end process <-- Payment order ' + orderId);
+      this.logger.log('--> end process <-- Payment order ' + orderNo);
     }
   }
 
@@ -1410,10 +1400,10 @@ export class OrderSalesService {
 
     return orderUpdated;
   }
-  async updateSummaryAmountToOrder(orderId: number, amount: number, queryRunner?: QueryRunner) {
+  async updateSummaryAmountToOrder(orderNo: string, amount: number, queryRunner?: QueryRunner) {
     const order = queryRunner
-      ? await queryRunner.manager.findOne(BlHeaderEntity, { blh_pid: orderId })
-      : await this.myposConnection.manager.findOne(BlHeaderEntity, { blh_pid: orderId });
+      ? await queryRunner.manager.findOne(BlHeaderEntity, { sono: orderNo })
+      : await this.myposConnection.manager.findOne(BlHeaderEntity, { sono: orderNo });
 
     const discountToOrder = parseFloat(order.sodisc);
     const totalDiscount = discountToOrder + parseFloat(order.sodisc_score);

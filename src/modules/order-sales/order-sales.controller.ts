@@ -27,27 +27,27 @@ export class OrderSalesController {
   private readonly logger = new Logger(OrderSalesController.name);
   constructor(private readonly orderSaleService: OrderSalesService) {}
 
-  @Get('/:order_id')
+  @Get('/:order_no')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async getOrder(@Param('order_id') orderId: number) {
-    const foundOrder = await this.orderSaleService.getOrder(orderId);
+  async getOrder(@Param('order_no') orderNo: string) {
+    const foundOrder = await this.orderSaleService.getOrder(orderNo);
     if (!foundOrder) {
-      throw new HttpException(`Not found order ${orderId}`, HttpStatus.NOT_FOUND);
+      throw new HttpException(`Not found order ${orderNo}`, HttpStatus.NOT_FOUND);
     }
-    const order = await this.orderSaleService.getOrderAndItems(orderId);
+    const order = await this.orderSaleService.getOrderAndItems(orderNo);
     return {
       data: order,
     };
   }
 
-  @Get('/:order_id/items')
+  @Get('/:order_no/items')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async getOrderItems(@Param('order_id') orderId: number) {
-    const foundOrder = await this.orderSaleService.getOrder(orderId);
+  async getOrderItems(@Param('order_no') orderNo: string) {
+    const foundOrder = await this.orderSaleService.getOrder(orderNo);
     if (!foundOrder) {
-      throw new HttpException(`Not found order ${orderId}`, HttpStatus.NOT_FOUND);
+      throw new HttpException(`Not found order ${orderNo}`, HttpStatus.NOT_FOUND);
     }
-    const items = await this.orderSaleService.getOrderItems(orderId);
+    const items = await this.orderSaleService.getOrderItems(orderNo);
     return {
       data: items,
     };
@@ -63,23 +63,23 @@ export class OrderSalesController {
     };
   }
 
-  @Post('/:order_id/items')
+  @Post('/:order_no/items')
   @UsePipes(new ValidationPipe({ transform: true }))
   async createOrderItem(
     @Body() createSaleOrderItemDto: CreateSaleOrderItemDto,
-    @Param('order_id') orderId: number,
+    @Param('order_no') orderNo: string,
   ) {
-    const item = await this.orderSaleService.createOrderItem(orderId, createSaleOrderItemDto);
+    const item = await this.orderSaleService.createOrderItem(orderNo, createSaleOrderItemDto);
     return {
       message: 'Create item of sale order successfully',
       data: item,
     };
   }
 
-  @Post('/:order_id/summary')
+  @Post('/:order_no/summary')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async summaryOrder(@Param('order_id') orderId: number) {
-    const order = await this.orderSaleService.summaryOrder(orderId);
+  async summaryOrder(@Param('order_no') orderNo: string) {
+    const order = await this.orderSaleService.summaryOrder(orderNo);
 
     return {
       message: 'Summary order completed',
@@ -87,10 +87,10 @@ export class OrderSalesController {
     };
   }
 
-  @Post('/:order_id/payments')
+  @Post('/:order_no/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async paymentOrder(@Param('order_id') orderId: number) {
-    const order = await this.orderSaleService.paymentOrder(orderId);
+  async paymentOrder(@Param('order_no') orderNo: string) {
+    const order = await this.orderSaleService.paymentOrder(orderNo);
 
     return {
       message: 'Summary order completed',
@@ -129,16 +129,16 @@ export class OrderSalesController {
     };
   }
 
-  @Patch('/:order_id')
+  @Patch('/:order_no')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async updateOrder(@Param('order_id') orderId: number, @Body() updateBody: UpdateSaleOrderDto) {
+  async updateOrder(@Param('order_no') orderNo: string, @Body() updateBody: UpdateSaleOrderDto) {
     if (!Object.keys(updateBody).length) {
-      throw new HttpException('Not found field To update ' + orderId, HttpStatus.BAD_REQUEST);
+      throw new HttpException('Not found field To update ' + orderNo, HttpStatus.BAD_REQUEST);
     }
 
-    await this.orderSaleService.updateOrder(orderId, updateBody);
+    await this.orderSaleService.updateOrder(orderNo, updateBody);
 
-    const order = await this.orderSaleService.getOrderAndItems(orderId);
+    const order = await this.orderSaleService.getOrderAndItems(orderNo);
 
     return {
       message: 'Update successfully',
@@ -146,22 +146,22 @@ export class OrderSalesController {
     };
   }
 
-  @Patch('/:order_id/items/:item_id')
+  @Patch('/:order_no/items/:item_id')
   @UsePipes(new ValidationPipe({ transform: true }))
   async updateOrderItem(
-    @Param('order_id') orderId: number,
+    @Param('order_no') orderNo: string,
     @Param('item_id') itemId: number,
     @Body() updateBody: UpdateOrderItemDto,
   ) {
     if (!Object.keys(updateBody).length) {
       throw new HttpException(
-        'Not found field To update ' + orderId + ' item ' + itemId,
+        'Not found field To update ' + orderNo + ' item ' + itemId,
         HttpStatus.BAD_REQUEST,
       );
     }
 
     // Update item
-    const item = await this.orderSaleService.updateOrderItem(orderId, itemId, updateBody);
+    const item = await this.orderSaleService.updateOrderItem(orderNo, itemId, updateBody);
 
     return {
       message: 'Update successfully',
