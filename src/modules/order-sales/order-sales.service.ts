@@ -253,12 +253,17 @@ export class OrderSalesService {
       const isCustomerMember = customerCode !== guestCustomer;
       const isProductForMember = productOnlyMember?.member_barcode === barcode ? true : false;
       const discountPercent = parseFloat(productOnlyMember?.member_discount) || 0.0;
-      const discountAmount = discountPercent >= 1 && parseFloat(price) / discountPercent;
+      this.logger.log('Discount Percent: ' + discountPercent);
+      const discountAmount =
+        discountPercent >= 1 &&
+        this.calculateDiscountPercentToBath(parseFloat(price), discountPercent);
+      this.logger.log('Discount Bath: ' + discountAmount);
       const priceDiscount =
         (isCustomerMember &&
           isProductForMember &&
           NumberHelper.numberFormat2digit(discountAmount)) ||
         '0.00';
+
       const nextSeqNo = NumberHelper.numberFormatPrefix000(countSeqNo + 1);
       const itemQty = parseFloat(saleQty) * parseFloat(unitConversion.toString());
       const itemAmount =
@@ -446,8 +451,12 @@ export class OrderSalesService {
             // Product member Checking
             const isProductForMember =
               FoundProductOnlyMember?.member_barcode === barcode ? true : false;
+            // 120 - (120  * (8.33/ 100))
             const discountPercent = parseFloat(FoundProductOnlyMember?.member_discount) || 0.0;
-            const discountAmount = discountPercent >= 1 && parseFloat(price) / discountPercent;
+            const discountAmount =
+              discountPercent >= 1 &&
+              this.calculateDiscountPercentToBath(parseFloat(price), discountPercent);
+            // const discountAmount = discountPercent >= 1 && parseFloat(price) / discountPercent;
 
             const priceDiscount =
               (isCustomerMember &&
@@ -1438,5 +1447,12 @@ export class OrderSalesService {
       : await this.myposConnection.manager.save(BlHeaderEntity, paramsToOrderUpdate);
 
     return orderUpdated;
+  }
+
+  calculateDiscountPercentToBath(amount: number, discountPercent: number) {
+    if (discountPercent < 1.0) {
+      throw Error('Discount Percent Below 1 %');
+    }
+    return Math.round(amount * (discountPercent / 100));
   }
 }
