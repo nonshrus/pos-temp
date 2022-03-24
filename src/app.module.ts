@@ -23,6 +23,7 @@ import { ItemMembersModule } from './modules/item-members/item-members.module';
 import { OrderSalesModule } from './modules/order-sales/order-sales.module';
 import { ProductsModule } from './modules/products/products.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
+import { DiscountsModule } from './modules/discounts/discounts.module';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { CouponsModule } from './modules/coupons/coupons.module';
     OrderSalesModule,
     ProductsModule,
     CouponsModule,
+    DiscountsModule,
   ],
 })
 export class AppModule {}
