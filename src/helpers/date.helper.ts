@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import { Logger } from '@nestjs/common';
+import { NumberHelper } from './number.helper';
 dayjs.extend(utc);
 dayjs.extend(timezone);
 dayjs.locale('th-TH');
@@ -108,8 +109,9 @@ export class DateHelper {
     return dayjs.utc(date).tz(tz).format('YYYY-MM-DD HH:mm:ss');
   }
 
-  static generateCoupon(date = new Date() || '', tz = 'Asia/Bangkok') {
-    return dayjs.utc(date).tz(tz).format('YYMMDDHHmmss');
+  static generateCoupon(amount: number) {
+    const amt = NumberHelper.numberFormatPrefix000(amount);
+    return dayjs.utc(new Date()).tz('Asia/Bangkok').format(`YYMMDDHHmmss${amt}`);
   }
 
   static getDateTimeFormat00(date = new Date(), tz = 'Asia/Bangkok') {

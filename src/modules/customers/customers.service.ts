@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
-import { Connection, LessThan, MoreThanOrEqual, QueryRunner, Repository } from 'typeorm';
+import { Connection, LessThanOrEqual, MoreThanOrEqual, QueryRunner, Repository } from 'typeorm';
 import { CustomerAgeRepository } from './repositories/customer-age.repository';
 import { CustomerGenderRepository } from './repositories/customer-gender.repository';
 import { CustomerGroupRepository } from './repositories/customer-group.repository';
@@ -548,8 +548,8 @@ export class CustomersService {
     const couponConfig = await this.couponConfigRepository.findOne();
     const couponRate = await this.couponRateRepository.findOne({
       where: {
-        from: MoreThanOrEqual(parseFloat(createCustomerCoupon.sale_amount)),
-        to: LessThan(parseFloat(createCustomerCoupon.sale_amount)),
+        from: LessThanOrEqual(parseFloat(createCustomerCoupon.sale_amount)),
+        to: MoreThanOrEqual(parseFloat(createCustomerCoupon.sale_amount)),
         active: 'Y',
       },
     });
@@ -558,7 +558,7 @@ export class CustomersService {
       return false;
     }
 
-    const couponNo = DateHelper.generateCoupon();
+    const couponNo = DateHelper.generateCoupon(couponRate.discount);
 
     const createParams: CustomerCouponEntity = {
       customer_code: createCustomerCoupon.customer_code,

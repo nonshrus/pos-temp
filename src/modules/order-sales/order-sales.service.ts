@@ -46,6 +46,7 @@ import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { VatService } from './vat.service';
 import { BiDetailChildEntity } from '../bills/entities/bi-detail-child.entity';
 import { BlDetailChildEntity } from '../bills/entities/bl-detail-child.entity';
+import { DiscountBillPeriodEntity } from '../coupons/entities/discount-bill-period.entity';
 
 @Injectable()
 export class OrderSalesService {
@@ -133,11 +134,10 @@ export class OrderSalesService {
       const whsCodeFormat = NumberHelper.numberFormatPrefix000(parseInt(warehouse_code));
 
       const runningType = 'BL';
-      const runningNo = await this.runningService.getRunningNo(
-        warehouse_code,
-        pos_no.toString(),
-        runningType,
-      );
+      const runningNo = await this.runningService.getRunningNo(warehouse_code, pos_no, runningType);
+      if (!runningNo) {
+        throw new ForbiddenException(`Can't generate next no`);
+      }
       const runningNoFormat = NumberHelper.numberFormatPrefix0000(parseInt(runningNo));
 
       const customerGuest = '0000';
@@ -157,13 +157,38 @@ export class OrderSalesService {
 
       order.soflag = flag || soFlag;
       order.sotowhs = warehouse_code;
-      order.soposno = pos_no.toString();
+      order.soposno = pos_no;
 
-      this.logger.log('new sono ' + order.sono);
+      this.logger.log('new sono ' + order.sono, order);
 
       const createOrderSale = await this.blHeaderRepository.save(order);
+      this.logger.log(`createOrderSale`, createOrderSale);
       return createOrderSale;
-    } catch (error) {}
+    } catch (error) {
+      this.logger.error(error.response);
+      this.logger.error(error);
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new ConflictException('duplicate id');
+      }
+
+      if (error.code === 'ER_SP_DOES_NOT_EXIST') {
+        throw new InternalServerErrorException(`document_running is wrong`);
+      }
+
+      if (error.status === 400) {
+        throw new BadRequestException(error.message);
+      }
+
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
+      }
+
+      if (error.status === 404) {
+        throw new NotFoundException(error.message);
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    }
   }
 
   async createOrderItem(orderId: number, createSaleOrderItemDto: CreateSaleOrderItemDto) {
@@ -310,6 +335,9 @@ export class OrderSalesService {
         throw new ConflictException('duplicate id');
       }
 
+      if (error.status === 404) {
+        throw new NotFoundException(error.message);
+      }
       if (error.status === 404) {
         throw new NotFoundException(error.message);
       }
@@ -670,6 +698,10 @@ export class OrderSalesService {
         throw new BadRequestException(error.message);
       }
 
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
+      }
+
       if (error.status === 404) {
         throw new NotFoundException(error.message);
       }
@@ -780,8 +812,6 @@ export class OrderSalesService {
 
           // อัพเดต new soqty
           await queryRunner.manager.update(BlDetailEntity, { bld_pid: firstItemId }, prepareParams);
-
-
         });
 
         await Promise.all(computed);
@@ -805,7 +835,7 @@ export class OrderSalesService {
         0.0,
       );
 
-      await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner)
+      await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
       // this.logger.debug('New total amount -> ' + newTotalAmount);
       // const orderDiscount =
       //   parseFloat(foundOrder.sodisc_bill) + parseFloat(foundOrder.sodisc_score);
@@ -947,10 +977,11 @@ export class OrderSalesService {
           queryRunner.manager.findOne(CouponConfigEntity, {
             where: { blh_pid: orderId },
           }),
+          // SELECT * FROM coupon WHERE  cpfamt <= '200.00' AND cptamt >= '200.00';
           queryRunner.manager.findOne(CouponRateEntity, {
             where: {
-              from: MoreThanOrEqual(parseFloat(saleAmount)),
-              to: LessThan(parseFloat(saleAmount)),
+              from: LessThanOrEqual(parseFloat(saleAmount)),
+              to: MoreThanOrEqual(parseFloat(saleAmount)),
               active: 'Y',
             },
           }),
@@ -961,7 +992,7 @@ export class OrderSalesService {
             `Found coupon for member active ${foundCouponConfig.begin_date} - ${foundCouponConfig.expire_date}`,
           );
 
-          const couponNo = DateHelper.generateCoupon();
+          const couponNo = DateHelper.generateCoupon(foundCouponRate.discount);
 
           const createParams: CustomerCouponEntity = {
             customer_code: foundOrder.cstcode,
@@ -970,7 +1001,7 @@ export class OrderSalesService {
             expire_date: foundCouponConfig.expire_date,
             discount: foundCouponRate.discount.toString(),
             coupon_no: couponNo,
-            status: 'N',
+            status: 'Y',
           };
           const coupon = await queryRunner.manager.save(CustomerCouponEntity, createParams);
 
@@ -1195,13 +1226,57 @@ export class OrderSalesService {
        *    manually: ตัดยอดตามที่ระบุมา
        *    coupon: รหัสคูปองสมาชิก
        */
-      if (discountOrderDto?.event_type === 'event') {
-        // const orderUpdated = await this.updateDiscountToOrder(
-        //   orderId,
-        //   discountToOrder,
-        //   queryRunner,
-        // );
-        // await queryRunner.commitTransaction()
+      if (discountOrderDto?.event_type === 'bill_peroid') {
+        const currentDate = DateHelper.getDateFormat();
+        const eventBillPeroid = await queryRunner.manager.findOne(DiscountBillPeriodEntity, {
+          begin_date: LessThanOrEqual(currentDate),
+          end_date: MoreThanOrEqual(currentDate),
+        });
+
+        if (
+          eventBillPeroid &&
+          discountOrderDto?.discount_type === 'bath' &&
+          discountOrderDto?.discount
+        ) {
+          const discountToOrder = discountOrderDto.discount;
+
+          const orderUpdated = await this.updateDiscountToOrder(
+            orderId,
+            discountToOrder,
+            queryRunner,
+          );
+
+          const discountOrderResponse = {
+            ...orderUpdated,
+          };
+
+          await queryRunner.commitTransaction();
+
+          return discountOrderResponse;
+        }
+        if (
+          eventBillPeroid &&
+          discountOrderDto?.discount_type === 'percent' &&
+          discountOrderDto?.discount
+        ) {
+          const discountPercent = discountOrderDto.discount;
+          if (discountPercent < 1) {
+            throw new ForbiddenException(`Discount percent more then 1 only`);
+          }
+          const discountToBath = Math.floor(parseFloat(order.soamount) * (discountPercent / 100));
+          const discountToOrder = discountToBath;
+
+          const orderUpdated = await this.updateDiscountToOrder(
+            orderId,
+            discountToOrder,
+            queryRunner,
+          );
+          const discountOrderResponse = {
+            ...orderUpdated,
+          };
+          await queryRunner.commitTransaction();
+          return discountOrderResponse;
+        }
       }
       if (discountOrderDto?.event_type === 'manually') {
         this.logger.debug('discount order event_type manually');
@@ -1246,7 +1321,7 @@ export class OrderSalesService {
       if (discountOrderDto?.event_type === 'coupon') {
         this.logger.debug('discount order event_type coupon');
         if (discountOrderDto?.coupon) {
-          const stateCanUse = 'Y';
+          const stateCanUse = 'N';
 
           const currentDate = DateHelper.getDateFormat();
           this.logger.debug(currentDate);
@@ -1255,8 +1330,8 @@ export class OrderSalesService {
               coupon_no: discountOrderDto.coupon,
               customer_code: order.cstcode,
               status: stateCanUse,
-              begin_date: MoreThanOrEqual(currentDate),
-              expire_date: LessThanOrEqual(currentDate),
+              begin_date: LessThanOrEqual(currentDate),
+              expire_date: MoreThanOrEqual(currentDate),
             },
           });
           this.logger.debug(foundCustomerCoupon);

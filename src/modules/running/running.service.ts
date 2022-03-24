@@ -77,41 +77,43 @@ export class RunningService {
     // if (!warehouseCode) throw new NotFoundException(`warehouse code ${warehouseCode} not found`);
     // if (!posNo) throw new NotFoundException(`pos no ${posNo} not found`);
 
-    try {
-      this.logger.log('get running online from db');
-      const runningOnline = await this.getOneRunning(warehouseCode, posNo, runningType);
-      this.logger.debug({ ...runningOnline });
+    // try {
+    this.logger.log('get running online from db');
+    const runningOnline = await this.getOneRunning(warehouseCode, posNo, runningType);
+    this.logger.debug({ ...runningOnline });
 
-      if (!runningOnline) {
-        const callRunning = await this.callProcedureRunning(warehouseCode, runningType, posNo);
-        return callRunning[0][0]["@sdccurrun"];
-      }
-
-      const todayDateTime = DateUtils.getDateTimeNowFormat();
-      const lastDateTime = DateUtils.getDateTimeNowFormat(new Date(runningOnline.create_date));
-      this.logger.debug(`Running online todayDateTime ${todayDateTime}`)
-      this.logger.debug(`Running online lastDatetime ${lastDateTime}`)
-      const isToday = DateUtils.isToday(runningOnline.create_date);
-      // const isDateBefore = DateUtils.isBefore(lastDatetime, todayDateTime);
-
-      this.logger.debug(`Running online isToday ${isToday}`);
-
-      // check last datetime
-      if (!isToday) {
-        this.logger.log('date not today,  update date is today');
-        await this.resetRunningOfDay(todayDateTime, warehouseCode, runningType, posNo);
-      }
-
+    if (!runningOnline) {
       const callRunning = await this.callProcedureRunning(warehouseCode, runningType, posNo);
-
-      this.logger.log('next running no');
-      this.logger.debug({ ...callRunning[0][0] });
-
-      return callRunning[0][0]["@sdccurrun"];
-    } catch (error) {
-      this.logger.error(error);
-      throw new InternalServerErrorException(error);
+      return callRunning[0][0]['@sdccurrun'];
     }
+
+    const todayDateTime = DateUtils.getDateTimeNowFormat();
+    const lastDateTime = DateUtils.getDateTimeNowFormat(new Date(runningOnline.create_date));
+    this.logger.debug(`Running online todayDateTime ${todayDateTime}`);
+    this.logger.debug(`Running online lastDatetime ${lastDateTime}`);
+    const isToday = DateUtils.isToday(runningOnline.create_date);
+    // const isDateBefore = DateUtils.isBefore(lastDatetime, todayDateTime);
+
+    this.logger.debug(`Running online isToday ${isToday}`);
+
+    // check last datetime
+    if (!isToday) {
+      this.logger.log('date not today,  update date is today');
+      await this.resetRunningOfDay(todayDateTime, warehouseCode, runningType, posNo);
+    }
+
+    const callRunning = await this.callProcedureRunning(warehouseCode, runningType, posNo);
+
+    this.logger.log('next running no');
+    this.logger.debug({ ...callRunning[0][0] });
+
+    return callRunning[0][0]['@sdccurrun'];
+    // } catch (error) {
+    //   this.logger.error(error);
+    //   this.logger.error(error.code);
+    //   this.logger.error(error.status);
+    //   throw new InternalServerErrorException(error);
+    // }
   }
 
   async callProcedureRunning(
