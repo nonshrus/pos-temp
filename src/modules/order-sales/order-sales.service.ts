@@ -46,6 +46,7 @@ import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { VatService } from './vat.service';
 import { BiDetailChildEntity } from '../bills/entities/bi-detail-child.entity';
 import { BlDetailChildEntity } from '../bills/entities/bl-detail-child.entity';
+import { DiscountBillPeriodEntity } from '../coupons/entities/discount-bill-period.entity';
 
 @Injectable()
 export class OrderSalesService {
@@ -1213,13 +1214,57 @@ export class OrderSalesService {
        *    manually: ตัดยอดตามที่ระบุมา
        *    coupon: รหัสคูปองสมาชิก
        */
-      if (discountOrderDto?.event_type === 'event') {
-        // const orderUpdated = await this.updateDiscountToOrder(
-        //   orderId,
-        //   discountToOrder,
-        //   queryRunner,
-        // );
-        // await queryRunner.commitTransaction()
+      if (discountOrderDto?.event_type === 'bill_peroid') {
+        const currentDate = DateHelper.getDateFormat();
+        const eventBillPeroid = await queryRunner.manager.findOne(DiscountBillPeriodEntity, {
+          begin_date: LessThanOrEqual(currentDate),
+          end_date: MoreThanOrEqual(currentDate),
+        });
+
+        if (
+          eventBillPeroid &&
+          discountOrderDto?.discount_type === 'bath' &&
+          discountOrderDto?.discount
+        ) {
+          const discountToOrder = discountOrderDto.discount;
+
+          const orderUpdated = await this.updateDiscountToOrder(
+            orderId,
+            discountToOrder,
+            queryRunner,
+          );
+
+          const discountOrderResponse = {
+            ...orderUpdated,
+          };
+
+          await queryRunner.commitTransaction();
+
+          return discountOrderResponse;
+        }
+        if (
+          eventBillPeroid &&
+          discountOrderDto?.discount_type === 'percent' &&
+          discountOrderDto?.discount
+        ) {
+          const discountPercent = discountOrderDto.discount;
+          if (discountPercent < 1) {
+            throw new ForbiddenException(`Discount percent more then 1 only`);
+          }
+          const discountToBath = Math.floor(parseFloat(order.soamount) * (discountPercent / 100));
+          const discountToOrder = discountToBath;
+
+          const orderUpdated = await this.updateDiscountToOrder(
+            orderId,
+            discountToOrder,
+            queryRunner,
+          );
+          const discountOrderResponse = {
+            ...orderUpdated,
+          };
+          await queryRunner.commitTransaction();
+          return discountOrderResponse;
+        }
       }
       if (discountOrderDto?.event_type === 'manually') {
         this.logger.debug('discount order event_type manually');
