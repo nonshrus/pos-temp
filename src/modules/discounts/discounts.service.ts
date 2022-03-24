@@ -23,8 +23,18 @@ export class DiscountsService {
     ]);
 
     const result = [];
-    if (couponEvent) result.push({ event_type: 'coupon', ...couponEvent });
-    if (billPeriodEvent) result.push({ event_type: 'bill_period', ...billPeriodEvent });
+    if (couponEvent) result.push(this.createModelDiscountEvent('coupon', couponEvent));
+    if (billPeriodEvent) result.push(this.createModelDiscountEvent('bill_period', billPeriodEvent));
     return result;
+  }
+
+  createModelDiscountEvent(event_type: string, eventInfo: any) {
+    return {
+      event_type: event_type,
+      code: eventInfo?.no || eventInfo?.code,
+      begin_date: eventInfo?.begin_date,
+      expire_date: eventInfo?.expire_date || eventInfo?.end_date,
+      min_buy: eventInfo?.min_buy,
+    };
   }
 }
