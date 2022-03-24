@@ -133,11 +133,10 @@ export class OrderSalesService {
       const whsCodeFormat = NumberHelper.numberFormatPrefix000(parseInt(warehouse_code));
 
       const runningType = 'BL';
-      const runningNo = await this.runningService.getRunningNo(
-        warehouse_code,
-        pos_no.toString(),
-        runningType,
-      );
+      const runningNo = await this.runningService.getRunningNo(warehouse_code, pos_no, runningType);
+      if (!runningNo) {
+        throw new ForbiddenException(`Can't generate next no`);
+      }
       const runningNoFormat = NumberHelper.numberFormatPrefix0000(parseInt(runningNo));
 
       const customerGuest = '0000';
@@ -157,13 +156,34 @@ export class OrderSalesService {
 
       order.soflag = flag || soFlag;
       order.sotowhs = warehouse_code;
-      order.soposno = pos_no.toString();
+      order.soposno = pos_no;
 
-      this.logger.log('new sono ' + order.sono);
+      this.logger.log('new sono ' + order.sono, order);
 
       const createOrderSale = await this.blHeaderRepository.save(order);
+      this.logger.log(`createOrderSale`, createOrderSale);
       return createOrderSale;
-    } catch (error) {}
+    } catch (error) {
+      this.logger.error(error.response);
+      this.logger.error(error);
+      if (error.code === 'ER_SP_DOES_NOT_EXIST') {
+        throw new InternalServerErrorException(`document_running is wrong`);
+      }
+
+      if (error.status === 400) {
+        throw new BadRequestException(error.message);
+      }
+
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
+      }
+
+      if (error.status === 404) {
+        throw new NotFoundException(error.message);
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    }
   }
 
   async createOrderItem(orderId: number, createSaleOrderItemDto: CreateSaleOrderItemDto) {
@@ -780,8 +800,6 @@ export class OrderSalesService {
 
           // อัพเดต new soqty
           await queryRunner.manager.update(BlDetailEntity, { bld_pid: firstItemId }, prepareParams);
-
-
         });
 
         await Promise.all(computed);
@@ -805,7 +823,7 @@ export class OrderSalesService {
         0.0,
       );
 
-      await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner)
+      await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
       // this.logger.debug('New total amount -> ' + newTotalAmount);
       // const orderDiscount =
       //   parseFloat(foundOrder.sodisc_bill) + parseFloat(foundOrder.sodisc_score);
@@ -1246,7 +1264,7 @@ export class OrderSalesService {
       if (discountOrderDto?.event_type === 'coupon') {
         this.logger.debug('discount order event_type coupon');
         if (discountOrderDto?.coupon) {
-          const stateCanUse = 'Y';
+          const stateCanUse = 'N';
 
           const currentDate = DateHelper.getDateFormat();
           this.logger.debug(currentDate);
@@ -1255,8 +1273,8 @@ export class OrderSalesService {
               coupon_no: discountOrderDto.coupon,
               customer_code: order.cstcode,
               status: stateCanUse,
-              begin_date: MoreThanOrEqual(currentDate),
-              expire_date: LessThanOrEqual(currentDate),
+              begin_date: LessThanOrEqual(currentDate),
+              expire_date: MoreThanOrEqual(currentDate),
             },
           });
           this.logger.debug(foundCustomerCoupon);
