@@ -167,6 +167,10 @@ export class OrderSalesService {
     } catch (error) {
       this.logger.error(error.response);
       this.logger.error(error);
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new ConflictException('duplicate id');
+      }
+
       if (error.code === 'ER_SP_DOES_NOT_EXIST') {
         throw new InternalServerErrorException(`document_running is wrong`);
       }
@@ -331,6 +335,9 @@ export class OrderSalesService {
         throw new ConflictException('duplicate id');
       }
 
+      if (error.status === 404) {
+        throw new NotFoundException(error.message);
+      }
       if (error.status === 404) {
         throw new NotFoundException(error.message);
       }
@@ -691,6 +698,10 @@ export class OrderSalesService {
         throw new BadRequestException(error.message);
       }
 
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
+      }
+
       if (error.status === 404) {
         throw new NotFoundException(error.message);
       }
@@ -966,10 +977,11 @@ export class OrderSalesService {
           queryRunner.manager.findOne(CouponConfigEntity, {
             where: { blh_pid: orderId },
           }),
+          // SELECT * FROM coupon WHERE  cpfamt <= '200.00' AND cptamt >= '200.00';
           queryRunner.manager.findOne(CouponRateEntity, {
             where: {
-              from: MoreThanOrEqual(parseFloat(saleAmount)),
-              to: LessThan(parseFloat(saleAmount)),
+              from: LessThanOrEqual(parseFloat(saleAmount)),
+              to: MoreThanOrEqual(parseFloat(saleAmount)),
               active: 'Y',
             },
           }),
@@ -980,7 +992,7 @@ export class OrderSalesService {
             `Found coupon for member active ${foundCouponConfig.begin_date} - ${foundCouponConfig.expire_date}`,
           );
 
-          const couponNo = DateHelper.generateCoupon();
+          const couponNo = DateHelper.generateCoupon(foundCouponRate.discount);
 
           const createParams: CustomerCouponEntity = {
             customer_code: foundOrder.cstcode,
@@ -989,7 +1001,7 @@ export class OrderSalesService {
             expire_date: foundCouponConfig.expire_date,
             discount: foundCouponRate.discount.toString(),
             coupon_no: couponNo,
-            status: 'N',
+            status: 'Y',
           };
           const coupon = await queryRunner.manager.save(CustomerCouponEntity, createParams);
 
