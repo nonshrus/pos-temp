@@ -16,7 +16,7 @@ export class PaymentOrderDto {
   cash_received?: string;
   @IsOptional()
   @Type(() => Number)
-  score_use?: number;
+  score_discount?: string;
   // payment_amount?: string;
   // payment_type?: string; // credit_card | cash | transfer
 }

@@ -883,9 +883,6 @@ export class OrderSalesService {
   async prePaymentOrder(orderId: number, paymentOrderDto: PaymentOrderDto) {
     this.logger.log('--> start process <-- Pre Payment order ' + orderId, { ...paymentOrderDto });
 
-    const scoreUse = paymentOrderDto?.score_use || 0;
-    const scoreToBath = scoreUse * 8;
-    this.logger.log('score to bath =>' + scoreToBath);
     const queryRunner = this.myposConnection.createQueryRunner();
 
     try {
@@ -904,31 +901,48 @@ export class OrderSalesService {
 
       await this.checkOrderCompleted(foundOrder.sono);
 
+      const scoreDiscount =
+        (paymentOrderDto.score_discount && parseFloat(paymentOrderDto?.score_discount)) ||
+        parseFloat(foundOrder.sodisc_score);
+      const scoreUse = Math.ceil(scoreDiscount / 8.0);
+      this.logger.log('score to bath =>' + scoreDiscount);
+
       const amountCredit =
-        (paymentOrderDto?.amount_credit && paymentOrderDto?.amount_credit) || '0.00';
+        (paymentOrderDto?.amount_credit && paymentOrderDto?.amount_credit) ||
+        foundOrder.sonetamt_credit;
       const amountTransfer =
-        (paymentOrderDto?.amount_transfer && paymentOrderDto?.amount_transfer) || '0.00';
+        (paymentOrderDto?.amount_transfer && paymentOrderDto?.amount_transfer) ||
+        foundOrder.sonetamt_transfer;
       const amountCash =
         parseFloat(foundOrder.sonetamt) - parseFloat(amountCredit) - parseFloat(amountTransfer);
       this.logger.log(
         `Amount Credit ${amountCredit} Transfer ${amountTransfer} Cash ${amountCash}`,
       );
       const cashReceived =
-        (paymentOrderDto?.cash_received && paymentOrderDto?.cash_received) || '0.00';
-      const cashReturn: number = parseFloat(cashReceived) - amountCash || 0.0;
+        (paymentOrderDto?.cash_received && paymentOrderDto?.cash_received) || foundOrder.socashrec;
+      const cashReturn: number =
+        parseFloat(cashReceived) - amountCash || parseFloat(foundOrder.socashret);
       this.logger.log(`Cash Received ${cashReceived} Cash Return ${cashReturn}`);
 
-      const updateOrderParam: Partial<BlHeaderEntity> = {
+      const updateScoreOrderParam: Partial<BlHeaderEntity> = {
+        score_use: scoreUse,
+        sodisc_score: NumberHelper.numberFormat2digit(scoreDiscount),
+      };
+
+      await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, updateScoreOrderParam);
+
+      await this.updateSummaryAmountToOrder(orderId, null, queryRunner);
+
+      const updateCashOrderParam: Partial<BlHeaderEntity> = {
         sonetamt_cash: NumberHelper.numberFormat2digit(amountCash) || '0.00',
         sonetamt_credit: NumberHelper.numberFormat2digit(parseFloat(amountCredit)) || '0.00',
         sonetamt_transfer: NumberHelper.numberFormat2digit(parseFloat(amountTransfer)) || '0.00',
 
         socashrec: NumberHelper.numberFormat2digit(parseFloat(cashReceived)) || '0.00',
         socashret: NumberHelper.numberFormat2digit(cashReturn) || '0.00',
-        score_use: scoreUse,
       };
 
-      await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, updateOrderParam);
+      await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, updateCashOrderParam);
 
       const response = await queryRunner.manager.findOne(BlHeaderEntity, { blh_pid: orderId });
       await queryRunner.commitTransaction();
@@ -1476,25 +1490,27 @@ export class OrderSalesService {
 
     return orderUpdated;
   }
-  async updateSummaryAmountToOrder(orderId: number, amount: number, queryRunner?: QueryRunner) {
+  async updateSummaryAmountToOrder(orderId: number, amount?: number, queryRunner?: QueryRunner) {
     const order = queryRunner
       ? await queryRunner.manager.findOne(BlHeaderEntity, { blh_pid: orderId })
       : await this.myposConnection.manager.findOne(BlHeaderEntity, { blh_pid: orderId });
-
+    const totalAmount = (amount && amount) || parseFloat(order.soamount);
     const discountToOrder = parseFloat(order.sodisc);
     const totalDiscount = discountToOrder + parseFloat(order.sodisc_score);
-    const afterDiscountToAmount = amount - totalDiscount;
+    const afterDiscountToAmount = totalAmount - totalDiscount;
     const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
     const netAmount = productAmount + taxAmount;
 
-    order.soamount = NumberHelper.numberFormat2digit(amount);
-    order.sodisc_bill = NumberHelper.numberFormat2digit(discountToOrder);
-    order.sodisc = NumberHelper.numberFormat2digit(totalDiscount);
-    order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount);
-    order.soprodamt = NumberHelper.numberFormat2digit(productAmount);
-    order.sotax = NumberHelper.numberFormat2digit(taxAmount);
-    order.sonetamt = NumberHelper.numberFormat2digit(netAmount);
+    order.soamount = (totalAmount && NumberHelper.numberFormat2digit(totalAmount)) || '0.00';
+    order.sodisc_bill =
+      (discountToOrder && NumberHelper.numberFormat2digit(discountToOrder)) || '0.00';
+    order.sodisc = (totalDiscount && NumberHelper.numberFormat2digit(totalDiscount)) || '0.00';
+    order.soafterdisc =
+      (afterDiscountToAmount && NumberHelper.numberFormat2digit(afterDiscountToAmount)) || '0.00';
+    order.soprodamt = (productAmount && NumberHelper.numberFormat2digit(productAmount)) || '0.00';
+    order.sotax = (taxAmount && NumberHelper.numberFormat2digit(taxAmount)) || '0.00';
+    order.sonetamt = (netAmount && NumberHelper.numberFormat2digit(netAmount)) || '0.00';
 
     // เพิ่มส่วนลด
     const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
@@ -1639,7 +1655,11 @@ export class OrderSalesService {
           status: 'Y',
         });
     // close coupon
+    if (!customerCoupon) {
+      return false;
+    }
     customerCoupon.status = 'N';
+    this.logger.log(`customer coupon close`, customerCoupon);
     const coupon = queryRunner
       ? await queryRunner.manager.save(CustomerCouponEntity, customerCoupon)
       : await this.myposConnection.manager.save(CustomerCouponEntity, customerCoupon);
