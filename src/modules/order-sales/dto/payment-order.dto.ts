@@ -13,7 +13,7 @@ export class PaymentOrderDto {
   amount_cash?: string;
   @IsOptional()
   @Type(() => Number)
-  cash_receive?: string;
+  cash_received?: string;
   @IsOptional()
   @Type(() => Number)
   score_use?: number;

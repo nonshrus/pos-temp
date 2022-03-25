@@ -882,12 +882,7 @@ export class OrderSalesService {
 
   async prePaymentOrder(orderId: number, paymentOrderDto: PaymentOrderDto) {
     this.logger.log('--> start process <-- Pre Payment order ' + orderId, { ...paymentOrderDto });
-    const cashReceive = paymentOrderDto?.cash_receive && parseFloat(paymentOrderDto?.cash_receive);
-    const cashReturn: number =
-      (paymentOrderDto?.amount_cash &&
-        paymentOrderDto?.cash_receive &&
-        cashReceive - parseFloat(paymentOrderDto?.amount_cash)) ||
-      0.0;
+
     const scoreUse = paymentOrderDto?.score_use || 0;
     const scoreToBath = scoreUse * 8;
     this.logger.log('score to bath =>' + scoreToBath);
@@ -909,14 +904,26 @@ export class OrderSalesService {
 
       await this.checkOrderCompleted(foundOrder.sono);
 
-      const updateOrderParam: Partial<BlHeaderEntity> = {
-        sonetamt_cash: (paymentOrderDto?.amount_cash && paymentOrderDto?.amount_cash) || '0.00',
-        sonetamt_credit:
-          (paymentOrderDto?.amount_credit && paymentOrderDto?.amount_credit) || '0.00',
-        sonetamt_transfer:
-          (paymentOrderDto?.amount_transfer && paymentOrderDto?.amount_transfer) || '0.00',
+      const amountCredit =
+        (paymentOrderDto?.amount_credit && paymentOrderDto?.amount_credit) || '0.00';
+      const amountTransfer =
+        (paymentOrderDto?.amount_transfer && paymentOrderDto?.amount_transfer) || '0.00';
+      const amountCash =
+        parseFloat(foundOrder.sonetamt) - parseFloat(amountCredit) - parseFloat(amountTransfer);
+      this.logger.log(
+        `Amount Credit ${amountCredit} Transfer ${amountTransfer} Cash ${amountCash}`,
+      );
+      const cashReceived =
+        (paymentOrderDto?.cash_received && paymentOrderDto?.cash_received) || '0.00';
+      const cashReturn: number = parseFloat(cashReceived) - amountCash || 0.0;
+      this.logger.log(`Cash Received ${cashReceived} Cash Return ${cashReturn}`);
 
-        socashrec: NumberHelper.numberFormat2digit(cashReceive) || '0.00',
+      const updateOrderParam: Partial<BlHeaderEntity> = {
+        sonetamt_cash: NumberHelper.numberFormat2digit(amountCash) || '0.00',
+        sonetamt_credit: NumberHelper.numberFormat2digit(parseFloat(amountCredit)) || '0.00',
+        sonetamt_transfer: NumberHelper.numberFormat2digit(parseFloat(amountTransfer)) || '0.00',
+
+        socashrec: NumberHelper.numberFormat2digit(parseFloat(cashReceived)) || '0.00',
         socashret: NumberHelper.numberFormat2digit(cashReturn) || '0.00',
         score_use: scoreUse,
       };
