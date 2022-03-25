@@ -88,10 +88,24 @@ export class OrderSalesController {
     };
   }
 
+  @Patch('/:order_id/pre_payments')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async prePaymentOrder(
+    @Param('order_id') orderId: number,
+    @Body() paymentOrderDto: PaymentOrderDto,
+  ) {
+    const order = await this.orderSaleService.paymentOrder(orderId);
+
+    return {
+      message: 'Summary order completed',
+      data: order,
+    };
+  }
+
   @Post('/:order_id/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
   async paymentOrder(@Param('order_id') orderId: number, @Body() paymentOrderDto: PaymentOrderDto) {
-    const order = await this.orderSaleService.paymentOrder(orderId, paymentOrderDto);
+    const order = await this.orderSaleService.paymentOrder(orderId);
 
     return {
       message: 'Summary order completed',
