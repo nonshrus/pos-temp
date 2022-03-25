@@ -320,8 +320,8 @@ export class OrderSalesService {
         throw new ConflictException('duplicate id');
       }
 
-      if (error.status === 404) {
-        throw new NotFoundException(error.message);
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
       }
       if (error.status === 404) {
         throw new NotFoundException(error.message);
@@ -350,6 +350,8 @@ export class OrderSalesService {
       if (!foundOrder) {
         throw new HttpException('Order ' + orderId + ' is wrong', HttpStatus.FORBIDDEN);
       }
+
+      await this.checkOrderCompleted(foundOrder.sono);
 
       const {
         username,
@@ -513,8 +515,15 @@ export class OrderSalesService {
       return resGetLastUpdate;
     } catch (error) {
       this.logger.error(error);
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
+      }
+      if (error.status === 404) {
+        throw new NotFoundException(error.message);
+      }
       await queryRunner.rollbackTransaction();
-      return false;
+
+      throw new InternalServerErrorException('Something wrong');
     } finally {
       queryRunner.release();
     }
@@ -553,6 +562,8 @@ export class OrderSalesService {
       if (!foundOrderItem) {
         throw new BadRequestException(`Update Order item ${orderItemId} is wrong`);
       }
+
+      await this.checkOrderItemCompleted(foundOrder.sono, foundOrderItem.iprod);
 
       const lineType = updateOrderItem?.line_type.toUpperCase();
       const warehouseCode = foundOrder.sotowhs;
@@ -734,6 +745,8 @@ export class OrderSalesService {
         throw new HttpException(`Order is wrong ${orderId}`, HttpStatus.FORBIDDEN);
       }
 
+      await this.checkOrderCompleted(foundOrder.sono);
+
       const orderItemsActive = foundOrderItems.filter((detail) => detail.bldstatus !== 'C');
       const barcodes = orderItemsActive.map((item) => {
         return item.iprod;
@@ -825,33 +838,15 @@ export class OrderSalesService {
           where: { blh_pid: orderId, solinetype: Not('C') },
         }),
       ]);
-      this.logger.debug('Order Items after summary qty -> ', orderItemsAfterSummaryQty);
-      // const orderSaleLineAmountToUpdate = orderItemsAfterSummaryQty.filter(
-      //   (detail) => detail.bldstatus !== 'C',
-      // );
-      // this.logger.debug('orderSaleLineAmountToUpdate: ' + orderSaleLineAmountToUpdate);
+      this.logger.log('Order Items after summary qty -> ', orderItemsAfterSummaryQty);
+
       const nextTotalAmount: number = orderItemsAfterSummaryQty.reduce(
         (sum, d) => parseFloat(d.solineamt) + sum,
         0.0,
       );
 
       await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
-      // this.logger.debug('New total amount -> ' + newTotalAmount);
-      // const orderDiscount =
-      //   parseFloat(foundOrder.sodisc_bill) + parseFloat(foundOrder.sodisc_score);
-      // this.logger.debug('cal order discount: ' + orderDiscount);
-
-      // const updateParam: Partial<BlHeaderEntity> = {
-      //   // sostatus: 'U',
-      //   // soduedate: DateHelper.getDateTimeFormat00(),
-      //   // มูลค่ารวม
-      //   soamount: NumberHelper.numberFormat2digit(newTotalAmount),
-      //   // มูลค่าส่วนลดรวม
-      //   sodisc: NumberHelper.numberFormat2digit(orderDiscount),
-      // };
-
-      // this.logger.debug('save order new amount -> ', updateParam);
-      // await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, updateParam);
+      this.logger.log('New total amount -> ' + nextTotalAmount);
 
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
         BlHeaderEntity,
@@ -885,15 +880,83 @@ export class OrderSalesService {
     }
   }
 
-  async paymentOrder(orderId: number, paymentOrderDto: PaymentOrderDto) {
-    this.logger.log('--> start process <-- Payment order ' + orderId);
+  async prePaymentOrder(orderId: number, paymentOrderDto: PaymentOrderDto) {
+    this.logger.log('--> start process <-- Pre Payment order ' + orderId, { ...paymentOrderDto });
 
-    const cashReceive = paymentOrderDto?.cash_receive && parseFloat(paymentOrderDto?.cash_receive);
-    const cashReturn: number =
-      (paymentOrderDto?.amount_cash &&
-        paymentOrderDto?.cash_receive &&
-        cashReceive - parseFloat(paymentOrderDto?.amount_cash)) ||
-      0.0;
+    const scoreUse = paymentOrderDto?.score_use || 0;
+    const scoreToBath = scoreUse * 8;
+    this.logger.log('score to bath =>' + scoreToBath);
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const [foundOrder] = await Promise.all([
+        queryRunner.manager.findOne(BlHeaderEntity, {
+          where: { blh_pid: orderId },
+        }),
+      ]);
+
+      if (!foundOrder) {
+        throw new HttpException(`Order is wrong ${orderId}`, HttpStatus.FORBIDDEN);
+      }
+
+      await this.checkOrderCompleted(foundOrder.sono);
+
+      const amountCredit =
+        (paymentOrderDto?.amount_credit && paymentOrderDto?.amount_credit) || '0.00';
+      const amountTransfer =
+        (paymentOrderDto?.amount_transfer && paymentOrderDto?.amount_transfer) || '0.00';
+      const amountCash =
+        parseFloat(foundOrder.sonetamt) - parseFloat(amountCredit) - parseFloat(amountTransfer);
+      this.logger.log(
+        `Amount Credit ${amountCredit} Transfer ${amountTransfer} Cash ${amountCash}`,
+      );
+      const cashReceived =
+        (paymentOrderDto?.cash_received && paymentOrderDto?.cash_received) || '0.00';
+      const cashReturn: number = parseFloat(cashReceived) - amountCash || 0.0;
+      this.logger.log(`Cash Received ${cashReceived} Cash Return ${cashReturn}`);
+
+      const updateOrderParam: Partial<BlHeaderEntity> = {
+        sonetamt_cash: NumberHelper.numberFormat2digit(amountCash) || '0.00',
+        sonetamt_credit: NumberHelper.numberFormat2digit(parseFloat(amountCredit)) || '0.00',
+        sonetamt_transfer: NumberHelper.numberFormat2digit(parseFloat(amountTransfer)) || '0.00',
+
+        socashrec: NumberHelper.numberFormat2digit(parseFloat(cashReceived)) || '0.00',
+        socashret: NumberHelper.numberFormat2digit(cashReturn) || '0.00',
+        score_use: scoreUse,
+      };
+
+      await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, updateOrderParam);
+
+      const response = await queryRunner.manager.findOne(BlHeaderEntity, { blh_pid: orderId });
+      await queryRunner.commitTransaction();
+      return response;
+    } catch (error) {
+      this.logger.error(error);
+      await queryRunner.rollbackTransaction();
+      if (error.status === 400) {
+        throw new BadRequestException(error.message);
+      }
+
+      if (error.status === 404) {
+        throw new NotFoundException(error.message);
+      }
+
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      await queryRunner.release();
+      this.logger.log('--> end process <-- Pre Payment order ' + orderId);
+    }
+  }
+
+  async paymentOrder(orderId: number) {
+    this.logger.log('--> start process <-- Payment order ' + orderId);
 
     const updateOrderParam: Partial<BlHeaderEntity> = {
       sostatus: 'U',
@@ -921,31 +984,10 @@ export class OrderSalesService {
         throw new HttpException(`Order is wrong ${orderId}`, HttpStatus.FORBIDDEN);
       }
 
+      await this.checkOrderCompleted(foundOrder.sono);
+
       // calculate tax to save
       await this.updateSummaryAmountToOrder(orderId, parseFloat(foundOrder.soamount), queryRunner);
-      // const afterDiscount = NumberHelper.numberFormat2digit(
-      //   parseFloat(foundOrder.soamount) - parseFloat(foundOrder.sodisc),
-      // );
-
-      // const calculateInsideTax = this.vatService.calculateInsideTax(parseFloat(afterDiscount));
-
-      // const taxAmount = NumberHelper.numberFormat2digit(calculateInsideTax);
-      // const productAmount = NumberHelper.numberFormat2digit(
-      //   parseFloat(afterDiscount) - parseFloat(taxAmount),
-      // );
-      // const netAmountWithTax = NumberHelper.numberFormat2digit(
-      //   parseFloat(productAmount) + parseFloat(taxAmount),
-      // );
-
-      // มูลค่าหลังส่วนลด
-      // updateOrderParam.soafterdisc = afterDiscount;
-      // // มูลค่าสินค้า
-      // updateOrderParam.soprodamt = productAmount;
-      // // จำนวนภาษี
-      // updateOrderParam.sotax = taxAmount;
-      // // มูลค่ารวม
-      // updateOrderParam.sonetamt = netAmountWithTax;
-
       // Order Item uplink U
       await queryRunner.manager.update(BlDetailEntity, { blh_pid: orderId }, updateOrderItemParam);
       // Order uplink U
@@ -955,15 +997,15 @@ export class OrderSalesService {
       // ? New Feature: [2022-03-18] Create cuepon for member
       const guestCustomer = '0000' || '00000';
       const isCustomerMember = foundOrder.cstcode.trim() !== guestCustomer;
-      const saleAmount = updateOrderParam.sonetamt;
 
       if (isCustomerMember) {
+        const order = await queryRunner.manager.findOne(BlHeaderEntity, { blh_pid: orderId });
         this.logger.log(`is customer member ${foundOrder.cstcode}`);
+
+        const saleAmount = order.sonetamt;
         this.logger.log(`customer score before ${foundOrder.score_blf}`);
-        const scoreExchange = parseFloat(foundOrder.score_bal?.toString());
+        const scoreExchange = foundOrder.score_bal === 0 ? 0 : foundOrder.score_bal;
         this.logger.log(`customer score new balance ${scoreExchange}`);
-        if (scoreExchange < 1)
-          throw new BadRequestException('Something wrong score exchange over balance');
         await queryRunner.manager.update(
           CustomerEntity,
           { cstcode: foundOrder.cstcode },
@@ -971,19 +1013,12 @@ export class OrderSalesService {
         );
 
         this.logger.log('update score_aval on customer success');
-        // const couponConfig = await this.couponConfigRepository.findOne();
-        // const couponRate = await this.couponRateRepository.findOne({
-        //   where: {
-        //     from: MoreThanOrEqual(parseFloat(saleAmount)),
-        //     to: LessThan(parseFloat(saleAmount)),
-        //     active: 'Y',
-        //   },
-        // });
 
+        await this.updateCloseCustomerCoupon(order.sono, order.cstcode);
+
+        // Create Coupon
         const [foundCouponConfig, foundCouponRate] = await Promise.all([
-          queryRunner.manager.findOne(CouponConfigEntity, {
-            where: { blh_pid: orderId },
-          }),
+          queryRunner.manager.findOne(CouponConfigEntity),
           // SELECT * FROM coupon WHERE  cpfamt <= '200.00' AND cptamt >= '200.00';
           queryRunner.manager.findOne(CouponRateEntity, {
             where: {
@@ -1020,9 +1055,18 @@ export class OrderSalesService {
             { relations: ['items'] },
           );
 
+          const couponMemberResponse = {
+            customer_code: coupon.customer_code,
+            issue_bill: coupon.issue_bill,
+            begin_date: coupon.begin_date,
+            expire_date: coupon.expire_date,
+            discount: coupon.discount,
+            coupon_no: coupon.coupon_no,
+          };
+
           await queryRunner.commitTransaction();
 
-          return { ...getOrderSaleLastAfterUpdate, coupon_member: coupon };
+          return { ...getOrderSaleLastAfterUpdate, coupon_member: couponMemberResponse };
         }
       }
 
@@ -1042,6 +1086,10 @@ export class OrderSalesService {
       await queryRunner.rollbackTransaction();
       if (error.status === 400) {
         throw new BadRequestException(error.message);
+      }
+
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
       }
 
       if (error.status === 404) {
@@ -1227,6 +1275,8 @@ export class OrderSalesService {
       if (!order) {
         throw new ForbiddenException(`Order ${orderId} is wrong`);
       }
+
+      await this.checkOrderCompleted(order.sono);
       /**
        * type:
        *    event: กิจกรรมจับไข่
@@ -1328,7 +1378,7 @@ export class OrderSalesService {
       if (discountOrderDto?.event_type === 'coupon') {
         this.logger.debug('discount order event_type coupon');
         if (discountOrderDto?.coupon) {
-          const stateCanUse = 'N';
+          const stateCanUse = 'Y';
 
           const currentDate = DateHelper.getDateFormat();
           this.logger.debug(currentDate);
@@ -1353,6 +1403,15 @@ export class OrderSalesService {
             parseFloat(discountToOrder),
             queryRunner,
           );
+
+          await this.useCustomerCoupon(
+            order.sono,
+            order.cstcode,
+            discountOrderDto.coupon,
+            queryRunner,
+          );
+
+          await this.updateNewScoreToOrder(orderId, queryRunner);
 
           const discountOrderResponse = {
             ...orderUpdated,
@@ -1499,7 +1558,17 @@ export class OrderSalesService {
       score_bal: newScoreBalance,
     };
 
-    await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, lastScoreUpdateParams);
+    queryRunner
+      ? await queryRunner.manager.update(
+          BlHeaderEntity,
+          { blh_pid: orderId },
+          lastScoreUpdateParams,
+        )
+      : await this.myposConnection.manager.update(
+          BlHeaderEntity,
+          { blh_pid: orderId },
+          lastScoreUpdateParams,
+        );
   }
 
   /**
@@ -1550,6 +1619,91 @@ export class OrderSalesService {
     };
 
     await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, totalUpdateParams);
+  }
+
+  async updateCloseCustomerCoupon(
+    orderNo: string,
+    customerCode: string,
+    queryRunner?: QueryRunner,
+  ) {
+    // use coupon
+    const customerCoupon = queryRunner
+      ? await queryRunner.manager.findOne(CustomerCouponEntity, {
+          customer_code: customerCode,
+          use_bill: orderNo,
+          status: 'Y',
+        })
+      : await this.myposConnection.manager.findOne(CustomerCouponEntity, {
+          customer_code: customerCode,
+          use_bill: orderNo,
+          status: 'Y',
+        });
+    // close coupon
+    customerCoupon.status = 'N';
+    const coupon = queryRunner
+      ? await queryRunner.manager.save(CustomerCouponEntity, customerCoupon)
+      : await this.myposConnection.manager.save(CustomerCouponEntity, customerCoupon);
+    return coupon;
+  }
+
+  async useCustomerCoupon(
+    orderNo: string,
+    customerCode: string,
+    coupon: string,
+    queryRunner?: QueryRunner,
+  ) {
+    // use coupon
+    const customerCoupon = queryRunner
+      ? await queryRunner.manager.findOne(CustomerCouponEntity, {
+          customer_code: customerCode,
+          coupon_no: coupon,
+          status: 'Y',
+        })
+      : await this.myposConnection.manager.findOne(CustomerCouponEntity, {
+          customer_code: customerCode,
+          coupon_no: coupon,
+          status: 'Y',
+        });
+    // close coupon
+    customerCoupon.use_bill = orderNo;
+
+    const couponResult = queryRunner
+      ? await queryRunner.manager.save(CustomerCouponEntity, customerCoupon)
+      : await this.myposConnection.manager.save(CustomerCouponEntity, customerCoupon);
+    return couponResult;
+  }
+
+  async checkOrderCompleted(orderNo: string) {
+    const foundOrder = await this.myposConnection.manager.findOne(
+      BlHeaderEntity,
+      {
+        sono: orderNo,
+      },
+      { select: ['blh_link'] },
+    );
+    if (foundOrder.blh_link === 'U') {
+      throw new HttpException(
+        'Order ' + orderNo + " is completed can't update",
+        HttpStatus.FORBIDDEN,
+      );
+    }
+  }
+
+  async checkOrderItemCompleted(orderNo: string, barcode: string) {
+    const foundOrderItem = await this.myposConnection.manager.findOne(
+      BlDetailEntity,
+      {
+        sono: orderNo,
+        iprod: barcode,
+      },
+      { select: ['bld_link'] },
+    );
+    if (foundOrderItem.bld_link === 'U') {
+      throw new HttpException(
+        'Order ' + orderNo + ' barcode ' + barcode + "is completed can't update",
+        HttpStatus.FORBIDDEN,
+      );
+    }
   }
 
   calculateDiscountPercentToBath(amount: number, discountPercent: number) {
