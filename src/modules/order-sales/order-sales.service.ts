@@ -881,14 +881,16 @@ export class OrderSalesService {
   }
 
   async prePaymentOrder(orderId: number, paymentOrderDto: PaymentOrderDto) {
-    this.logger.log('--> start process <-- pre Payment order ' + orderId);
+    this.logger.log('--> start process <-- Pre Payment order ' + orderId, { ...paymentOrderDto });
     const cashReceive = paymentOrderDto?.cash_receive && parseFloat(paymentOrderDto?.cash_receive);
     const cashReturn: number =
       (paymentOrderDto?.amount_cash &&
         paymentOrderDto?.cash_receive &&
         cashReceive - parseFloat(paymentOrderDto?.amount_cash)) ||
       0.0;
-
+    const scoreUse = paymentOrderDto?.score_use || 0;
+    const scoreToBath = scoreUse * 8;
+    this.logger.log('score to bath =>' + scoreToBath);
     const queryRunner = this.myposConnection.createQueryRunner();
 
     try {
@@ -901,8 +903,49 @@ export class OrderSalesService {
         }),
       ]);
 
+      if (!foundOrder) {
+        throw new HttpException(`Order is wrong ${orderId}`, HttpStatus.FORBIDDEN);
+      }
+
       await this.checkOrderCompleted(foundOrder.sono);
-    } catch (error) {}
+
+      const updateOrderParam: Partial<BlHeaderEntity> = {
+        sonetamt_cash: (paymentOrderDto?.amount_cash && paymentOrderDto?.amount_cash) || '0.00',
+        sonetamt_credit:
+          (paymentOrderDto?.amount_credit && paymentOrderDto?.amount_credit) || '0.00',
+        sonetamt_transfer:
+          (paymentOrderDto?.amount_transfer && paymentOrderDto?.amount_transfer) || '0.00',
+
+        socashrec: NumberHelper.numberFormat2digit(cashReceive) || '0.00',
+        socashret: NumberHelper.numberFormat2digit(cashReturn) || '0.00',
+        score_use: scoreUse,
+      };
+
+      await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, updateOrderParam);
+
+      const response = await queryRunner.manager.findOne(BlHeaderEntity, { blh_pid: orderId });
+      await queryRunner.commitTransaction();
+      return response;
+    } catch (error) {
+      this.logger.error(error);
+      await queryRunner.rollbackTransaction();
+      if (error.status === 400) {
+        throw new BadRequestException(error.message);
+      }
+
+      if (error.status === 404) {
+        throw new NotFoundException(error.message);
+      }
+
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      await queryRunner.release();
+      this.logger.log('--> end process <-- Pre Payment order ' + orderId);
+    }
   }
 
   async paymentOrder(orderId: number) {
@@ -963,6 +1006,8 @@ export class OrderSalesService {
         );
 
         this.logger.log('update score_aval on customer success');
+
+        await this.updateCloseCustomerCoupon(order.sono, order.cstcode);
 
         // Create Coupon
         const [foundCouponConfig, foundCouponRate] = await Promise.all([
@@ -1034,6 +1079,10 @@ export class OrderSalesService {
       await queryRunner.rollbackTransaction();
       if (error.status === 400) {
         throw new BadRequestException(error.message);
+      }
+
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
       }
 
       if (error.status === 404) {

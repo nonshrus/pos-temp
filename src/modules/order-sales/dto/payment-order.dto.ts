@@ -1,21 +1,22 @@
+import { Type } from 'class-transformer';
 import { IsOptional, IsString } from 'class-validator';
 
 export class PaymentOrderDto {
   @IsOptional()
-  @IsString()
+  @Type(() => Number)
   amount_credit?: string;
   @IsOptional()
-  @IsString()
+  @Type(() => Number)
   amount_transfer?: string;
   @IsOptional()
-  @IsString()
+  @Type(() => Number)
   amount_cash?: string;
   @IsOptional()
-  @IsString()
+  @Type(() => Number)
   cash_receive?: string;
   @IsOptional()
-  @IsString()
-  score_use?: string;
+  @Type(() => Number)
+  score_use?: number;
   // payment_amount?: string;
   // payment_type?: string; // credit_card | cash | transfer
 }

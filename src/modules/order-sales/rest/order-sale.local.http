@@ -56,6 +56,18 @@ Content-Type:  application/json
 {
 }
 
+### V2 summary order before payment summary
+POST {{hostname}}/sales/orders/34115408/pre_payments HTTP/1.1
+Content-Type:  application/json
+
+{
+      amount_credit?: string;
+      amount_transfer?: string;
+      amount_cash?: string;
+      cash_receive?: string;
+      score_use?: string;
+}
+
 ### V2 Update some field sale order
 PATCH  {{hostname}}/sales/orders/34115391 HTTP/1.1
 Content-Type:  application/json
