@@ -9,15 +9,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  Connection,
-  In,
-  LessThan,
-  LessThanOrEqual,
-  MoreThanOrEqual,
-  Not,
-  QueryRunner,
-} from 'typeorm';
+import { Connection, In, LessThanOrEqual, MoreThanOrEqual, Not, QueryRunner } from 'typeorm';
 import { DateHelper } from '../../helpers/date.helper';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
@@ -36,15 +28,14 @@ import {
   CreateSaleOrderItemDto,
   CreateReturnDto,
   DiscountOrderDto,
+  PaymentOrderDto,
 } from './dto';
 import { RtHeaderEntity, RtDetailEntity } from '../order-returns/entities';
 import { CustomersService } from '../customers/customers.service';
-import { CreateCustomerCouponDto } from '../customers/dto';
 import { CustomerCouponEntity } from '../customers/entities';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { VatService } from './vat.service';
-import { BiDetailChildEntity } from '../bills/entities/bi-detail-child.entity';
 import { BlDetailChildEntity } from '../bills/entities/bl-detail-child.entity';
 import { DiscountBillPeriodEntity } from '../coupons/entities/discount-bill-period.entity';
 
@@ -306,22 +297,11 @@ export class OrderSalesService {
       if (!bld_pid) {
         throw new InternalServerErrorException('something wrong create item detail');
       }
-      // !FIXME:
+
       await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
+      await this.updateTotalSummaryToOrder(orderId, queryRunner);
 
       this.logger.log('Before update header');
-      // const paramsUpdateHeader = {
-      //   soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
-      // };
-
-      // const queryUpdateHeader = queryRunner.manager.update(
-      //   BlHeaderEntity,
-      //   {
-      //     blh_pid: blh_pid,
-      //   },
-      //   paramsUpdateHeader,
-      // );
-      // await queryUpdateHeader;
       this.logger.log('After update header');
 
       const queryGetLastUpdate = queryRunner.manager.findOneOrFail(BlDetailEntity, {
@@ -415,6 +395,7 @@ export class OrderSalesService {
 
         let orderTotalAmount = 0;
 
+        // Calculate item in order
         await Promise.all(
           foundOrderItems.map(async (foundOrderItem) => {
             const barcode = foundOrderItem.iprod;
@@ -438,6 +419,7 @@ export class OrderSalesService {
 
             const price = foundOrderItem.sopricunit;
             let lineType = foundOrderItem.solinetype;
+
             // Customer checking
             const customerCode = foundCustomer?.cstcode;
             const guestCustomer = '0000' || '00000';
@@ -456,7 +438,6 @@ export class OrderSalesService {
             const discountAmount =
               discountPercent >= 1 &&
               this.calculateDiscountPercentToBath(parseFloat(price), discountPercent);
-            // const discountAmount = discountPercent >= 1 && parseFloat(price) / discountPercent;
 
             const priceDiscount =
               (isCustomerMember &&
@@ -499,27 +480,37 @@ export class OrderSalesService {
 
         // Update last soamount
         await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
-        // const paramsUpdateHeader = {
-        //   soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
-        // };
 
-        // await queryRunner.manager.update(
-        //   BlHeaderEntity,
-        //   {
-        //     blh_pid: orderId,
-        //   },
-        //   paramsUpdateHeader,
-        // );
+        // Last Score Available
+        await this.updateLastScoreFromCustomerToOrder(orderId, customer_code, queryRunner);
+        // New Score For this order
+        await this.updateNewScoreToOrder(orderId, queryRunner);
 
-        const queryGetLastUpdate = queryRunner.manager.findOne(BlHeaderEntity, {
-          blh_pid: orderId,
-        });
+        await this.updateTotalSummaryToOrder(orderId, queryRunner);
+
+        const queryGetLastUpdate = queryRunner.manager.findOne(
+          BlHeaderEntity,
+          {
+            blh_pid: orderId,
+          },
+          { relations: ['items'] },
+        );
         const resGetLastUpdate = await queryGetLastUpdate;
         this.logger.log('After Update completed', resGetLastUpdate);
+        await queryRunner.commitTransaction();
+        return queryGetLastUpdate;
       }
 
+      const queryGetLastUpdate = queryRunner.manager.findOne(
+        BlHeaderEntity,
+        {
+          blh_pid: orderId,
+        },
+        { relations: ['items'] },
+      );
+      const resGetLastUpdate = await queryGetLastUpdate;
       await queryRunner.commitTransaction();
-      return true;
+      return resGetLastUpdate;
     } catch (error) {
       this.logger.error(error);
       await queryRunner.rollbackTransaction();
@@ -894,8 +885,15 @@ export class OrderSalesService {
     }
   }
 
-  async paymentOrder(orderId: number) {
+  async paymentOrder(orderId: number, paymentOrderDto: PaymentOrderDto) {
     this.logger.log('--> start process <-- Payment order ' + orderId);
+
+    const cashReceive = paymentOrderDto?.cash_receive && parseFloat(paymentOrderDto?.cash_receive);
+    const cashReturn: number =
+      (paymentOrderDto?.amount_cash &&
+        paymentOrderDto?.cash_receive &&
+        cashReceive - parseFloat(paymentOrderDto?.amount_cash)) ||
+      0.0;
 
     const updateOrderParam: Partial<BlHeaderEntity> = {
       sostatus: 'U',
@@ -1447,6 +1445,111 @@ export class OrderSalesService {
       : await this.myposConnection.manager.save(BlHeaderEntity, paramsToOrderUpdate);
 
     return orderUpdated;
+  }
+
+  async updateLastScoreFromCustomerToOrder(
+    orderId: number,
+    customerCode: string,
+    queryRunner?: QueryRunner,
+  ) {
+    const customer = queryRunner
+      ? await queryRunner.manager.findOne(
+          CustomerEntity,
+          { cstcode: customerCode },
+          { select: ['score_aval'] },
+        )
+      : await this.myposConnection.manager.findOne(
+          CustomerEntity,
+          { cstcode: customerCode },
+          { select: ['score_aval'] },
+        );
+
+    const customerScoreAvailable = customer?.score_aval || 0;
+
+    // Update Score Available
+    const lastScoreUpdateParams: Partial<BlHeaderEntity> = {
+      score_blf: customerScoreAvailable,
+    };
+
+    await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, lastScoreUpdateParams);
+  }
+
+  async updateNewScoreToOrder(orderId: number, queryRunner?: QueryRunner) {
+    const order = queryRunner
+      ? await queryRunner.manager.findOne(
+          BlHeaderEntity,
+          { blh_pid: orderId },
+          { select: ['sonetamt', 'score_blf', 'cstcode'] },
+        )
+      : await this.myposConnection.manager.findOne(
+          BlHeaderEntity,
+          { blh_pid: orderId },
+          { select: ['sonetamt', 'score_blf', 'cstcode'] },
+        );
+    const customerGuest = ['0000', '00000'];
+    const customerCode = order?.cstcode;
+
+    const isMember = !customerGuest.includes(customerCode);
+
+    const newScoreOrder = isMember ? Math.floor(parseFloat(order?.sonetamt) / 25) : 0;
+    const newScoreBalance = isMember ? order?.score_blf + newScoreOrder : 0;
+    // Update Score Available
+    const lastScoreUpdateParams: Partial<BlHeaderEntity> = {
+      score_rec: newScoreOrder,
+      score_bal: newScoreBalance,
+    };
+
+    await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, lastScoreUpdateParams);
+  }
+
+  /**
+      "sototsku": 0,  // จำนวน SKU
+      "sototqty": 0, // จำนวน ชิ้น
+      "sototcost": "0.00",  // ยอดต้นทุน
+    */
+  async updateTotalSummaryToOrder(orderId: number, queryRunner?: QueryRunner) {
+    const countSku = queryRunner
+      ? await queryRunner.manager
+          .createQueryBuilder(BlDetailEntity, 'item')
+          .select('COUNT(item.sono)', 'count')
+          .where({ blh_pid: orderId, solinetype: Not('C') })
+          .getRawOne()
+      : await this.myposConnection.manager
+          .createQueryBuilder(BlDetailEntity, 'item')
+          .select('COUNT(item.sono)', 'count')
+          .where({ blh_pid: orderId, solinetype: Not('C') })
+          .getRawOne();
+    const countQty = queryRunner
+      ? await queryRunner.manager
+          .createQueryBuilder(BlDetailEntity, 'item')
+          .select('COUNT(item.soqty)', 'count')
+          .where({ blh_pid: orderId, solinetype: Not('C') })
+          .getRawOne()
+      : await this.myposConnection.manager
+          .createQueryBuilder(BlDetailEntity, 'item')
+          .select('COUNT(item.soqty)', 'count')
+          .where({ blh_pid: orderId, solinetype: Not('C') })
+          .getRawOne();
+    const sumCost = queryRunner
+      ? await queryRunner.manager
+          .createQueryBuilder(BlDetailEntity, 'item')
+          .select('SUM(item.socstunit)', 'count')
+          .where({ blh_pid: orderId, solinetype: Not('C') })
+          .getRawOne()
+      : await this.myposConnection.manager
+          .createQueryBuilder(BlDetailEntity, 'item')
+          .select('SUM(item.socstunit)', 'count')
+          .where({ blh_pid: orderId, solinetype: Not('C') })
+          .getRawOne();
+
+    // Update Score Available
+    const totalUpdateParams: Partial<BlHeaderEntity> = {
+      sototsku: countSku?.count || '0.00', // จำนวน SKU
+      sototqty: countQty?.count || '0.00', // จำนวน ชิ้น
+      sototcost: sumCost?.count || '0.00', // ยอดต้นทุน
+    };
+
+    await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, totalUpdateParams);
   }
 
   calculateDiscountPercentToBath(amount: number, discountPercent: number) {

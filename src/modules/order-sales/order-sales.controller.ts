@@ -18,6 +18,7 @@ import {
   UpdateOrderItemDto,
   CreateReturnDto,
   DiscountOrderDto,
+  PaymentOrderDto,
 } from './dto';
 
 import { OrderSalesService } from './order-sales.service';
@@ -89,8 +90,8 @@ export class OrderSalesController {
 
   @Post('/:order_id/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async paymentOrder(@Param('order_id') orderId: number) {
-    const order = await this.orderSaleService.paymentOrder(orderId);
+  async paymentOrder(@Param('order_id') orderId: number, @Body() paymentOrderDto: PaymentOrderDto) {
+    const order = await this.orderSaleService.paymentOrder(orderId, paymentOrderDto);
 
     return {
       message: 'Summary order completed',
