@@ -1,11 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { DateHelper } from 'src/helpers/date.helper';
 import { Connection, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { DiscountBillPeriodEntity } from '../coupons/entities/discount-bill-period.entity';
+import { CustomerCouponEntity } from '../customers/entities';
 
 @Injectable()
 export class DiscountsService {
+  private logger = new Logger(DiscountsService.name);
   constructor(private readonly myposConnection: Connection) {}
 
   async getDiscountEvent() {
@@ -36,5 +38,12 @@ export class DiscountsService {
       expire_date: eventInfo?.expire_date || eventInfo?.end_date,
       min_buy: eventInfo?.min_buy,
     };
+  }
+
+  async getCustomerCouponByNo(couponNo: string) {
+    this.logger.log('getCustomerCouponByNo => ' + couponNo);
+    return this.myposConnection.manager.findOne(CustomerCouponEntity, {
+      coupon_no: couponNo,
+    });
   }
 }
