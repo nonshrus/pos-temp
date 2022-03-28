@@ -63,6 +63,8 @@ export class OrderSalesService {
       this.getOrderItems(orderId),
     ]);
 
+    this.logger.log('Get order and items ' + orderId);
+
     return { ...order, items: items };
   }
 
@@ -79,6 +81,8 @@ export class OrderSalesService {
         return { ...item, product: product };
       }),
     );
+
+    this.logger.log('Get order items ' + orderId);
 
     return itemHasProduct;
   }
