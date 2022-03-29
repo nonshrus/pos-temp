@@ -159,4 +159,10 @@ export class DateHelper {
     Logger.debug(`Current date ${currentDate}`);
     return today.isSame(currentDate);
   }
+
+  static addDay(date: Date | string, day: number, tz = 'Asia/Bangkok') {
+    // const cd = this.getDateTimeFormat(date);
+    const d = dayjs(date).utc().tz(tz).add(day, 'day').format('YYYY-MM-DD');
+    return d;
+  }
 }
