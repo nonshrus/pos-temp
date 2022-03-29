@@ -455,7 +455,7 @@ export class OrderSalesService {
               lineType = 'H';
             } else {
               if (lineType === 'H') {
-                lineType = 'D';
+                lineType = 'N';
               }
             }
 
