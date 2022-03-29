@@ -1083,7 +1083,7 @@ export class OrderSalesService {
             expire_date: foundCouponConfig.expire_date,
             discount: foundCouponRate.discount.toString(),
             coupon_no: couponNo,
-            status: 'Y',
+            status: 'N',
           };
           const coupon = await queryRunner.manager.save(CustomerCouponEntity, createParams);
 
@@ -1418,7 +1418,7 @@ export class OrderSalesService {
       if (discountOrderDto?.event_type === 'coupon') {
         this.logger.debug('discount order event_type coupon');
         if (discountOrderDto?.coupon) {
-          const stateCanUse = 'Y';
+          const stateCanUse = 'N';
 
           const currentDate = DateHelper.getDateFormat();
           this.logger.debug(currentDate);
@@ -1673,18 +1673,18 @@ export class OrderSalesService {
       ? await queryRunner.manager.findOne(CustomerCouponEntity, {
           customer_code: customerCode,
           use_bill: orderNo,
-          status: 'Y',
+          status: 'N',
         })
       : await this.myposConnection.manager.findOne(CustomerCouponEntity, {
           customer_code: customerCode,
           use_bill: orderNo,
-          status: 'Y',
+          status: 'N',
         });
     // close coupon
     if (!customerCoupon) {
       return false;
     }
-    customerCoupon.status = 'N';
+    customerCoupon.status = 'Y';
     this.logger.log(`customer coupon close`, customerCoupon);
     const coupon = queryRunner
       ? await queryRunner.manager.save(CustomerCouponEntity, customerCoupon)
@@ -1703,12 +1703,12 @@ export class OrderSalesService {
       ? await queryRunner.manager.findOne(CustomerCouponEntity, {
           customer_code: customerCode,
           coupon_no: coupon,
-          status: 'Y',
+          status: 'N',
         })
       : await this.myposConnection.manager.findOne(CustomerCouponEntity, {
           customer_code: customerCode,
           coupon_no: coupon,
-          status: 'Y',
+          status: 'N',
         });
     // close coupon
     customerCoupon.use_bill = orderNo;
