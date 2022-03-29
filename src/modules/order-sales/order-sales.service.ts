@@ -63,8 +63,11 @@ export class OrderSalesService {
       this.getOrderItems(orderId),
     ]);
 
-    this.logger.log('Get order and items ' + orderId);
-
+    this.logger.log('Get order and items ' + orderId, { ...order });
+    const couponMember = await this.getCouponCustomer(order?.cstcode, order?.sono);
+    if (couponMember) {
+      return { ...order, coupon_member: couponMember, items: items };
+    }
     return { ...order, items: items };
   }
 
@@ -94,6 +97,25 @@ export class OrderSalesService {
       .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
       .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
       .getRawOne();
+  }
+
+  async getCouponCustomer(customerCode: string, orderNo: string) {
+    const coupon = await this.myposConnection.manager.findOne(CustomerCouponEntity, {
+      customer_code: customerCode,
+      issue_bill: orderNo,
+    });
+    if (!coupon) {
+      return;
+    }
+    const couponMemberResponse = {
+      customer_code: coupon.customer_code,
+      issue_bill: coupon.issue_bill,
+      begin_date: coupon.begin_date,
+      expire_date: coupon.expire_date,
+      discount: coupon.discount,
+      coupon_no: coupon.coupon_no,
+    };
+    return couponMemberResponse;
   }
 
   // async getProductPriceMember(warehouse: string, barcode: string) {}
