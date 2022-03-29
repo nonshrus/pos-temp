@@ -24,6 +24,7 @@ import { OrderSalesModule } from './modules/order-sales/order-sales.module';
 import { ProductsModule } from './modules/products/products.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
 import { DiscountsModule } from './modules/discounts/discounts.module';
+import { PricesModule } from './modules/prices/prices.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { DiscountsModule } from './modules/discounts/discounts.module';
     ProductsModule,
     CouponsModule,
     DiscountsModule,
+    PricesModule,
   ],
 })
 export class AppModule {}

@@ -1,0 +1,4 @@
+@hostname=http://localhost:10117
+
+### Get Price History
+GET {{hostname}}/prices/history
