@@ -620,15 +620,6 @@ export class OrderSalesService {
         const nextTotalAmount = oldTotalAmount + newSoLineAmount;
 
         await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
-        // const paramsUpdateOrder = {
-        //   soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
-        // };
-
-        // await queryRunner.manager.update(
-        //   BlHeaderEntity,
-        //   { blh_pid: foundOrder.blh_pid },
-        //   paramsUpdateOrder,
-        // );
 
         const response = await queryRunner.manager.findOne(BlDetailEntity, {
           bld_pid: orderItemId,
@@ -711,14 +702,6 @@ export class OrderSalesService {
       const nextTotalAmount = oldTotalAmount + newSoLineAmount;
 
       await this.updateSummaryAmountToOrder(orderId, nextTotalAmount, queryRunner);
-      // const paramsUpdateOrder = {
-      //   soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
-      // };
-      // await queryRunner.manager.update(
-      //   BlHeaderEntity,
-      //   { blh_pid: foundOrder.blh_pid },
-      //   paramsUpdateOrder,
-      // );
 
       const response = await queryRunner.manager.findOne(BlDetailEntity, {
         bld_pid: orderItemId,
@@ -926,11 +909,26 @@ export class OrderSalesService {
       }
 
       await this.checkOrderCompleted(foundOrder.sono);
+      const checkCustomer = await this.myposConnection.manager.findOne(CustomerEntity, {
+        where: { cstcode: foundOrder.cstcode },
+        select: ['cstcode'],
+      });
+      const guestCustomer = '0000' || '00000';
+      const isCustomerMember =
+        foundOrder?.cstcode !== guestCustomer && foundOrder?.cstcode === checkCustomer?.cstcode;
 
-      const scoreDiscount =
-        (paymentOrderDto.score_discount && parseFloat(paymentOrderDto?.score_discount)) ||
-        parseFloat(foundOrder.sodisc_score);
-      const scoreUse = Math.ceil(scoreDiscount / 8.0);
+      const scorePerExchange = 8.0;
+
+      const scoreDiscount = isCustomerMember
+        ? (paymentOrderDto.score_discount &&
+            parseFloat(paymentOrderDto.score_discount) >= scorePerExchange &&
+            parseFloat(paymentOrderDto?.score_discount)) ||
+          0.0
+        : 0.0;
+      const scoreUse =
+        (isCustomerMember &&
+          (scoreDiscount > 0 ? Math.ceil(scoreDiscount * scorePerExchange) : 0)) ||
+        0;
       this.logger.log('score to bath =>' + scoreDiscount);
 
       const amountCredit =
@@ -952,12 +950,15 @@ export class OrderSalesService {
 
       const updateScoreOrderParam: Partial<BlHeaderEntity> = {
         score_use: scoreUse,
-        sodisc_score: NumberHelper.numberFormat2digit(scoreDiscount),
+        sodisc_score:
+          (scoreDiscount > 0 && NumberHelper.numberFormat2digit(scoreDiscount)) || '0.00',
       };
 
       await queryRunner.manager.update(BlHeaderEntity, { blh_pid: orderId }, updateScoreOrderParam);
 
       await this.updateSummaryAmountToOrder(orderId, null, queryRunner);
+
+      await this.updateNewScoreToOrder(orderId, queryRunner);
 
       const updateCashOrderParam: Partial<BlHeaderEntity> = {
         sonetamt_cash: NumberHelper.numberFormat2digit(amountCash) || '0.00',
@@ -1437,6 +1438,8 @@ export class OrderSalesService {
             throw new ForbiddenException(`Coupon Expire or useded`);
           }
 
+          await this.canUseDiscountForBill(order.sono);
+
           const discountToOrder = foundCustomerCoupon.discount;
           const orderUpdated = await this.updateDiscountToOrder(
             orderId,
@@ -1460,10 +1463,6 @@ export class OrderSalesService {
           await queryRunner.commitTransaction();
 
           return discountOrderResponse;
-
-          // foundCustomerCoupon.use_bill = order.sono;
-          // foundCustomerCoupon.status = 'N';
-          // await queryRunner.manager.save(CustomerCouponEntity, foundCustomerCoupon);
         }
       }
     } catch (error) {
@@ -1520,9 +1519,25 @@ export class OrderSalesService {
     const order = queryRunner
       ? await queryRunner.manager.findOne(BlHeaderEntity, { blh_pid: orderId })
       : await this.myposConnection.manager.findOne(BlHeaderEntity, { blh_pid: orderId });
+    const checkCustomer = await this.myposConnection.manager.findOne(CustomerEntity, {
+      cstcode: order.cstcode,
+    });
+    const guestCustomer = '0000' || '00000';
+    const isCustomerMember =
+      checkCustomer.cstcode === order.cstcode && order.cstcode !== guestCustomer;
+
     const totalAmount = (amount && amount) || parseFloat(order.soamount);
+
+    const priceForUseDiscount = 200.0;
+    const canUseDiscountForBill = totalAmount >= priceForUseDiscount;
+
     const discountToOrder = parseFloat(order.sodisc);
-    const totalDiscount = discountToOrder + parseFloat(order.sodisc_score);
+    const totalDiscount =
+      (isCustomerMember &&
+        canUseDiscountForBill &&
+        discountToOrder + parseFloat(order.sodisc_score)) ||
+      0.0;
+
     const afterDiscountToAmount = totalAmount - totalDiscount;
     const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
@@ -1530,8 +1545,19 @@ export class OrderSalesService {
 
     order.soamount = (totalAmount && NumberHelper.numberFormat2digit(totalAmount)) || '0.00';
     order.sodisc_bill =
-      (discountToOrder && NumberHelper.numberFormat2digit(discountToOrder)) || '0.00';
-    order.sodisc = (totalDiscount && NumberHelper.numberFormat2digit(totalDiscount)) || '0.00';
+      (isCustomerMember &&
+        canUseDiscountForBill &&
+        discountToOrder &&
+        discountToOrder > 0 &&
+        NumberHelper.numberFormat2digit(discountToOrder)) ||
+      '0.00';
+    order.sodisc =
+      (isCustomerMember &&
+        canUseDiscountForBill &&
+        totalDiscount &&
+        totalDiscount > 0 &&
+        NumberHelper.numberFormat2digit(totalDiscount)) ||
+      '0.00';
     order.soafterdisc =
       (afterDiscountToAmount && NumberHelper.numberFormat2digit(afterDiscountToAmount)) || '0.00';
     order.soprodamt = (productAmount && NumberHelper.numberFormat2digit(productAmount)) || '0.00';
@@ -1592,7 +1618,11 @@ export class OrderSalesService {
 
     const isMember = !customerGuest.includes(customerCode);
 
-    const newScoreOrder = isMember ? Math.floor(parseFloat(order?.sonetamt) / 25) : 0;
+    const rateBathToNewScore = 25;
+
+    const newScoreOrder = isMember
+      ? Math.floor(parseFloat(order?.sonetamt) / rateBathToNewScore)
+      : 0;
     const newScoreBalance = isMember ? order?.score_blf + newScoreOrder : 0;
     // Update Score Available
     const lastScoreUpdateParams: Partial<BlHeaderEntity> = {
@@ -1748,6 +1778,27 @@ export class OrderSalesService {
       throw new HttpException(
         'Order ' + orderNo + ' barcode ' + barcode + "is completed can't update",
         HttpStatus.FORBIDDEN,
+      );
+    }
+  }
+
+  async canUseDiscountForBill(orderNo: string, queryRunner?: QueryRunner) {
+    const priceCondition = 200.0;
+
+    const order = queryRunner
+      ? await queryRunner.manager.findOne(BlHeaderEntity, {
+          where: { sono: orderNo },
+          select: ['sonetamt'],
+        })
+      : await this.myposConnection.manager.findOne(BlHeaderEntity, {
+          where: { sono: orderNo },
+          select: ['sonetamt'],
+        });
+
+    const canUsePriceCondition = parseFloat(order.sonetamt) >= priceCondition;
+    if (!canUsePriceCondition) {
+      throw new ForbiddenException(
+        `Coupon not condition, current price ${order.sonetamt} < ${priceCondition}`,
       );
     }
   }
