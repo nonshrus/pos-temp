@@ -38,6 +38,8 @@ import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { VatService } from './vat.service';
 import { BlDetailChildEntity } from '../bills/entities/bl-detail-child.entity';
 import { DiscountBillPeriodEntity } from '../coupons/entities/discount-bill-period.entity';
+import { PromotionDateEntity } from '../promotions/entities/promotion-date.entity';
+import { PromotionDateEntityV2 } from '../promotions/entities/promotion-date-v2.entity';
 
 @Injectable()
 export class OrderSalesService {
@@ -139,6 +141,58 @@ export class OrderSalesService {
     });
 
     return priceDiscountOnlyMember;
+  }
+
+  async getProductForMember(barcode: string, warehouseCode: string, queryRunner?: QueryRunner) {
+    const productOnlyMember = queryRunner
+      ? await queryRunner.manager.findOne(ItemMember, {
+          where: {
+            member_warehouse: warehouseCode,
+            member_barcode: barcode,
+          },
+        })
+      : await this.myposConnection.manager.findOne(ItemMember, {
+          where: {
+            member_warehouse: warehouseCode,
+            member_barcode: barcode,
+          },
+        });
+
+    return productOnlyMember;
+  }
+
+  async getProductForMemberActive(
+    barcode: string,
+    warehouseCode: string,
+    queryRunner?: QueryRunner,
+  ) {
+    const isPromotionActive = queryRunner
+      ? await queryRunner.manager.findOne(PromotionDateEntityV2, {
+          where: { warehouse_code: warehouseCode },
+        })
+      : await this.myposConnection.manager.findOne(PromotionDateEntityV2, {
+          where: { warehouse_code: warehouseCode },
+        });
+
+    if (!isPromotionActive) {
+      return;
+    }
+
+    const productOnlyMember = queryRunner
+      ? await queryRunner.manager.findOne(ItemMember, {
+          where: {
+            member_warehouse: warehouseCode,
+            member_barcode: barcode,
+          },
+        })
+      : await this.myposConnection.manager.findOne(ItemMember, {
+          where: {
+            member_warehouse: warehouseCode,
+            member_barcode: barcode,
+          },
+        });
+
+    return productOnlyMember;
   }
 
   async createOrder(createSaleOrderDto: CreateSaleOrderDto) {
@@ -252,18 +306,18 @@ export class OrderSalesService {
       const saleWarehouse = sotowhs;
       const customerCode = cstcode;
 
-      const queryProductOnlyMember = queryRunner.manager.findOne(ItemMember, {
-        where: {
-          member_warehouse: saleWarehouse,
-          member_barcode: barcode,
-        },
-      });
+      // const queryProductOnlyMember = queryRunner.manager.findOne(ItemMember, {
+      //   where: {
+      //     member_warehouse: saleWarehouse,
+      //     member_barcode: barcode,
+      //   },
+      // });
       const queryCountSeqNo = queryRunner.manager.count(BlDetailEntity, {
         where: { blh_pid: orderId },
       });
 
       const [productOnlyMember, countSeqNo] = await Promise.all([
-        queryProductOnlyMember,
+        this.getProductForMemberActive(barcode, saleWarehouse),
         queryCountSeqNo,
       ]);
       const guestCustomer = '0000' || '00000';
@@ -429,19 +483,19 @@ export class OrderSalesService {
             const barcode = foundOrderItem.iprod;
             const saleQty = foundOrderItem.soqty;
 
-            const queryProductsOnlyMember = queryRunner.manager.findOne(ItemMember, {
-              where: {
-                member_warehouse: foundOrder.sotowhs,
-                member_barcode: barcode,
-              },
-            });
+            // const queryProductsOnlyMember = queryRunner.manager.findOne(ItemMember, {
+            //   where: {
+            //     member_warehouse: foundOrder.sotowhs,
+            //     member_barcode: barcode,
+            //   },
+            // });
             const queryCustomer = queryRunner.manager.findOne(CustomerEntity, {
               where: {
                 cstcode: customer_code,
               },
             });
             const [FoundProductOnlyMember, foundCustomer] = await Promise.all([
-              queryProductsOnlyMember,
+              this.getProductForMemberActive(barcode, foundOrder.sotowhs),
               queryCustomer,
             ]);
 
@@ -1531,11 +1585,12 @@ export class OrderSalesService {
     const priceForUseDiscount = 200.0;
     const canUseDiscountForBill = totalAmount >= priceForUseDiscount;
 
-    const discountToOrder = parseFloat(order.sodisc);
+    // const discountToOrder = parseFloat(order.sodisc);
+    const discountBill = parseFloat(order.sodisc_bill);
     const totalDiscount =
       (isCustomerMember &&
         canUseDiscountForBill &&
-        discountToOrder + parseFloat(order.sodisc_score)) ||
+        discountBill + parseFloat(order.sodisc_score)) ||
       0.0;
 
     const afterDiscountToAmount = totalAmount - totalDiscount;
@@ -1547,9 +1602,9 @@ export class OrderSalesService {
     order.sodisc_bill =
       (isCustomerMember &&
         canUseDiscountForBill &&
-        discountToOrder &&
-        discountToOrder > 0 &&
-        NumberHelper.numberFormat2digit(discountToOrder)) ||
+        discountBill &&
+        discountBill > 0 &&
+        NumberHelper.numberFormat2digit(discountBill)) ||
       '0.00';
     order.sodisc =
       (isCustomerMember &&
