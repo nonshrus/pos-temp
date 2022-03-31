@@ -8,11 +8,15 @@ import {
   Query,
   Put,
   NotFoundException,
+  UsePipes,
+  ValidationPipe,
 } from '@nestjs/common';
 import { CommonHttpException } from 'src/common/common-http.exception';
 import { CompletedOrderReturnDto } from '../bills/dto/completed-order-return.dto';
+import { UpdateReturnDto } from './dto';
 import { GetAllOrderReturnQuery } from './dto/get-all-order-return-query';
 import { GetOneOrderReturnParam } from './dto/get-one-order-return-param';
+import { UpdateReturnItemDto } from './dto/update-return-item.dto';
 import { UpdateRtDetailDto } from './dto/update-rt-detail.dto';
 import { UpdateRtHeaderItemsDto } from './dto/update-rt-header-items.dto';
 import { OrderReturnsService } from './order-returns.service';
@@ -128,6 +132,29 @@ export class OrderReturnsController {
     } catch (error) {
       throw new CommonHttpException(error);
     }
+  }
+
+  @Put('/:return_no/items/:barcode')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async updateReturnItem(
+    @Param('return_no') returnNo: string,
+    @Param('barcode') barcode: string,
+    @Body() update: UpdateReturnItemDto,
+  ) {
+    const returnItem = await this.orderReturnsService.updateReturnItem(returnNo, barcode, update);
+
+    return {
+      data: returnItem,
+    };
+  }
+
+  @Put('/:return_no')
+  async updateReturn(@Param('return_no') returnNo: string, @Body() updateReturn: UpdateReturnDto) {
+    const returnOrder = '';
+    return {
+      message: 'Update Return Completed',
+      data: returnOrder,
+    };
   }
 
   @Put('/:order_return_header_id')

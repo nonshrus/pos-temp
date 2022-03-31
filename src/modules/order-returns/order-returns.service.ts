@@ -1,4 +1,12 @@
-import { HttpException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { Connection, Not, QueryRunner } from 'typeorm';
 import { RtHeaderRepository } from './repositories/rt-header.repository';
@@ -12,6 +20,8 @@ import NumberUtils from 'src/utils/number';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { GetAllOrderReturnQuery } from './dto/get-all-order-return-query';
 import { DateHelper } from 'src/helpers/date.helper';
+import { NumberHelper } from 'src/helpers/number.helper';
+import { UpdateReturnItemDto } from './dto/update-return-item.dto';
 
 @Injectable()
 export class OrderReturnsService {
@@ -268,6 +278,84 @@ export class OrderReturnsService {
     }
   }
 
+  async updateReturnItem(
+    returnNo: string,
+    barcode: string,
+    updateReturnItemDto: UpdateReturnItemDto,
+  ) {
+    this.logger.log(
+      '--> start process <-- Update Return order ' + returnNo + ' barcode ' + barcode,
+      { ...updateReturnItemDto },
+    );
+
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const [item] = await Promise.all([
+        await queryRunner.manager.findOne(RtDetailEntity, {
+          where: { rtno: returnNo, iprod: barcode },
+        }),
+      ]);
+
+      if (!item) {
+        throw new ForbiddenException(`Update Return ${returnNo} with ${barcode} Some thing wrong`);
+      }
+
+      if (updateReturnItemDto?.return_qty) {
+        await this.updateReturnQtyToItem(
+          returnNo,
+          barcode,
+          updateReturnItemDto?.return_qty,
+          queryRunner,
+        );
+      }
+
+      if (updateReturnItemDto?.reason_code) {
+        await this.updateReasonToItem(
+          returnNo,
+          barcode,
+          updateReturnItemDto?.reason_code,
+          queryRunner,
+        );
+      }
+
+      await this.updateSummaryAmountToReturn(returnNo, queryRunner);
+
+      const responseItem = await queryRunner.manager.findOne(RtDetailEntity, {
+        where: { rtno: returnNo, iprod: barcode },
+      });
+
+      const response = {
+        ...responseItem,
+      };
+      await queryRunner.commitTransaction();
+      return response;
+    } catch (error) {
+      this.logger.error(error);
+      await queryRunner.rollbackTransaction();
+      if (error.status === 400) {
+        throw new BadRequestException(error.message);
+      }
+
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
+      }
+
+      if (error.status === 404) {
+        throw new NotFoundException(error.message);
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      await queryRunner.release();
+      this.logger.log(
+        '--> end process <-- Update Return order ' + returnNo + ' barcode ' + barcode,
+      );
+    }
+  }
+
   async getAllReasons() {
     return this.rtReasonRepository.find();
   }
@@ -292,6 +380,157 @@ export class OrderReturnsService {
       rtlineamt: NumberUtils.numberFormat2digit(rtlineamt),
       qty: NumberUtils.numberFormat2digit(qty),
     };
+  }
+
+  async updateSummaryAmountToReturn(returnNo: string, queryRunner?: QueryRunner) {
+    const params: Partial<RtHeaderEntity> = {};
+
+    const [order, items] = await Promise.all([
+      queryRunner
+        ? queryRunner.manager.findOne(RtHeaderEntity, {
+            where: { rtno: returnNo },
+            select: ['rtsoamount_org'],
+          })
+        : this.myposConnection.manager.findOne(RtHeaderEntity, {
+            where: { rtno: returnNo },
+          }),
+      queryRunner
+        ? queryRunner.manager.find(RtDetailEntity, {
+            where: { rtno: returnNo, rtlinetype: Not('C'), rtdstatus: Not('C') },
+          })
+        : this.myposConnection.manager.find(RtDetailEntity, {
+            where: { rtno: returnNo, rtlinetype: Not('C'), rtdstatus: Not('C') },
+          }),
+    ]);
+
+    // -- รวมเงินค่าสินค้า (A)
+    const returnAmount = items.reduce((sum, returnItem) => {
+      const price = parseFloat(returnItem.rtpricunit) * parseFloat(returnItem.rtqty);
+      const amount = price;
+      return sum + amount;
+    }, 0.0);
+    params.rtamount = NumberHelper.numberFormat2digit(returnAmount);
+
+    // !FIXME: คิดส่วนลด
+    // -- มูลค่าส่วนลด (ต้องเทียบสัดส่วนจาก Invoice เดิม) (B)
+    const returnDiscount = '0.00';
+    params.rtdisc = returnDiscount;
+
+    // -- ยอดหลังหักส่วนลด (C = A - B)
+    const returnAmountAfterDiscount = returnAmount - parseFloat(returnDiscount);
+    params.rtafterdisc = NumberHelper.numberFormat2digit(returnAmountAfterDiscount);
+
+    // -- มูลค่าสินค้าตามใบกำกับภาษีเดิม (D)
+    params.rtsoamount_org = order.rtsoamount_org;
+
+    // 	-- ภาษีมูลค่าเพิ่ม VAT (E = (7.00 * C)/107.00))
+    const tax = NumberHelper.numberFormat2digit((7.0 * returnAmountAfterDiscount) / 107.0);
+    // 	-- ผลต่าง (มูลค่าสินค้า) (F = C - E)
+    const productAmount = returnAmountAfterDiscount - parseFloat(tax);
+    params.rtprodamt = NumberHelper.numberFormat2digit(productAmount);
+
+    params.rttax = tax;
+
+    // -- มูลค่าสินค้าที่ถูกต้อง (G = D - F)
+    params.rtsoamount_act = NumberHelper.numberFormat2digit(
+      parseFloat(order.rtsoamount_org) - productAmount,
+    );
+
+    // 	-- จำนวนเงินรวมทั้งสิ้น (H = E + F)
+    const netAmount = parseFloat(tax) + productAmount;
+    params.rtnetamt = NumberHelper.numberFormat2digit(netAmount);
+
+    // -- จำนวนต้นทุนรับคืน
+    const totalCost = items.reduce((sum, returnItem) => {
+      const cost = parseFloat(returnItem.rtcstunit) * parseFloat(returnItem.rtqty);
+      return sum + cost;
+    }, 0.0);
+    params.rttotcost = NumberHelper.numberFormat2digit(totalCost);
+
+    queryRunner
+      ? await queryRunner.manager.update(RtHeaderEntity, { rtno: returnNo }, params)
+      : await this.myposConnection.manager.update(RtHeaderEntity, { rtno: returnNo }, params);
+  }
+
+  async updateReturnQtyToItem(
+    returnNo: string,
+    barcode: string,
+    returnQty: string,
+    queryRunner?: QueryRunner,
+  ) {
+    const params: Partial<RtDetailEntity> = {};
+    if (!returnNo || !barcode || !returnQty) {
+      throw new ForbiddenException(
+        `Update ${returnNo} ${barcode} return qty ${returnQty} has wrong`,
+      );
+    }
+
+    const item = queryRunner
+      ? await queryRunner.manager.findOne(RtDetailEntity, {
+          where: { rtno: returnNo, iprod: barcode },
+        })
+      : await this.myposConnection.manager.findOne(RtDetailEntity, {
+          where: { rtno: returnNo, iprod: barcode },
+        });
+
+    if (!item) {
+      throw new ForbiddenException(
+        `Update ${returnNo} ${barcode} return qty ${returnQty} has wrong`,
+      );
+    }
+
+    params.rtqty = NumberHelper.numberFormat2digit(parseFloat(returnQty)); // จำนวนรับคืน ตามหน่วยขาย
+
+    // !FIXME: คิดส่วนลด
+    // params.rtpricdisc ส่วนลด/หน่วยขาย (ส่วนลดเป็นบาท)
+
+    const lineAmount = parseFloat(returnQty) * parseFloat(item.rtpricunit);
+    params.rtlineamt = NumberHelper.numberFormat2digit(lineAmount);
+
+    const qty = parseFloat(returnQty) * parseFloat(item.untconv);
+    params.qty = NumberHelper.numberFormat2digit(qty);
+
+    queryRunner
+      ? await queryRunner.manager.update(RtDetailEntity, { rtno: returnNo, iprod: barcode }, params)
+      : await this.myposConnection.manager.update(
+          RtDetailEntity,
+          { rtno: returnNo, iprod: barcode },
+          params,
+        );
+  }
+
+  async updateReasonToItem(
+    returnNo: string,
+    barcode: string,
+    reason: string,
+    queryRunner?: QueryRunner,
+  ) {
+    const params: Partial<RtDetailEntity> = {};
+    if (!returnNo || !barcode || !reason) {
+      throw new ForbiddenException(`Update ${returnNo} ${barcode} reason ${reason} has wrong`);
+    }
+
+    const item = queryRunner
+      ? await queryRunner.manager.findOne(RtDetailEntity, {
+          where: { rtno: returnNo, iprod: barcode },
+        })
+      : await this.myposConnection.manager.findOne(RtDetailEntity, {
+          where: { rtno: returnNo, iprod: barcode },
+        });
+
+    if (!item) {
+      throw new ForbiddenException(`Update ${returnNo} ${barcode} reason ${reason} has wrong`);
+    }
+
+    params.rtrcode = reason;
+
+    queryRunner
+      ? await queryRunner.manager.update(RtDetailEntity, { rtno: returnNo, iprod: barcode }, params)
+      : await this.myposConnection.manager.update(
+          RtDetailEntity,
+          { rtno: returnNo, iprod: barcode },
+          params,
+        );
   }
 
   async updateOrderSaleDetailWithQueryRunner(
