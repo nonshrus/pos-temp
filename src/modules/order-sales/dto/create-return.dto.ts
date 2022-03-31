@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsArray, IsNotEmpty, IsString } from 'class-validator';
 
 export class CreateReturnDto {
   @IsNotEmpty()
@@ -10,4 +10,7 @@ export class CreateReturnDto {
   @IsNotEmpty()
   @IsString()
   username: string;
+  @IsNotEmpty()
+  @IsArray()
+  items: string[];
 }
