@@ -150,11 +150,8 @@ export class OrderReturnsController {
 
   @Put('/:return_no')
   async updateReturn(@Param('return_no') returnNo: string, @Body() updateReturn: UpdateReturnDto) {
-    const returnOrder = '';
-    return {
-      message: 'Update Return Completed',
-      data: returnOrder,
-    };
+    const returnOrder = await this.orderReturnsService.updateReturn(returnNo, updateReturn);
+    return { message: 'Update Return Completed', data: returnOrder };
   }
 
   @Put('/:order_return_header_id')

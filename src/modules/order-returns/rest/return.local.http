@@ -16,6 +16,14 @@ Content-Type:  application/json
     "items": ["1110005032"]
 }
 
+### V2 Update return item remark
+PUT  {{hostname}}/order_returns/RT0014-220331-0002 HTTP/1.1
+Content-Type:  application/json
+
+{
+    "remark": "2.0"
+}
+
 ### V2 Update return item return qty
 PUT  {{hostname}}/order_returns/RT0014-220331-0002/items/1110005032 HTTP/1.1
 Content-Type:  application/json

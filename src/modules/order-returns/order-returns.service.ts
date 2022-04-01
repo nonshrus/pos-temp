@@ -22,6 +22,9 @@ import { GetAllOrderReturnQuery } from './dto/get-all-order-return-query';
 import { DateHelper } from 'src/helpers/date.helper';
 import { NumberHelper } from 'src/helpers/number.helper';
 import { UpdateReturnItemDto } from './dto/update-return-item.dto';
+import { UpdateReturnDto } from './dto';
+import { WarehouseEntity } from '../warehouses/entities/warehouse.entity';
+import { ProductsService } from '../products/products.service';
 
 @Injectable()
 export class OrderReturnsService {
@@ -32,6 +35,7 @@ export class OrderReturnsService {
     private rtHeaderRepository: RtHeaderRepository,
     private rtDetailRepository: RtDetailRepository,
     private rtReasonRepository: RtReasonRepository,
+    private readonly productsService: ProductsService,
   ) {}
 
   async getAllOrderReturn(option: GetAllOrderReturnQuery = { limit: 100, offset: 0 }) {
@@ -83,6 +87,52 @@ export class OrderReturnsService {
       ],
       where: { rth_pid: orderReturnHeaderId },
     });
+  }
+
+  async getReturnWithItems(returnNo: string, queryRunner?: QueryRunner) {
+    const [returnResponse, returnItems] = await Promise.all([
+      queryRunner
+        ? queryRunner.manager.findOne(RtHeaderEntity, {
+            where: { rtno: returnNo },
+          })
+        : this.myposConnection.manager.findOne(RtHeaderEntity, {
+            where: { rtno: returnNo },
+          }),
+      queryRunner
+        ? queryRunner.manager.find(RtDetailEntity, {
+            where: { rtno: returnNo },
+          })
+        : this.myposConnection.manager.find(RtDetailEntity, {
+            where: { rtno: returnNo },
+          }),
+    ]);
+
+    const [warehouse] = await Promise.all([
+      queryRunner
+        ? queryRunner.manager.findOne(WarehouseEntity, {
+            where: { wmwhs: returnResponse.rttowhs },
+            relations: ['tambon', 'amphur', 'province'],
+          })
+        : this.myposConnection.manager.findOne(WarehouseEntity, {
+            where: { wmwhs: returnResponse.rttowhs },
+            relations: ['tambon', 'amphur', 'province'],
+          }),
+    ]);
+
+    const itemsWithProduct = await Promise.all(
+      returnItems.map(async (returnItem) => {
+        const [product, unit] = await Promise.all([
+          this.productsService.getProductWithBarcode(returnItem.iprod),
+          this.productsService.getProductUnit(returnItem.untcode),
+        ]);
+        const productWithUnit = { iprod: product.iprod, idesc: product.idesc, unit };
+        return { ...returnItem, product: productWithUnit };
+      }),
+    );
+
+    const result = { ...returnResponse, warehouse: warehouse, items: itemsWithProduct };
+
+    return result;
   }
 
   async getAllSameBlOrderReturn(rtsono: string, status = 'U') {
@@ -275,6 +325,58 @@ export class OrderReturnsService {
     } finally {
       this.logger.log('update order return detail end process');
       await queryRunner.release();
+    }
+  }
+
+  async updateReturn(returnNo: string, updateReturnDto: UpdateReturnDto) {
+    this.logger.log('--> start process <-- Update Return ' + returnNo, { ...updateReturnDto });
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const [order] = await Promise.all([
+        await queryRunner.manager.findOne(RtHeaderEntity, {
+          where: { rtno: returnNo },
+        }),
+      ]);
+
+      if (!order) {
+        throw new ForbiddenException(`Update Return ${returnNo} Something wrong`);
+      }
+
+      const params: Partial<RtHeaderEntity> = {};
+      if (updateReturnDto.remark) {
+        params.rtremark = updateReturnDto.remark;
+      }
+
+      await queryRunner.manager.update(RtHeaderEntity, { rtno: returnNo }, params);
+
+      const result = await this.getReturnWithItems(returnNo, queryRunner);
+
+      const response = { ...result };
+
+      await queryRunner.commitTransaction();
+      return response;
+    } catch (error) {
+      this.logger.error(error);
+      await queryRunner.rollbackTransaction();
+      if (error.status === 400) {
+        throw new BadRequestException(error.message);
+      }
+
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
+      }
+
+      if (error.status === 404) {
+        throw new NotFoundException(error.message);
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      await queryRunner.release();
+      this.logger.log('--> end process <-- Update Return ' + returnNo);
     }
   }
 
