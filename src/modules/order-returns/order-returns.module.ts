@@ -8,6 +8,7 @@ import { RtReasonRepository } from './repositories/rt-reason.repository';
 import { RunningOnlineRepository } from '../running/repositories/running-online.repository';
 import { OrderReturnsController } from './order-returns.controller';
 import { OrderReturnsService } from './order-returns.service';
+import { ProductsModule } from '../products/products.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { OrderReturnsService } from './order-returns.service';
       RtReasonRepository,
       RunningOnlineRepository,
     ]),
+    ProductsModule,
   ],
   controllers: [OrderReturnsController],
   providers: [OrderReturnsService],

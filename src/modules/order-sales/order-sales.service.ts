@@ -1200,6 +1200,7 @@ export class OrderSalesService {
 
   async returnOrder(orderId: number, createReturnOrder: CreateReturnDto) {
     this.logger.log('--> start process <-- Return order' + orderId);
+    // return createReturnOrder;
     const queryRunner = this.myposConnection.createQueryRunner();
 
     try {
@@ -1208,12 +1209,19 @@ export class OrderSalesService {
 
       const [foundOrder, foundOrderItems] = await Promise.all([
         queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { blh_pid: orderId },
+          where: { blh_pid: orderId, sostatus: Not('C'), blh_link: 'U' },
         }),
         queryRunner.manager.find(BlDetailEntity, {
-          where: { blh_pid: orderId },
+          where: {
+            blh_pid: orderId,
+            solinetype: Not('C'),
+            bld_link: 'U',
+            iprod: In(createReturnOrder.items),
+          },
         }),
       ]);
+
+      // return { ...foundOrder, items: foundOrderItems };
 
       if (!foundOrder) {
         throw new HttpException(`Order is wrong ${orderId}`, HttpStatus.FORBIDDEN);
@@ -1250,38 +1258,47 @@ export class OrderSalesService {
 
       // A
       // createRtHeaderDto.rtamount = 0.0; //  				-- รวมเงินค่าสินค้า (A)
-      const rtamount = foundOrderItems.reduce((sum, saleOrder) => {
-        const amount = +saleOrder.solineamt;
-        return sum + amount;
-      }, 0.0);
+      const rtamount = Math.round(
+        foundOrderItems.reduce((sum, saleOrder) => {
+          const soqty = 1.0;
+          const price = parseFloat(saleOrder.sopricunit) * soqty;
+          const amount = price;
+          return sum + amount;
+        }, 0.0),
+      );
       // B
       //-- มูลค่าส่วนลด (ต้องเทียบสัดส่วนจาก Invoice เดิม) (B)
-      const rtdisc = foundOrderItems.reduce((sum, saleOrder) => {
-        const discount = +saleOrder.sopricdisc;
-        return sum + discount;
-      }, 0.0);
+      // ? FIXME: รอสูตรคำนวน จากส่วนลดท้ายบิล
+      const rtdisc = Math.round(
+        (parseFloat(foundOrder.sodisc) / parseFloat(foundOrder.soamount)) * rtamount,
+      );
+      // const rtdisc = foundOrderItems.reduce((sum, saleOrder) => {
+      //   const discount = 0.0;
+      //   // const discount = +saleOrder.sopricdisc;
+      //   return sum + discount;
+      // }, 0.0);
       // C
       //-- ยอดหลังหักส่วนลด (C = A - B)
-      const rtafterdisc = rtamount - rtdisc;
+      const rtafterdisc = Math.round(rtamount - rtdisc);
       // D
       //-- มูลค่าสินค้าตามใบกำกับภาษีเดิม (D)
-      // ? FIXME: ไม่แน่ใจ สูตรคำนวนนี้มาจากค่าไหน
       const rtsoamount_org = parseFloat(foundOrder.soamount);
       // E
       //-- ภาษีมูลค่าเพิ่ม VAT (E = (7.00 * C)/107.00))
-      const rttax = (7.0 * rtafterdisc) / 107.0;
+      const rttax = NumberHelper.numberFormat2digit(Math.round((7.0 * rtafterdisc) / 107.0));
       // F
       //-- ผลต่าง (มูลค่าสินค้า) (F = C - E)
-      const rtprodamt = rtafterdisc - rttax;
+      const rtprodamt = Math.round(rtafterdisc - parseFloat(rttax));
       // G
       //-- มูลค่าสินค้าที่ถูกต้อง (G = D - F)
-      const rtsoamount_act = rtsoamount_org - rtprodamt;
+      const rtsoamount_act = Math.round(rtsoamount_org - rtprodamt);
       // H
       //-- จำนวนเงินรวมทั้งสิ้น (H = E + F)
-      const rtnetamt = rttax + rtprodamt;
+      const rtnetamt = Math.round(parseFloat(rttax) + rtprodamt);
       //-- จำนวนต้นทุนรับคืน
       const rttotcost = foundOrderItems.reduce((sum, saleOrder) => {
-        const cost = +saleOrder.socstunit;
+        const soqty = 1.0;
+        const cost = parseFloat(saleOrder.socstunit) * soqty;
         return sum + cost;
       }, 0.0);
 
@@ -1291,7 +1308,7 @@ export class OrderSalesService {
       createOrderReturn.rtsoamount_org = NumberHelper.numberFormat2digit(rtsoamount_org);
       createOrderReturn.rtsoamount_act = NumberHelper.numberFormat2digit(rtsoamount_act);
       createOrderReturn.rtprodamt = NumberHelper.numberFormat2digit(rtprodamt);
-      createOrderReturn.rttax = NumberHelper.numberFormat2digit(rttax);
+      createOrderReturn.rttax = NumberHelper.numberFormat2digit(parseFloat(rttax));
       createOrderReturn.rtnetamt = NumberHelper.numberFormat2digit(rtnetamt);
       createOrderReturn.rttotcost = NumberHelper.numberFormat2digit(rttotcost);
 
@@ -1342,6 +1359,10 @@ export class OrderSalesService {
       await queryRunner.rollbackTransaction();
       if (error.status === 400) {
         throw new BadRequestException(error.message);
+      }
+
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
       }
 
       if (error.status === 404) {
