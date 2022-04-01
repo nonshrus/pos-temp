@@ -2,6 +2,8 @@
 
 ### Get List return
 GET {{hostname}}/order_returns
+### Get List return
+GET {{hostname}}/order_returns?limit=100&offset=0
 ### Get reason return product
 GET {{hostname}}/order_returns/reasons
 ### Get return by return no
