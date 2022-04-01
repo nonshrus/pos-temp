@@ -1258,38 +1258,43 @@ export class OrderSalesService {
 
       // A
       // createRtHeaderDto.rtamount = 0.0; //  				-- รวมเงินค่าสินค้า (A)
-      const rtamount = foundOrderItems.reduce((sum, saleOrder) => {
-        const soqty = 1.0;
-        const price = parseFloat(saleOrder.sopricunit) * soqty;
-        const amount = price;
-        return sum + amount;
-      }, 0.0);
+      const rtamount = Math.round(
+        foundOrderItems.reduce((sum, saleOrder) => {
+          const soqty = 1.0;
+          const price = parseFloat(saleOrder.sopricunit) * soqty;
+          const amount = price;
+          return sum + amount;
+        }, 0.0),
+      );
       // B
       //-- มูลค่าส่วนลด (ต้องเทียบสัดส่วนจาก Invoice เดิม) (B)
       // ? FIXME: รอสูตรคำนวน จากส่วนลดท้ายบิล
-      const rtdisc = foundOrderItems.reduce((sum, saleOrder) => {
-        const discount = 0.0;
-        // const discount = +saleOrder.sopricdisc;
-        return sum + discount;
-      }, 0.0);
+      const rtdisc = Math.round(
+        (parseFloat(foundOrder.sodisc) / parseFloat(foundOrder.soamount)) * rtamount,
+      );
+      // const rtdisc = foundOrderItems.reduce((sum, saleOrder) => {
+      //   const discount = 0.0;
+      //   // const discount = +saleOrder.sopricdisc;
+      //   return sum + discount;
+      // }, 0.0);
       // C
       //-- ยอดหลังหักส่วนลด (C = A - B)
-      const rtafterdisc = rtamount - rtdisc;
+      const rtafterdisc = Math.round(rtamount - rtdisc);
       // D
       //-- มูลค่าสินค้าตามใบกำกับภาษีเดิม (D)
       const rtsoamount_org = parseFloat(foundOrder.soamount);
       // E
       //-- ภาษีมูลค่าเพิ่ม VAT (E = (7.00 * C)/107.00))
-      const rttax = NumberHelper.numberFormat2digit((7.0 * rtafterdisc) / 107.0);
+      const rttax = NumberHelper.numberFormat2digit(Math.round((7.0 * rtafterdisc) / 107.0));
       // F
       //-- ผลต่าง (มูลค่าสินค้า) (F = C - E)
-      const rtprodamt = rtafterdisc - parseFloat(rttax);
+      const rtprodamt = Math.round(rtafterdisc - parseFloat(rttax));
       // G
       //-- มูลค่าสินค้าที่ถูกต้อง (G = D - F)
-      const rtsoamount_act = rtsoamount_org - rtprodamt;
+      const rtsoamount_act = Math.round(rtsoamount_org - rtprodamt);
       // H
       //-- จำนวนเงินรวมทั้งสิ้น (H = E + F)
-      const rtnetamt = parseFloat(rttax) + rtprodamt;
+      const rtnetamt = Math.round(parseFloat(rttax) + rtprodamt);
       //-- จำนวนต้นทุนรับคืน
       const rttotcost = foundOrderItems.reduce((sum, saleOrder) => {
         const soqty = 1.0;

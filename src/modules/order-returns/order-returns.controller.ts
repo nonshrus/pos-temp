@@ -58,81 +58,86 @@ export class OrderReturnsController {
     }
   }
 
-  // !FIXME: test params number
-  @Get('/:order_return_id')
-  async getOneOrderReturn(@Param() orderReturnParam: GetOneOrderReturnParam) {
-    this.logger.log('get one order return by id ' + orderReturnParam.order_return_id);
+  @Get('/:return_no')
+  async getReturn(@Param('return_no') returnNo: string) {
+    this.logger.log('get one order return by returnNo ' + returnNo);
     try {
-      const orderReturn = await this.orderReturnsService.getOneOrderReturn(
-        orderReturnParam.order_return_id,
-      );
+      const orderReturn = await this.orderReturnsService.getReturnWithItems(returnNo);
 
       if (!orderReturn) {
-        throw new NotFoundException(
-          'not found order return by id ' + orderReturnParam.order_return_id,
-        );
+        throw new NotFoundException('not found order return by return no ' + returnNo);
       }
-      this.logger.log({ ...orderReturn });
-      this.logger.log('get one order return completed');
-      return orderReturn || null;
+
+      return { data: orderReturn };
     } catch (error) {
       throw new CommonHttpException(error);
     }
   }
 
-  @Get('/:order_return_id/details')
-  async getAllDetailOrderReturn(@Param('order_return_id') orderReturnId: string) {
-    this.logger.log('get all detail of order return by order_return_id ' + orderReturnId);
-    try {
-      const orderReturnDetails = await this.orderReturnsService.getAllDetailOrderReturn(
-        +orderReturnId,
-      );
-      this.logger.log('get all detail of order return completed');
-      return {
-        order_return_details: orderReturnDetails,
-      };
-    } catch (error) {
-      throw new CommonHttpException(error);
-    }
+  @Get('/:return_no/items')
+  async getAllDetailOrderReturn(@Param('return_no') returnNo: string) {
+    this.logger.log('get all detail of order return by returnNo ' + returnNo);
+    const returnItems = await this.orderReturnsService.getReturnItems(returnNo);
+    this.logger.log('get all detail of order return completed');
+
+    return {
+      data: returnItems,
+    };
+  }
+  // !remove: 20220401
+  // @Get('/:order_return_id/details')
+  // async getAllDetailOrderReturn(@Param('order_return_id') orderReturnId: string) {
+  //   this.logger.log('get all detail of order return by order_return_id ' + orderReturnId);
+  //   try {
+  //     const orderReturnDetails = await this.orderReturnsService.getAllDetailOrderReturn(
+  //       +orderReturnId,
+  //     );
+  //     this.logger.log('get all detail of order return completed');
+  //     return {
+  //       order_return_details: orderReturnDetails,
+  //     };
+  //   } catch (error) {
+  //     throw new CommonHttpException(error);
+  //   }
+  // }
+
+  @Post('/:return_no/cancel')
+  async cancelReturn(@Param('return_no') returnNo: string) {
+    const returnOrder = await this.orderReturnsService.cancelReturn(returnNo);
+    return { message: 'Cancel Return Completed', data: returnOrder };
   }
 
-  @Post('/completed')
-  async completedOrderReturn(@Body() completedOrderReturnDto: CompletedOrderReturnDto) {
-    const orderReturnId = parseInt(completedOrderReturnDto.order_return_id);
-    this.logger.log('completed order return ' + orderReturnId);
-    try {
-      const completedOrderReturn =
-        await this.orderReturnsService.completedOrderReturnWithTransaction(orderReturnId);
-      return {
-        message: 'completed order return success',
-        order_return: completedOrderReturn,
-      };
-    } catch (error) {
-      throw new CommonHttpException(error);
-    }
+  @Post('/:return_no/completed')
+  async completedOrderReturn(@Param('return_no') returnNo: string) {
+    const completedOrderReturn = await this.orderReturnsService.completedReturn(returnNo);
+    return {
+      message: 'completed order return success',
+      data: completedOrderReturn,
+    };
   }
 
-  @Put('/details/:order_return_detail_id')
-  async updateOrderReturnDetail(
-    @Param('order_return_detail_id') orderReturnDetailId: string,
-    @Body() updateRtDetailDto: UpdateRtDetailDto,
-  ) {
-    const detailId: number = +orderReturnDetailId;
+  // !remove: 20220401
+  // @Put('/details/:order_return_detail_id')
+  // async updateOrderReturnDetail(
+  //   @Param('order_return_detail_id') orderReturnDetailId: string,
+  //   @Body() updateRtDetailDto: UpdateRtDetailDto,
+  // ) {
+  //   const detailId: number = +orderReturnDetailId;
 
-    this.logger.log('update rt detail dto');
-    this.logger.log({ ...updateRtDetailDto });
+  //   this.logger.log('update rt detail dto');
+  //   this.logger.log({ ...updateRtDetailDto });
 
-    try {
-      const update = await this.orderReturnsService.updateOrderReturnDetail(
-        detailId,
-        updateRtDetailDto,
-      );
+  //   try {
+  //     const update = await this.orderReturnsService.updateOrderReturnDetail(
+  //       detailId,
+  //       updateRtDetailDto,
+  //     );
 
-      return update;
-    } catch (error) {
-      throw new CommonHttpException(error);
-    }
-  }
+  //     return update;
+  //   } catch (error) {
+  //     throw new CommonHttpException(error);
+  //   }
+  // }
 
   @Put('/:return_no/items/:barcode')
   @UsePipes(new ValidationPipe({ transform: true }))
@@ -154,25 +159,26 @@ export class OrderReturnsController {
     return { message: 'Update Return Completed', data: returnOrder };
   }
 
-  @Put('/:order_return_header_id')
-  async updateOrderReturn(
-    @Param('order_return_header_id') orderReturnHeaderId: string,
-    @Body() updateRtHeaderItemsDto: UpdateRtHeaderItemsDto,
-  ) {
-    const headerId = +orderReturnHeaderId;
+  // !remove: 20220401
+  // @Put('/:order_return_header_id')
+  // async updateOrderReturn(
+  //   @Param('order_return_header_id') orderReturnHeaderId: string,
+  //   @Body() updateRtHeaderItemsDto: UpdateRtHeaderItemsDto,
+  // ) {
+  //   const headerId = +orderReturnHeaderId;
 
-    this.logger.log('update order return by ' + orderReturnHeaderId);
-    this.logger.log({ ...updateRtHeaderItemsDto });
+  //   this.logger.log('update order return by ' + orderReturnHeaderId);
+  //   this.logger.log({ ...updateRtHeaderItemsDto });
 
-    try {
-      const update = await this.orderReturnsService.updateOrderReturnWithTransaction(
-        headerId,
-        updateRtHeaderItemsDto,
-      );
+  //   try {
+  //     const update = await this.orderReturnsService.updateOrderReturnWithTransaction(
+  //       headerId,
+  //       updateRtHeaderItemsDto,
+  //     );
 
-      return update;
-    } catch (error) {
-      throw new CommonHttpException(error);
-    }
-  }
+  //     return update;
+  //   } catch (error) {
+  //     throw new CommonHttpException(error);
+  //   }
+  // }
 }
