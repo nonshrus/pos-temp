@@ -37,7 +37,7 @@ export class OrderReturnsController {
       const orderReturns = await this.orderReturnsService.getAllOrderReturn(queryString);
       this.logger.log(' get all order return completed');
       return {
-        order_returns: orderReturns,
+        data: orderReturns,
       };
     } catch (error) {
       throw new CommonHttpException(error);
@@ -51,7 +51,7 @@ export class OrderReturnsController {
       const reasons = await this.orderReturnsService.getAllReasons();
       this.logger.log('get all reasons completed');
       return {
-        reasons: reasons,
+        data: reasons,
       };
     } catch (error) {
       throw new CommonHttpException(error);
