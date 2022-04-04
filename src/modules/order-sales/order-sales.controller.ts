@@ -18,6 +18,7 @@ import {
   UpdateOrderItemDto,
   CreateReturnDto,
   DiscountOrderDto,
+  PaymentOrderDto,
 } from './dto';
 
 import { OrderSalesService } from './order-sales.service';
@@ -87,13 +88,27 @@ export class OrderSalesController {
     };
   }
 
-  @Post('/:order_no/payments')
+  @Post('/:order_no/pre_payments')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async prePaymentOrder(
+    @Param('order_no') orderNo: string,
+    @Body() paymentOrderDto: PaymentOrderDto,
+  ) {
+    const order = await this.orderSaleService.prePaymentOrder(orderNo, paymentOrderDto);
+
+    return {
+      message: 'Pre payment order completed',
+      data: order,
+    };
+  }
+
+  @Post('/:order_id/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
   async paymentOrder(@Param('order_no') orderNo: string) {
     const order = await this.orderSaleService.paymentOrder(orderNo);
 
     return {
-      message: 'Summary order completed',
+      message: 'Payment order completed',
       data: order,
     };
   }
@@ -115,13 +130,13 @@ export class OrderSalesController {
    * @param orderId
    * @param discountOrderDto
    */
-  @Post('/:order_id/discount')
+  @Post('/:order_no/discount')
   @UsePipes(new ValidationPipe({ transform: true }))
   async discountOrder(
-    @Param('order_id') orderId: number,
+    @Param('order_no') orderNo: string,
     @Body() discountOrderDto: DiscountOrderDto,
   ) {
-    const order = await this.orderSaleService.discountOrder(orderId, discountOrderDto);
+    const order = await this.orderSaleService.discountOrder(orderNo, discountOrderDto);
 
     return {
       message: 'Discount order completed',
