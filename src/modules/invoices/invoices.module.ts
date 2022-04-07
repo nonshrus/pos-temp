@@ -4,7 +4,6 @@ import { BlDetailRepository } from '../bills/repositories/bl-detail.repository';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
 import { RunningOnlineRepository } from '../running/repositories/running-online.repository';
 import { RunningModule } from '../running/running.module';
-import { InvoicesController } from './invoices.controller';
 import { InvoicesService } from './invoices.service';
 import { BiHeaderRepository } from './repositories/bi-detail.repository';
 import { BiDetailRepository } from './repositories/bi-header.repository';
@@ -21,7 +20,8 @@ import { TaxInvoicesController } from './tax-invoices.controller';
     ]),
     RunningModule,
   ],
-  controllers: [InvoicesController, TaxInvoicesController],
+  controllers: [TaxInvoicesController],
   providers: [InvoicesService],
+  exports: [InvoicesService],
 })
 export class InvoicesModule {}

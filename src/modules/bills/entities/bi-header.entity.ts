@@ -1,10 +1,4 @@
-import {
-  Column,
-  Entity,
-  JoinColumn,
-  OneToMany,
-  PrimaryGeneratedColumn,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { BiDetailEntity } from './bi-detail.entity';
 
 @Entity('bi_header')
@@ -67,6 +61,6 @@ export class BiHeaderEntity {
   bih_link: string; //		char (1)	null default 'N',			-- Status Link To Odoo
 
   @OneToMany((type) => BiDetailEntity, (biDetail) => biDetail.bi_header)
-  @JoinColumn({ name: 'bih_pid', referencedColumnName: 'bih_pid' })
+  @JoinColumn({ name: 'bino', referencedColumnName: 'bino' })
   items?: BiDetailEntity[];
 }

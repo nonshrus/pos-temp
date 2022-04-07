@@ -1,8 +1,10 @@
 @hostname=http://localhost:10117
 
 
+### get list sale order
+GET {{hostname}}/sales/orders?page=1159788&pageSize=10
 ### get sale order with order id
-GET {{hostname}}/sales/orders/34115394
+GET {{hostname}}/sales/orders/BL1151-220307-0004
 
 ### V2 Create sale order general customer
 POST {{hostname}}/sales/orders/ HTTP/1.1
@@ -14,8 +16,18 @@ Content-Type:  application/json
       "warehouse_code": "001"
 }
 
+### create tax invoice
+POST {{hostname}}/sales/orders/BL1151-220307-0004/tax HTTP/1.1
+Content-Type:  application/json
+
+{
+      "username": "99102",
+      "pos_no": "4",
+      "warehouse_code": "001"
+}
+
 ### V2 use discount tail bill event use coupon
-POST {{hostname}}/sales/orders/34115408/discount HTTP/1.1
+POST {{hostname}}/sales/orders/BL1151-220307-0004/discount HTTP/1.1
 Content-Type:  application/json
 
 {
@@ -23,7 +35,7 @@ Content-Type:  application/json
       "coupon": "220202130013"
 }
 ### V2 use discount tail bill event use manually bath
-POST {{hostname}}/sales/orders/34115408/discount HTTP/1.1
+POST {{hostname}}/sales/orders/BL1151-220307-0004/discount HTTP/1.1
 Content-Type:  application/json
 
 {
@@ -32,7 +44,7 @@ Content-Type:  application/json
       "discount": 100
 }
 ### V2 use discount tail bill event use manually percent
-POST {{hostname}}/sales/orders/34115408/discount HTTP/1.1
+POST {{hostname}}/sales/orders/BL1151-220307-0004/discount HTTP/1.1
 Content-Type:  application/json
 
 {
@@ -41,7 +53,7 @@ Content-Type:  application/json
       "discount": 8
 }
 ### V2 use discount tail bill event use event
-POST {{hostname}}/sales/orders/34115408/discount HTTP/1.1
+POST {{hostname}}/sales/orders/BL1151-220307-0004/discount HTTP/1.1
 Content-Type:  application/json
 
 {
@@ -50,14 +62,14 @@ Content-Type:  application/json
       "discount": 100
 }
 ### V2 summary order before payment
-POST {{hostname}}/sales/orders/34115408/summary HTTP/1.1
+POST {{hostname}}/sales/orders/BL1151-220307-0004/summary HTTP/1.1
 Content-Type:  application/json
 
 {
 }
 
 ### V2 summary order before payment summary
-POST {{hostname}}/sales/orders/34115408/pre_payments HTTP/1.1
+POST {{hostname}}/sales/orders/BL1151-220307-0004/pre_payments HTTP/1.1
 Content-Type:  application/json
 
 {
@@ -69,7 +81,7 @@ Content-Type:  application/json
 }
 
 ### V2 Update some field sale order
-PATCH  {{hostname}}/sales/orders/34115391 HTTP/1.1
+PATCH  {{hostname}}/sales/orders/BL1151-220307-0004 HTTP/1.1
 Content-Type:  application/json
 
 {
@@ -86,7 +98,7 @@ Content-Type:  application/json
 }
 
 ### V2 Update some field sale order customer
-PATCH  {{hostname}}/sales/orders/34115394 HTTP/1.1
+PATCH  {{hostname}}/sales/orders/BL1151-220307-0004 HTTP/1.1
 Content-Type:  application/json
 
 {
@@ -94,7 +106,7 @@ Content-Type:  application/json
 }
 
 ### V2 Update some field sale order remark
-PATCH  {{hostname}}/sales/orders/34115394 HTTP/1.1
+PATCH  {{hostname}}/sales/orders/BL1151-220307-0004 HTTP/1.1
 Content-Type:  application/json
 
 {
