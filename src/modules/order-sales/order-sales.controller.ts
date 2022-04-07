@@ -102,7 +102,7 @@ export class OrderSalesController {
     };
   }
 
-  @Post('/:order_id/payments')
+  @Post('/:order_no/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
   async paymentOrder(@Param('order_no') orderNo: string) {
     const order = await this.orderSaleService.paymentOrder(orderNo);

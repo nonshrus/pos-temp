@@ -1129,13 +1129,11 @@ export class OrderSalesService {
 
         this.logger.log('update score_aval on customer success');
 
-        await this.updateCloseCustomerCoupon(order.sono, order.cstcode);
+        await this.updateCloseCustomerCoupon(orderNo, order.cstcode);
 
         // Create Coupon
         const [foundCouponConfig, foundCouponRate] = await Promise.all([
-          queryRunner.manager.findOne(CouponConfigEntity, {
-            where: { sono: orderNo },
-          }),
+          queryRunner.manager.findOne(CouponConfigEntity),
           // SELECT * FROM coupon WHERE  cpfamt <= '200.00' AND cptamt >= '200.00';
           queryRunner.manager.findOne(CouponRateEntity, {
             where: {
@@ -1155,7 +1153,7 @@ export class OrderSalesService {
 
           const createParams: CustomerCouponEntity = {
             customer_code: foundOrder.cstcode,
-            issue_bill: foundOrder.sono,
+            issue_bill: orderNo,
             begin_date: foundCouponConfig.begin_date,
             expire_date: foundCouponConfig.expire_date,
             discount: foundCouponRate.discount.toString(),
