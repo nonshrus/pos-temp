@@ -271,8 +271,10 @@ export class OrderSalesService {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
+      // !FIXME: blh_pid REMOVE
       const queryHeader = queryRunner.manager.findOne(BlHeaderEntity, {
         where: { sono: orderNo },
+        select: ['blh_pid', 'sono', 'sotowhs', 'cstcode'],
       });
       const queryDetails = queryRunner.manager.find(BlDetailEntity, {
         where: { sono: orderNo },
@@ -306,12 +308,6 @@ export class OrderSalesService {
       const saleWarehouse = sotowhs;
       const customerCode = cstcode;
 
-      // const queryProductOnlyMember = queryRunner.manager.findOne(ItemMember, {
-      //   where: {
-      //     member_warehouse: saleWarehouse,
-      //     member_barcode: barcode,
-      //   },
-      // });
       const queryCountSeqNo = queryRunner.manager.count(BlDetailEntity, {
         where: { sono: orderNo },
       });
@@ -342,9 +338,12 @@ export class OrderSalesService {
 
       this.logger.log('Before create item of sale order');
       const paramsNewItem: Partial<BlDetailEntity> = {
+        // !FIXME: REMOVE
         blh_pid: blh_pid,
+
         iprod: barcode,
         sono: sono,
+        soserlno: nextSeqNo,
         sopricunit: NumberHelper.numberFormat2digit(price),
         sopricdisc: priceDiscount,
         socstunit: NumberHelper.numberFormat2digit(cost),
@@ -353,7 +352,6 @@ export class OrderSalesService {
         qty: NumberHelper.numberFormat2digit(itemQty),
         soqty: NumberHelper.numberFormat2digit(parseFloat(saleQty)),
         solineamt: NumberHelper.numberFormat2digit(itemAmount),
-        soserlno: nextSeqNo,
         soinserttime: DateHelper.getTime(),
       };
 
@@ -370,25 +368,23 @@ export class OrderSalesService {
 
       this.logger.log(paramsNewItem);
 
-      const queryCreateDetail = queryRunner.manager.insert(BlDetailEntity, paramsNewItem);
-      const resCreateDetail = await queryCreateDetail;
+      const resCreateDetail = await queryRunner.manager.insert(BlDetailEntity, paramsNewItem);
       this.logger.log('After create item of sale order');
-      const { bld_pid } = resCreateDetail.generatedMaps[0];
-      if (!bld_pid) {
+      if (resCreateDetail?.raw?.affectedRows < 1) {
         throw new InternalServerErrorException('something wrong create item detail');
       }
 
-      // !FIXME:
       await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
       await this.updateTotalSummaryToOrder(orderNo, queryRunner);
 
       this.logger.log('Before update header');
       this.logger.log('After update header');
 
-      const queryGetLastUpdate = queryRunner.manager.findOneOrFail(BlDetailEntity, {
-        bld_pid: bld_pid,
+      const resGetLastUpdate = await queryRunner.manager.findOne(BlDetailEntity, {
+        sono: orderNo,
+        iprod: barcode,
+        soserlno: nextSeqNo,
       });
-      const resGetLastUpdate = await queryGetLastUpdate;
 
       await queryRunner.commitTransaction();
 
@@ -422,12 +418,9 @@ export class OrderSalesService {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
-      const queryHeader = queryRunner.manager.findOne(BlHeaderEntity, {
+      const foundOrder = await queryRunner.manager.findOne(BlHeaderEntity, {
         where: { sono: orderNo },
       });
-
-      const [foundOrder] = await Promise.all([queryHeader]);
-
       if (!foundOrder) {
         throw new HttpException('Order ' + orderNo + ' is wrong', HttpStatus.FORBIDDEN);
       }
@@ -456,14 +449,12 @@ export class OrderSalesService {
       if (warehouse_code) paramsToUpdate.sotowhs = warehouse_code;
       if (remark) paramsToUpdate.soremark = remark;
 
-      const queryUpdateOrder = queryRunner.manager
+      await queryRunner.manager
         .createQueryBuilder()
         .update(BlHeaderEntity)
         .set(paramsToUpdate)
         .where('sono = :order_no', { order_no: orderNo })
         .execute();
-
-      await queryUpdateOrder;
       this.logger.log(`Update Order ${orderNo} successfully `);
 
       // FIXME: 2. After customer change checking discount for customer member
@@ -484,12 +475,6 @@ export class OrderSalesService {
             const barcode = foundOrderItem.iprod;
             const saleQty = foundOrderItem.soqty;
 
-            // const queryProductsOnlyMember = queryRunner.manager.findOne(ItemMember, {
-            //   where: {
-            //     member_warehouse: foundOrder.sotowhs,
-            //     member_barcode: barcode,
-            //   },
-            // });
             const queryCustomer = queryRunner.manager.findOne(CustomerEntity, {
               where: {
                 cstcode: customer_code,
@@ -551,7 +536,9 @@ export class OrderSalesService {
             await queryRunner.manager.update(
               BlDetailEntity,
               {
-                bld_pid: foundOrderItem.bld_pid,
+                sono: foundOrderItem.sono,
+                iprod: foundOrderItem.iprod,
+                soserlno: foundOrderItem.soserlno,
               },
               paramsToUpdateItem,
             );
@@ -580,7 +567,7 @@ export class OrderSalesService {
         const resGetLastUpdate = await queryGetLastUpdate;
         this.logger.log('After Update completed', resGetLastUpdate);
         await queryRunner.commitTransaction();
-        return queryGetLastUpdate;
+        return resGetLastUpdate;
       }
 
       const queryGetLastUpdate = queryRunner.manager.findOne(
@@ -831,6 +818,8 @@ export class OrderSalesService {
           .createQueryBuilder(BlDetailEntity, 'bld')
           .select('bld.bld_pid', 'bld_pid')
           .addSelect('bld.iprod', 'iprod')
+          .addSelect('bld.sono', 'sono')
+          .addSelect('bld.soserlno', 'soserlno')
           .addSelect('bld.untconv', 'untconv')
           .addSelect('bld.sopricunit', 'sopricunit')
           .addSelect('bld.untcode', 'untcode')
@@ -862,25 +851,36 @@ export class OrderSalesService {
             0.0,
           );
 
-          const firstItemId = itemsSameTypes[0].bld_pid;
+          // const firstItemId = itemsSameTypes[0].bld_pid;
+          const firstItemOrderNo = itemsSameTypes[0].sono;
+          const firstItemBarcode = itemsSameTypes[0].iprod;
+          const firstItemSeqNo = itemsSameTypes[0].soserlno;
           const untconv = itemsSameTypes[0].untconv;
           const sopricunit = itemsSameTypes[0].sopricunit;
           const sopricdisc = itemsSameTypes[0].sopricdisc;
           const soqty = sumQtySameType;
 
-          this.logger.log('items same type', [...itemsSameTypes]);
+          this.logger.log('items same type', { ...itemsSameTypes });
           this.logger.log('item sum soqty ' + soqty);
-
-          if (itemsSameTypes.length > 1) {
-            const itemsToRemove = itemsSameTypes.filter((item) => item.bld_pid !== firstItemId);
+          const hasRemoveSameType = itemsSameTypes.length > 1;
+          if (hasRemoveSameType) {
+            // itemsSameTypes.forEach(itemRemove => {})
+            // const itemsToRemove = itemsSameTypes.filter((item) => item.bld_pid !== firstItemId);
+            const itemsToRemove = itemsSameTypes.filter((_, index) => index > 0);
+            this.logger.log(`ItemsToRemove: `, { ...itemsToRemove });
+            const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
+            // !FIXME: remove
             const itemIdsToRemove = itemsToRemove.map((itemRemove) => itemRemove.bld_pid);
             this.logger.log('item to remove', [...itemIdsToRemove]);
+            // !FIXME: remove
             // ลบตัวซ้ำ
-            await queryRunner.manager.delete(BlDetailChildEntity, {
-              bld_pid: In(itemIdsToRemove),
-            });
+            // await queryRunner.manager.delete(BlDetailChildEntity, {
+            //   bld_pid: In(itemIdsToRemove),
+            // });
+
             await queryRunner.manager.delete(BlDetailEntity, {
-              bld_pid: In(itemIdsToRemove),
+              sono: orderNo,
+              soserlno: In(itemSeqNosToRemove),
             });
           }
 
@@ -895,7 +895,11 @@ export class OrderSalesService {
           };
 
           // อัพเดต new soqty
-          await queryRunner.manager.update(BlDetailEntity, { bld_pid: firstItemId }, prepareParams);
+          await queryRunner.manager.update(
+            BlDetailEntity,
+            { sono: firstItemOrderNo, iprod: firstItemBarcode, soserlno: firstItemSeqNo },
+            prepareParams,
+          );
         });
 
         await Promise.all(computed);
@@ -909,7 +913,7 @@ export class OrderSalesService {
           where: { sono: orderNo, solinetype: Not('C') },
         }),
       ]);
-      this.logger.log('Order Items after summary qty -> ', orderItemsAfterSummaryQty);
+      this.logger.log('Order Items after summary qty -> ', { ...orderItemsAfterSummaryQty });
 
       const nextTotalAmount: number = orderItemsAfterSummaryQty.reduce(
         (sum, d) => parseFloat(d.solineamt) + sum,
@@ -982,6 +986,8 @@ export class OrderSalesService {
 
       const scorePerExchange = 8.0;
 
+      const maxScore = foundOrder.score_blf;
+
       const scoreDiscount = isCustomerMember
         ? (paymentOrderDto.score_discount &&
             parseFloat(paymentOrderDto.score_discount) >= scorePerExchange &&
@@ -993,6 +999,10 @@ export class OrderSalesService {
           (scoreDiscount > 0 ? Math.ceil(scoreDiscount * scorePerExchange) : 0)) ||
         0;
       this.logger.log('score to bath =>' + scoreDiscount);
+      this.logger.log(`score use => ${scoreUse}, max score => ${maxScore}`);
+      if (scoreUse > maxScore) {
+        throw new ForbiddenException(`Score over ${scoreUse} max score ${maxScore}`);
+      }
 
       const amountCredit =
         (paymentOrderDto?.amount_credit && paymentOrderDto?.amount_credit) ||

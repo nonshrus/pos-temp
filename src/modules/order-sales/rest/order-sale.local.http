@@ -2,7 +2,7 @@
 
 
 ### get sale order with order id
-GET {{hostname}}/sales/orders/34115394
+GET {{hostname}}/sales/orders/BL1151-220307-0004
 
 ### V2 Create sale order general customer
 POST {{hostname}}/sales/orders/ HTTP/1.1
