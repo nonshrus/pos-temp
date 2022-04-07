@@ -1,71 +1,23 @@
 import { IsInt, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
-export class UpdateTaxInvoice {
+export class UpdateTaxInvoiceDto {
   @IsNotEmpty()
   @IsString()
-  biuname: string;
+  username: string;
+
+  @IsOptional()
+  @IsString()
+  customer_code: string;
+
+  @IsOptional()
+  @IsString()
+  customer_branch_code: string;
+
+  @IsOptional()
+  @IsString()
+  remark: string;
 
   @IsOptional()
   @IsInt()
-  pos_no: number;
-
-  @IsOptional()
-  @IsString()
-  bitype: string;
-
-  @IsOptional()
-  @IsString()
-  cstcode: string;
-
-  @IsOptional()
-  @IsString()
-  cstbcode: string;
-
-  @IsOptional()
-  @IsString()
-  biremark: string;
-
-  @IsOptional()
-  @IsString()
-  birectype: string;
-
-  @IsOptional()
-  @IsString()
-  biamount: string;
-
-  @IsOptional()
-  @IsString()
-  bidisc: string;
-
-  @IsOptional()
-  @IsString()
-  biafterdisc: string;
-
-  @IsOptional()
-  @IsString()
-  biprodamt: string;
-
-  @IsOptional()
-  @IsString()
-  bitax: string;
-
-  @IsOptional()
-  @IsString()
-  binetamt: string;
-
-  @IsOptional()
-  @IsString()
-  bistatus: string;
-
-  @IsOptional()
-  @IsInt()
-  bicdterm: number;
-
-  @IsOptional()
-  @IsString()
-  biduedate: string;
-
-  @IsOptional()
-  @IsString()
-  bitime: string;
+  term: number;
 }

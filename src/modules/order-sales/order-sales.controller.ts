@@ -6,13 +6,14 @@ import {
   HttpStatus,
   Logger,
   Param,
-  ParseIntPipe,
   Patch,
   Post,
   Query,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
+import { CreateTaxInvoiceV1Dto } from '../invoices/dto';
+import { InvoicesService } from '../invoices/invoices.service';
 import {
   UpdateSaleOrderDto,
   CreateSaleOrderDto,
@@ -28,7 +29,10 @@ import { OrderSalesService } from './order-sales.service';
 @Controller('sales/orders')
 export class OrderSalesController {
   private readonly logger = new Logger(OrderSalesController.name);
-  constructor(private readonly orderSaleService: OrderSalesService) {}
+  constructor(
+    private readonly orderSaleService: OrderSalesService,
+    private readonly invoicesService: InvoicesService,
+  ) {}
 
   @Get('/')
   @UsePipes(new ValidationPipe({ transform: true }))
@@ -166,6 +170,25 @@ export class OrderSalesController {
 
     return {
       message: 'Discount order completed',
+      data: order,
+    };
+  }
+
+  /**
+   *
+   * @param orderNo
+   * @param createTaxInvoiceDto
+   */
+  @Post('/:order_no/tax')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async createTaxOrder(
+    @Param('order_no') orderNo: string,
+    @Body() createTaxInvoiceDto: CreateTaxInvoiceV1Dto,
+  ) {
+    const order = await this.invoicesService.createTaxInvoice(orderNo, createTaxInvoiceDto);
+
+    return {
+      message: 'Tax invoice created successfully',
       data: order,
     };
   }

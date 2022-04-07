@@ -16,6 +16,16 @@ Content-Type:  application/json
       "warehouse_code": "001"
 }
 
+### create tax invoice
+POST {{hostname}}/sales/orders/BL1151-220307-0004/tax HTTP/1.1
+Content-Type:  application/json
+
+{
+      "username": "99102",
+      "pos_no": "4",
+      "warehouse_code": "001"
+}
+
 ### V2 use discount tail bill event use coupon
 POST {{hostname}}/sales/orders/BL1151-220307-0004/discount HTTP/1.1
 Content-Type:  application/json

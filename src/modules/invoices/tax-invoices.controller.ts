@@ -12,9 +12,7 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
-import { CompletedTaxInvoiceDto } from './dto/completed-tax-invoice.dto';
-import { CreateTaxInvoice } from './dto/create-tax-invoice.dto';
-import { UpdateTaxInvoice } from './dto/update-tax-invoice.dto';
+import { UpdateTaxInvoiceDto } from './dto';
 import { InvoicesService } from './invoices.service';
 
 @Controller('tax_invoices')
@@ -27,98 +25,65 @@ export class TaxInvoicesController {
   async getAllTaxInvoices() {
     try {
       return {
-        tax_invoices: await this.invoicesService.getAllTaxInvoice(),
+        data: await this.invoicesService.getAllTaxInvoice(),
       };
     } catch (error) {}
   }
 
-  @Get('/:id')
-  async getOneTaxInvoices(@Param('id') id: string) {
-    const taxIId = +id;
-    try {
-      let tax_invoice = null;
-      if (!isNaN(taxIId)) {
-        tax_invoice = await this.invoicesService.getOneTaxInvoice(taxIId);
-      }
+  @Get('/:tax_invoice_no')
+  async getOneTaxInvoices(@Param('tax_invoice_no') taxInvoiceNo: string) {
+    const tax_invoice = await this.invoicesService.getOneTaxInvoiceBySono(taxInvoiceNo);
 
-      if (!tax_invoice) {
-        tax_invoice = await this.invoicesService.getOneTaxInvoiceBySono(id);
-      }
-      return {
-        tax_invoice: tax_invoice,
-      };
-    } catch (error) {}
+    return {
+      data: tax_invoice,
+    };
   }
 
-  @Post('/')
-  @UsePipes(new ValidationPipe({ transform: true }))
-  async createTaxInvoices(@Body() createTaxInvoices: CreateTaxInvoice) {
-    this.logger.log('create tax invoices start process ' + createTaxInvoices.blh_pid);
-    const orderId = parseInt(createTaxInvoices.blh_pid);
-    const username = createTaxInvoices.uname;
-    const posNo = createTaxInvoices.pos_no || '1';
-    try {
-      const taxInvoice = await this.invoicesService.createTaxInvoiceWithTransaction(
-        createTaxInvoices,
-      );
-      return {
-        message: 'create tax invoices success',
-        tax_invoice: taxInvoice,
-        data: taxInvoice,
-      };
-    } catch (error) {}
+  @Get('/:tax_invoice_no/items')
+  async getItemsTaxInvoices(@Param('tax_invoice_no') taxInvoiceNo: string) {
+    const tax_invoice = await this.invoicesService.getTaxInvoiceItems(taxInvoiceNo);
+
+    return {
+      data: tax_invoice,
+    };
   }
 
-  @Put('/:tax_invoice_id')
+  @Put('/:tax_invoice_no')
   @UsePipes(new ValidationPipe({ transform: true }))
   async updateTaxInvoices(
-    @Param('tax_invoice_id') tax_invoice_id: string,
-    @Body() updateTaxInvoice: UpdateTaxInvoice,
+    @Param('tax_invoice_no') taxInvoiceNo: string,
+    @Body() updateTaxInvoice: UpdateTaxInvoiceDto,
   ) {
-    this.logger.log('update tax invoice success');
-    const orderId = parseInt('' + tax_invoice_id);
+    this.logger.log(`update tax invoice ${taxInvoiceNo} success`);
 
-    try {
-      const taxInvoice = await this.invoicesService.updateTaxInvoiceWithTransaction(
-        orderId,
-        updateTaxInvoice,
-      );
-      return {
-        message: 'update tax invoices success',
-        tax_invoice: taxInvoice,
-      };
-    } catch (error) {}
+    const taxInvoice = await this.invoicesService.updateTaxInvoice(taxInvoiceNo, updateTaxInvoice);
+    return {
+      message: 'update tax invoices success',
+      data: taxInvoice,
+    };
   }
 
-  // * เริ่ม completed tax invoice 2021-09-27
-  @Post('/completed')
+  @Post('/:tax_invoice_no/completed')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async completedTaxInvoices(
-    @Body()
-    completedTaxInvoice: CompletedTaxInvoiceDto,
-  ) {
+  async completedTaxInvoices(@Param('tax_invoice_no') taxInvoiceNo: string) {
     this.logger.log('start completed tax invoice success');
 
-    try {
-      const taxInvoice = await this.invoicesService.completedTaxInvoiceWithTransaction(
-        completedTaxInvoice,
-      );
-      return {
-        message: 'completed tax invoices success',
-        tax_invoice: taxInvoice,
-      };
-    } catch (error) {
-      this.logger.error(error);
+    const taxInvoice = await this.invoicesService.completedTaxInvoice(taxInvoiceNo);
+    return {
+      message: 'completed tax invoices success',
+      data: taxInvoice,
+    };
+  }
 
-      if (error.code === 400) {
-        throw new BadRequestException('Wrong Param');
-      }
+  @Post('/:tax_invoice_no/cancel')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async cancelTaxInvoices(@Param('tax_invoice_no') taxInvoiceNo: string) {
+    this.logger.log('start completed tax invoice success');
 
-      if (error.code === 404 || error.code === undefined) {
-        throw new NotFoundException('Not Found');
-      }
-
-      throw new InternalServerErrorException('Something wrong');
-    }
+    const taxInvoice = await this.invoicesService.cancelTaxInvoice(taxInvoiceNo);
+    return {
+      message: 'cancel tax invoices success',
+      data: taxInvoice,
+    };
   }
 }

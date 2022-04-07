@@ -1,0 +1,56 @@
+@hostname=http://localhost:10117
+
+################################
+### get list tax invoices
+GET {{hostname}}/tax_invoices
+### get tax invoices by no
+GET {{hostname}}/tax_invoices/BI9912-220322-0012
+### get items tax invoices by no
+GET {{hostname}}/tax_invoices/BI9912-220322-0012/items
+### create tax invoices
+POST {{hostname}}/sales/orders/BL0014-220407-0002/tax
+Content-Type:  application/json
+
+{
+    "username": "99102",
+    "pos_no": "4",
+    "warehouse_code": "001"
+}
+### complated tax invoices
+POST {{hostname}}/tax_invoices/BI0014-220407-0001/completed
+Content-Type:  application/json
+
+{}
+### complated tax invoices
+POST {{hostname}}/tax_invoices/BI0014-220407-0002/cancel
+Content-Type:  application/json
+
+{}
+
+### update tax invoices change customer or branch
+PUT {{hostname}}/tax_invoices/BI0014-220407-0001
+Content-Type:  application/json
+
+{
+    "username": "99102",
+    "customer_code": "0000",
+    "customer_branch_code": "00000"
+}
+
+### update tax invoices change remark
+PUT {{hostname}}/tax_invoices/BI0014-220407-0001
+Content-Type:  application/json
+
+{
+    "username": "99102",
+    "remark": "--"
+}
+
+### update tax invoices change term
+PUT {{hostname}}/tax_invoices/BI0014-220407-0001
+Content-Type:  application/json
+
+{
+    "username": "99102",
+    "term": 1
+}
