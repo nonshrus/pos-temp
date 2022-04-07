@@ -6,8 +6,10 @@ import {
   HttpStatus,
   Logger,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
+  Query,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
@@ -27,6 +29,30 @@ import { OrderSalesService } from './order-sales.service';
 export class OrderSalesController {
   private readonly logger = new Logger(OrderSalesController.name);
   constructor(private readonly orderSaleService: OrderSalesService) {}
+
+  @Get('/')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async getAllOrder(@Query('page') page: number, @Query('pageSize') pageSize: number) {
+    const _page = page || 1,
+      _pageSize = pageSize || 10;
+
+    const [order, count] = await Promise.all([
+      this.orderSaleService.getAllOrders(_page || 1, _pageSize || 10),
+      this.orderSaleService.countAllOrders(),
+    ]);
+
+    const maxPage = Math.round(count / _pageSize) + 1;
+    return {
+      pagination: {
+        page: _page,
+        nextPage: (_page + 1 < maxPage && _page + 1) || _page,
+        prevPage: (_page > 0 && _page - 1) || 1,
+        pageSize: _pageSize,
+        total: count,
+      },
+      data: order,
+    };
+  }
 
   @Get('/:order_no')
   @UsePipes(new ValidationPipe({ transform: true }))
@@ -113,11 +139,11 @@ export class OrderSalesController {
     };
   }
 
-  @Post('/:order_id/returns')
+  @Post('/:order_no/returns')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async returnOrder(@Param('order_id') orderId: number, @Body() createReturnDto: CreateReturnDto) {
-    this.logger.log(`--> Start Process return on ${orderId}`);
-    const order = await this.orderSaleService.returnOrder(orderId, createReturnDto);
+  async returnOrder(@Param('order_no') orderNo: string, @Body() createReturnDto: CreateReturnDto) {
+    this.logger.log(`--> Start Process return on ${orderNo}`);
+    const order = await this.orderSaleService.returnOrder(orderNo, createReturnDto);
 
     return {
       message: 'Return order completed',
@@ -127,7 +153,7 @@ export class OrderSalesController {
 
   /**
    *
-   * @param orderId
+   * @param orderNo
    * @param discountOrderDto
    */
   @Post('/:order_no/discount')
@@ -161,22 +187,23 @@ export class OrderSalesController {
     };
   }
 
-  @Patch('/:order_no/items/:item_id')
+  @Patch('/:order_no/items/:barcode/:seq_no')
   @UsePipes(new ValidationPipe({ transform: true }))
   async updateOrderItem(
     @Param('order_no') orderNo: string,
-    @Param('item_id') itemId: number,
+    @Param('barcode') barcode: string,
+    @Param('seq_no') seqNo: string,
     @Body() updateBody: UpdateOrderItemDto,
   ) {
     if (!Object.keys(updateBody).length) {
       throw new HttpException(
-        'Not found field To update ' + orderNo + ' item ' + itemId,
+        'Not found field To update ' + orderNo + ' item ' + barcode + ' Seq no ' + seqNo,
         HttpStatus.BAD_REQUEST,
       );
     }
 
     // Update item
-    const item = await this.orderSaleService.updateOrderItem(orderNo, itemId, updateBody);
+    const item = await this.orderSaleService.updateOrderItem(orderNo, barcode, seqNo, updateBody);
 
     return {
       message: 'Update successfully',

@@ -53,6 +53,20 @@ export class OrderSalesService {
     private readonly vatService: VatService,
   ) {}
 
+  async getAllOrders(page = 1, pageSize = 20) {
+    const offset = (page - 1) * pageSize;
+    const limit = pageSize;
+    return this.blHeaderRepository.find({
+      skip: offset,
+      take: limit,
+      // order: { soduedate: 'DESC' },
+    });
+  }
+
+  async countAllOrders() {
+    return this.blHeaderRepository.count();
+  }
+
   async getOrder(orderNo: string) {
     return this.blHeaderRepository.findOne({ where: { sono: orderNo } });
   }
@@ -605,9 +619,14 @@ export class OrderSalesService {
   -- "C"= สินค้ายกเลิก  (*** ไม่โอนให้ Odoo ***)
   */
 
-  async updateOrderItem(orderNo: string, orderItemId: number, updateOrderItem: UpdateOrderItemDto) {
+  async updateOrderItem(
+    orderNo: string,
+    barcode: string,
+    seqNo: string,
+    updateOrderItem: UpdateOrderItemDto,
+  ) {
     this.logger.log('--> start process <-- Update order item');
-    this.logger.log(`Update item ${orderItemId} on order ${orderNo}`);
+    this.logger.log(`Update item ${barcode}/${seqNo} on order ${orderNo}`);
     const queryRunner = this.myposConnection.createQueryRunner();
     try {
       await queryRunner.connect();
@@ -618,7 +637,7 @@ export class OrderSalesService {
           where: { sono: orderNo },
         }),
         queryRunner.manager.findOne(BlDetailEntity, {
-          where: { bld_pid: orderItemId },
+          where: { sono: orderNo, iprod: barcode, soserlno: seqNo },
         }),
       ]);
 
@@ -627,10 +646,10 @@ export class OrderSalesService {
       }
 
       if (!foundOrderItem) {
-        throw new BadRequestException(`Update Order item ${orderItemId} is wrong`);
+        throw new BadRequestException(`Update Order item ${barcode}/${seqNo} is wrong`);
       }
 
-      await this.checkOrderItemCompleted(foundOrder.sono, foundOrderItem.iprod);
+      await this.checkOrderItemCompleted(orderNo, barcode);
 
       const lineType = updateOrderItem?.line_type.toUpperCase();
       const warehouseCode = foundOrder.sotowhs;
@@ -650,8 +669,12 @@ export class OrderSalesService {
         };
         // Update Order item
 
-        await queryRunner.manager.update(BlDetailEntity, { bld_pid: orderItemId }, updateParam);
-        this.logger.log(`Cancel Order Item ${orderItemId} completed`);
+        await queryRunner.manager.update(
+          BlDetailEntity,
+          { sono: orderNo, iprod: barcode, soserlno: seqNo },
+          updateParam,
+        );
+        this.logger.log(`Cancel Order Item ${barcode}/${seqNo} completed`);
 
         // Reset line amount
         const initialLineAmount = '0.00';
@@ -663,7 +686,9 @@ export class OrderSalesService {
         await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
 
         const response = await queryRunner.manager.findOne(BlDetailEntity, {
-          bld_pid: orderItemId,
+          sono: orderNo,
+          iprod: barcode,
+          soserlno: seqNo,
         });
 
         await queryRunner.commitTransaction();
@@ -675,7 +700,7 @@ export class OrderSalesService {
       const isLinePromotion = promotionAllowedLineTypes.includes(lineType) && warehouseCode;
 
       if (isLinePromotion) {
-        this.logger.log(`Item  ${orderItemId} discount promotion`);
+        this.logger.log(`Item  ${barcode}/${seqNo} discount promotion`);
         const promotionLineDiscount = await queryRunner.manager.findOne(ItemLineDiscountEntity, {
           where: {
             ldwhs: warehouseCode,
@@ -687,7 +712,9 @@ export class OrderSalesService {
         const creditLimit = promotionLineDiscount.ldcreditlimit + '';
 
         if (promotionLineDiscount.ldcreditlimit < 1) {
-          this.logger.log(`Item  ${orderItemId} discount promotion credit balance ${creditLimit}`);
+          this.logger.log(
+            `Item  ${barcode}/${seqNo} discount promotion credit balance ${creditLimit}`,
+          );
           throw new BadRequestException(`Credit limit less then 1`);
         }
 
@@ -699,7 +726,7 @@ export class OrderSalesService {
             ldcreditlimit: creditLimitBalance,
           };
           this.logger.log(
-            `Item  ${orderItemId} discount promotion credit use balance ${creditLimitBalance}`,
+            `Item  ${barcode}/${seqNo} discount promotion credit use balance ${creditLimitBalance}`,
           );
           await queryRunner.manager.update(
             ItemLineDiscountEntity,
@@ -734,8 +761,12 @@ export class OrderSalesService {
       };
 
       // Update Order Item
-      await queryRunner.manager.update(BlDetailEntity, { bld_pid: orderItemId }, updateParam);
-      this.logger.log(`Update Order Item ${orderItemId} completed`);
+      await queryRunner.manager.update(
+        BlDetailEntity,
+        { sono: orderNo, iprod: barcode, soserlno: seqNo },
+        updateParam,
+      );
+      this.logger.log(`Update Order Item ${barcode}/${seqNo} completed`);
 
       // Update Balance Amount To Order
       const newSoLineAmount = lineNetAmount;
@@ -743,17 +774,11 @@ export class OrderSalesService {
       const nextTotalAmount = oldTotalAmount + newSoLineAmount;
 
       await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
-      // const paramsUpdateOrder = {
-      //   soamount: NumberHelper.numberFormat2digit(nextTotalAmount),
-      // };
-      // await queryRunner.manager.update(
-      //   BlHeaderEntity,
-      //   { blh_pid: foundOrder.blh_pid },
-      //   paramsUpdateOrder,
-      // );
 
       const response = await queryRunner.manager.findOne(BlDetailEntity, {
-        bld_pid: orderItemId,
+        sono: orderNo,
+        iprod: barcode,
+        soserlno: seqNo,
       });
 
       await queryRunner.commitTransaction();
@@ -1218,8 +1243,8 @@ export class OrderSalesService {
     }
   }
 
-  async returnOrder(orderId: number, createReturnOrder: CreateReturnDto) {
-    this.logger.log('--> start process <-- Return order' + orderId);
+  async returnOrder(orderNo: string, createReturnOrder: CreateReturnDto) {
+    this.logger.log('--> start process <-- Return order' + orderNo);
     // return createReturnOrder;
     const queryRunner = this.myposConnection.createQueryRunner();
 
@@ -1229,11 +1254,11 @@ export class OrderSalesService {
 
       const [foundOrder, foundOrderItems] = await Promise.all([
         queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { blh_pid: orderId, sostatus: Not('C'), blh_link: 'U' },
+          where: { sono: orderNo, sostatus: Not('C'), blh_link: 'U' },
         }),
         queryRunner.manager.find(BlDetailEntity, {
           where: {
-            blh_pid: orderId,
+            sono: orderNo,
             solinetype: Not('C'),
             bld_link: 'U',
             iprod: In(createReturnOrder.items),
@@ -1241,10 +1266,8 @@ export class OrderSalesService {
         }),
       ]);
 
-      // return { ...foundOrder, items: foundOrderItems };
-
       if (!foundOrder) {
-        throw new HttpException(`Order is wrong ${orderId}`, HttpStatus.FORBIDDEN);
+        throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
       }
 
       // STEP: 1 Create Order Return
@@ -1392,7 +1415,7 @@ export class OrderSalesService {
       throw new InternalServerErrorException('Something wrong');
     } finally {
       await queryRunner.release();
-      this.logger.log('--> end process <-- Return order' + orderId);
+      this.logger.log('--> end process <-- Return order' + orderNo);
     }
   }
 
@@ -1870,7 +1893,7 @@ export class OrderSalesService {
     );
     if (foundOrderItem.bld_link === 'U') {
       throw new HttpException(
-        'Order ' + orderNo + ' barcode ' + barcode + "is completed can't update",
+        'Order ' + orderNo + ' barcode ' + barcode + " is completed can't update",
         HttpStatus.FORBIDDEN,
       );
     }
