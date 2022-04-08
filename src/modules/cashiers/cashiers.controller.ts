@@ -18,6 +18,7 @@ import { CreateCashPullOutDto } from './dto/create-cash-pullout.dto';
 import { CreateShiftSurveyDto } from './dto/create-shift-survey.dto';
 import { CashierReceiveDto } from './dto/cashier-receive.dto';
 import { OrderSalesService } from '../order-sales/order-sales.service';
+import { DateHelper } from 'src/helpers/date.helper';
 
 @Controller('cashiers')
 export class CashiersController {
@@ -41,7 +42,7 @@ export class CashiersController {
       warehouse_code: warehouseCode,
       username: cashierNo,
       pos_no: posNo,
-      date: date,
+      date: date || DateHelper.getDateFormat(),
     };
     const count = await this.orderSalesService.countOrder(filter);
     return {

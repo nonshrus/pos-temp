@@ -214,9 +214,7 @@ export class OrderSalesService {
   }
 
   async countOrder(
-    filter: { warehouse_code?: string; username?: string; pos_no?: string; date?: string } = {
-      date: DateHelper.getDateFormat(),
-    },
+    filter: { warehouse_code?: string; username?: string; pos_no?: string; date?: string },
     queryRunner?: QueryRunner,
   ) {
     const query = queryRunner
@@ -237,14 +235,10 @@ export class OrderSalesService {
       query.andWhere('DATE(item.sodate) = DATE(:datenow)', {
         datenow: filter?.date,
       });
-    } else {
-      query.andWhere('DATE(item.sodate) = DATE(:datenow)', {
-        datenow: DateHelper.getDateFormat(),
-      });
     }
 
     const result = await query.getRawOne();
-    return parseInt(result?.count) || 0;
+    return (result?.count && parseInt(result?.count)) || 0;
   }
 
   async createOrder(createSaleOrderDto: CreateSaleOrderDto) {
