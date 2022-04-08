@@ -36,9 +36,7 @@ import { CustomerCouponEntity } from '../customers/entities';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { VatService } from './vat.service';
-import { BlDetailChildEntity } from '../bills/entities/bl-detail-child.entity';
 import { DiscountBillPeriodEntity } from '../coupons/entities/discount-bill-period.entity';
-import { PromotionDateEntity } from '../promotions/entities/promotion-date.entity';
 import { PromotionDateEntityV2 } from '../promotions/entities/promotion-date-v2.entity';
 
 @Injectable()
@@ -79,12 +77,18 @@ export class OrderSalesService {
       this.getOrderItems(orderNo),
     ]);
 
+    const [couponMember, customer, customerBranch] = await Promise.all([
+      this.getCouponCustomer(order?.cstcode, order?.sono),
+      this.customersService.getOneCustomer(order.cstcode),
+      this.customersService.getOneBranchesWithCustomer(order.cstcode, order.cstbcode),
+    ]);
+
     this.logger.log('Get order and items ' + orderNo, { ...order });
-    const couponMember = await this.getCouponCustomer(order?.cstcode, order?.sono);
+    // const couponMember = await this.getCouponCustomer(order?.cstcode, order?.sono);
     if (couponMember) {
       return { ...order, coupon_member: couponMember, items: items };
     }
-    return { ...order, items: items };
+    return { ...order, customer, customer_branch: customerBranch, items: items };
   }
 
   async getOrderItems(orderNo: string) {
