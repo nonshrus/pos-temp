@@ -1,0 +1,8 @@
+@hostname=http://localhost:10117
+
+### count bill by cashier v1.1
+GET {{hostname}}/cashiers/99102/orders/count
+### count bill by cashier v1.1
+GET {{hostname}}/cashiers/99102/orders/count?warehouse_code=001&pos_no=1
+### date
+GET {{hostname}}/cashiers/991/date?ccfhdate=2022-04-08
