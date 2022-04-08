@@ -213,6 +213,40 @@ export class OrderSalesService {
     return productOnlyMember;
   }
 
+  async countOrder(
+    filter: { warehouse_code?: string; username?: string; pos_no?: string; date?: string } = {
+      date: DateHelper.getDateFormat(),
+    },
+    queryRunner?: QueryRunner,
+  ) {
+    const query = queryRunner
+      ? queryRunner.manager
+          .createQueryBuilder(BlHeaderEntity, 'items')
+          .select('count(item.sono)', 'count')
+      : this.blHeaderRepository.createQueryBuilder('item').select('count(item.sono)', 'count');
+    if (filter?.warehouse_code) {
+      query.where('item.sotowhs = :sotowhs', { sotowhs: filter?.warehouse_code });
+    }
+    if (filter?.username) {
+      query.andWhere('item.uname = :uname', { uname: filter?.username });
+    }
+    if (filter?.pos_no) {
+      query.andWhere('item.soposno = :soposno', { soposno: filter?.pos_no });
+    }
+    if (filter?.date) {
+      query.andWhere('DATE(item.sodate) = DATE(:datenow)', {
+        datenow: filter?.date,
+      });
+    } else {
+      query.andWhere('DATE(item.sodate) = DATE(:datenow)', {
+        datenow: DateHelper.getDateFormat(),
+      });
+    }
+
+    const result = await query.getRawOne();
+    return parseInt(result?.count) || 0;
+  }
+
   async createOrder(createSaleOrderDto: CreateSaleOrderDto) {
     this.logger.log('[service] Create sale order');
     const { username, warehouse_code, pos_no, flag, customer_code, customer_branch_code } =

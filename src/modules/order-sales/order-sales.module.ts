@@ -17,5 +17,6 @@ import { VatService } from './vat.service';
   ],
   controllers: [OrderSalesController],
   providers: [OrderSalesService, VatService],
+  exports: [OrderSalesService, VatService],
 })
 export class OrderSalesModule {}

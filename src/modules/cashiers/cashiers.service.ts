@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
 import { Connection, In, Like, Repository } from 'typeorm';
@@ -8,7 +13,14 @@ import { CashierHeaderEntity } from './entities/cashier-header.entity';
 import { CashierDetailEntity } from './entities/cashier-detail.entity';
 import { CashierShiftSurveyEntity } from './entities/cashier-shift-survey.entity';
 import { CashierHeaderDto } from './dto/cashier-header-request.dto';
-import { getDate, getDateTimeNow, getDateTimeNowFormat, getDateTimeTZAsiaBangkok0, getMonth, getYear } from 'src/utils/date';
+import {
+  getDate,
+  getDateTimeNow,
+  getDateTimeNowFormat,
+  getDateTimeTZAsiaBangkok0,
+  getMonth,
+  getYear,
+} from 'src/utils/date';
 import { CashierReceiveRepository } from './repositories/cashier-receive.repository';
 import { CashierReceiveDto } from './dto/cashier-receive.dto';
 import { CashierReceiveEntity } from './entities/cashier-receive.entity';
@@ -31,7 +43,9 @@ export class CashiersService {
     private cashierShiftSurveyRepository: CashierShiftSurveyRepository,
   ) {}
 
-  async getDateCashierReceiveByWHSCodeAndDate(cashierReceiveDto: CashierReceiveDto): Promise<any> {
+  async getDateCashierReceiveByWHSCodeAndDate(
+    cashierReceiveDto: Partial<CashierReceiveDto>,
+  ): Promise<any> {
     return await this.cashierReceiveRepository
       .createQueryBuilder('ch')
       .where('ch.whsddno = :whsddno', { whsddno: cashierReceiveDto.whsddno })
@@ -42,7 +56,7 @@ export class CashiersService {
       .getMany();
   }
 
-  async getAllDateCashierReceiveByWHSCodeAndDate( whsddno: string, whsdddate: string) {
+  async getAllDateCashierReceiveByWHSCodeAndDate(whsddno: string, whsdddate: string) {
     const res = await this.cashierReceiveRepository
       .createQueryBuilder('ch')
       .where('ch.whsddno = :whsddno', { whsddno: whsddno })
@@ -183,8 +197,7 @@ export class CashiersService {
     return this.cashierDetailRepository.save(createCashPullOutDto);
   }
 
-  async createCashPullOutWithTransaction(createCashPullOut: CreateCashPullOutDto
-  ) {
+  async createCashPullOutWithTransaction(createCashPullOut: CreateCashPullOutDto) {
     const queryRunner = this.myposConnection.createQueryRunner();
     try {
       await queryRunner.connect();
@@ -196,26 +209,27 @@ export class CashiersService {
           ccfdcashno: createCashPullOut.ccfdcashno,
           ccfdyyyy: getYear(),
           ccfdmm: getMonth(),
-          ccfddd: getDate()
+          ccfddd: getDate(),
         },
       });
-      const sumPickCash = queryDetail.reduce(
-        (sum, d) =>  Number(d.ccfdamtpick) + sum,
-        0.0,
-      );
+      const sumPickCash = queryDetail.reduce((sum, d) => Number(d.ccfdamtpick) + sum, 0.0);
       const CashierHeaderDto = {
-        "ccfhwhs": createCashPullOut.ccfdwhs,
-        "ccfhstatus": "U",
-        "ccfhamtpick": sumPickCash,
+        ccfhwhs: createCashPullOut.ccfdwhs,
+        ccfhstatus: 'U',
+        ccfhamtpick: sumPickCash,
       };
 
-      const queryUpdateHeader = await queryRunner.manager.update(CashierHeaderEntity, {
-        ccfhwhs: createCashPullOut.ccfdwhs,
-        ccfhcashno: createCashPullOut.ccfdcashno,
-        ccfhyyyy: getYear(),
+      const queryUpdateHeader = await queryRunner.manager.update(
+        CashierHeaderEntity,
+        {
+          ccfhwhs: createCashPullOut.ccfdwhs,
+          ccfhcashno: createCashPullOut.ccfdcashno,
+          ccfhyyyy: getYear(),
           ccfhmm: getMonth(),
-          ccfhdd: getDate()
-      },CashierHeaderDto);
+          ccfhdd: getDate(),
+        },
+        CashierHeaderDto,
+      );
 
       await queryRunner.commitTransaction();
 
@@ -235,62 +249,62 @@ export class CashiersService {
 
   async updateCashPullOutByDate(createCashPullOutDto: CreateCashPullOutDto) {
     return this.cashierHeaderRepository
-    .createQueryBuilder('ch')
-    .update(CashierDetailEntity)
-    .set(createCashPullOutDto)
-    .where('ccfdwhs = :ccfdwhs', { ccfdwhs: createCashPullOutDto.ccfdwhs })
-    .andWhere('ccfdyyyy = :yyyy', { yyyy: createCashPullOutDto.ccfdyyyy })
-    .andWhere('ccfdmm = :mm', { mm: createCashPullOutDto.ccfdmm })
-    .andWhere('ccfddd = :dd', { dd: createCashPullOutDto.ccfddd })
-    .andWhere('ccfdcashno = :ccfdcashno', {
-      ccfdcashno: createCashPullOutDto.ccfdcashno,
-    })
-    .execute();
+      .createQueryBuilder('ch')
+      .update(CashierDetailEntity)
+      .set(createCashPullOutDto)
+      .where('ccfdwhs = :ccfdwhs', { ccfdwhs: createCashPullOutDto.ccfdwhs })
+      .andWhere('ccfdyyyy = :yyyy', { yyyy: createCashPullOutDto.ccfdyyyy })
+      .andWhere('ccfdmm = :mm', { mm: createCashPullOutDto.ccfdmm })
+      .andWhere('ccfddd = :dd', { dd: createCashPullOutDto.ccfddd })
+      .andWhere('ccfdcashno = :ccfdcashno', {
+        ccfdcashno: createCashPullOutDto.ccfdcashno,
+      })
+      .execute();
   }
 
   async createShiftSurvey(createShiftSurveyDto: CreateShiftSurveyDto) {
     return this.cashierShiftSurveyRepository.insert(createShiftSurveyDto);
   }
 
-  async updateShiftSurveyTransaction(createShiftSurvey: CreateShiftSurveyDto,  uid: String ) {
+  async updateShiftSurveyTransaction(createShiftSurvey: CreateShiftSurveyDto, uid: string) {
     const queryRunner = this.myposConnection.createQueryRunner();
     try {
       await queryRunner.connect();
       await queryRunner.startTransaction();
       let sumCash = createShiftSurvey.shsryamt_com;
-      if(createShiftSurvey.shsrystatus == "U"){
-      const queryBillToDate = await queryRunner.manager.find(BlHeaderEntity, {
-        where: {
-          sotowhs: createShiftSurvey.shsrywhs,
-          soposno: createShiftSurvey.shsrycashno.slice(0,1),
-          sostatus: "U",
-          uname: uid,
-          sodate: getDateTimeTZAsiaBangkok0(),
-        },
-      });
+      if (createShiftSurvey.shsrystatus == 'U') {
+        const queryBillToDate = await queryRunner.manager.find(BlHeaderEntity, {
+          where: {
+            sotowhs: createShiftSurvey.shsrywhs,
+            soposno: createShiftSurvey.shsrycashno.slice(0, 1),
+            sostatus: 'U',
+            uname: uid,
+            sodate: getDateTimeTZAsiaBangkok0(),
+          },
+        });
 
-      sumCash = queryBillToDate.reduce(
-        (sum, d) =>  parseFloat(d.sonetamt_cash) + sum,
-        0.0,
-      );
-
+        sumCash = queryBillToDate.reduce((sum, d) => parseFloat(d.sonetamt_cash) + sum, 0.0);
       }
       const preCashierShift = {
-        "shsryamt_com": sumCash,
-        "shsrystatus": createShiftSurvey.shsrystatus,
-        "shsryamt_chng_resve": createShiftSurvey.shsryamt_chng_resve,
-        "shsryamt_pick": createShiftSurvey.shsryamt_pick,
-        "shsryamt_drawer": createShiftSurvey.shsryamt_drawer,
+        shsryamt_com: sumCash,
+        shsrystatus: createShiftSurvey.shsrystatus,
+        shsryamt_chng_resve: createShiftSurvey.shsryamt_chng_resve,
+        shsryamt_pick: createShiftSurvey.shsryamt_pick,
+        shsryamt_drawer: createShiftSurvey.shsryamt_drawer,
       };
 
-      const queryUpdateShift = await queryRunner.manager.update(CashierShiftSurveyEntity, {
-        shsrywhs: createShiftSurvey.shsrywhs,
-        shsrycashno: createShiftSurvey.shsrycashno,
-        shsryseqno: createShiftSurvey.shsryseqno,
-        shsryyyyy: getYear(),
-        shsrymm: getMonth(),
-        shsrydd: getDate()
-      },preCashierShift);
+      const queryUpdateShift = await queryRunner.manager.update(
+        CashierShiftSurveyEntity,
+        {
+          shsrywhs: createShiftSurvey.shsrywhs,
+          shsrycashno: createShiftSurvey.shsrycashno,
+          shsryseqno: createShiftSurvey.shsryseqno,
+          shsryyyyy: getYear(),
+          shsrymm: getMonth(),
+          shsrydd: getDate(),
+        },
+        preCashierShift,
+      );
 
       await queryRunner.commitTransaction();
 
@@ -310,18 +324,18 @@ export class CashiersService {
 
   async updateShiftSurveyByDate(createShiftSurveyDto: CreateShiftSurveyDto) {
     return this.cashierShiftSurveyRepository
-    .createQueryBuilder('ch')
-    .update(CashierShiftSurveyEntity)
-    .set(createShiftSurveyDto)
-    .where('shsrywhs = :shsrywhs', { shsrywhs: createShiftSurveyDto.shsrywhs })
-    .andWhere('shsryyyyy = :yyyy', { yyyy: createShiftSurveyDto.shsryyyyy })
-    .andWhere('shsrymm = :mm', { mm: createShiftSurveyDto.shsrymm })
-    .andWhere('shsrydd = :dd', { dd: createShiftSurveyDto.shsrydd })
-    .andWhere('shsrycashno = :shsrycashno', {
-      shsrycashno: createShiftSurveyDto.shsrycashno,
-    })
-    .andWhere('shsrystatus = "U"')
-    .execute();
+      .createQueryBuilder('ch')
+      .update(CashierShiftSurveyEntity)
+      .set(createShiftSurveyDto)
+      .where('shsrywhs = :shsrywhs', { shsrywhs: createShiftSurveyDto.shsrywhs })
+      .andWhere('shsryyyyy = :yyyy', { yyyy: createShiftSurveyDto.shsryyyyy })
+      .andWhere('shsrymm = :mm', { mm: createShiftSurveyDto.shsrymm })
+      .andWhere('shsrydd = :dd', { dd: createShiftSurveyDto.shsrydd })
+      .andWhere('shsrycashno = :shsrycashno', {
+        shsrycashno: createShiftSurveyDto.shsrycashno,
+      })
+      .andWhere('shsrystatus = "U"')
+      .execute();
   }
 
   async deleteShiftSurvey(createShiftSurveyDto: CreateShiftSurveyDto): Promise<any> {
@@ -344,287 +358,309 @@ export class CashiersService {
 
   async updateCashierReceiveByDate(cashierReceiveDto: CashierReceiveDto) {
     return this.cashierReceiveRepository
-    .createQueryBuilder('ch')
-    .update(CashierReceiveEntity)
-    .set(cashierReceiveDto)
-    .where('whsddno = :whsddno', { whsddno: cashierReceiveDto.whsddno })
-    .andWhere('whsddyyyy = :yyyy', { yyyy: cashierReceiveDto.whsddyyyy })
-    .andWhere('whsddmm = :mm', { mm: cashierReceiveDto.whsddmm })
-    .andWhere('whsdddd = :dd', { dd: cashierReceiveDto.whsdddd })
-    .execute();
+      .createQueryBuilder('ch')
+      .update(CashierReceiveEntity)
+      .set(cashierReceiveDto)
+      .where('whsddno = :whsddno', { whsddno: cashierReceiveDto.whsddno })
+      .andWhere('whsddyyyy = :yyyy', { yyyy: cashierReceiveDto.whsddyyyy })
+      .andWhere('whsddmm = :mm', { mm: cashierReceiveDto.whsddmm })
+      .andWhere('whsdddd = :dd', { dd: cashierReceiveDto.whsdddd })
+      .execute();
   }
 
-  async updateCashDailyWithTransaction(cashierHeaderDto: CashierHeaderDto
-    ) {
-      let sumCom = 0.00;
-      let sumNonCash = 0.00;
-      const queryRunner = this.myposConnection.createQueryRunner();
-      try {
-        await queryRunner.connect();
-        await queryRunner.startTransaction();
-        const date = cashierHeaderDto.ccfhdate.split('-');
-        const queryBillClose =  queryRunner.manager.find(BlHeaderEntity, {
-          where: {
-            sotowhs: cashierHeaderDto.ccfhwhs,
-            soposno: cashierHeaderDto.ccfhcashno.slice(0,1),
-            sostatus: "U",
-            uname: cashierHeaderDto.ccfhuid,
-            sodate: cashierHeaderDto.ccfhdate+" 00:00:00",
-          },
-        });
-        const queryRtBillClose =   queryRunner.manager.find(RtHeaderEntity, {
-          where: {
-            rttowhs: cashierHeaderDto.ccfhwhs,
-            rtstatus: "U",
-            rtuname: cashierHeaderDto.ccfhuid,
-            rtdate: cashierHeaderDto.ccfhdate+" 00:00:00",
-          },
-        });
-        const [billClose, rtBillClose] = await Promise.all([queryBillClose, queryRtBillClose]);
+  async updateCashDailyWithTransaction(cashierHeaderDto: CashierHeaderDto) {
+    let sumCom = 0.0;
+    let sumNonCash = 0.0;
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+      const date = cashierHeaderDto.ccfhdate.split('-');
+      const queryBillClose = queryRunner.manager.find(BlHeaderEntity, {
+        where: {
+          sotowhs: cashierHeaderDto.ccfhwhs,
+          soposno: cashierHeaderDto.ccfhcashno.slice(0, 1),
+          sostatus: 'U',
+          uname: cashierHeaderDto.ccfhuid,
+          sodate: cashierHeaderDto.ccfhdate + ' 00:00:00',
+        },
+      });
+      const queryRtBillClose = queryRunner.manager.find(RtHeaderEntity, {
+        where: {
+          rttowhs: cashierHeaderDto.ccfhwhs,
+          rtstatus: 'U',
+          rtuname: cashierHeaderDto.ccfhuid,
+          rtdate: cashierHeaderDto.ccfhdate + ' 00:00:00',
+        },
+      });
+      const [billClose, rtBillClose] = await Promise.all([queryBillClose, queryRtBillClose]);
 
-        billClose.forEach(e => {
-          sumCom += Number(NumberUtils.numberFormat2digit(parseFloat(e.sonetamt)));
-          sumNonCash += Number(NumberUtils.numberFormat2digit(parseFloat(e.sonetamt_credit)+parseFloat(e.sonetamt_transfer)));
-         });
-
-        const rtCashPosno = rtBillClose.filter( e =>
-           cashierHeaderDto.ccfhcashno.slice(0,1) == e.rtno.slice(5,6)
+      billClose.forEach((e) => {
+        sumCom += Number(NumberUtils.numberFormat2digit(parseFloat(e.sonetamt)));
+        sumNonCash += Number(
+          NumberUtils.numberFormat2digit(
+            parseFloat(e.sonetamt_credit) + parseFloat(e.sonetamt_transfer),
+          ),
         );
+      });
 
-        const sumRtCash = rtCashPosno.reduce(
-          (sum, d) =>  parseFloat(d.rtnetamt) + sum,
-          0.0,
-        );
+      const rtCashPosno = rtBillClose.filter(
+        (e) => cashierHeaderDto.ccfhcashno.slice(0, 1) == e.rtno.slice(5, 6),
+      );
 
-        const createHeader = {
-          "ccfhamtcom": sumCom,
-          "ccfhamtclose": cashierHeaderDto.ccfhamtclose,
-          "ccfhamtcom_noncash":  sumNonCash,
-          "ccfhrtnetamt_com":  sumRtCash,
-          "ccfhcloseby":  cashierHeaderDto.ccfhcloseby,
-          "ccfhclosedt": getDateTimeNowFormat(),
-          "ccfhstatus":  "F",
-          "ccfh_link":  "U",
-        };
+      const sumRtCash = rtCashPosno.reduce((sum, d) => parseFloat(d.rtnetamt) + sum, 0.0);
 
-        const queryUpdateHeader = await queryRunner.manager.update(CashierHeaderEntity, {
+      const createHeader = {
+        ccfhamtcom: sumCom,
+        ccfhamtclose: cashierHeaderDto.ccfhamtclose,
+        ccfhamtcom_noncash: sumNonCash,
+        ccfhrtnetamt_com: sumRtCash,
+        ccfhcloseby: cashierHeaderDto.ccfhcloseby,
+        ccfhclosedt: getDateTimeNowFormat(),
+        ccfhstatus: 'F',
+        ccfh_link: 'U',
+      };
+
+      const queryUpdateHeader = await queryRunner.manager.update(
+        CashierHeaderEntity,
+        {
           ccfhwhs: cashierHeaderDto.ccfhwhs,
           ccfhcashno: cashierHeaderDto.ccfhcashno,
           ccfhyyyy: date[0],
-            ccfhmm: date[1],
-            ccfhdd: date[2]
-        },createHeader);
+          ccfhmm: date[1],
+          ccfhdd: date[2],
+        },
+        createHeader,
+      );
 
-        const createShiftSurvey = {
-          "shsrystatus": "F",
-          "shsry_link": "U",
-        };
+      const createShiftSurvey = {
+        shsrystatus: 'F',
+        shsry_link: 'U',
+      };
 
-        const queryUpdateShift = queryRunner.manager.update(CashierShiftSurveyEntity, {
+      const queryUpdateShift = queryRunner.manager.update(
+        CashierShiftSurveyEntity,
+        {
           shsrywhs: cashierHeaderDto.ccfhwhs,
           shsrycashno: cashierHeaderDto.ccfhcashno,
           shsryyyyy: date[0],
           shsrymm: date[1],
-          shsrydd: date[2]
-        },createShiftSurvey);
+          shsrydd: date[2],
+        },
+        createShiftSurvey,
+      );
 
-        const createCashPullOut = {
-          "ccfdstatus": "F",
-          "ccfd_link": "U",
-        };
+      const createCashPullOut = {
+        ccfdstatus: 'F',
+        ccfd_link: 'U',
+      };
 
-        const queryUpdateCashPullOut = queryRunner.manager.update(CashierDetailEntity, {
+      const queryUpdateCashPullOut = queryRunner.manager.update(
+        CashierDetailEntity,
+        {
           ccfdwhs: cashierHeaderDto.ccfhwhs,
           ccfdcashno: cashierHeaderDto.ccfhcashno,
           ccfdyyyy: date[0],
           ccfdmm: date[1],
           ccfddd: date[2],
-        },createCashPullOut);
+        },
+        createCashPullOut,
+      );
 
-        const [updateShift, updateCashPullOut] = await Promise.all([
-          queryUpdateShift,
-          queryUpdateCashPullOut
-        ]);
+      const [updateShift, updateCashPullOut] = await Promise.all([
+        queryUpdateShift,
+        queryUpdateCashPullOut,
+      ]);
 
-        await queryRunner.commitTransaction();
+      await queryRunner.commitTransaction();
 
-        return queryUpdateHeader;
-      } catch (error) {
-        this.logger.error(error.code);
-        await queryRunner.rollbackTransaction();
+      return queryUpdateHeader;
+    } catch (error) {
+      this.logger.error(error.code);
+      await queryRunner.rollbackTransaction();
 
-        if (error.code === 'ER_DUP_ENTRY') {
-          throw new BadRequestException('duplicate entity');
-        }
-        throw new InternalServerErrorException('something wrong');
-      } finally {
-        await queryRunner.release();
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new BadRequestException('duplicate entity');
       }
+      throw new InternalServerErrorException('something wrong');
+    } finally {
+      await queryRunner.release();
     }
+  }
 
-    async updateCashCloseWithTransaction(whscode: String, whsdate:String
-      ) {
-        const date = whsdate.split('-');
-        const queryRunner = this.myposConnection.createQueryRunner();
-        try {
-          await queryRunner.connect();
-          await queryRunner.startTransaction();
-          const queryCashierHeader = queryRunner.manager.find(CashierHeaderEntity, {
-            where: {
-              ccfhwhs: whscode,
-              ccfhyyyy: date[0],
-              ccfhmm: date[1],
-              ccfhdd: date[2]
-            },
-          });
+  async updateCashCloseWithTransaction(whscode: string, whsdate: string) {
+    const date = whsdate.split('-');
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+      const queryCashierHeader = queryRunner.manager.find(CashierHeaderEntity, {
+        where: {
+          ccfhwhs: whscode,
+          ccfhyyyy: date[0],
+          ccfhmm: date[1],
+          ccfhdd: date[2],
+        },
+      });
 
-          const queryBillClose = queryRunner.manager.find(BlHeaderEntity, {
-            where: {
-              sotowhs: whscode,
-              sostatus: "U",
-              sodate: whsdate+" 00:00:00",
-            },
-          });
+      const queryBillClose = queryRunner.manager.find(BlHeaderEntity, {
+        where: {
+          sotowhs: whscode,
+          sostatus: 'U',
+          sodate: whsdate + ' 00:00:00',
+        },
+      });
 
-          const queryRtBillClose = queryRunner.manager.find(RtHeaderEntity, {
-            where: {
-              rttowhs: whscode,
-              rtstatus: "U",
-              rtdate: whsdate+" 00:00:00",
-            },
-          });
+      const queryRtBillClose = queryRunner.manager.find(RtHeaderEntity, {
+        where: {
+          rttowhs: whscode,
+          rtstatus: 'U',
+          rtdate: whsdate + ' 00:00:00',
+        },
+      });
 
-          const [cashierHeader, billClose, rtBillClose] = await Promise.all([queryCashierHeader, queryBillClose, queryRtBillClose]);
+      const [cashierHeader, billClose, rtBillClose] = await Promise.all([
+        queryCashierHeader,
+        queryBillClose,
+        queryRtBillClose,
+      ]);
 
-          let ccfhamtcom  = 0.00;
-          let ccfhamtcom_noncash  = 0.00;
-          let whsddpact_cash  = 0.00;
-          cashierHeader.forEach(e => {
-            if(e.ccfhstatus == 'F'){
-              ccfhamtcom+=Number(e.ccfhamtcom)
-              ccfhamtcom_noncash+=Number(e.ccfhamtcom_noncash)
-              whsddpact_cash += Number(e.ccfhamtpick)+Number(e.ccfhamtclose)-Number(e.ccfhamtchng)
-            }
-           });
-           let index = 0
-           let soamount = 0.00
-           let sodisc = 0.00
-           let soafterdisc = 0.00
-           let soprodamt = 0.00
-           let sotax = 0.00
-           let sonetamt = 0.00
-           let sototcost = 0.00
-           let sonetamt_cash = 0.00
-           let sonetamt_credit = 0.00
-           let sonetamt_transfer = 0.00
-
-           billClose.forEach(e => {
-              soamount+= parseFloat(e.soamount)
-              sodisc+=parseFloat(e.sodisc)
-              soafterdisc+=parseFloat(e.soafterdisc)
-              soprodamt+=parseFloat(e.soprodamt)
-              sotax+=parseFloat(e.sotax)
-              sonetamt+=parseFloat(e.sonetamt)
-              sototcost+=parseFloat(e.sototcost)
-              sonetamt_cash+=parseFloat(e.sonetamt_cash)
-              sonetamt_credit+=parseFloat(e.sonetamt_credit)
-              sonetamt_transfer+=parseFloat(e.sonetamt_transfer)
-              index++
-          });
-
-          let rtnetamt = 0.00
-          let rttotcost = 0.00
-
-          rtBillClose.forEach(e => {
-            if(e.rtstatus == 'U'){
-              rtnetamt+=parseFloat(e.rtnetamt)
-              rttotcost+=parseFloat(e.rttotcost)
-            }
-          });
-
-          const createCashierReceive = {
-            "whsddpact": whsddpact_cash+ccfhamtcom_noncash,
-            "whsddpact_cash": whsddpact_cash,
-            "whsddpamount": soamount,
-            "whsddpdisc": sodisc,
-            "whsddpafterdisc": soafterdisc,
-            "whsddpprodamt": soprodamt,
-            "whsddptax": sotax,
-            "whsddpnetamt": sonetamt,
-            "whsddpnetcost": sototcost,
-            "whsddpnetamtonline": sototcost,
-            "whsddpnetamt_cash": sonetamt_cash,
-            "whsddpnetamt_credit": sonetamt_credit,
-            "whsddpnetamt_transfer": sonetamt_transfer,
-            "whsddprct": rtnetamt,
-            "whsddprctcost": rttotcost,
-            "whsddprctonline": rtnetamt,
-            "whsddtotdoc": index,
-            "whsddstatus": "U",
-            "whsdd_link": "N",
-          };
-          const queryUpdateHeader = await queryRunner.manager.update(CashierReceiveEntity, {
-            whsddno: whscode,
-            whsddyyyy: date[0],
-            whsddmm: date[1],
-            whsdddd: date[2]
-          },createCashierReceive);
-
-          await queryRunner.commitTransaction();
-
-          return queryUpdateHeader;
-        } catch (error) {
-          this.logger.error(error.code);
-          await queryRunner.rollbackTransaction();
-
-          if (error.code === 'ER_DUP_ENTRY') {
-            throw new BadRequestException('duplicate entity');
-          }
-          throw new InternalServerErrorException('something wrong');
-        } finally {
-          await queryRunner.release();
+      let ccfhamtcom = 0.0;
+      let ccfhamtcom_noncash = 0.0;
+      let whsddpact_cash = 0.0;
+      cashierHeader.forEach((e) => {
+        if (e.ccfhstatus == 'F') {
+          ccfhamtcom += Number(e.ccfhamtcom);
+          ccfhamtcom_noncash += Number(e.ccfhamtcom_noncash);
+          whsddpact_cash += Number(e.ccfhamtpick) + Number(e.ccfhamtclose) - Number(e.ccfhamtchng);
         }
+      });
+      let index = 0;
+      let soamount = 0.0;
+      let sodisc = 0.0;
+      let soafterdisc = 0.0;
+      let soprodamt = 0.0;
+      let sotax = 0.0;
+      let sonetamt = 0.0;
+      let sototcost = 0.0;
+      let sonetamt_cash = 0.0;
+      let sonetamt_credit = 0.0;
+      let sonetamt_transfer = 0.0;
+
+      billClose.forEach((e) => {
+        soamount += parseFloat(e.soamount);
+        sodisc += parseFloat(e.sodisc);
+        soafterdisc += parseFloat(e.soafterdisc);
+        soprodamt += parseFloat(e.soprodamt);
+        sotax += parseFloat(e.sotax);
+        sonetamt += parseFloat(e.sonetamt);
+        sototcost += parseFloat(e.sototcost);
+        sonetamt_cash += parseFloat(e.sonetamt_cash);
+        sonetamt_credit += parseFloat(e.sonetamt_credit);
+        sonetamt_transfer += parseFloat(e.sonetamt_transfer);
+        index++;
+      });
+
+      let rtnetamt = 0.0;
+      let rttotcost = 0.0;
+
+      rtBillClose.forEach((e) => {
+        if (e.rtstatus == 'U') {
+          rtnetamt += parseFloat(e.rtnetamt);
+          rttotcost += parseFloat(e.rttotcost);
+        }
+      });
+
+      const createCashierReceive = {
+        whsddpact: whsddpact_cash + ccfhamtcom_noncash,
+        whsddpact_cash: whsddpact_cash,
+        whsddpamount: soamount,
+        whsddpdisc: sodisc,
+        whsddpafterdisc: soafterdisc,
+        whsddpprodamt: soprodamt,
+        whsddptax: sotax,
+        whsddpnetamt: sonetamt,
+        whsddpnetcost: sototcost,
+        whsddpnetamtonline: sototcost,
+        whsddpnetamt_cash: sonetamt_cash,
+        whsddpnetamt_credit: sonetamt_credit,
+        whsddpnetamt_transfer: sonetamt_transfer,
+        whsddprct: rtnetamt,
+        whsddprctcost: rttotcost,
+        whsddprctonline: rtnetamt,
+        whsddtotdoc: index,
+        whsddstatus: 'U',
+        whsdd_link: 'N',
+      };
+      const queryUpdateHeader = await queryRunner.manager.update(
+        CashierReceiveEntity,
+        {
+          whsddno: whscode,
+          whsddyyyy: date[0],
+          whsddmm: date[1],
+          whsdddd: date[2],
+        },
+        createCashierReceive,
+      );
+
+      await queryRunner.commitTransaction();
+
+      return queryUpdateHeader;
+    } catch (error) {
+      this.logger.error(error.code);
+      await queryRunner.rollbackTransaction();
+
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new BadRequestException('duplicate entity');
       }
+      throw new InternalServerErrorException('something wrong');
+    } finally {
+      await queryRunner.release();
+    }
+  }
 
-      async updateCashDepositeWithTransaction(whscode: String, whsdate:String, whsddtrnbank: string
-        ) {
-          const date = whsdate.split('-');
-          const queryRunner = this.myposConnection.createQueryRunner();
-          try {
-            await queryRunner.connect();
-            await queryRunner.startTransaction();
+  async updateCashDepositeWithTransaction(whscode: string, whsdate: string, whsddtrnbank: string) {
+    const date = whsdate.split('-');
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
 
-            const createCashierReceive = {
-              "whsddtrnbank": parseFloat(whsddtrnbank),
-              "whsddstatus": "F",
-              "whsdd_link": "U"
-            };
-            const queryUpdateHeader = await queryRunner.manager.update(CashierReceiveEntity, {
-              whsddno: whscode,
-              whsddyyyy: date[0],
-              whsddmm: date[1],
-              whsdddd: date[2]
-            },createCashierReceive);
+      const createCashierReceive = {
+        whsddtrnbank: parseFloat(whsddtrnbank),
+        whsddstatus: 'F',
+        whsdd_link: 'U',
+      };
+      const queryUpdateHeader = await queryRunner.manager.update(
+        CashierReceiveEntity,
+        {
+          whsddno: whscode,
+          whsddyyyy: date[0],
+          whsddmm: date[1],
+          whsdddd: date[2],
+        },
+        createCashierReceive,
+      );
 
-            await queryRunner.commitTransaction();
+      await queryRunner.commitTransaction();
 
-            return queryUpdateHeader;
-          } catch (error) {
-            this.logger.error(error.code);
-            await queryRunner.rollbackTransaction();
+      return queryUpdateHeader;
+    } catch (error) {
+      this.logger.error(error.code);
+      await queryRunner.rollbackTransaction();
 
-            if (error.code === 'ER_DUP_ENTRY') {
-              throw new BadRequestException('duplicate entity');
-            }
-            throw new InternalServerErrorException('something wrong');
-          } finally {
-            await queryRunner.release();
-          }
-        }
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new BadRequestException('duplicate entity');
+      }
+      throw new InternalServerErrorException('something wrong');
+    } finally {
+      await queryRunner.release();
+    }
+  }
 
-  async shiftSurveyByCashier() {}
+  // async shiftSurveyByCashier() {}
 
-  async createWarehouseCCF() {}
+  // async createWarehouseCCF() {}
 
-  async getOneWarehouseCCF() {}
+  // async getOneWarehouseCCF() {}
 }

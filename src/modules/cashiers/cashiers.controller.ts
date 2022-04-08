@@ -17,6 +17,7 @@ import { CashierHeaderDto } from './dto/cashier-header-request.dto';
 import { CreateCashPullOutDto } from './dto/create-cash-pullout.dto';
 import { CreateShiftSurveyDto } from './dto/create-shift-survey.dto';
 import { CashierReceiveDto } from './dto/cashier-receive.dto';
+import { OrderSalesService } from '../order-sales/order-sales.service';
 
 @Controller('cashiers')
 export class CashiersController {
@@ -26,7 +27,29 @@ export class CashiersController {
     private cashiersService: CashiersService,
     private userService: UsersService,
     private billService: BillsService,
+    private orderSalesService: OrderSalesService,
   ) {}
+
+  @Get('/:cashier_no/orders/count')
+  async countOrderSaleWithCashier(
+    @Param('cashier_no') cashierNo: string,
+    @Query('warehouse_code') warehouseCode: string,
+    @Query('pos_no') posNo: string,
+    @Query('date') date: string,
+  ) {
+    const filter = {
+      warehouse_code: warehouseCode,
+      username: cashierNo,
+      pos_no: posNo,
+      date: date,
+    };
+    const count = await this.orderSalesService.countOrder(filter);
+    return {
+      data: {
+        count: count,
+      },
+    };
+  }
   // get cashier header by date
   @Get('/:whs/date')
   async getCashierHeaderByWHSCodeAndDate(
@@ -303,8 +326,7 @@ export class CashiersController {
     @Query('whsddyyyy') whsddyyyy: string,
     @Query('whsddmm') whsddmm: string,
   ) {
-    var cashReceive: CashierReceiveDto = {
-      ...cashReceive,
+    const cashReceive: Partial<CashierReceiveDto> = {
       whsddno: whs,
       whsddyyyy: whsddyyyy,
       whsddmm: whsddmm,

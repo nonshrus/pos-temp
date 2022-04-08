@@ -16,6 +16,7 @@ import { RtHeaderRepository } from '../order-returns/repositories/rt-header.repo
 import { RtDetailRepository } from '../order-returns/repositories/rt-detail.repository';
 import { RunningOnlineRepository } from '../running/repositories/running-online.repository';
 import { RunningModule } from '../running/running.module';
+import { OrderSalesModule } from '../order-sales/order-sales.module';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -31,7 +32,8 @@ import { RunningModule } from '../running/running.module';
     ]),
     UsersModule,
     BillsModule,
-    RunningModule
+    RunningModule,
+    OrderSalesModule,
   ],
   controllers: [CashiersController],
   providers: [CashiersService, BillsService],
