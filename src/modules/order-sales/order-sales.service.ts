@@ -932,6 +932,8 @@ export class OrderSalesService {
 
       await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
 
+      await this.reSequenceLineItem(orderNo, queryRunner);
+
       this.logger.log('New total amount -> ' + nextTotalAmount);
 
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
@@ -2099,5 +2101,41 @@ export class OrderSalesService {
 
       return couponMemberResponse;
     }
+  }
+
+  async reSequenceLineItem(orderNo: string, queryRunner?: QueryRunner) {
+    const [foundOrder, foundOrderItems] = await Promise.all([
+      queryRunner.manager.findOne(BlHeaderEntity, {
+        where: {
+          sono: orderNo,
+        },
+        select: ['sono'],
+      }),
+      queryRunner.manager.find(BlDetailEntity, {
+        where: {
+          sono: orderNo,
+        },
+        select: ['sono', 'iprod', 'soserlno'],
+      }),
+    ]);
+
+    if (!foundOrder || !foundOrderItems || foundOrderItems.length === 0) {
+      throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
+    }
+
+    await Promise.all(
+      foundOrderItems.map(async (item, index) => {
+        const nextSeqNo = NumberHelper.numberFormatPrefix000(index + 1);
+        const params: Partial<BlDetailEntity> = {
+          soserlno: nextSeqNo,
+        };
+
+        await queryRunner.manager.update(
+          BlDetailEntity,
+          { sono: orderNo, iprod: item.iprod },
+          params,
+        );
+      }),
+    );
   }
 }
