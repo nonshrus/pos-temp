@@ -1,0 +1,6 @@
+@hostname=http://localhost:10117
+
+################################
+GET {{hostname}}/bills/warehouse/001/new?uname=99102&posno=4
+################################
+GET {{hostname}}/sales/orders/new?username=99102&pos_no=4&warehouse_code=001

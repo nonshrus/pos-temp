@@ -3,6 +3,8 @@
 
 ### get list sale order
 GET {{hostname}}/sales/orders?page=1159788&pageSize=10
+################################
+GET {{hostname}}/sales/orders/new?username=99102&pos_no=4&warehouse_code=001
 ### get sale order with order id
 GET {{hostname}}/sales/orders/BL1151-220307-0004
 

@@ -14,14 +14,21 @@ export class WarehousesService {
     private warehousesRepository: Repository<WarehouseEntity>,
   ) {}
 
-  async getAllWarehouses(
-    option: BaseOptionParam = { take: 100 },
-  ): Promise<WarehouseEntity[]> {
+  async getAllWarehouses(option: BaseOptionParam = { take: 100 }): Promise<WarehouseEntity[]> {
     return this.warehousesRepository.find(option);
   }
 
   async getOneWarehouse(warehouseCode: string): Promise<WarehouseEntity> {
     return this.warehousesRepository.findOne({ wmwhs: warehouseCode });
+  }
+
+  async getWarehousePublic(warehouseCode: string): Promise<WarehouseEntity> {
+    return this.warehousesRepository.findOne(
+      { wmwhs: warehouseCode },
+      {
+        select: ['wmwhs', 'wmdesc', 'wmbrnno', 'wmbrnname'],
+      },
+    );
   }
 
   async searchWarehouseByCodeOrName(

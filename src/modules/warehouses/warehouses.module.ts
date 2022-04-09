@@ -8,5 +8,6 @@ import { WarehousesService } from './warehouses.service';
   imports: [TypeOrmModule.forFeature([WarehouseEntity])],
   controllers: [WarehousesController],
   providers: [WarehousesService],
+  exports: [WarehousesService],
 })
 export class WarehousesModule {}

@@ -69,6 +69,22 @@ export class CustomersService {
     return this.customerRepository.findOne({ cstcode: customerCode });
   }
 
+  async getOneCustomerPublic(
+    customerCode: string,
+    queryRunner?: QueryRunner,
+  ): Promise<CustomerEntity> {
+    if (queryRunner)
+      return queryRunner.manager.findOne(
+        CustomerEntity,
+        { cstcode: customerCode },
+        { select: ['cstcode', 'title_code', 'cstname', 'csttype'] },
+      );
+    return this.customerRepository.findOne(
+      { cstcode: customerCode },
+      { select: ['cstcode', 'title_code', 'cstname', 'csttype'] },
+    );
+  }
+
   async getOneCustomerMore(
     customerCode: string,
     queryRunner?: QueryRunner,
@@ -352,6 +368,30 @@ export class CustomersService {
       cstcode: customerCode,
       cstbcode: customerBranchCode,
     });
+  }
+
+  async getOneBranchesWithCustomerPublic(
+    customerCode: string,
+    customerBranchCode: string,
+    queryRunner?: QueryRunner,
+  ): Promise<CustomerBranchEntity> {
+    if (queryRunner) {
+      return queryRunner.manager.findOne(
+        CustomerBranchEntity,
+        {
+          cstcode: customerCode,
+          cstbcode: customerBranchCode,
+        },
+        { select: ['cstcode', 'cstbcode', 'cstbname', 'cstbtel'] },
+      );
+    }
+    return this.customerBranchesRepository.findOne(
+      {
+        cstcode: customerCode,
+        cstbcode: customerBranchCode,
+      },
+      { select: ['cstcode', 'cstbcode', 'cstbname', 'cstbtel'] },
+    );
   }
 
   // ดึงข้อมูลสาขาของลูกค้ารายคน

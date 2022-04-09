@@ -116,13 +116,13 @@ export class BillsController {
         };
       });
 
-      const childs = await Promise.all(getChildsAndParcode);
+      const items = await Promise.all(getChildsAndParcode);
       // items = { ...transformDateTime, childs };
       return {
         ...header,
         sodate: getDateTimeTZAsiaBangkok0(header.sodate),
         soduedate: getDateTimeTZAsiaBangkok(header.soduedate),
-        childs,
+        items,
       };
     });
 

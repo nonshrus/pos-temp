@@ -10,7 +10,6 @@ import {
   getYear,
 } from 'src/utils/date';
 import { UsersService } from '../users/users.service';
-import { BillsService } from '../bills/bills.service';
 import { CashiersService } from './cashiers.service';
 import { CashierHeaderDto } from './dto/cashier-header-request.dto';
 import { CreateCashPullOutDto } from './dto/create-cash-pullout.dto';
