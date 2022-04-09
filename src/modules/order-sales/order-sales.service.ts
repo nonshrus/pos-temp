@@ -1000,7 +1000,7 @@ export class OrderSalesService {
 
       const scoreDiscount = isCustomerMember
         ? (paymentOrderDto.score_discount &&
-            parseFloat(paymentOrderDto.score_discount) >= scorePerExchange &&
+            parseFloat(paymentOrderDto.score_discount) >= 1 &&
             parseFloat(paymentOrderDto?.score_discount)) ||
           0.0
         : 0.0;
@@ -1142,36 +1142,9 @@ export class OrderSalesService {
         await this.updateCloseCustomerCoupon(orderNo, order.cstcode);
 
         // Create Coupon
-        const [foundCouponConfig, foundCouponRate] = await Promise.all([
-          queryRunner.manager.findOne(CouponConfigEntity),
-          // SELECT * FROM coupon WHERE  cpfamt <= '200.00' AND cptamt >= '200.00';
-          queryRunner.manager.findOne(CouponRateEntity, {
-            where: {
-              from: LessThanOrEqual(parseFloat(saleAmount)),
-              to: MoreThanOrEqual(parseFloat(saleAmount)),
-              active: 'Y',
-            },
-          }),
-        ]);
+        const coupon = await this.createCustomerCoupon(orderNo, saleAmount, queryRunner);
 
-        if (foundCouponConfig && foundCouponRate) {
-          this.logger.log(
-            `Found coupon for member active ${foundCouponConfig.begin_date} - ${foundCouponConfig.expire_date}`,
-          );
-
-          const couponNo = DateHelper.generateCoupon(foundCouponRate.discount);
-
-          const createParams: CustomerCouponEntity = {
-            customer_code: foundOrder.cstcode,
-            issue_bill: orderNo,
-            begin_date: foundCouponConfig.begin_date,
-            expire_date: foundCouponConfig.expire_date,
-            discount: foundCouponRate.discount.toString(),
-            coupon_no: couponNo,
-            status: 'N',
-          };
-          const coupon = await queryRunner.manager.save(CustomerCouponEntity, createParams);
-
+        if (coupon) {
           const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
             BlHeaderEntity,
             {
@@ -2070,5 +2043,61 @@ export class OrderSalesService {
     });
 
     return response;
+  }
+
+  async createCustomerCoupon(orderNo: string, saleAmount: string, queryRunner?: QueryRunner) {
+    const [foundCouponConfig, foundCouponRate, foundOrder] = await Promise.all([
+      queryRunner.manager.findOne(CouponConfigEntity, {
+        end_create_date: MoreThanOrEqual(DateHelper.getDateFormat()),
+      }),
+      // SELECT * FROM coupon WHERE  cpfamt <= '200.00' AND cptamt >= '200.00';
+      queryRunner.manager.findOne(CouponRateEntity, {
+        where: {
+          from: LessThanOrEqual(parseFloat(saleAmount)),
+          to: MoreThanOrEqual(parseFloat(saleAmount)),
+          active: 'Y',
+        },
+      }),
+      queryRunner.manager.findOne(BlHeaderEntity, {
+        where: {
+          sono: orderNo,
+        },
+        select: ['cstcode'],
+      }),
+    ]);
+
+    if (!foundCouponConfig) {
+      return;
+    }
+
+    if (foundCouponConfig && foundCouponRate) {
+      this.logger.log(
+        `Found coupon for member active ${foundCouponConfig.begin_date} - ${foundCouponConfig.expire_date}`,
+      );
+
+      const couponNo = DateHelper.generateCoupon(foundCouponRate.discount);
+      const customerCode = foundOrder.cstcode;
+      const createParams: CustomerCouponEntity = {
+        customer_code: customerCode,
+        issue_bill: orderNo,
+        begin_date: foundCouponConfig.begin_date,
+        expire_date: foundCouponConfig.expire_date,
+        discount: foundCouponRate.discount.toString(),
+        coupon_no: couponNo,
+        status: 'N',
+      };
+      const coupon = await queryRunner.manager.save(CustomerCouponEntity, createParams);
+
+      const couponMemberResponse = {
+        customer_code: coupon.customer_code,
+        issue_bill: coupon.issue_bill,
+        begin_date: coupon.begin_date,
+        expire_date: coupon.expire_date,
+        discount: coupon.discount,
+        coupon_no: coupon.coupon_no,
+      };
+
+      return couponMemberResponse;
+    }
   }
 }

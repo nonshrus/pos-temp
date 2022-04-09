@@ -20,4 +20,6 @@ export class CouponConfigEntity {
   expire_date: string;
   @Column({ name: 'cepminbuy', type: 'decimal', precision: 10, scale: 2 })
   min_buy: string;
+  @Column({ name: 'cependcreate', type: 'date' })
+  end_create_date: string;
 }
