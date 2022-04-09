@@ -12,6 +12,7 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
+import { DateHelper } from 'src/helpers/date.helper';
 import { CreateTaxInvoiceV1Dto } from '../invoices/dto';
 import { InvoicesService } from '../invoices/invoices.service';
 import {
@@ -56,6 +57,55 @@ export class OrderSalesController {
       },
       data: order,
     };
+  }
+
+  @Get('/new')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async listOrderNew(
+    @Query('page') page: number,
+    @Query('pageSize') pageSize: number,
+    @Query('username') username: string,
+    @Query('warehouse_code') warehouseCode: string,
+    @Query('pos_no') posNo: string,
+    @Query('date') date: string,
+  ) {
+    const _page = page || 1,
+      _pageSize = pageSize || 10;
+    const filters = {
+      warehouse_code: warehouseCode,
+      username: username,
+      pos_no: posNo,
+      date: date || DateHelper.getDateFormat(),
+      status: 'N',
+    };
+    try {
+      const [order, count] = await Promise.all([
+        this.orderSaleService.getOrdersWithItemsPublic(_page || 1, _pageSize || 10, filters),
+        this.orderSaleService.countAllOrders(filters),
+      ]);
+
+      const maxPage = Math.round(count / _pageSize) + 1;
+      return {
+        pagination: {
+          page: _page,
+          nextPage: (_page + 1 < maxPage && _page + 1) || _page,
+          prevPage: (_page > 0 && _page - 1) || 1,
+          pageSize: _pageSize,
+          total: count,
+        },
+        data: order,
+      };
+    } catch (error) {
+      if (error?.status) {
+        throw new HttpException(error.message, error.status);
+      }
+
+      if (error?.code) {
+        throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      }
+
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Get('/:order_no')

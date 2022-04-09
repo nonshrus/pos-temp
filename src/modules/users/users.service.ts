@@ -17,6 +17,13 @@ export class UsersService {
     return this.userXunRepository.findOne({ uname: uname });
   }
 
+  async getUserPublic(username: string) {
+    return this.userXunRepository.findOne(
+      { uname: username },
+      { select: ['uname', 'ufname', 'uwhs'] },
+    );
+  }
+
   async getOneUserForCashier(uname: string) {
     return this.userXunRepository.findOne({ uname: uname, ulevel: 'M' });
   }
@@ -35,7 +42,11 @@ export class UsersService {
   }
 
   async getAllCashierByWarehouse(uwhs: string) {
-    const cashiers = await this.userXunRepository.find({ uwhs: uwhs, uactive: 'Y', ulevel: Not('S') });
+    const cashiers = await this.userXunRepository.find({
+      uwhs: uwhs,
+      uactive: 'Y',
+      ulevel: Not('S'),
+    });
     return cashiers.map((cashier) => {
       const { ...c } = cashier;
       return c;

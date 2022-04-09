@@ -4,6 +4,8 @@ import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
 import { CustomersModule } from '../customers/customers.module';
 import { InvoicesModule } from '../invoices/invoices.module';
 import { RunningModule } from '../running/running.module';
+import { UsersModule } from '../users/users.module';
+import { WarehousesModule } from '../warehouses/warehouses.module';
 import { OrderSalesController } from './order-sales.controller';
 import { OrderSalesService } from './order-sales.service';
 import { VatService } from './vat.service';
@@ -14,6 +16,8 @@ import { VatService } from './vat.service';
     RunningModule,
     CustomersModule,
     InvoicesModule,
+    WarehousesModule,
+    UsersModule,
   ],
   controllers: [OrderSalesController],
   providers: [OrderSalesService, VatService],

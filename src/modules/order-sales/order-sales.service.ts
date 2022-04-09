@@ -29,6 +29,7 @@ import {
   CreateReturnDto,
   DiscountOrderDto,
   PaymentOrderDto,
+  FilterOrderDto,
 } from './dto';
 import { RtHeaderEntity, RtDetailEntity } from '../order-returns/entities';
 import { CustomersService } from '../customers/customers.service';
@@ -38,6 +39,8 @@ import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { VatService } from './vat.service';
 import { DiscountBillPeriodEntity } from '../coupons/entities/discount-bill-period.entity';
 import { PromotionDateEntityV2 } from '../promotions/entities/promotion-date-v2.entity';
+import { WarehousesService } from '../warehouses/warehouses.service';
+import { UsersService } from '../users/users.service';
 
 @Injectable()
 export class OrderSalesService {
@@ -48,6 +51,8 @@ export class OrderSalesService {
     private readonly runningService: RunningService,
     private readonly blHeaderRepository: BlHeaderRepository,
     private readonly customersService: CustomersService,
+    private readonly warehousesService: WarehousesService,
+    private readonly usersService: UsersService,
     private readonly vatService: VatService,
   ) {}
 
@@ -61,8 +66,24 @@ export class OrderSalesService {
     });
   }
 
-  async countAllOrders() {
-    return this.blHeaderRepository.count();
+  async countAllOrders(filters?: FilterOrderDto) {
+    const where: Partial<BlHeaderEntity> = {};
+    if (filters?.status) {
+      where.sostatus = filters?.status;
+    }
+    if (filters?.date) {
+      where.sodate = DateHelper.getDateTimeFormat00(new Date(filters?.date));
+    }
+    if (filters?.warehouse_code) {
+      where.sotowhs = filters?.warehouse_code;
+    }
+    if (filters?.pos_no) {
+      where.soposno = filters?.pos_no;
+    }
+    if (filters?.username) {
+      where.uname = filters?.username;
+    }
+    return this.blHeaderRepository.count({ where });
   }
 
   async getOrder(orderNo: string) {
@@ -239,6 +260,117 @@ export class OrderSalesService {
 
     const result = await query.getRawOne();
     return (result?.count && parseInt(result?.count)) || 0;
+  }
+
+  async getOrdersWithItemsPublic(
+    page: number,
+    pageSize: number,
+    filters: FilterOrderDto = {
+      status: 'N',
+      date: DateHelper.getDateFormat(),
+    },
+  ) {
+    const offset = (page - 1) * pageSize;
+    const limit = pageSize;
+    const query = this.myposConnection.manager.createQueryBuilder(BlHeaderEntity, 'order');
+    if (filters?.status) {
+      query.where({ sostatus: filters?.status });
+    }
+    if (filters?.date) {
+      query.andWhere({ sodate: DateHelper.getDateTimeFormat00(new Date(filters?.date)) });
+    }
+    if (filters?.warehouse_code) {
+      query.andWhere({ sotowhs: filters?.warehouse_code });
+    }
+    if (filters?.pos_no) {
+      query.andWhere({ soposno: filters?.pos_no });
+    }
+    if (filters?.username) {
+      query.andWhere({ uname: filters?.username });
+    }
+
+    query.skip(offset);
+    query.limit(limit);
+    query.orderBy('soduedate', 'ASC');
+
+    const orders = await query.getMany();
+
+    const results = await Promise.all(
+      orders.map(async (order) => {
+        const [items, customer, customerBranch, warehouse, user] = await Promise.all([
+          this.getOrderItems(order.sono),
+          this.customersService.getOneCustomerPublic(order.cstcode),
+          this.customersService.getOneBranchesWithCustomerPublic(order.cstcode, order.cstbcode),
+          this.warehousesService.getWarehousePublic(order.sotowhs),
+          this.usersService.getUserPublic(order.uname),
+        ]);
+        return {
+          ...order,
+          user: user,
+          warehouse: warehouse,
+          customer,
+          customer_branch: customerBranch,
+          items: items,
+        };
+      }),
+    );
+
+    return results;
+  }
+
+  async searchBlHeaderWarehouse(warehouseCode: string, uname: string, posno: string) {
+    const currentDate = DateHelper.getDateTimeFormat();
+    this.logger.log('search blHeader by warehouse code ' + warehouseCode);
+    this.logger.debug(currentDate);
+    const bills = await this.myposConnection
+      .createQueryBuilder(BlHeaderEntity, 'blh')
+      .leftJoin('blh.user', 'u')
+      .addSelect('u.uname')
+      .addSelect('u.ufname')
+      .addSelect('u.uwhs')
+      .leftJoin('blh.warehouse', 'w')
+      .addSelect('w.wmwhs')
+      .addSelect('w.wmdesc')
+      .addSelect('w.wmbrnno')
+      .addSelect('w.wmbrnname')
+      .leftJoin('blh.customer', 'cus')
+      .addSelect('cus.title_code')
+      .addSelect('cus.cstcode')
+      .addSelect('cus.cstname')
+      .addSelect('cus.csttype')
+      .leftJoin('blh.childs', 'c')
+      .addSelect('c.bld_pid')
+      .addSelect('c.blh_pid')
+      .addSelect('c.iprod')
+      .addSelect('c.soserlno')
+      .addSelect('c.soqty')
+      .addSelect('c.sopricunit')
+      .addSelect('c.sopricdisc')
+      .addSelect('c.solineamt')
+      .addSelect('c.socstunit')
+      .addSelect('c.untcode')
+      .leftJoinAndSelect('c.unit', 'unit')
+      .addSelect('c.soqty')
+      .addSelect('c.untconv')
+      .addSelect('c.qty')
+      .addSelect('c.soretflag')
+      .addSelect('c.retqty')
+      .addSelect('c.solinetype')
+      .addSelect('c.soinserttime')
+      .addSelect('c.socanceltime')
+      .leftJoin('c.item', 'i')
+      .addSelect('i.iprod')
+      .addSelect('i.idesc')
+      .where('blh.sotowhs = :warehouse_code', { warehouse_code: warehouseCode })
+      .andWhere('blh.uname = :uname', { uname: uname })
+      .andWhere('blh.soposno = :soposno', { soposno: posno })
+      .andWhere('blh.sostatus = "N"')
+      .andWhere('DATE(blh.sodate) = DATE(:current_date)', {
+        current_date: currentDate,
+      })
+      .orderBy('blh.blh_pid, c.bld_pid', 'ASC')
+      .getMany();
+    return bills;
   }
 
   async createOrder(createSaleOrderDto: CreateSaleOrderDto) {
