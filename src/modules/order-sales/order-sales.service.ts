@@ -967,7 +967,7 @@ export class OrderSalesService {
 
       // Clean Item List Barcode
       // !FIXME: มาปรับ logic ใหม่
-      const summaryQty = duplicateBarcode.map(async (barcode) => {
+      const summaryQty = duplicateBarcode.map(async (barcode, nextSeqNoIndex) => {
         const items = await queryRunner.manager
           .createQueryBuilder(BlDetailEntity, 'bld')
           .select('bld.iprod', 'iprod')
@@ -1045,6 +1045,12 @@ export class OrderSalesService {
         });
 
         await Promise.all(computed);
+
+        // await queryRunner.manager.update(
+        //   BlDetailEntity,
+        //   { sono: orderNo, iprod: barcode },
+        //   { soserlno: NumberHelper.numberFormatPrefix000(nextSeqNoIndex + 1) },
+        // );
       });
 
       await Promise.all(summaryQty);
@@ -1064,9 +1070,12 @@ export class OrderSalesService {
 
       await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
 
-      await this.reSequenceLineItem(orderNo, queryRunner);
-
       this.logger.log('New total amount -> ' + nextTotalAmount);
+
+      // await queryRunner.commitTransaction();
+
+      // await queryRunner.startTransaction();
+      // await this.reSequenceLineItem(orderNo, queryRunner);
 
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
         BlHeaderEntity,
@@ -1075,8 +1084,8 @@ export class OrderSalesService {
         },
         { relations: ['items'] },
       );
-
       await queryRunner.commitTransaction();
+
       return getOrderSaleLastAfterUpdate;
     } catch (error) {
       this.logger.error(error);
@@ -2235,7 +2244,24 @@ export class OrderSalesService {
     }
   }
 
-  async reSequenceLineItem(orderNo: string, queryRunner?: QueryRunner) {
+  async reSequenceLineItemProcess(orderNo: string) {
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      await this.reSequenceLineItem(orderNo, queryRunner);
+
+      await queryRunner.commitTransaction();
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  async reSequenceLineItem(orderNo: string, queryRunner: QueryRunner) {
+    this.logger.log(`re sequence line item ${orderNo}`);
     const [foundOrder, foundOrderItems] = await Promise.all([
       queryRunner.manager.findOne(BlHeaderEntity, {
         where: {

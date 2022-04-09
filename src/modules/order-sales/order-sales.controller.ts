@@ -162,6 +162,10 @@ export class OrderSalesController {
   async summaryOrder(@Param('order_no') orderNo: string) {
     const order = await this.orderSaleService.summaryOrder(orderNo);
 
+    if (order) {
+      // await this.orderSaleService.reSequenceLineItemProcess(orderNo);
+    }
+
     return {
       message: 'Summary order completed',
       data: order,
