@@ -317,10 +317,9 @@ export class OrderSalesService {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
-      // !FIXME: blh_pid REMOVE
       const queryHeader = queryRunner.manager.findOne(BlHeaderEntity, {
         where: { sono: orderNo },
-        select: ['blh_pid', 'sono', 'sotowhs', 'cstcode'],
+        select: ['sono', 'sotowhs', 'cstcode'],
       });
       const queryDetails = queryRunner.manager.find(BlDetailEntity, {
         where: { sono: orderNo },
@@ -343,7 +342,7 @@ export class OrderSalesService {
         throw new ForbiddenException('Product ' + barcode + ' not found');
       }
 
-      const { blh_pid, sono, sotowhs, cstcode } = orderSale;
+      const { sono, sotowhs, cstcode } = orderSale;
       const { untcode, ipunit3, iacst } = product;
 
       const price = ipunit3;
@@ -384,9 +383,6 @@ export class OrderSalesService {
 
       this.logger.log('Before create item of sale order');
       const paramsNewItem: Partial<BlDetailEntity> = {
-        // !FIXME: REMOVE
-        blh_pid: blh_pid,
-
         iprod: barcode,
         sono: sono,
         soserlno: nextSeqNo,
@@ -873,8 +869,7 @@ export class OrderSalesService {
       const summaryQty = duplicateBarcode.map(async (barcode) => {
         const items = await queryRunner.manager
           .createQueryBuilder(BlDetailEntity, 'bld')
-          .select('bld.bld_pid', 'bld_pid')
-          .addSelect('bld.iprod', 'iprod')
+          .select('bld.iprod', 'iprod')
           .addSelect('bld.sono', 'sono')
           .addSelect('bld.soserlno', 'soserlno')
           .addSelect('bld.untconv', 'untconv')
@@ -908,7 +903,6 @@ export class OrderSalesService {
             0.0,
           );
 
-          // const firstItemId = itemsSameTypes[0].bld_pid;
           const firstItemOrderNo = itemsSameTypes[0].sono;
           const firstItemBarcode = itemsSameTypes[0].iprod;
           const firstItemSeqNo = itemsSameTypes[0].soserlno;
@@ -921,19 +915,9 @@ export class OrderSalesService {
           this.logger.log('item sum soqty ' + soqty);
           const hasRemoveSameType = itemsSameTypes.length > 1;
           if (hasRemoveSameType) {
-            // itemsSameTypes.forEach(itemRemove => {})
-            // const itemsToRemove = itemsSameTypes.filter((item) => item.bld_pid !== firstItemId);
             const itemsToRemove = itemsSameTypes.filter((_, index) => index > 0);
             this.logger.log(`ItemsToRemove: `, { ...itemsToRemove });
             const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
-            // !FIXME: remove
-            const itemIdsToRemove = itemsToRemove.map((itemRemove) => itemRemove.bld_pid);
-            this.logger.log('item to remove', [...itemIdsToRemove]);
-            // !FIXME: remove
-            // ลบตัวซ้ำ
-            // await queryRunner.manager.delete(BlDetailChildEntity, {
-            //   bld_pid: In(itemIdsToRemove),
-            // });
 
             await queryRunner.manager.delete(BlDetailEntity, {
               sono: orderNo,

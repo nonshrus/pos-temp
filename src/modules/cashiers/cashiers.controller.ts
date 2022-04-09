@@ -1,10 +1,9 @@
-import { Body, Param, Patch, Post, Put, Delete } from '@nestjs/common';
+import { Body, Param, Post, Put, Delete } from '@nestjs/common';
 import { InternalServerErrorException } from '@nestjs/common';
 import { BadRequestException } from '@nestjs/common';
 import { Controller, Get, Logger, Query } from '@nestjs/common';
 import {
   getDate,
-  getDateTimeHasTime00,
   getDateTimeNowFormat,
   getDateTimeTZAsiaBangkok0,
   getMonth,
@@ -27,7 +26,6 @@ export class CashiersController {
   constructor(
     private cashiersService: CashiersService,
     private userService: UsersService,
-    private billService: BillsService,
     private orderSalesService: OrderSalesService,
   ) {}
 
