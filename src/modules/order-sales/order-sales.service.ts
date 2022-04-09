@@ -647,14 +647,9 @@ export class OrderSalesService {
   -- "C"= สินค้ายกเลิก  (*** ไม่โอนให้ Odoo ***)
   */
 
-  async updateOrderItem(
-    orderNo: string,
-    barcode: string,
-    seqNo: string,
-    updateOrderItem: UpdateOrderItemDto,
-  ) {
+  async updateOrderItem(orderNo: string, seqNo: string, updateOrderItem: UpdateOrderItemDto) {
     this.logger.log('--> start process <-- Update order item');
-    this.logger.log(`Update item ${barcode}/${seqNo} on order ${orderNo}`);
+    this.logger.log(`Update item ${seqNo} on order ${orderNo}`);
     const queryRunner = this.myposConnection.createQueryRunner();
     try {
       await queryRunner.connect();
@@ -665,7 +660,7 @@ export class OrderSalesService {
           where: { sono: orderNo },
         }),
         queryRunner.manager.findOne(BlDetailEntity, {
-          where: { sono: orderNo, iprod: barcode, soserlno: seqNo },
+          where: { sono: orderNo, soserlno: seqNo },
         }),
       ]);
 
@@ -674,10 +669,10 @@ export class OrderSalesService {
       }
 
       if (!foundOrderItem) {
-        throw new BadRequestException(`Update Order item ${barcode}/${seqNo} is wrong`);
+        throw new BadRequestException(`Update Order item ${seqNo} is wrong`);
       }
 
-      await this.checkOrderItemCompleted(orderNo, barcode);
+      await this.checkOrderItemCompleted(orderNo, seqNo);
 
       const lineType = updateOrderItem?.line_type.toUpperCase();
       const warehouseCode = foundOrder.sotowhs;
@@ -699,10 +694,10 @@ export class OrderSalesService {
 
         await queryRunner.manager.update(
           BlDetailEntity,
-          { sono: orderNo, iprod: barcode, soserlno: seqNo },
+          { sono: orderNo, iprod: foundOrderItem.iprod, soserlno: seqNo },
           updateParam,
         );
-        this.logger.log(`Cancel Order Item ${barcode}/${seqNo} completed`);
+        this.logger.log(`Cancel Order Item ${foundOrderItem.iprod}/${seqNo} completed`);
 
         // Reset line amount
         const initialLineAmount = '0.00';
@@ -715,53 +710,12 @@ export class OrderSalesService {
 
         const response = await queryRunner.manager.findOne(BlDetailEntity, {
           sono: orderNo,
-          iprod: barcode,
+          iprod: foundOrderItem.iprod,
           soserlno: seqNo,
         });
 
         await queryRunner.commitTransaction();
         return response;
-      }
-
-      // state promotion
-      const promotionAllowedLineTypes = ['B', 'M', 'P', 'X'];
-      const isLinePromotion = promotionAllowedLineTypes.includes(lineType) && warehouseCode;
-
-      if (isLinePromotion) {
-        this.logger.log(`Item  ${barcode}/${seqNo} discount promotion`);
-        const promotionLineDiscount = await queryRunner.manager.findOne(ItemLineDiscountEntity, {
-          where: {
-            ldwhs: warehouseCode,
-            ldgroup: lineType,
-            ldstatus: 'O',
-          },
-        });
-
-        const creditLimit = promotionLineDiscount.ldcreditlimit + '';
-
-        if (promotionLineDiscount.ldcreditlimit < 1) {
-          this.logger.log(
-            `Item  ${barcode}/${seqNo} discount promotion credit balance ${creditLimit}`,
-          );
-          throw new BadRequestException(`Credit limit less then 1`);
-        }
-
-        // limit credit use discount promotion
-        if (promotionLineDiscount) {
-          const creditLimitBalance =
-            parseFloat(creditLimit) - parseFloat(updateOrderItem.price_discount);
-          const lineDiscountParams = {
-            ldcreditlimit: creditLimitBalance,
-          };
-          this.logger.log(
-            `Item  ${barcode}/${seqNo} discount promotion credit use balance ${creditLimitBalance}`,
-          );
-          await queryRunner.manager.update(
-            ItemLineDiscountEntity,
-            { ldwhs: warehouseCode, ldgroup: lineType },
-            lineDiscountParams,
-          );
-        }
       }
 
       // calculate current line amount change sale qty
@@ -791,11 +745,26 @@ export class OrderSalesService {
       // Update Order Item
       await queryRunner.manager.update(
         BlDetailEntity,
-        { sono: orderNo, iprod: barcode, soserlno: seqNo },
+        { sono: orderNo, iprod: foundOrderItem.iprod, soserlno: seqNo },
         updateParam,
       );
-      this.logger.log(`Update Order Item ${barcode}/${seqNo} completed`);
+      this.logger.log(`Update Order Item ${foundOrderItem.iprod}/${seqNo} completed`);
+      // state promotion
+      const promotionAllowedLineTypes = ['B', 'M', 'P', 'X'];
+      const isLinePromotion = promotionAllowedLineTypes.includes(lineType) && warehouseCode;
 
+      if (isLinePromotion) {
+        this.logger.log(`Item  ${foundOrderItem.iprod}/${seqNo} discount promotion`);
+        this.logger.log(`rebalance credit promotion limit`);
+        if (updateOrderItem?.price_discount) {
+          await this.rebalanceCreditPromation(
+            warehouseCode,
+            lineType,
+            updateOrderItem?.price_discount,
+            queryRunner,
+          );
+        }
+      }
       // Update Balance Amount To Order
       const newSoLineAmount = lineNetAmount;
       const oldTotalAmount = parseFloat(foundOrder.soamount) - parseFloat(foundOrderItem.solineamt);
@@ -805,7 +774,7 @@ export class OrderSalesService {
 
       const response = await queryRunner.manager.findOne(BlDetailEntity, {
         sono: orderNo,
-        iprod: barcode,
+        iprod: foundOrderItem.iprod,
         soserlno: seqNo,
       });
 
@@ -1826,6 +1795,46 @@ export class OrderSalesService {
     await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, totalUpdateParams);
   }
 
+  async rebalanceCreditPromation(
+    warehouseCode: string,
+    lineType: string,
+    discount: string,
+    queryRunner: QueryRunner,
+  ) {
+    this.logger.log(`Item discount promotion`);
+    const promotionLineDiscount = await queryRunner.manager.findOne(ItemLineDiscountEntity, {
+      where: {
+        ldwhs: warehouseCode,
+        ldgroup: lineType,
+        ldstatus: 'O',
+      },
+    });
+
+    if (!promotionLineDiscount) {
+      return;
+    }
+
+    const creditLimit = promotionLineDiscount.ldcreditlimit + '';
+
+    if (promotionLineDiscount?.ldcreditlimit < 1) {
+      this.logger.log(`Item discount promotion credit balance ${creditLimit}`);
+      throw new BadRequestException(`Credit limit less then 1`);
+    }
+
+    // limit credit use discount promotion
+
+    const creditLimitBalance = parseFloat(creditLimit) - parseFloat(discount);
+    const lineDiscountParams = {
+      ldcreditlimit: creditLimitBalance,
+    };
+    this.logger.log(`Item discount promotion credit use balance ${creditLimitBalance}`);
+    await queryRunner.manager.update(
+      ItemLineDiscountEntity,
+      { ldwhs: warehouseCode, ldgroup: lineType },
+      lineDiscountParams,
+    );
+  }
+
   async updateCloseCustomerCoupon(
     orderNo: string,
     customerCode: string,
@@ -1898,18 +1907,18 @@ export class OrderSalesService {
     }
   }
 
-  async checkOrderItemCompleted(orderNo: string, barcode: string) {
+  async checkOrderItemCompleted(orderNo: string, seqNo: string) {
     const foundOrderItem = await this.myposConnection.manager.findOne(
       BlDetailEntity,
       {
         sono: orderNo,
-        iprod: barcode,
+        soserlno: seqNo,
       },
       { select: ['bld_link'] },
     );
     if (foundOrderItem.bld_link === 'U') {
       throw new HttpException(
-        'Order ' + orderNo + ' barcode ' + barcode + " is completed can't update",
+        'Order ' + orderNo + ' barcode ' + seqNo + " is completed can't update",
         HttpStatus.FORBIDDEN,
       );
     }
@@ -1941,5 +1950,125 @@ export class OrderSalesService {
       throw Error('Discount Percent Below 1 %');
     }
     return Math.round(amount * (discountPercent / 100));
+  }
+
+  async cancelOrder(orderNo: string) {
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const [foundOrder, foundOrderItems] = await Promise.all([
+        queryRunner.manager.findOne(BlHeaderEntity, {
+          where: { sono: orderNo },
+        }),
+        queryRunner.manager.find(BlDetailEntity, {
+          where: { sono: orderNo },
+        }),
+      ]);
+
+      if (!foundOrder) {
+        throw new BadRequestException(`Update Order ${orderNo} is wrong`);
+      }
+
+      await this.checkOrderCompleted(orderNo);
+
+      // cancel in order item
+      await Promise.all(
+        foundOrderItems.map(async (item) => {
+          await this.cancelOrderItem(orderNo, item.soserlno, queryRunner);
+        }),
+      );
+
+      const updateParam: Partial<BlHeaderEntity> = {
+        sostatus: 'C',
+      };
+      // Update Order
+
+      await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, updateParam);
+      this.logger.log(`Cancel Order ${orderNo} completed`);
+
+      // Reset line amount
+      const initialLineAmount = '0.00';
+      const nextTotalAmount = parseFloat(initialLineAmount);
+
+      await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
+
+      const response = await queryRunner.manager.findOne(
+        BlHeaderEntity,
+        {
+          sono: orderNo,
+        },
+        { relations: ['items'] },
+      );
+
+      await queryRunner.commitTransaction();
+      return response;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      if (error?.status) {
+        throw new HttpException(error.message, error.status);
+      }
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    } finally {
+      queryRunner.release();
+    }
+  }
+  async cancelOrderItem(orderNo: string, seqNo: string, queryRunner: QueryRunner) {
+    const [foundOrder, foundOrderItem] = await Promise.all([
+      queryRunner.manager.findOne(BlHeaderEntity, {
+        where: { sono: orderNo },
+      }),
+      queryRunner.manager.findOne(BlDetailEntity, {
+        where: { sono: orderNo, soserlno: seqNo },
+      }),
+    ]);
+
+    if (!foundOrder) {
+      throw new BadRequestException(`Update Order ${orderNo} is wrong`);
+    }
+
+    if (!foundOrderItem) {
+      throw new BadRequestException(`Update Order item ${seqNo} is wrong`);
+    }
+
+    await this.checkOrderItemCompleted(orderNo, seqNo);
+
+    const initDiscount = '0.00';
+    const updateParam: Partial<BlDetailEntity> = {
+      bldstatus: 'C',
+      solinetype: 'C',
+      socanceltime: DateHelper.getTime(),
+
+      sopricdisc: NumberHelper.numberFormat2digit(parseFloat(initDiscount)),
+      untconv: '1.00',
+      soqty: '0.00',
+      qty: '0.00',
+      solineamt: '0.00',
+    };
+    // Update Order item
+
+    await queryRunner.manager.update(
+      BlDetailEntity,
+      { sono: orderNo, iprod: foundOrderItem.iprod, soserlno: seqNo },
+      updateParam,
+    );
+    this.logger.log(`Cancel Order Item ${foundOrderItem.iprod}/${seqNo} completed`);
+
+    // Reset line amount
+    const initialLineAmount = '0.00';
+    const newSoLineAmount = parseFloat(initialLineAmount);
+    const oldTotalAmount = parseFloat(foundOrder.soamount) - parseFloat(foundOrderItem.solineamt);
+    const nextTotalAmount = oldTotalAmount + newSoLineAmount;
+
+    await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
+
+    const response = await queryRunner.manager.findOne(BlDetailEntity, {
+      sono: orderNo,
+      iprod: foundOrderItem.iprod,
+      soserlno: seqNo,
+    });
+
+    return response;
   }
 }

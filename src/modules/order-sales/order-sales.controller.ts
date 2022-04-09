@@ -193,6 +193,21 @@ export class OrderSalesController {
     };
   }
 
+  /**
+   *
+   * @param orderNo
+   */
+  @Post('/:order_no/cancel')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async cancelOrder(@Param('order_no') orderNo: string) {
+    const order = await this.orderSaleService.cancelOrder(orderNo);
+
+    return {
+      message: 'Cancel order successfully',
+      data: order,
+    };
+  }
+
   @Patch('/:order_no')
   @UsePipes(new ValidationPipe({ transform: true }))
   async updateOrder(@Param('order_no') orderNo: string, @Body() updateBody: UpdateSaleOrderDto) {
@@ -210,23 +225,22 @@ export class OrderSalesController {
     };
   }
 
-  @Patch('/:order_no/items/:barcode/:seq_no')
+  @Patch('/:order_no/items/:seq_no')
   @UsePipes(new ValidationPipe({ transform: true }))
   async updateOrderItem(
     @Param('order_no') orderNo: string,
-    @Param('barcode') barcode: string,
     @Param('seq_no') seqNo: string,
     @Body() updateBody: UpdateOrderItemDto,
   ) {
     if (!Object.keys(updateBody).length) {
       throw new HttpException(
-        'Not found field To update ' + orderNo + ' item ' + barcode + ' Seq no ' + seqNo,
+        'Not found field To update ' + orderNo + ' item  Seq no ' + seqNo,
         HttpStatus.BAD_REQUEST,
       );
     }
 
     // Update item
-    const item = await this.orderSaleService.updateOrderItem(orderNo, barcode, seqNo, updateBody);
+    const item = await this.orderSaleService.updateOrderItem(orderNo, seqNo, updateBody);
 
     return {
       message: 'Update successfully',
