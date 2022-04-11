@@ -1072,11 +1072,6 @@ export class OrderSalesService {
 
       this.logger.log('New total amount -> ' + nextTotalAmount);
 
-      // await queryRunner.commitTransaction();
-
-      // await queryRunner.startTransaction();
-      // await this.reSequenceLineItem(orderNo, queryRunner);
-
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
         BlHeaderEntity,
         {
