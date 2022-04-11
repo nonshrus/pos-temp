@@ -1,19 +1,9 @@
 import { ItemEntity } from 'src/modules/items/entities/item.entity';
-import {
-  Column,
-  Entity,
-  Index,
-  JoinColumn,
-  ManyToOne,
-  PrimaryColumn,
-  PrimaryGeneratedColumn,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { BlHeaderEntity } from './bl-header.entity';
 import { ItemUnitEntity } from 'src/modules/items/entities/item-unit.entity';
-import { ItemBarcodeEntity } from 'src/modules/items/entities/item-barcode.entity';
 
 @Entity('bl_detail')
-@Index(['sono', 'iprod', 'soserlno'], { unique: true })
 export class BlDetailEntity {
   @PrimaryColumn()
   sono?: string; //			varchar(20)	null,				-- เลขที่บิลขาย (index)
