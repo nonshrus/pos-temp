@@ -15,21 +15,13 @@ import { ItemBarcodeEntity } from 'src/modules/items/entities/item-barcode.entit
 @Entity('bl_detail')
 @Index(['sono', 'iprod', 'soserlno'], { unique: true })
 export class BlDetailEntity {
-  // !FIXME: remove bld_pid
-  @PrimaryGeneratedColumn()
-  bld_pid: number; //		bigint		not null  auto_increment,	-- New Increment [PK]
-  // !FIXME: remove blh_pid
-  @Column()
-  blh_pid?: number; //			bigint		null,				-- Link bl_header [FK]
-
-  // ?FIXME: Primary Column
-  @Column()
+  @PrimaryColumn()
   sono?: string; //			varchar(20)	null,				-- เลขที่บิลขาย (index)
-  // ?FIXME: Primary Column
-  @Column()
+
+  @PrimaryColumn()
   iprod?: string; //			varchar(20)	null,				-- รหัสสินค้า (แฟ้มข้อมูลสินค้า - item) (index)
-  // ?FIXME: Primary Column
-  @Column()
+
+  @PrimaryColumn()
   soserlno?: string; //		varchar(6)	null,				-- Sequence Line No ("###") (index)
 
   @Column({ type: 'decimal', precision: 10, scale: 2, default: 0.0 })

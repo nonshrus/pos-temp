@@ -2,23 +2,11 @@ import { CustomerBranchEntity } from 'src/modules/customers/entities/customer-br
 import { CustomerEntity } from 'src/modules/customers/entities/customer.entity';
 import { UserXunEntity } from 'src/modules/users/entities/user-xun.entity';
 import { WarehouseEntity } from 'src/modules/warehouses/entities/warehouse.entity';
-import {
-  Column,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  OneToMany,
-  PrimaryColumn,
-  PrimaryGeneratedColumn,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryColumn } from 'typeorm';
 import { BlDetailEntity } from './bl-detail.entity';
 
 @Entity('bl_header')
 export class BlHeaderEntity {
-  // !FIXME: remove blh_pid
-  @PrimaryGeneratedColumn()
-  blh_pid: number; //		bigint		not null  auto_increment,	-- New Increment [PK]
-
   @PrimaryColumn({ type: 'varchar', length: 20 })
   sono: string; //		varchar(20)	null,			-- เลขที่บิลขาย (BLww-yymmdd-nnnnn) (index)
   @Column({ name: 'sodate', type: 'datetime' })
