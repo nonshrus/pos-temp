@@ -121,14 +121,18 @@ export class OrderReturnsService {
           }),
     ]);
 
+    if (!returnResponse) {
+      throw new ForbiddenException(`Return Not found ${returnNo}`);
+    }
+
     const [warehouse] = await Promise.all([
       queryRunner
         ? queryRunner.manager.findOne(WarehouseEntity, {
-            where: { wmwhs: returnResponse.rttowhs },
+            where: { wmwhs: returnResponse?.rttowhs },
             relations: ['tambon', 'amphur', 'province'],
           })
         : this.myposConnection.manager.findOne(WarehouseEntity, {
-            where: { wmwhs: returnResponse.rttowhs },
+            where: { wmwhs: returnResponse?.rttowhs },
             relations: ['tambon', 'amphur', 'province'],
           }),
     ]);

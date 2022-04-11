@@ -58,10 +58,6 @@ export class RtHeaderEntity {
   @Column({ default: 'N' })
   rth_link: string; //		char (1)	null default 'N',			-- Status Link To Odoo
 
-  @OneToMany((type) => RtDetailEntity, (rtDetail) => rtDetail.header)
-  @JoinColumn({ name: 'rtno', referencedColumnName: 'rtno' })
-  childs?: RtDetailEntity[];
-
   @OneToMany((type) => RtDetailEntity, (rtDetail) => rtDetail.rt_header)
   @JoinColumn({ name: 'rtno', referencedColumnName: 'rtno' })
   items?: RtDetailEntity[];
