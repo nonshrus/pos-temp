@@ -328,29 +328,11 @@ export class BillsService {
     });
   }
 
-  async getAllReturnBillByRthPid(rth_pid: number) {
-    return this.rtHeaderRepository.find({
-      where: { rth_pid: rth_pid },
-      order: {
-        rth_pid: 'DESC',
-      },
-    });
-  }
-
   async getAllReturnBillByRtNo(rtno: string) {
     return this.rtHeaderRepository.find({
       where: { rtno: rtno },
       order: {
         rtno: 'DESC',
-      },
-    });
-  }
-
-  async searchAllReturnBillByRthPid(rth_pid: number) {
-    return this.rtHeaderRepository.find({
-      where: { rth_pid: Like(`%${rth_pid}%`) },
-      order: {
-        rth_pid: 'DESC',
       },
     });
   }
@@ -370,13 +352,6 @@ export class BillsService {
       order: {
         rtno: 'DESC',
       },
-    });
-  }
-
-  async getAllDetailReturnBillByRthPid(rth_pid: number) {
-    return this.rtDetailRepository.find({
-      where: { rth_pid: rth_pid },
-      order: { rth_pid: 'ASC' },
     });
   }
 
@@ -583,62 +558,6 @@ export class BillsService {
     });
 
     return newRtDetail;
-  }
-
-  async createOrderReturnWithTransaction(
-    createRtHeaderDto: CreateRTHeaderDto,
-    saleOrderHeader: BlHeaderEntity,
-    saleOrderChildren: BlDetailEntity[],
-  ) {
-    const queryRunner = this.myposConnection.createQueryRunner();
-
-    // const posNo = createRtHeaderDto.pos_no || '1';
-    // const warehouseCode = createRtHeaderDto.warehouse_code;
-
-    try {
-      await queryRunner.connect();
-      await queryRunner.startTransaction();
-
-      const prepareCreateRtHeaderDto = await this.prepareCreateRtHeader(
-        createRtHeaderDto,
-        saleOrderHeader,
-        saleOrderChildren,
-      );
-
-      const createRtHeader = await queryRunner.manager.insert(
-        RtHeaderEntity,
-        prepareCreateRtHeaderDto,
-      );
-
-      const { rth_pid } = createRtHeader.generatedMaps[0];
-
-      if (!rth_pid) {
-        throw new InternalServerErrorException('something wrong header id');
-      }
-
-      const getRtHeader = await queryRunner.manager.findOneOrFail(RtHeaderEntity, {
-        rth_pid: rth_pid,
-      });
-
-      const prepareRtDetail = await this.prepareCreateRtDetail(saleOrderChildren, getRtHeader);
-
-      await queryRunner.manager.insert(RtDetailEntity, prepareRtDetail);
-
-      const getRtDetail = await queryRunner.manager.find(RtDetailEntity, {
-        rth_pid: rth_pid,
-      });
-
-      await queryRunner.commitTransaction();
-
-      return { ...getRtHeader, items: getRtDetail };
-    } catch (error) {
-      this.logger.error(error.code);
-      await queryRunner.rollbackTransaction();
-      throw new InternalServerErrorException('something wrong');
-    } finally {
-      this.logger.log('end process create order return');
-      await queryRunner.release();
-    }
   }
 
   async updateOrderSaleDetail(orderSaleDetailId: number, updateBlDetailDto: UpdateBlDetailDto) {

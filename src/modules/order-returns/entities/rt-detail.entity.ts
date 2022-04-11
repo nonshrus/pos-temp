@@ -1,20 +1,15 @@
 import { ItemUnitEntity } from 'src/modules/items/entities/item-unit.entity';
 import { ItemEntity } from 'src/modules/items/entities/item.entity';
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { RtHeaderEntity } from './rt-header.entity';
 
 @Entity('rt_detail')
 export class RtDetailEntity {
-  @PrimaryGeneratedColumn()
-  rtd_pid: number; //		bigint		not null  auto_increment,	-- New Increment [PK]
-  @Column()
-  rth_pid: number; //		bigint		null,				-- Link rt_header [FK]
-
-  @Column()
+  @PrimaryColumn()
   rtno: string; //  			varchar (20) 	null,				-- เลขที่ใบรับคืน
-  @Column()
+  @PrimaryColumn()
   iprod: string; //  		varchar (20) 	null,				-- รหัสสินค้า (item)
-  @Column()
+  @PrimaryColumn()
   rtserlno: string; //  		varchar (6) 	null,				-- Line No Sequence ("###")
 
   @Column({ type: 'decimal', precision: 10, scale: 2, default: 0.0 })
@@ -54,11 +49,11 @@ export class RtDetailEntity {
   rtd_link: string; //		char (1)	null default 'N',			-- Status Link To Odoo
 
   @ManyToOne((type) => RtHeaderEntity)
-  @JoinColumn({ name: 'rth_pid', referencedColumnName: 'rth_pid' })
+  @JoinColumn({ name: 'rtno', referencedColumnName: 'rtno' })
   header?: RtHeaderEntity;
 
   @ManyToOne((type) => RtHeaderEntity, (rtHeader) => rtHeader.items)
-  @JoinColumn({ name: 'rth_pid', referencedColumnName: 'rth_pid' })
+  @JoinColumn({ name: 'rtno', referencedColumnName: 'rtno' })
   rt_header?: RtHeaderEntity;
 
   @ManyToOne((type) => ItemEntity)
