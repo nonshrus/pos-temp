@@ -31,8 +31,12 @@ export class TaxInvoicesController {
   }
 
   @Get('/:tax_invoice_no')
-  async getOneTaxInvoices(@Param('tax_invoice_no') taxInvoiceNo: string) {
+  async getTaxInvoice(@Param('tax_invoice_no') taxInvoiceNo: string) {
     const tax_invoice = await this.invoicesService.getOneTaxInvoiceBySono(taxInvoiceNo);
+
+    if (!tax_invoice) {
+      throw new NotFoundException(`Not found ${taxInvoiceNo}`);
+    }
 
     return {
       data: tax_invoice,
