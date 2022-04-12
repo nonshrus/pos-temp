@@ -13,7 +13,7 @@ export class ConfigurationController {
 
   @Get('/current')
   async getLastConfiguration() {
-    this.logger.log('current configuration');
+    this.logger.log('Get Current Configuration');
     return this.configurationService.getLastConfiguration();
   }
 
@@ -22,13 +22,7 @@ export class ConfigurationController {
     @Param('con_code') con_code: string,
     @Body() updateConfigurationDto: UpdateConfigurationDto,
   ) {
-    this.logger.log('update configuration ' + con_code);
-    this.logger.log(
-      'update configuration body ' + JSON.stringify(updateConfigurationDto),
-    );
-    return this.configurationService.updateConfiguration(
-      con_code,
-      updateConfigurationDto,
-    );
+    this.logger.log('Change Configuration ' + con_code, { updateConfigurationDto });
+    return this.configurationService.updateConfiguration(con_code, updateConfigurationDto);
   }
 }

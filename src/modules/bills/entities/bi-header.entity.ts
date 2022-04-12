@@ -1,12 +1,9 @@
-import { Column, Entity, JoinColumn, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, OneToMany, PrimaryColumn } from 'typeorm';
 import { BiDetailEntity } from './bi-detail.entity';
 
 @Entity('bi_header')
 export class BiHeaderEntity {
-  @PrimaryGeneratedColumn()
-  bih_pid: number; //		bigint		not null  auto_increment,	-- New Increment [PK]
-
-  @Column({ type: 'varchar', length: 20 })
+  @PrimaryColumn({ type: 'varchar', length: 20 })
   bino: string; //  		varchar (20) 	null,				-- เลขที่ใบบิล VAT (BIwwwc-yymmdd-nnnn)
   @Column({ type: 'datetime' })
   bidate: string; //  		datetime 	null,				-- วันที่ใบบิล VAT (yyyy-mm-dd 00:00:00)

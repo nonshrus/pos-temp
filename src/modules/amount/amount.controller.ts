@@ -1,4 +1,4 @@
-import { Controller, Logger, Get, Query, Param } from '@nestjs/common';
+import { Controller, Logger, Get, Query } from '@nestjs/common';
 import { AmountService } from './amount.service';
 import { BaseOptionParam } from 'src/common/query';
 
@@ -9,12 +9,9 @@ export class AmountController {
   constructor(private amountService: AmountService) {}
 
   @Get('/')
-  async getAllBlHeader(
-    @Query('limit') limit: string,
-    @Query('offset') offset: string,
-  ) {
+  async getAllAmounts(@Query('limit') limit: string, @Query('offset') offset: string) {
     const option: BaseOptionParam = { take: +limit || 100, skip: +offset || 0 };
-    const amounts = await this.amountService.getAllAmount(option);
+    const amounts = await this.amountService.getAllAmounts(option);
     return {
       amounts: amounts,
     };

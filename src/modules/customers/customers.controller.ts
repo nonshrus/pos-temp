@@ -4,9 +4,6 @@ import {
   Controller,
   Delete,
   Get,
-  HttpCode,
-  HttpException,
-  InternalServerErrorException,
   Logger,
   NotFoundException,
   Param,
@@ -41,24 +38,32 @@ export class CustomersController {
     const initQueryOffset = 0;
     let initQuerySort = 'ASC';
     let initQuerySortField = 'cstname';
-    
-    if (query.order){
-     const order = query.order.split(":");
-     initQuerySort = order[1].toUpperCase()
-     initQuerySortField = order[0];
+
+    if (query.order) {
+      const order = query.order.split(':');
+      initQuerySort = order[1].toUpperCase();
+      initQuerySortField = order[0];
     }
-   
+
     const option: BaseOptionParam = {
       skip: +query.offset || initQueryOffset,
       take: +query.limit || initQueryLimit,
       order: {
         [initQuerySortField]: initQuerySort,
-        cstmemdate: 'DESC'
-      }
+        cstmemdate: 'DESC',
+      },
     };
     this.logger.log(option.order);
-   
-    this.logger.log('get all customer offset ' + option.skip + ' limit ' + option.take + ' item' + option.order + ' order');
+
+    this.logger.log(
+      'get all customer offset ' +
+        option.skip +
+        ' limit ' +
+        option.take +
+        ' item' +
+        option.order +
+        ' order',
+    );
     const [allCustomers] = await Promise.all([this.customersService.getAllCustomers(option)]);
     const countCustomers = allCustomers.length;
     return { total: countCustomers, customers: allCustomers };
@@ -90,23 +95,22 @@ export class CustomersController {
     @Query() query: QueryAllCustomers,
     @Query('filter') filter: string,
   ) {
-
     let initQuerySort = 'ASC';
     let initQuerySortField = 'cstname';
-    
-    if (query.order){
-      const order = query.order.split(":");
-      initQuerySort = order[1].toUpperCase()
+
+    if (query.order) {
+      const order = query.order.split(':');
+      initQuerySort = order[1].toUpperCase();
       initQuerySortField = order[0];
-     }
+    }
 
     const option: BaseOptionParam = {
       take: +query.limit || 10,
       skip: +query.offset || 0,
       order: {
-        ['customer.'+initQuerySortField]: initQuerySort,
-        cstmemdate: 'DESC'
-      }
+        ['customer.' + initQuerySortField]: initQuerySort,
+        cstmemdate: 'DESC',
+      },
     };
 
     if (q) {
@@ -130,8 +134,8 @@ export class CustomersController {
     }
 
     if (owner_code) {
-        const customers = await this.customersService.searchCustomersByOwnerCode(owner_code, option);
-        return { customers: customers };
+      const customers = await this.customersService.searchCustomersByOwnerCode(owner_code, option);
+      return { customers: customers };
     }
 
     if (phone_no) {

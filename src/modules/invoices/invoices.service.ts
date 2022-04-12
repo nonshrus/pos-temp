@@ -27,29 +27,22 @@ export class InvoicesService {
   private logger = new Logger(InvoicesService.name);
 
   constructor(
-    private myposConnection: Connection,
-    private blHeaderRepository: BlHeaderRepository,
-    private blDetailRepository: BlDetailRepository,
-    private biHeaderRepository: BiHeaderRepository,
-    private biDetailRepository: BiDetailRepository,
-    private runningService: RunningService,
+    private readonly myposConnection: Connection,
+    private readonly biHeaderRepository: BiHeaderRepository,
+    private readonly biDetailRepository: BiDetailRepository,
+    private readonly runningService: RunningService,
   ) {}
 
   getAllTaxInvoice({ skip, take } = { skip: 0, take: 10 }) {
     return this.biHeaderRepository.find({
       skip,
       take,
-      order: { bino: 'DESC' },
+      order: { bidate: 'DESC' },
     });
   }
 
   getAllItemTaxInvoice() {
     return this.biDetailRepository.find();
-  }
-
-  getOneTaxInvoice(texInvoiceId: number) {
-    const params = { bih_pid: texInvoiceId };
-    return this.biHeaderRepository.findOne(params);
   }
 
   getOneTaxInvoiceBySono(bino: string) {
@@ -60,11 +53,6 @@ export class InvoicesService {
   getTaxInvoiceItems(taxInvoiceNo: string) {
     const params = { bino: taxInvoiceNo };
     return this.biDetailRepository.find(params);
-  }
-
-  getOneItemTaxInvoice(itemTexInvoiceId: number) {
-    const params = { bid_pid: itemTexInvoiceId };
-    return this.biDetailRepository.findOne(params);
   }
 
   async countTaxInvoiceByWHSCode(

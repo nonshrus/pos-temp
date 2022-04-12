@@ -1,15 +1,12 @@
 import { CustomerBranchEntity } from 'src/modules/customers/entities/customer-branch.entity';
 import { CustomerEntity } from 'src/modules/customers/entities/customer.entity';
 import { WarehouseEntity } from 'src/modules/warehouses/entities/warehouse.entity';
-import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryColumn } from 'typeorm';
 import { RtDetailEntity } from './rt-detail.entity';
 
 @Entity('rt_header')
 export class RtHeaderEntity {
-  @PrimaryGeneratedColumn()
-  rth_pid: number; //		bigint		not null  auto_increment,	-- New Increment [PK]
-
-  @Column({ unique: true })
+  @PrimaryColumn()
   rtno: string; //  			varchar (20) 	null,				-- เลขที่ใบรับคืน/ลดหนี้ (RTwwwc-yymmdd-nnnn)
   @Column()
   rtdate: string; //  		datetime 	null,				-- วันที่ใบรับคืน/ลดหนี้ (yyyy-mm-dd 00:00:00)
@@ -61,12 +58,8 @@ export class RtHeaderEntity {
   @Column({ default: 'N' })
   rth_link: string; //		char (1)	null default 'N',			-- Status Link To Odoo
 
-  @OneToMany((type) => RtDetailEntity, (rtDetail) => rtDetail.header)
-  @JoinColumn({ name: 'rth_pid', referencedColumnName: 'rth_pid' })
-  childs?: RtDetailEntity[];
-
   @OneToMany((type) => RtDetailEntity, (rtDetail) => rtDetail.rt_header)
-  @JoinColumn({ name: 'rth_pid', referencedColumnName: 'rth_pid' })
+  @JoinColumn({ name: 'rtno', referencedColumnName: 'rtno' })
   items?: RtDetailEntity[];
 
   @ManyToOne((type) => CustomerEntity)

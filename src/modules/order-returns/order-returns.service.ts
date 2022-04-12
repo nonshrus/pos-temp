@@ -40,7 +40,11 @@ export class OrderReturnsService {
   ) {}
 
   async getAllOrderReturn(option: GetAllOrderReturnQuery = { limit: 100, offset: 0 }) {
-    const { offset, limit, date, pos_no, warehouse_code, status } = option;
+    const { offset, limit, page, pageSize, date, pos_no, warehouse_code, status } = option;
+
+    const _offset = (page && (page - 1) * pageSize) || offset;
+    const _limit = pageSize || limit;
+
     const queryBuilder = this.rtHeaderRepository.createQueryBuilder('rt');
     // queryBuilder.select();
     queryBuilder.leftJoinAndSelect('rt.items', 'i');
@@ -60,9 +64,9 @@ export class OrderReturnsService {
     if (date) {
       queryBuilder.andWhere({ rtdate: DateHelper.getDateTimeFormat00(new Date(date)) });
     }
-    // queryBuilder.orderBy({ rtno: 'DESC' });
-    queryBuilder.skip(offset);
-    queryBuilder.take(limit);
+    queryBuilder.orderBy('rt.rtdate', 'DESC');
+    queryBuilder.skip(_offset);
+    queryBuilder.take(_limit);
 
     const result = await queryBuilder.getMany();
 
@@ -121,14 +125,18 @@ export class OrderReturnsService {
           }),
     ]);
 
+    if (!returnResponse) {
+      throw new ForbiddenException(`Return Not found ${returnNo}`);
+    }
+
     const [warehouse] = await Promise.all([
       queryRunner
         ? queryRunner.manager.findOne(WarehouseEntity, {
-            where: { wmwhs: returnResponse.rttowhs },
+            where: { wmwhs: returnResponse?.rttowhs },
             relations: ['tambon', 'amphur', 'province'],
           })
         : this.myposConnection.manager.findOne(WarehouseEntity, {
-            where: { wmwhs: returnResponse.rttowhs },
+            where: { wmwhs: returnResponse?.rttowhs },
             relations: ['tambon', 'amphur', 'province'],
           }),
     ]);
@@ -216,7 +224,7 @@ export class OrderReturnsService {
     const sumQtyInOrder = await queryRunner.manager
       .createQueryBuilder(RtDetailEntity, 'rtd')
       .select('SUM(rtd.rtqty)', 'sum_qty')
-      .leftJoin('rt_header', 'rth', 'rth.rth_pid = rtd.rth_pid')
+      .leftJoin('rt_header', 'rth', 'rth.rtno = rtd.rtno')
       .where('rth.rtsono = :rtsono', { rtsono: sono })
       .andWhere('rtd.iprod = :barcode', { barcode: barcode })
       // .andWhere('rtd.rtlinetype = :line_type', { line_type: 'R' })
@@ -227,146 +235,6 @@ export class OrderReturnsService {
     this.logger.log({ ...sumQtyInOrder });
 
     return sumQtyInOrder?.sum_qty || 0;
-  }
-
-  async updateOrderReturnWithTransaction(
-    orderReturnId: number,
-    updateRtHeaderItemsDto: UpdateRtHeaderItemsDto,
-  ) {
-    const { items, childs, ...orderReturnHeader } = updateRtHeaderItemsDto;
-    const queryRunner = this.myposConnection.createQueryRunner();
-    try {
-      await queryRunner.connect();
-      await queryRunner.startTransaction();
-
-      const [orderReturn, orderReturnDetails] = await Promise.all([
-        this.getOneOrderReturn(orderReturnId),
-        this.getAllDetailOrderReturn(orderReturnId),
-      ]);
-
-      if (!orderReturn) {
-        throw new NotFoundException('not found order return by id ' + orderReturnId);
-      }
-
-      const prepareOrderReturnDetailsFromDB = [...orderReturnDetails];
-
-      const updateReturnDetail = prepareOrderReturnDetailsFromDB.map(async (itemFormDb) => {
-        // อัพเดตของใหม่ ถ้ามี
-        if (items && items.length > 0) {
-          this.logger.log('have new items');
-          const getItemForUpdate = items.find((i) => {
-            return i.rtd_pid == itemFormDb.rtd_pid;
-          });
-          const { rtd_pid, rtd_link } = getItemForUpdate;
-          const prepareParams = this.calculateQtyAndAmount(itemFormDb, getItemForUpdate);
-          await queryRunner.manager.update(RtDetailEntity, { rtd_pid: rtd_pid }, prepareParams);
-        } else {
-          this.logger.log('not have new items');
-          // อัพเดต สเตตัส
-          await queryRunner.manager.update(
-            RtDetailEntity,
-            { rtd_pid: itemFormDb.rtd_pid },
-            itemFormDb,
-          );
-        }
-      });
-
-      await Promise.all(updateReturnDetail);
-
-      const updateOrderReturn = { ...orderReturn, ...orderReturnHeader };
-      const responseUpdate = await queryRunner.manager.save(RtHeaderEntity, updateOrderReturn);
-      const getOrderReturnLastAfterUpdate = await queryRunner.manager.findOne(
-        RtHeaderEntity,
-        {
-          rth_pid: responseUpdate.rth_pid,
-        },
-        {
-          relations: [
-            'items',
-            'warehouse',
-            'warehouse.tambon',
-            'warehouse.amphur',
-            'warehouse.province',
-          ],
-        },
-      );
-
-      await queryRunner.commitTransaction();
-
-      return getOrderReturnLastAfterUpdate;
-    } catch (error) {
-      this.logger.error({ ...error });
-      await queryRunner.rollbackTransaction();
-      throw new HttpException(
-        {
-          status: error.status,
-          message: error.message,
-        },
-        error.status,
-      );
-    } finally {
-      this.logger.log('update order return end process');
-      await queryRunner.release();
-    }
-  }
-
-  async updateOrderReturnDetail(orderReturnDetailId: number, updateRtDetailDto: UpdateRtDetailDto) {
-    this.logger.log(`Update ${orderReturnDetailId}`);
-    const queryRunner = this.myposConnection.createQueryRunner();
-    try {
-      await queryRunner.connect();
-      await queryRunner.startTransaction();
-
-      const orderReturnDetail = await queryRunner.manager.findOneOrFail(RtDetailEntity, {
-        where: { rtd_pid: orderReturnDetailId },
-      });
-
-      if (!orderReturnDetail) {
-        throw new NotFoundException('Id wrong');
-      }
-
-      let prepareParams = { ...orderReturnDetail, ...updateRtDetailDto };
-
-      if (updateRtDetailDto.rtqty) {
-        prepareParams = this.calculateQtyAndAmount(orderReturnDetail, updateRtDetailDto);
-      }
-
-      const responseUpdate = await queryRunner.manager.save(RtDetailEntity, prepareParams);
-
-      // ! ยกเลิก 20210914 อัพเดตขึ้น bl_detail ได้จาก ปิด order เท่านั้น
-      // if (updateRtDetailDto.rtd_link === 'U') {
-      //   await this.updateOrderSaleDetailWithQueryRunner(
-      //     queryRunner,
-      //     responseUpdate.rth_pid,
-      //     orderReturnDetail.iprod,
-      //     responseUpdate.rtqty,
-      //   );
-      // }
-
-      const getOrderReturnDetailLastAfterUpdate = await queryRunner.manager.findOne(
-        RtDetailEntity,
-        {
-          rtd_pid: responseUpdate.rtd_pid,
-        },
-      );
-
-      await queryRunner.commitTransaction();
-
-      return getOrderReturnDetailLastAfterUpdate;
-    } catch (error) {
-      this.logger.error({ ...error });
-      await queryRunner.rollbackTransaction();
-      throw new HttpException(
-        {
-          status: error.status,
-          message: error.message,
-        },
-        error.status,
-      );
-    } finally {
-      this.logger.log('update order return detail end process');
-      await queryRunner.release();
-    }
   }
 
   async updateReturn(returnNo: string, updateReturnDto: UpdateReturnDto) {
@@ -789,7 +657,7 @@ export class OrderReturnsService {
       }),
       queryRunner.manager.find(RtDetailEntity, {
         where: { rtno: returnNo },
-        select: ['iprod', 'rtno', 'rtlinetype', 'untcode', 'untconv'],
+        select: ['rtno', 'iprod', 'rtlinetype', 'untcode', 'untconv'],
       }),
     ]);
 

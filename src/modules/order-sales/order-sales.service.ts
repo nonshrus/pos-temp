@@ -1072,11 +1072,6 @@ export class OrderSalesService {
 
       this.logger.log('New total amount -> ' + nextTotalAmount);
 
-      // await queryRunner.commitTransaction();
-
-      // await queryRunner.startTransaction();
-      // await this.reSequenceLineItem(orderNo, queryRunner);
-
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
         BlHeaderEntity,
         {
@@ -1468,10 +1463,9 @@ export class OrderSalesService {
         const qty = parseFloat(initialRtQty) * parseFloat(item.untconv);
 
         const createOrderReturnLine: Partial<RtDetailEntity> = {
-          rth_pid: newOrderReturn.rth_pid, // rt_header [FK]
           rtno: newOrderReturn.rtno, // เลขที่ใบรับคืน
-          iprod: item.iprod, // รหัสสินค้า (item)
           rtserlno: rtserlno, //  Line No Sequence ("###")
+          iprod: item.iprod, // รหัสสินค้า (item)
           rtqty: initialRtQty, //  		จำนวนรับคืน ตามหน่วยขาย
           rtpricunit: item.sopricunit, //  		ราคาขาย/หน่วยขาย
           rtpricdisc: item.sopricdisc, //		ส่วนลด/หน่วยขาย (ส่วนลดเป็นบาท)

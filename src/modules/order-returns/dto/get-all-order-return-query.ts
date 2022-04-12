@@ -10,6 +10,14 @@ export class GetAllOrderReturnQuery {
   @Type(() => Number)
   offset?: number;
 
+  @IsInt()
+  @Type(() => Number)
+  page?: number;
+
+  @IsInt()
+  @Type(() => Number)
+  pageSize?: number;
+
   @IsString()
   @Type(() => String)
   pos_no?: string;

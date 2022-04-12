@@ -1,18 +1,13 @@
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { BiHeaderEntity } from './bi-header.entity';
 
 @Entity('bi_detail')
 export class BiDetailEntity {
-  @PrimaryGeneratedColumn()
-  bid_pid: number; //		bigint		not null  auto_increment,	-- New Increment [PK]
-  @Column()
-  bih_pid: number; //		bigint		null,				-- Link bi_header [FK]
-  // --
-  @Column({ type: 'varchar', length: 20 })
+  @PrimaryColumn({ type: 'varchar', length: 20 })
   bino: string; //  		varchar (20) 	null,				-- เลขที่ใบ VAT
-  @Column({ type: 'varchar', length: 20 })
+  @PrimaryColumn({ type: 'varchar', length: 20 })
   iprod: string; //  		varchar (20) 	null,				-- รหัสสินค้า (item)
-  @Column({ type: 'varchar', length: 6 })
+  @PrimaryColumn({ type: 'varchar', length: 6 })
   biserlno: string; //  		varchar (6) 	null,				-- Line No Sequence ("###")
   // --
   @Column({ type: 'decimal', precision: 10, scale: 2, default: '0.00' })
