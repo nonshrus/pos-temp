@@ -26,6 +26,7 @@ import { UpdateReturnDto } from './dto';
 import { WarehouseEntity } from '../warehouses/entities/warehouse.entity';
 import { ProductsService } from '../products/products.service';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
+import { CustomerBranchEntity, CustomerEntity } from '../customers/entities';
 
 @Injectable()
 export class OrderReturnsService {
@@ -129,7 +130,7 @@ export class OrderReturnsService {
       throw new ForbiddenException(`Return Not found ${returnNo}`);
     }
 
-    const [warehouse] = await Promise.all([
+    const [warehouse, customer, customerBranch] = await Promise.all([
       queryRunner
         ? queryRunner.manager.findOne(WarehouseEntity, {
             where: { wmwhs: returnResponse?.rttowhs },
@@ -138,6 +139,26 @@ export class OrderReturnsService {
         : this.myposConnection.manager.findOne(WarehouseEntity, {
             where: { wmwhs: returnResponse?.rttowhs },
             relations: ['tambon', 'amphur', 'province'],
+          }),
+      queryRunner
+        ? queryRunner.manager.findOne(CustomerEntity, {
+            where: { cstcode: returnResponse?.cstcode },
+            select: ['cstcode', 'cstname', 'csttype'],
+            relations: ['title'],
+          })
+        : this.myposConnection.manager.findOne(CustomerEntity, {
+            where: { cstcode: returnResponse?.cstcode },
+            select: ['cstcode', 'cstname', 'csttype'],
+            relations: ['title'],
+          }),
+      queryRunner
+        ? queryRunner.manager.findOne(CustomerBranchEntity, {
+            where: { cstcode: returnResponse?.cstcode, cstbcode: returnResponse?.cstbcode },
+            select: ['cstcode', 'cstbcode', 'cstbname'],
+          })
+        : this.myposConnection.manager.findOne(CustomerBranchEntity, {
+            where: { cstcode: returnResponse?.cstcode, cstbcode: returnResponse?.cstbcode },
+            select: ['cstcode', 'cstbcode', 'cstbname'],
           }),
     ]);
 
@@ -152,7 +173,13 @@ export class OrderReturnsService {
       }),
     );
 
-    const result = { ...returnResponse, warehouse: warehouse, items: itemsWithProduct };
+    const result = {
+      ...returnResponse,
+      customer: customer,
+      customer_branch: customerBranch,
+      warehouse: warehouse,
+      items: itemsWithProduct,
+    };
 
     return result;
   }

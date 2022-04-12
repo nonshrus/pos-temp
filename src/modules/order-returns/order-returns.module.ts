@@ -24,5 +24,6 @@ import { ProductsModule } from '../products/products.module';
   ],
   controllers: [OrderReturnsController],
   providers: [OrderReturnsService],
+  exports: [OrderReturnsService],
 })
 export class OrderReturnsModule {}
