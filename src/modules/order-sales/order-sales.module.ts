@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
 import { CustomersModule } from '../customers/customers.module';
 import { InvoicesModule } from '../invoices/invoices.module';
+import { OrderReturnsModule } from '../order-returns/order-returns.module';
 import { RunningModule } from '../running/running.module';
 import { UsersModule } from '../users/users.module';
 import { WarehousesModule } from '../warehouses/warehouses.module';
@@ -18,6 +19,7 @@ import { VatService } from './vat.service';
     InvoicesModule,
     WarehousesModule,
     UsersModule,
+    OrderReturnsModule,
   ],
   controllers: [OrderSalesController],
   providers: [OrderSalesService, VatService],

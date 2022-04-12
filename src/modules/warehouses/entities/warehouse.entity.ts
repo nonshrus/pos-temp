@@ -62,9 +62,6 @@ export class WarehouseEntity {
   @Column()
   wmdiscount_bill: string; //	char (1)	null default 'N'		-- ส่วนลด ท้ายบิล
 
-
-
-
   @ManyToOne((type) => TambonEntity)
   @JoinColumn({ name: 'tmbn_code', referencedColumnName: 'tmbn_code' })
   tambon?: TambonEntity;

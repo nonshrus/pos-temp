@@ -41,6 +41,7 @@ import { DiscountBillPeriodEntity } from '../coupons/entities/discount-bill-peri
 import { PromotionDateEntityV2 } from '../promotions/entities/promotion-date-v2.entity';
 import { WarehousesService } from '../warehouses/warehouses.service';
 import { UsersService } from '../users/users.service';
+import { OrderReturnsService } from '../order-returns/order-returns.service';
 
 @Injectable()
 export class OrderSalesService {
@@ -53,6 +54,7 @@ export class OrderSalesService {
     private readonly customersService: CustomersService,
     private readonly warehousesService: WarehousesService,
     private readonly usersService: UsersService,
+    private readonly orderReturnService: OrderReturnsService,
     private readonly vatService: VatService,
   ) {}
 
@@ -1483,12 +1485,14 @@ export class OrderSalesService {
         return createOrderReturnLine;
       });
 
-      const lines = await queryRunner.manager.save(RtDetailEntity, newOrderReturnLines);
+      await queryRunner.manager.save(RtDetailEntity, newOrderReturnLines);
 
-      const response = {
-        ...newOrderReturn,
-        items: lines,
-      };
+      const returnList = await this.orderReturnService.getReturnWithItems(
+        newOrderReturn.rtno,
+        queryRunner,
+      );
+
+      const response = returnList;
 
       await queryRunner.commitTransaction();
       return response;
@@ -1510,7 +1514,7 @@ export class OrderSalesService {
       throw new InternalServerErrorException('Something wrong');
     } finally {
       await queryRunner.release();
-      this.logger.log('--> end process <-- Return order' + orderNo);
+      this.logger.log('--> end process <-- Return order ' + orderNo);
     }
   }
 
