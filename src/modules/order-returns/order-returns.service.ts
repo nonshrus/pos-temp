@@ -40,7 +40,11 @@ export class OrderReturnsService {
   ) {}
 
   async getAllOrderReturn(option: GetAllOrderReturnQuery = { limit: 100, offset: 0 }) {
-    const { offset, limit, date, pos_no, warehouse_code, status } = option;
+    const { offset, limit, page, pageSize, date, pos_no, warehouse_code, status } = option;
+
+    const _offset = (page && (page - 1) * pageSize) || offset;
+    const _limit = pageSize || limit;
+
     const queryBuilder = this.rtHeaderRepository.createQueryBuilder('rt');
     // queryBuilder.select();
     queryBuilder.leftJoinAndSelect('rt.items', 'i');
@@ -60,9 +64,9 @@ export class OrderReturnsService {
     if (date) {
       queryBuilder.andWhere({ rtdate: DateHelper.getDateTimeFormat00(new Date(date)) });
     }
-    // queryBuilder.orderBy({ rtno: 'DESC' });
-    queryBuilder.skip(offset);
-    queryBuilder.take(limit);
+    queryBuilder.orderBy('rt.rtdate', 'DESC');
+    queryBuilder.skip(_offset);
+    queryBuilder.take(_limit);
 
     const result = await queryBuilder.getMany();
 
@@ -220,7 +224,7 @@ export class OrderReturnsService {
     const sumQtyInOrder = await queryRunner.manager
       .createQueryBuilder(RtDetailEntity, 'rtd')
       .select('SUM(rtd.rtqty)', 'sum_qty')
-      .leftJoin('rt_header', 'rth', 'rth.rth_pid = rtd.rth_pid')
+      .leftJoin('rt_header', 'rth', 'rth.rtno = rtd.rtno')
       .where('rth.rtsono = :rtsono', { rtsono: sono })
       .andWhere('rtd.iprod = :barcode', { barcode: barcode })
       // .andWhere('rtd.rtlinetype = :line_type', { line_type: 'R' })
@@ -653,7 +657,7 @@ export class OrderReturnsService {
       }),
       queryRunner.manager.find(RtDetailEntity, {
         where: { rtno: returnNo },
-        select: ['iprod', 'rtno', 'rtlinetype', 'untcode', 'untconv'],
+        select: ['rtno', 'iprod', 'rtlinetype', 'untcode', 'untconv'],
       }),
     ]);
 
