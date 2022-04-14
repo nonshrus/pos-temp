@@ -1413,11 +1413,6 @@ export class OrderSalesService {
       const rtdisc = Math.round(
         (parseFloat(foundOrder.sodisc) / parseFloat(foundOrder.soamount)) * rtamount,
       );
-      // const rtdisc = foundOrderItems.reduce((sum, saleOrder) => {
-      //   const discount = 0.0;
-      //   // const discount = +saleOrder.sopricdisc;
-      //   return sum + discount;
-      // }, 0.0);
       // C
       //-- ยอดหลังหักส่วนลด (C = A - B)
       const rtafterdisc = Math.round(rtamount - rtdisc);
