@@ -130,7 +130,7 @@ export class OrderReturnsService {
       throw new ForbiddenException(`Return Not found ${returnNo}`);
     }
 
-    const [warehouse, customer, customerBranch] = await Promise.all([
+    const [warehouse, customer, customerBranch, bill] = await Promise.all([
       queryRunner
         ? queryRunner.manager.findOne(WarehouseEntity, {
             where: { wmwhs: returnResponse?.rttowhs },
@@ -160,6 +160,15 @@ export class OrderReturnsService {
             where: { cstcode: returnResponse?.cstcode, cstbcode: returnResponse?.cstbcode },
             select: ['cstcode', 'cstbcode', 'cstbname'],
           }),
+      queryRunner
+        ? queryRunner.manager.findOne(BlDetailEntity, {
+            where: { sono: returnResponse?.rtsono },
+            select: ['sono', 'soqty', 'retqty'],
+          })
+        : this.myposConnection.manager.findOne(BlDetailEntity, {
+            where: { sono: returnResponse?.rtsono },
+            select: ['sono', 'soqty', 'retqty'],
+          }),
     ]);
 
     const itemsWithProduct = await Promise.all(
@@ -177,6 +186,7 @@ export class OrderReturnsService {
       ...returnResponse,
       customer: customer,
       customer_branch: customerBranch,
+      bill: bill,
       warehouse: warehouse,
       items: itemsWithProduct,
     };
