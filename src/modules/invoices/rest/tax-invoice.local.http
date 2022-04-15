@@ -4,7 +4,7 @@
 ### get list tax invoices
 GET {{hostname}}/tax_invoices
 ### get tax invoices by no
-GET {{hostname}}/tax_invoices/BI9912-220322-0012
+GET {{hostname}}/tax_invoices/BI9911-220415-0002
 ### get items tax invoices by no
 GET {{hostname}}/tax_invoices/BI9912-220322-0012/items
 ### create tax invoices
