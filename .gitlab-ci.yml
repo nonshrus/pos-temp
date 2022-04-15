@@ -7,6 +7,7 @@ variables:
   IMAGE_TAG_TESTING: $CI_REGISTRY_IMAGE:1.0.1
   IMAGE_TAG: $CI_REGISTRY_IMAGE:latest
   APP_CONTAINER_NAME: tuenjai_service_pos
+  SERVICE_NAME: service_pos_dev_api
 
 build_testing:
   stage: build
@@ -46,7 +47,7 @@ deploy_testing:
     # the built image is tagged locally with the commit SHA, and then pushed to
     # the GitLab registry
     - docker pull $IMAGE_TAG_TESTING
-    - docker service update --image $IMAGE_TAG $SERVICE_NAME --force
+    - docker service update --image $IMAGE_TAG_TESTING $SERVICE_NAME --force
     - docker rm $(docker ps -a -f status=exited -q) || true
     - docker image prune -f
   environment:
