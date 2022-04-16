@@ -14,6 +14,7 @@ import { BiDetailEntity } from '../bills/entities/bi-detail.entity';
 import { BiHeaderEntity } from '../bills/entities/bi-header.entity';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
+import { CustomersService } from '../customers/customers.service';
 import { CustomerBranchEntity, CustomerEntity } from '../customers/entities';
 import { ProductsService } from '../products/products.service';
 import { RunningService } from '../running/running.service';
@@ -34,6 +35,7 @@ export class InvoicesService {
     private readonly biDetailRepository: BiDetailRepository,
     private readonly productsService: ProductsService,
     private readonly warehousesService: WarehousesService,
+    private readonly customersService: CustomersService,
     private readonly runningService: RunningService,
   ) {}
 
@@ -135,15 +137,10 @@ export class InvoicesService {
             select: ['cstcode', 'cstname', 'csttype'],
             relations: ['title'],
           }),
-      queryRunner
-        ? queryRunner.manager.findOne(CustomerBranchEntity, {
-            where: { cstcode: invoiceResponse?.cstcode, cstbcode: invoiceResponse?.cstbcode },
-            select: ['cstcode', 'cstbcode', 'cstbname'],
-          })
-        : this.myposConnection.manager.findOne(CustomerBranchEntity, {
-            where: { cstcode: invoiceResponse?.cstcode, cstbcode: invoiceResponse?.cstbcode },
-            select: ['cstcode', 'cstbcode', 'cstbname'],
-          }),
+      this.customersService.getOneBranchesWithCustomerPublic(
+        invoiceResponse?.cstcode,
+        invoiceResponse?.cstbcode,
+      ),
     ]);
 
     const itemsWithProduct = await Promise.all(
