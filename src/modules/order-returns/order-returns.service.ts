@@ -49,7 +49,7 @@ export class OrderReturnsService {
     const queryBuilder = this.rtHeaderRepository.createQueryBuilder('rt');
     // queryBuilder.select();
     queryBuilder.leftJoinAndSelect('rt.items', 'i');
-    queryBuilder.leftJoin('i.item', 'product');
+    queryBuilder.leftJoin('i.product', 'product');
     queryBuilder.leftJoin('i.unit', 'unit');
     queryBuilder.addSelect('product.iprod');
     queryBuilder.addSelect('product.idesc');

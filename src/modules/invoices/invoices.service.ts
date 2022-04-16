@@ -54,7 +54,7 @@ export class InvoicesService {
     const queryBuilder = this.biHeaderRepository.createQueryBuilder('bi');
     // queryBuilder.select();
     queryBuilder.leftJoinAndSelect('bi.items', 'i');
-    queryBuilder.leftJoin('i.item', 'product');
+    queryBuilder.leftJoin('i.product', 'product');
     queryBuilder.leftJoin('i.unit', 'unit');
     queryBuilder.addSelect('product.iprod');
     queryBuilder.addSelect('product.idesc');
