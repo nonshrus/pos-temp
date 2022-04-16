@@ -58,6 +58,10 @@ export class RtDetailEntity {
 
   @ManyToOne((type) => ItemEntity)
   @JoinColumn({ name: 'iprod', referencedColumnName: 'iprod' })
+  product?: ItemEntity;
+
+  @ManyToOne((type) => ItemEntity)
+  @JoinColumn({ name: 'iprod', referencedColumnName: 'iprod' })
   item?: ItemEntity;
 
   @ManyToOne((type) => ItemUnitEntity)
