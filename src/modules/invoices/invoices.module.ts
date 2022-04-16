@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BlDetailRepository } from '../bills/repositories/bl-detail.repository';
 import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
+import { CustomersModule } from '../customers/customers.module';
 import { ProductsModule } from '../products/products.module';
 import { RunningOnlineRepository } from '../running/repositories/running-online.repository';
 import { RunningModule } from '../running/running.module';
@@ -23,6 +24,7 @@ import { TaxInvoicesController } from './tax-invoices.controller';
     ProductsModule,
     RunningModule,
     WarehousesModule,
+    CustomersModule,
   ],
   controllers: [TaxInvoicesController],
   providers: [InvoicesService],
