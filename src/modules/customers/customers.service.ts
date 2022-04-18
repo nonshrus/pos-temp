@@ -77,11 +77,14 @@ export class CustomersService {
       return queryRunner.manager.findOne(
         CustomerEntity,
         { cstcode: customerCode },
-        { select: ['cstcode', 'title_code', 'cstname', 'csttype'] },
+        {
+          select: ['cstcode', 'title_code', 'cstname', 'csttype', 'csttaxid'],
+          relations: ['title'],
+        },
       );
     return this.customerRepository.findOne(
       { cstcode: customerCode },
-      { select: ['cstcode', 'title_code', 'cstname', 'csttype'] },
+      { select: ['cstcode', 'title_code', 'cstname', 'csttype', 'csttaxid'], relations: ['title'] },
     );
   }
 

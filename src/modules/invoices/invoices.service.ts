@@ -125,18 +125,8 @@ export class InvoicesService {
     }
 
     const [warehouse, customer, customerBranch] = await Promise.all([
-      this.warehousesService.getWarehousePublic(invoiceResponse.bitowhs),
-      queryRunner
-        ? queryRunner.manager.findOne(CustomerEntity, {
-            where: { cstcode: invoiceResponse.cstcode },
-            select: ['cstcode', 'cstname', 'csttype'],
-            relations: ['title'],
-          })
-        : this.myposConnection.manager.findOne(CustomerEntity, {
-            where: { cstcode: invoiceResponse?.cstcode },
-            select: ['cstcode', 'cstname', 'csttype'],
-            relations: ['title'],
-          }),
+      this.warehousesService.getWarehousePublic(invoiceResponse?.bitowhs),
+      this.customersService.getOneCustomerPublic(invoiceResponse?.cstcode),
       this.customersService.getOneBranchesWithCustomerPublic(
         invoiceResponse?.cstcode,
         invoiceResponse?.cstbcode,
