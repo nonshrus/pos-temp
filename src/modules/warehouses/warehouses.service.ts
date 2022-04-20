@@ -45,7 +45,7 @@ export class WarehousesService {
       .leftJoin('whs.tambon', 'tambon')
       .addSelect(['amphur.ampr_code', 'amphur.ampr_name'])
       .leftJoin('whs.amphur', 'amphur')
-      .addSelect(['province.prvn_code', 'province.prvn_code'])
+      .addSelect(['province.prvn_code', 'province.prvn_name'])
       .leftJoin('whs.province', 'province')
       .andWhere({ wmwhs: warehouseCode })
       .getOne();
