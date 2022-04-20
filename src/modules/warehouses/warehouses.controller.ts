@@ -1,4 +1,4 @@
-import { Body, Param, Patch, Post, Put } from '@nestjs/common';
+import { Body, NotFoundException, Param, Patch, Post, Put } from '@nestjs/common';
 import { BadRequestException } from '@nestjs/common';
 import { Controller, Get, Logger, Query } from '@nestjs/common';
 import { WarehousesService } from './warehouses.service';
@@ -16,14 +16,14 @@ export class WarehousesController {
     const [allWarehouses] = await Promise.all([
       this.warehousesService.getAllWarehouses({ take: countAllWarehouse }),
     ]);
-    return { total: countAllWarehouse, warehouses: allWarehouses };
+    return { total: countAllWarehouse, data: allWarehouses };
   }
 
   @Get('/search')
   async searchWarehouses(@Query('q') q: string) {
     this.logger.log('search query ' + q);
     const warehouses = await this.warehousesService.searchWarehouseByCodeOrName(q);
-    return { warehouses: warehouses };
+    return { data: warehouses };
   }
 
   @Get('/:warehouse_code')
@@ -32,8 +32,12 @@ export class WarehousesController {
     if (warehouse_code.length !== 3) {
       throw new BadRequestException('warehouse code wrong');
     }
-    const warehouse = await this.warehousesService.getOneWarehouse(warehouse_code);
-    return warehouse;
+    const warehouse = await this.warehousesService.getWarehouse(warehouse_code);
+
+    if (!warehouse) {
+      throw new NotFoundException(`${warehouse_code} not found`);
+    }
+    return { data: warehouse };
   }
 
   @Post('/')
