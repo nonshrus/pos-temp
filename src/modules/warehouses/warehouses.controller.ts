@@ -22,9 +22,7 @@ export class WarehousesController {
   @Get('/search')
   async searchWarehouses(@Query('q') q: string) {
     this.logger.log('search query ' + q);
-    const warehouses = await this.warehousesService.searchWarehouseByCodeOrName(
-      q,
-    );
+    const warehouses = await this.warehousesService.searchWarehouseByCodeOrName(q);
     return { warehouses: warehouses };
   }
 
@@ -34,9 +32,7 @@ export class WarehousesController {
     if (warehouse_code.length !== 3) {
       throw new BadRequestException('warehouse code wrong');
     }
-    const warehouse = await this.warehousesService.getOneWarehouse(
-      warehouse_code,
-    );
+    const warehouse = await this.warehousesService.getOneWarehouse(warehouse_code);
     return warehouse;
   }
 

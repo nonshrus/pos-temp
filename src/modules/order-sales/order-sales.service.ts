@@ -443,7 +443,7 @@ export class OrderSalesService {
   }
 
   async createOrderItem(orderNo: string, createSaleOrderItemDto: CreateSaleOrderItemDto) {
-    const { sale_qty, unit_conversion, barcode } = createSaleOrderItemDto;
+    const { sale_qty, unit_conversion, barcode, line_type } = createSaleOrderItemDto;
 
     const queryRunner = this.myposConnection.createQueryRunner();
 
@@ -529,10 +529,33 @@ export class OrderSalesService {
         soqty: NumberHelper.numberFormat2digit(parseFloat(saleQty)),
         solineamt: NumberHelper.numberFormat2digit(itemAmount),
         soinserttime: DateHelper.getTime(),
+        solinetype: 'N',
       };
 
       if (isCustomerMember && isProductForMember) {
         paramsNewItem.solinetype = 'H';
+      }
+
+      /**
+       *
+       *
+       *  -- "N"= สินค้าที่ขายปกติ
+          -- "B"= สินค้าบุฟเฟต์
+          -- "D"= สินค้าลดราคา
+          -- "E"= สินค้าแลกซื้อ
+          -- "S"= สินค้าชุด/จับคู่
+       **/
+
+      const allowedTypes = ['N', 'D', 'E', 'S'];
+
+      if (allowedTypes.includes(line_type)) {
+        paramsNewItem.solinetype = line_type.toUpperCase();
+      }
+
+      const promotionAllowedLineTypes = ['B', 'M', 'P', 'X'];
+      const isLinePromotion = promotionAllowedLineTypes.includes(line_type) && saleWarehouse;
+      if (isLinePromotion) {
+        paramsNewItem.solinetype = line_type.toUpperCase();
       }
 
       const newSoLineAmount = parseFloat(paramsNewItem.solineamt);
