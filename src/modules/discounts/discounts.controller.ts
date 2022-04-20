@@ -1,4 +1,4 @@
-import { Controller, Get, Logger, Param } from '@nestjs/common';
+import { Controller, ForbiddenException, Get, Logger, Param } from '@nestjs/common';
 import { DiscountsService } from './discounts.service';
 
 @Controller('discounts')
@@ -15,7 +15,9 @@ export class DiscountsController {
     if (eventType?.trim() === 'coupon') {
       if (couponNo) {
         const coupon = await this.discountsService.getCustomerCouponByNo(couponNo);
-
+        if (!coupon) {
+          throw new ForbiddenException(`${couponNo} Not found`);
+        }
         return {
           data: coupon,
         };

@@ -42,7 +42,7 @@ export class PromotionsController {
       setChilds = await Promise.all(setChilds);
       setChilds = setChilds.shift();
     }
-    let member_price = {};
+    let member_price = null;
     if (discountsMember) {
       const productPrice = parseFloat(promotion.ipunit3);
       const discountPrice = Math.round(
