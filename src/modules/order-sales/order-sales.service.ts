@@ -990,33 +990,25 @@ export class OrderSalesService {
       });
       const duplicateBarcode = [...new Set(barcodes)];
 
+      const newItems = [];
       // Clean Item List Barcode
       // !FIXME: มาปรับ logic ใหม่
       const summaryQty = duplicateBarcode.map(async (barcode, nextSeqNoIndex) => {
         const items = await queryRunner.manager
           .createQueryBuilder(BlDetailEntity, 'bld')
-          .select('bld.iprod', 'iprod')
-          .addSelect('bld.sono', 'sono')
-          .addSelect('bld.soserlno', 'soserlno')
-          .addSelect('bld.untconv', 'untconv')
-          .addSelect('bld.sopricunit', 'sopricunit')
-          .addSelect('bld.untcode', 'untcode')
-          .addSelect('bld.solinetype', 'solinetype')
-          .addSelect('bld.sopricdisc', 'sopricdisc')
-          .addSelect('bld.soqty', 'soqty')
           .where('bld.sono = :order_no', {
             order_no: orderNo,
           })
           .andWhere('bld.iprod = :barcode', { barcode: barcode })
           .orderBy('bld.soserlno', 'ASC')
-          .getRawMany();
+          .getMany();
 
         const typeOfBarcode = items.map((item) => item.solinetype);
-        const unitCodeOfBarcode = items.map((item) => item.untcode);
+        // const unitCodeOfBarcode = items.map((item) => item.untcode);
         const allTypeOfBarcode = [...new Set(typeOfBarcode)];
-        const allUnitCodeOfBarcode = [...new Set(unitCodeOfBarcode)];
+        // const allUnitCodeOfBarcode = [...new Set(unitCodeOfBarcode)];
 
-        const computed = allTypeOfBarcode.map(async (type) => {
+        const computed = allTypeOfBarcode.map(async (type, nextSeqNoIndexType) => {
           // ถ้า type D ไม่ต้อง รวม type
           // if (type === 'D') {
           //   this.logger.log(' type of barcode is D not merge type');
@@ -1029,44 +1021,57 @@ export class OrderSalesService {
             0.0,
           );
 
-          const firstItemOrderNo = itemsSameTypes[0].sono;
-          const firstItemBarcode = itemsSameTypes[0].iprod;
-          const firstItemSeqNo = itemsSameTypes[0].soserlno;
           const untconv = itemsSameTypes[0].untconv;
           const sopricunit = itemsSameTypes[0].sopricunit;
           const sopricdisc = itemsSameTypes[0].sopricdisc;
           const soqty = sumQtySameType;
 
-          this.logger.log('items same type', { ...itemsSameTypes });
-          this.logger.log('item sum soqty ' + soqty);
-          const hasRemoveSameType = itemsSameTypes.length > 1;
-          if (hasRemoveSameType) {
-            const itemsToRemove = itemsSameTypes.filter((_, index) => index > 0);
-            this.logger.log(`ItemsToRemove: `, { ...itemsToRemove });
-            const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
-
-            await queryRunner.manager.delete(BlDetailEntity, {
-              sono: orderNo,
-              soserlno: In(itemSeqNosToRemove),
-            });
-          }
-
           const totalQty = parseFloat(soqty.toString()) * parseFloat(untconv);
           const lineAmount =
             parseFloat(soqty.toString()) * (parseFloat(sopricunit) - parseFloat(sopricdisc));
 
-          const prepareParams: Partial<BlDetailEntity> = {
+          // const newItem = new BlDetailEntity();
+
+          const newItem = {
+            ...itemsSameTypes[0],
+            soserlno: NumberHelper.numberFormatPrefix000(nextSeqNoIndex + 1 + nextSeqNoIndexType),
             soqty: NumberHelper.numberFormat2digit(soqty),
-            qty: NumberHelper.numberFormat2digit(totalQty),
-            solineamt: NumberHelper.numberFormat2digit(lineAmount),
+            qty: (type !== 'C' && NumberHelper.numberFormat2digit(totalQty)) || '0.00',
+            solineamt: (type !== 'C' && NumberHelper.numberFormat2digit(lineAmount)) || '0.00',
           };
 
+          this.logger.log(`New Item`, { ...newItem });
+
+          // Add New Items
+          newItems.push(newItem);
+
+          this.logger.log('items same type', { ...itemsSameTypes });
+          this.logger.log('item sum soqty ' + soqty);
+          // const hasRemoveSameType = itemsSameTypes.length > 1;
+          // if (hasRemoveSameType) {
+          const itemsToRemove = itemsSameTypes;
+          // const itemsToRemove = itemsSameTypes.filter((_, index) => index > 0);
+          this.logger.log(`ItemsToRemove: `, { ...itemsToRemove });
+          const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
+
+          await queryRunner.manager.delete(BlDetailEntity, {
+            sono: orderNo,
+            soserlno: In(itemSeqNosToRemove),
+          });
+          // }
+
+          // const prepareParams: Partial<BlDetailEntity> = {
+          //   soqty: NumberHelper.numberFormat2digit(soqty),
+          //   qty: NumberHelper.numberFormat2digit(totalQty),
+          //   solineamt: NumberHelper.numberFormat2digit(lineAmount),
+          // };
+
           // อัพเดต new soqty
-          await queryRunner.manager.update(
-            BlDetailEntity,
-            { sono: firstItemOrderNo, iprod: firstItemBarcode, soserlno: firstItemSeqNo },
-            prepareParams,
-          );
+          // await queryRunner.manager.update(
+          //   BlDetailEntity,
+          //   { sono: firstItemOrderNo, iprod: firstItemBarcode, soserlno: firstItemSeqNo },
+          //   prepareParams,
+          // );
         });
 
         await Promise.all(computed);
@@ -1079,6 +1084,10 @@ export class OrderSalesService {
       });
 
       await Promise.all(summaryQty);
+
+      this.logger.log('pre save new item', { ...newItems });
+
+      await queryRunner.manager.save(BlDetailEntity, newItems);
 
       // update new total Amount
       const [orderItemsAfterSummaryQty] = await Promise.all([
