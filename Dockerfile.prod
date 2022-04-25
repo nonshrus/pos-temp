@@ -33,7 +33,7 @@ WORKDIR /usr/src/app
 
 COPY --from=builder /usr/src/app/node_modules ./node_modules
 COPY --from=builder /usr/src/app/dist ./dist
-COPY --from=builder /usr/src/app/.env.production ./.env.production
+# COPY --from=builder /usr/src/app/.env.production ./.env.production
 
 EXPOSE 3000
 
