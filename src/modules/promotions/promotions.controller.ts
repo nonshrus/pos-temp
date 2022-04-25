@@ -18,8 +18,8 @@ export class PromotionsController {
       throw new BadRequestException('Invalid wrong');
     }
 
-    const [promotion, discounts, discountsMember, sets, promotionDate, exchanges, exchangesRate] = await Promise.all(
-      [
+    const [promotion, discounts, discountsMember, sets, promotionDate, exchanges, exchangesRate] =
+      await Promise.all([
         this.promotionService.getItemByBarcode(barcode),
         this.promotionService.getAllDiscount(barcode, warehouse_code),
         this.promotionService.getAllDiscountOnlyMemberByPromotion(warehouse_code, barcode),
@@ -27,8 +27,7 @@ export class PromotionsController {
         this.promotionService.getDatePromotionInWarehouse(warehouse_code),
         this.promotionService.getAllExchangeByPromotion(warehouse_code, barcode),
         this.promotionService.getAllExchangeRateByPromotion(warehouse_code),
-      ],
-    );
+      ]);
     let setChilds;
     if (sets.length > 0 && promotion) {
       setChilds = sets.map(async (item) => {
@@ -43,7 +42,7 @@ export class PromotionsController {
       setChilds = await Promise.all(setChilds);
       setChilds = setChilds.shift();
     }
-    let member_price = {};
+    let member_price = null;
     if (discountsMember) {
       const productPrice = parseFloat(promotion.ipunit3);
       const discountPrice = Math.round(
@@ -51,7 +50,7 @@ export class PromotionsController {
       );
       const priceOnlyMember = productPrice - discountPrice;
       const discountPercent = parseFloat(discountsMember.member_discount);
-      
+
       member_price = {
         price_only_member: NumberHelper.numberFormat2digit(priceOnlyMember),
         point_only_member: discountsMember.member_score.toString(),

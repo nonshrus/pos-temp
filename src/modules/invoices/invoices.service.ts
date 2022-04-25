@@ -14,10 +14,13 @@ import { BiDetailEntity } from '../bills/entities/bi-detail.entity';
 import { BiHeaderEntity } from '../bills/entities/bi-header.entity';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
-import { BlDetailRepository } from '../bills/repositories/bl-detail.repository';
-import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
+import { CustomersService } from '../customers/customers.service';
+import { CustomerBranchEntity, CustomerEntity } from '../customers/entities';
+import { ProductsService } from '../products/products.service';
 import { RunningService } from '../running/running.service';
-import { CreateTaxInvoiceV1Dto } from './dto';
+import { WarehouseEntity } from '../warehouses/entities/warehouse.entity';
+import { WarehousesService } from '../warehouses/warehouses.service';
+import { CreateTaxInvoiceV1Dto, GetAllTaxInvoice } from './dto';
 import { UpdateTaxInvoiceDto } from './dto/update-tax-invoice.dto';
 import { BiHeaderRepository } from './repositories/bi-detail.repository';
 import { BiDetailRepository } from './repositories/bi-header.repository';
@@ -30,15 +33,59 @@ export class InvoicesService {
     private readonly myposConnection: Connection,
     private readonly biHeaderRepository: BiHeaderRepository,
     private readonly biDetailRepository: BiDetailRepository,
+    private readonly productsService: ProductsService,
+    private readonly warehousesService: WarehousesService,
+    private readonly customersService: CustomersService,
     private readonly runningService: RunningService,
   ) {}
 
-  getAllTaxInvoice({ skip, take } = { skip: 0, take: 10 }) {
-    return this.biHeaderRepository.find({
-      skip,
-      take,
-      order: { bidate: 'DESC' },
-    });
+  // getAllTaxInvoice({ skip, take } = { skip: 0, take: 10 }) {
+  //   return this.biHeaderRepository.find({
+  //     skip,
+  //     take,
+  //     order: { bidate: 'DESC' },
+  //   });
+  // }
+
+  async getAllTaxInvoice(option: GetAllTaxInvoice = { page: 1, pageSize: 20 }) {
+    const { page, pageSize, date, pos_no, warehouse_code, status } = option;
+
+    const _offset = (page && (page - 1) * pageSize) || 0;
+    const _limit = pageSize || 20;
+
+    const queryBuilder = this.biHeaderRepository.createQueryBuilder('bi');
+    // queryBuilder.select();
+    queryBuilder.leftJoinAndSelect('bi.items', 'i');
+    queryBuilder.leftJoin('i.product', 'product');
+    queryBuilder.leftJoin('i.unit', 'unit');
+    queryBuilder.addSelect('product.iprod');
+    queryBuilder.addSelect('product.idesc');
+    queryBuilder.addSelect('unit.untcode');
+    queryBuilder.addSelect('unit.untdesc');
+    if (warehouse_code) {
+      queryBuilder.andWhere({ bitowhs: warehouse_code });
+    }
+    if (status) {
+      queryBuilder.andWhere({ bistatus: status });
+    }
+    if (date) {
+      queryBuilder.andWhere({ bidate: DateHelper.getDateTimeFormat00(new Date(date)) });
+    }
+    queryBuilder.orderBy('bi.bidate', 'DESC');
+    queryBuilder.skip(_offset);
+    queryBuilder.take(_limit);
+
+    const result = await queryBuilder.getMany();
+
+    if (pos_no) {
+      return result.filter((item) => {
+        const posNoInRow = item.bisono.substring(5, 6);
+        this.logger.log('pos_no : ' + posNoInRow);
+        return '' + pos_no === posNoInRow;
+      });
+    }
+
+    return result;
   }
 
   getAllItemTaxInvoice() {
@@ -53,6 +100,59 @@ export class InvoicesService {
   getTaxInvoiceItems(taxInvoiceNo: string) {
     const params = { bino: taxInvoiceNo };
     return this.biDetailRepository.find(params);
+  }
+
+  async getTaxInvoiceWithItems(taxInvoiceNo: string, queryRunner?: QueryRunner) {
+    const [invoiceResponse, invoiceItems] = await Promise.all([
+      queryRunner
+        ? queryRunner.manager.findOne(BiHeaderEntity, {
+            where: { bino: taxInvoiceNo },
+          })
+        : this.myposConnection.manager.findOne(BiHeaderEntity, {
+            where: { bino: taxInvoiceNo },
+          }),
+      queryRunner
+        ? queryRunner.manager.find(BiDetailEntity, {
+            where: { bino: taxInvoiceNo },
+          })
+        : this.myposConnection.manager.find(BiDetailEntity, {
+            where: { bino: taxInvoiceNo },
+          }),
+    ]);
+
+    if (!invoiceResponse) {
+      throw new ForbiddenException(`Return Not found ${taxInvoiceNo}`);
+    }
+
+    const [warehouse, customer, customerBranch] = await Promise.all([
+      this.warehousesService.getWarehousePublic(invoiceResponse?.bitowhs),
+      this.customersService.getOneCustomerPublic(invoiceResponse?.cstcode),
+      this.customersService.getOneBranchesWithCustomerPublic(
+        invoiceResponse?.cstcode,
+        invoiceResponse?.cstbcode,
+      ),
+    ]);
+
+    const itemsWithProduct = await Promise.all(
+      invoiceItems.map(async (returnItem) => {
+        const [product, unit] = await Promise.all([
+          this.productsService.getProductWithBarcode(returnItem.iprod),
+          this.productsService.getProductUnit(returnItem.untcode),
+        ]);
+        const productWithUnit = { iprod: product.iprod, idesc: product.idesc, unit };
+        return { ...returnItem, product: productWithUnit };
+      }),
+    );
+
+    const result = {
+      ...invoiceResponse,
+      customer: customer,
+      customer_branch: customerBranch,
+      warehouse: warehouse,
+      items: itemsWithProduct,
+    };
+
+    return result;
   }
 
   async countTaxInvoiceByWHSCode(

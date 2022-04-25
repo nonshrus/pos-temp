@@ -49,7 +49,7 @@ export class OrderReturnsService {
     const queryBuilder = this.rtHeaderRepository.createQueryBuilder('rt');
     // queryBuilder.select();
     queryBuilder.leftJoinAndSelect('rt.items', 'i');
-    queryBuilder.leftJoin('i.item', 'product');
+    queryBuilder.leftJoin('i.product', 'product');
     queryBuilder.leftJoin('i.unit', 'unit');
     queryBuilder.addSelect('product.iprod');
     queryBuilder.addSelect('product.idesc');
@@ -130,7 +130,7 @@ export class OrderReturnsService {
       throw new ForbiddenException(`Return Not found ${returnNo}`);
     }
 
-    const [warehouse, customer, customerBranch, bill] = await Promise.all([
+    const [warehouse, customer, customerBranch] = await Promise.all([
       queryRunner
         ? queryRunner.manager.findOne(WarehouseEntity, {
             where: { wmwhs: returnResponse?.rttowhs },
@@ -160,25 +160,20 @@ export class OrderReturnsService {
             where: { cstcode: returnResponse?.cstcode, cstbcode: returnResponse?.cstbcode },
             select: ['cstcode', 'cstbcode', 'cstbname'],
           }),
-      queryRunner
-        ? queryRunner.manager.findOne(BlDetailEntity, {
-            where: { sono: returnResponse?.rtsono },
-            select: ['sono', 'soqty', 'retqty'],
-          })
-        : this.myposConnection.manager.findOne(BlDetailEntity, {
-            where: { sono: returnResponse?.rtsono },
-            select: ['sono', 'soqty', 'retqty'],
-          }),
     ]);
 
     const itemsWithProduct = await Promise.all(
       returnItems.map(async (returnItem) => {
-        const [product, unit] = await Promise.all([
+        const [product, unit, bill] = await Promise.all([
           this.productsService.getProductWithBarcode(returnItem.iprod),
           this.productsService.getProductUnit(returnItem.untcode),
+          this.myposConnection.manager.findOne(BlDetailEntity, {
+            where: { sono: returnResponse?.rtsono, iprod: returnItem.iprod, solinetype: Not('C') },
+            select: ['sono', 'soqty', 'retqty'],
+          }),
         ]);
         const productWithUnit = { iprod: product.iprod, idesc: product.idesc, unit };
-        return { ...returnItem, product: productWithUnit };
+        return { ...returnItem, product: productWithUnit, bill };
       }),
     );
 
@@ -186,7 +181,6 @@ export class OrderReturnsService {
       ...returnResponse,
       customer: customer,
       customer_branch: customerBranch,
-      bill: bill,
       warehouse: warehouse,
       items: itemsWithProduct,
     };

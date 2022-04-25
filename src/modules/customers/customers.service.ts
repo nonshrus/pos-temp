@@ -77,11 +77,14 @@ export class CustomersService {
       return queryRunner.manager.findOne(
         CustomerEntity,
         { cstcode: customerCode },
-        { select: ['cstcode', 'title_code', 'cstname', 'csttype'] },
+        {
+          select: ['cstcode', 'title_code', 'cstname', 'csttype', 'csttaxid'],
+          relations: ['title'],
+        },
       );
     return this.customerRepository.findOne(
       { cstcode: customerCode },
-      { select: ['cstcode', 'title_code', 'cstname', 'csttype'] },
+      { select: ['cstcode', 'title_code', 'cstname', 'csttype', 'csttaxid'], relations: ['title'] },
     );
   }
 
@@ -376,22 +379,55 @@ export class CustomersService {
     queryRunner?: QueryRunner,
   ): Promise<CustomerBranchEntity> {
     if (queryRunner) {
-      return queryRunner.manager.findOne(
-        CustomerBranchEntity,
-        {
-          cstcode: customerCode,
-          cstbcode: customerBranchCode,
-        },
-        { select: ['cstcode', 'cstbcode', 'cstbname', 'cstbtel'] },
-      );
+      return queryRunner.manager
+        .createQueryBuilder(CustomerBranchEntity, 'cus_branch')
+        .where({ cstcode: customerCode, cstbcode: customerBranchCode })
+        .select([
+          'cus_branch.cstcode',
+          'cus_branch.cstbcode',
+          'cus_branch.cstbname',
+          'cus_branch.cstbadd_no',
+          'cus_branch.cstbadd_alley',
+          'cus_branch.cstbadd_street',
+          'cus_branch.cstbadd_moo',
+          'cus_branch.cstbtel',
+          'tambon.tmbn_code',
+          'tambon.tmbn_name',
+          'tambon.tmbn_zipcode',
+          'amphur.ampr_code',
+          'amphur.ampr_name',
+          'province.prvn_code',
+          'province.prvn_name',
+        ])
+        .leftJoin('cus_branch.tambon', 'tambon')
+        .leftJoin('cus_branch.amphur', 'amphur')
+        .leftJoin('cus_branch.province', 'province')
+        .getOne();
     }
-    return this.customerBranchesRepository.findOne(
-      {
-        cstcode: customerCode,
-        cstbcode: customerBranchCode,
-      },
-      { select: ['cstcode', 'cstbcode', 'cstbname', 'cstbtel'] },
-    );
+    return this.myposConnection.manager
+      .createQueryBuilder(CustomerBranchEntity, 'cus_branch')
+      .where({ cstcode: customerCode, cstbcode: customerBranchCode })
+      .select([
+        'cus_branch.cstcode',
+        'cus_branch.cstbcode',
+        'cus_branch.cstbname',
+        'cus_branch.cstbadd_no',
+        'cus_branch.cstbadd_alley',
+        'cus_branch.cstbadd_street',
+        'cus_branch.cstbadd_moo',
+        'cus_branch.cstbtel',
+        'tambon.tmbn_code',
+        'tambon.tmbn_name',
+        'tambon.tmbn_zipcode',
+        'amphur.ampr_code',
+        'amphur.ampr_name',
+        'province.prvn_code',
+        'province.prvn_name',
+      ])
+      .leftJoin('cus_branch.tambon', 'tambon')
+      .leftJoin('cus_branch.amphur', 'amphur')
+      .leftJoin('cus_branch.province', 'province')
+      .getOne();
   }
 
   // ดึงข้อมูลสาขาของลูกค้ารายคน

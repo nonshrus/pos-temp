@@ -33,34 +33,34 @@ export class WarehouseEntity {
   @Column()
   wmbrnname: string; //		varchar (60)	null default  '-',		-- ชื่อสาขา (ที่จดทะเบียนสาขา)
   @Column()
-  wmtaxstatus: string; //		char(1)		null default  'N',	-- สถานะภาษีมูลค่าเพิ่ม (Y=VAT, N=None VAT)
+  wmtaxstatus?: string; //		char(1)		null default  'N',	-- สถานะภาษีมูลค่าเพิ่ม (Y=VAT, N=None VAT)
   @Column()
   wmtype: string; // 		char(1)		null default  'D',	-- ลักษณะการใช้งาน (D=เปิด-ซื้อขาย, N=ไม่เปิด-ซื้อขาย, C=ยกเลิกกิจการ )
   @Column()
-  wmcashchange: number; //	numeric (10,2)	null default  0.00,	-- เงินทอนประจำสาขา
+  wmcashchange?: number; //	numeric (10,2)	null default  0.00,	-- เงินทอนประจำสาขา
 
   @Column()
-  wmupdate: string; //		date		null,			-- วันที่ - เวลาทำรายการของ odoo [ODOO]
+  wmupdate?: string; //		date		null,			-- วันที่ - เวลาทำรายการของ odoo [ODOO]
   @Column()
-  wmactive: string; //		char (1)	null default 'Y',		-- สถานะใช้งาน ('Y'=ใช้งานอยู่, 'N'=ไม่ใช้งาน)
+  wmactive?: string; //		char (1)	null default 'Y',		-- สถานะใช้งาน ('Y'=ใช้งานอยู่, 'N'=ไม่ใช้งาน)
 
   @Column()
   wmowntype: string; //		char (1)	null default '1',		-- 1=บริษัท,2=ผู้ร่วมทุน
   @Column()
-  wmpricetype: string; //		char (1)	null default '3',		-- ใช้ราคาขายที่ 3
+  wmpricetype?: string; //		char (1)	null default '3',		-- ใช้ราคาขายที่ 3
   @Column()
-  wmdnlnkdtm: string; //		datetime	null,			--
+  wmdnlnkdtm?: string; //		datetime	null,			--
   @Column()
-  wmuplnkdtm: string; //		datetime	null,			--
+  wmuplnkdtm?: string; //		datetime	null,			--
   @Column()
-  wmdownlinkallow: string; //	char (1)	null default '1',		--
+  wmdownlinkallow?: string; //	char (1)	null default '1',		--
   @Column()
-  wmuplinkallow: string; //	char (1)	null default '1',		--
+  wmuplinkallow?: string; //	char (1)	null default '1',		--
 
   @Column()
-  wmdiscount_item: string; //	char (1)	null default 'N'		-- ส่วนลด สินค้า
+  wmdiscount_item?: string; //	char (1)	null default 'N'		-- ส่วนลด สินค้า
   @Column()
-  wmdiscount_bill: string; //	char (1)	null default 'N'		-- ส่วนลด ท้ายบิล
+  wmdiscount_bill?: string; //	char (1)	null default 'N'		-- ส่วนลด ท้ายบิล
 
   @ManyToOne((type) => TambonEntity)
   @JoinColumn({ name: 'tmbn_code', referencedColumnName: 'tmbn_code' })

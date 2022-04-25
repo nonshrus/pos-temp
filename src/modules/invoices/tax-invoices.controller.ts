@@ -9,10 +9,12 @@ import {
   Param,
   Post,
   Put,
+  Query,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
-import { UpdateTaxInvoiceDto } from './dto';
+import { CommonHttpException } from 'src/common/common-http.exception';
+import { GetAllTaxInvoice, UpdateTaxInvoiceDto } from './dto';
 import { InvoicesService } from './invoices.service';
 
 @Controller('tax_invoices')
@@ -22,17 +24,24 @@ export class TaxInvoicesController {
   constructor(private invoicesService: InvoicesService) {}
 
   @Get('/')
-  async getAllTaxInvoices() {
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async getAllTaxInvoices(@Query() queryString: GetAllTaxInvoice) {
+    const _page = queryString.page;
+    const _pageSize = queryString.pageSize;
+    this.logger.log(`Get list tax invoice page ${_page} and pageSize ${_pageSize}`);
     try {
       return {
-        data: await this.invoicesService.getAllTaxInvoice(),
+        data: await this.invoicesService.getAllTaxInvoice(queryString),
       };
-    } catch (error) {}
+    } catch (error) {
+      this.logger.error(error);
+      throw new CommonHttpException(error);
+    }
   }
 
   @Get('/:tax_invoice_no')
   async getTaxInvoice(@Param('tax_invoice_no') taxInvoiceNo: string) {
-    const tax_invoice = await this.invoicesService.getOneTaxInvoiceBySono(taxInvoiceNo);
+    const tax_invoice = await this.invoicesService.getTaxInvoiceWithItems(taxInvoiceNo);
 
     if (!tax_invoice) {
       throw new NotFoundException(`Not found ${taxInvoiceNo}`);

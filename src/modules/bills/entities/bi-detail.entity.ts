@@ -1,3 +1,5 @@
+import { ItemUnitEntity } from 'src/modules/items/entities/item-unit.entity';
+import { ItemEntity } from 'src/modules/items/entities/item.entity';
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { BiHeaderEntity } from './bi-header.entity';
 
@@ -46,4 +48,20 @@ export class BiDetailEntity {
   @ManyToOne((type) => BiHeaderEntity)
   @JoinColumn({ name: 'bino', referencedColumnName: 'bino' })
   bi_header?: BiHeaderEntity;
+
+  @ManyToOne((type) => ItemEntity)
+  @JoinColumn({ name: 'iprod', referencedColumnName: 'iprod' })
+  product?: ItemEntity;
+
+  @ManyToOne((type) => ItemEntity)
+  @JoinColumn({ name: 'iprod', referencedColumnName: 'iprod' })
+  item?: ItemEntity;
+
+  // @ManyToOne((type) => ItemBarcodeEntity)
+  // @JoinColumn({ name: 'iprod', referencedColumnName: 'barcode' })
+  // item_barcode?: ItemBarcodeEntity;
+
+  @ManyToOne((type) => ItemUnitEntity)
+  @JoinColumn({ name: 'untcode', referencedColumnName: 'untcode' })
+  unit?: ItemUnitEntity;
 }

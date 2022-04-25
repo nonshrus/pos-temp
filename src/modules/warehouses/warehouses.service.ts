@@ -22,6 +22,35 @@ export class WarehousesService {
     return this.warehousesRepository.findOne({ wmwhs: warehouseCode });
   }
 
+  async getWarehouse(warehouseCode: string): Promise<WarehouseEntity> {
+    return this.warehousesRepository
+      .createQueryBuilder('whs')
+      .select([
+        'whs.wmwhs',
+        'whs.wmdesc',
+        'whs.wmadd_no',
+        'whs.wmadd_alley',
+        'whs.wmadd_street',
+        'whs.wmadd_moo',
+        'whs.tmbn_code',
+        'whs.ampr_code',
+        'whs.prvn_code',
+        'whs.wmtelno',
+        'whs.wmbrnno',
+        'whs.wmbrnname',
+        'whs.wmowntype',
+        'whs.wmtype',
+      ])
+      .addSelect(['tambon.tmbn_code', 'tambon.tmbn_name', 'tambon.tmbn_zipcode'])
+      .leftJoin('whs.tambon', 'tambon')
+      .addSelect(['amphur.ampr_code', 'amphur.ampr_name'])
+      .leftJoin('whs.amphur', 'amphur')
+      .addSelect(['province.prvn_code', 'province.prvn_name'])
+      .leftJoin('whs.province', 'province')
+      .andWhere({ wmwhs: warehouseCode })
+      .getOne();
+  }
+
   async getWarehousePublic(warehouseCode: string): Promise<WarehouseEntity> {
     return this.warehousesRepository.findOne(
       { wmwhs: warehouseCode },
