@@ -9,14 +9,12 @@ import { PromotionRateRepository } from './repositories/promotion-rate.repositor
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([
-      PromotionRateRepository,
-      PromotionDateRepository,
-    ]),
+    TypeOrmModule.forFeature([PromotionRateRepository, PromotionDateRepository]),
     ItemsModule,
     ProductsModule,
   ],
   controllers: [PromotionsController],
   providers: [PromotionsService],
+  exports: [PromotionsService],
 })
 export class PromotionsModule {}
