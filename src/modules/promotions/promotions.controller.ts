@@ -34,7 +34,7 @@ export class PromotionsController {
         const childs = await this.promotionService.getAllSet(item.setwhs, item.setid);
         const detailChilds = childs.map(async (item) => {
           const detailChild = await this.promotionService.getItemByBarcode(item.setprod);
-          return { ...item, detailChild: detailChild };
+          return { ...item, detailChild: detailChild, product: detailChild };
         });
 
         return await Promise.all(detailChilds);

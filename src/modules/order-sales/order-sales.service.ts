@@ -42,6 +42,7 @@ import { PromotionDateEntityV2 } from '../promotions/entities/promotion-date-v2.
 import { WarehousesService } from '../warehouses/warehouses.service';
 import { UsersService } from '../users/users.service';
 import { OrderReturnsService } from '../order-returns/order-returns.service';
+import { ItemsService } from '../items/items.service';
 
 @Injectable()
 export class OrderSalesService {
@@ -56,6 +57,7 @@ export class OrderSalesService {
     private readonly usersService: UsersService,
     private readonly orderReturnService: OrderReturnsService,
     private readonly vatService: VatService,
+    private readonly itemsService: ItemsService,
   ) {}
 
   async getAllOrders(page = 1, pageSize = 20) {
@@ -558,6 +560,79 @@ export class OrderSalesService {
         paramsNewItem.solinetype = line_type.toUpperCase();
       }
 
+      // สินค้าชุด/จับคู่
+      if (line_type === 'S') {
+        const foundSets = await this.itemsService.getAllSetByPromotion(
+          saleWarehouse,
+          null,
+          barcode,
+        );
+
+        const sets = await this.itemsService.getAllSetByPromotion(
+          foundSets[0]?.setwhs,
+          foundSets[0].setid,
+        );
+
+        this.logger.log({ ...sets });
+
+        const newSets = sets.map((s, nextIndex) => {
+          const price = s.setprice;
+          const itemQty = s.setqty;
+          // const itemQty = parseFloat(saleQty) * parseFloat(unitConversion.toString());
+          const itemAmount =
+            parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
+          const nextSeqNo = NumberHelper.numberFormatPrefix000(countSeqNo + 1 + nextIndex);
+          const paramsNewItem: Partial<BlDetailEntity> = {
+            iprod: s.setprod,
+            sono: sono,
+            soserlno: nextSeqNo,
+            sopricunit: NumberHelper.numberFormat2digit(price),
+            sopricdisc: priceDiscount,
+            socstunit: NumberHelper.numberFormat2digit(cost),
+            untcode: unitCode,
+            untconv: NumberHelper.numberFormat2digit(unitConversion),
+            qty: NumberHelper.numberFormat2digit(itemQty),
+            soqty: NumberHelper.numberFormat2digit(parseFloat(saleQty)),
+            solineamt: NumberHelper.numberFormat2digit(itemAmount),
+            soinserttime: DateHelper.getTime(),
+            solinetype: line_type.toUpperCase(), // S
+          };
+
+          return paramsNewItem;
+        });
+
+        const resCreateDetail = await queryRunner.manager.insert(BlDetailEntity, newSets);
+        this.logger.log('After create item of sale order');
+        if (resCreateDetail?.raw?.affectedRows < 1) {
+          throw new InternalServerErrorException('something wrong create item detail');
+        }
+
+        const newSoLineAmount = newSets.reduce((sum, line) => {
+          return sum + parseFloat(line.solineamt);
+        }, 0.0);
+
+        const lastTotalAmount = orderSaleDetails.reduce(
+          (sum, d) => parseFloat(d.solineamt) + sum,
+          0.0,
+        );
+        const nextTotalAmount = lastTotalAmount + newSoLineAmount;
+
+        this.logger.log(`Update order ${orderNo} new total amount ${newSoLineAmount}`);
+        await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
+        await this.updateTotalSummaryToOrder(orderNo, queryRunner);
+
+        this.logger.log('response item');
+        const seqNos = newSets.map((s) => s.soserlno);
+        const response = await queryRunner.manager.find(BlDetailEntity, {
+          sono: orderNo,
+          soserlno: In(seqNos),
+        });
+
+        await queryRunner.commitTransaction();
+
+        return response;
+      }
+
       const newSoLineAmount = parseFloat(paramsNewItem.solineamt);
       const lastTotalAmount = orderSaleDetails.reduce(
         (sum, d) => parseFloat(d.solineamt) + sum,
@@ -573,11 +648,11 @@ export class OrderSalesService {
         throw new InternalServerErrorException('something wrong create item detail');
       }
 
+      this.logger.log(`Update order ${orderNo} new total amount ${newSoLineAmount}`);
       await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
       await this.updateTotalSummaryToOrder(orderNo, queryRunner);
 
-      this.logger.log('Before update header');
-      this.logger.log('After update header');
+      this.logger.log('response item');
 
       const resGetLastUpdate = await queryRunner.manager.findOne(BlDetailEntity, {
         sono: orderNo,
