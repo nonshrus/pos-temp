@@ -969,11 +969,80 @@ export class OrderSalesService {
           solinetype: 'C',
           socanceltime: DateHelper.getTime(),
 
-          sopricdisc: NumberHelper.numberFormat2digit(parseFloat(initDiscount)),
+          sopricdisc: NumberHelper.numberFormat2digit(parseFloat(initDiscount)) || initDiscount,
           untconv: '1.00',
           qty: '0.00',
           solineamt: '0.00',
         };
+
+        const seqNoToCancels = [];
+
+        // "S"= สินค้าชุด/จับคู่
+        if (foundOrderItem.solinetype === 'S') {
+          this.logger.log(`Start Set item ${foundOrderItem.iprod}`);
+          const foundSets = await this.itemsService.getAllSetByPromotion(
+            foundOrder.sotowhs,
+            null,
+            foundOrderItem.iprod,
+          );
+
+          const sets = await this.itemsService.getAllSetByPromotion(
+            foundSets[0]?.setwhs,
+            foundSets[0].setid,
+          );
+
+          this.logger.log({ ...sets });
+          let setIndex = 0;
+
+          sets.forEach((s, _index) => {
+            if (s.setprod === foundOrderItem.iprod) {
+              setIndex = _index;
+            }
+          });
+
+          const startOffset = -setIndex;
+          this.logger.debug(`Start Point ${startOffset}`);
+          const startSeqNo = foundOrderItem.soserlno;
+          this.logger.debug(`Start Seq No ${startSeqNo}`);
+          // const endSeqNo = foundOrderItem.soserlno;
+          const indexSeqNo = parseInt(foundOrderItem.soserlno);
+          this.logger.debug(`Index Seq No ${indexSeqNo}`);
+          for (let i = startOffset; i < sets.length + startOffset; i++) {
+            const nextSeqNo = NumberHelper.numberFormatPrefix000(indexSeqNo + i);
+            this.logger.debug(`Next Seq ${nextSeqNo}`);
+            seqNoToCancels.push(nextSeqNo);
+          }
+
+          this.logger.log(`barcode ${foundOrderItem.iprod} index ${setIndex}`);
+          const updateSets = sets.forEach((s, nextIndex) => {
+            // const price = s.setprice;
+            // const itemQty = s.setqty;
+            // // const itemQty = parseFloat(saleQty) * parseFloat(unitConversion.toString());
+            // const itemAmount =
+            //   parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
+            // const nextSeqNo = NumberHelper.numberFormatPrefix000(countSeqNo + 1 + nextIndex);
+            // const paramsNewItem: Partial<BlDetailEntity> = {
+            //   iprod: s.setprod,
+            //   sono: sono,
+            //   soserlno: nextSeqNo,
+            //   sopricunit: NumberHelper.numberFormat2digit(price),
+            //   sopricdisc: priceDiscount,
+            //   socstunit: NumberHelper.numberFormat2digit(cost),
+            //   untcode: unitCode,
+            //   untconv: NumberHelper.numberFormat2digit(unitConversion),
+            //   qty: NumberHelper.numberFormat2digit(itemQty),
+            //   soqty: NumberHelper.numberFormat2digit(parseFloat(saleQty)),
+            //   solineamt: NumberHelper.numberFormat2digit(itemAmount),
+            //   soinserttime: DateHelper.getTime(),
+            //   solinetype: line_type.toUpperCase(), // S
+            // };
+            // return paramsNewItem;
+          });
+        }
+
+        // await queryRunner.rollbackTransaction();
+        // return updateParam;
+
         // Update Order item
 
         await queryRunner.manager.update(
