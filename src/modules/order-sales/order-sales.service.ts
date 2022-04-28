@@ -562,6 +562,7 @@ export class OrderSalesService {
 
       // "D"= สินค้าลดราคา
       if (line_type === 'D') {
+        this.logger.log(`Start Discount item ${barcode}`);
         const foundProductDiscountSequences = await this.itemsService.getAllDiscountByPromotion(
           barcode,
           saleWarehouse,
@@ -571,10 +572,9 @@ export class OrderSalesService {
           throw new ForbiddenException(`Promotion Discount  for ${barcode} not found`);
         }
 
-        const nextSeqNo = NumberHelper.numberFormatPrefix000(countSeqNo + 1);
         const itemQty = parseFloat(saleQty) * parseFloat(unitConversion.toString());
 
-        this.logger.debug({ ...foundProductDiscountSequences });
+        this.logger.log({ ...foundProductDiscountSequences });
         const newPriceDiscount = foundProductDiscountSequences.find(
           (discount) => itemQty >= discount.idfqty && itemQty <= discount.idtqty,
         );
@@ -592,57 +592,27 @@ export class OrderSalesService {
         paramsNewItem.sopricunit = NumberHelper.numberFormat2digit(price);
         paramsNewItem.qty = NumberHelper.numberFormat2digit(itemQty);
         paramsNewItem.solineamt = NumberHelper.numberFormat2digit(itemAmount);
+        this.logger.log(`End Discount item ${barcode}`);
+      }
 
-        // const paramsNewItem: Partial<BlDetailEntity> = {
-        //   iprod: newPriceDiscount.idprod,
-        //   sono: sono,
-        //   soserlno: nextSeqNo,
-        //   sopricunit: NumberHelper.numberFormat2digit(price),
-        //   sopricdisc: priceDiscount,
-        //   socstunit: NumberHelper.numberFormat2digit(cost),
-        //   untcode: unitCode,
-        //   untconv: NumberHelper.numberFormat2digit(unitConversion),
-        //   qty: NumberHelper.numberFormat2digit(itemQty),
-        //   soqty: NumberHelper.numberFormat2digit(parseFloat(saleQty)),
-        //   solineamt: NumberHelper.numberFormat2digit(itemAmount),
-        //   soinserttime: DateHelper.getTime(),
-        //   solinetype: line_type.toUpperCase(), // D
-        // };
+      if (line_type === 'E') {
+        this.logger.log(`Start Exchange item ${barcode}`);
+        const exchange = await this.itemsService.getAllExchangeByPromotion(saleWarehouse, barcode);
+        if (!exchange || exchange.length === 0)
+          throw new ForbiddenException(`Promotion exchange ${barcode} not found`);
 
-        // const resCreateDetail = await queryRunner.manager.insert(BlDetailEntity, newSets);
-        // this.logger.log('After create item of sale order');
-        // if (resCreateDetail?.raw?.affectedRows < 1) {
-        //   throw new InternalServerErrorException('something wrong create item detail');
-        // }
+        const price = exchange[0].iepricunit;
+        const itemAmount =
+          parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
 
-        // const newSoLineAmount = newSets.reduce((sum, line) => {
-        //   return sum + parseFloat(line.solineamt);
-        // }, 0.0);
-
-        // const lastTotalAmount = orderSaleDetails.reduce(
-        //   (sum, d) => parseFloat(d.solineamt) + sum,
-        //   0.0,
-        // );
-        // const nextTotalAmount = lastTotalAmount + newSoLineAmount;
-
-        // this.logger.log(`Update order ${orderNo} new total amount ${newSoLineAmount}`);
-        // await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
-        // await this.updateTotalSummaryToOrder(orderNo, queryRunner);
-
-        // this.logger.log('response item');
-        // const seqNos = newSets.map((s) => s.soserlno);
-        // const response = await queryRunner.manager.find(BlDetailEntity, {
-        //   sono: orderNo,
-        //   soserlno: In(seqNos),
-        // });
-
-        // await queryRunner.commitTransaction();
-
-        // return response;
+        paramsNewItem.sopricunit = NumberHelper.numberFormat2digit(price);
+        paramsNewItem.solineamt = NumberHelper.numberFormat2digit(itemAmount);
+        this.logger.log(`End Exchange item ${barcode}`);
       }
 
       // "S"= สินค้าชุด/จับคู่
       if (line_type === 'S') {
+        this.logger.log(`Start Set item ${barcode}`);
         const foundSets = await this.itemsService.getAllSetByPromotion(
           saleWarehouse,
           null,
@@ -711,6 +681,7 @@ export class OrderSalesService {
 
         await queryRunner.commitTransaction();
 
+        this.logger.log(`End Discount item ${barcode}`);
         return response;
       }
 
