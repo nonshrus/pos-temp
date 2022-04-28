@@ -560,7 +560,88 @@ export class OrderSalesService {
         paramsNewItem.solinetype = line_type.toUpperCase();
       }
 
-      // สินค้าชุด/จับคู่
+      // "D"= สินค้าลดราคา
+      if (line_type === 'D') {
+        const foundProductDiscountSequences = await this.itemsService.getAllDiscountByPromotion(
+          barcode,
+          saleWarehouse,
+        );
+
+        if (!foundProductDiscountSequences || foundProductDiscountSequences.length === 0) {
+          throw new ForbiddenException(`Promotion Discount  for ${barcode} not found`);
+        }
+
+        const nextSeqNo = NumberHelper.numberFormatPrefix000(countSeqNo + 1);
+        const itemQty = parseFloat(saleQty) * parseFloat(unitConversion.toString());
+
+        this.logger.debug({ ...foundProductDiscountSequences });
+        const newPriceDiscount = foundProductDiscountSequences.find(
+          (discount) => itemQty >= discount.idfqty && itemQty <= discount.idtqty,
+        );
+
+        if (!newPriceDiscount) {
+          throw new ForbiddenException(`Promotion Discount  for ${barcode} over limit ${itemQty}`);
+        }
+
+        const price = newPriceDiscount.idprice;
+
+        const itemAmount =
+          parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
+
+        paramsNewItem.iprod = newPriceDiscount.idprod;
+        paramsNewItem.sopricunit = NumberHelper.numberFormat2digit(price);
+        paramsNewItem.qty = NumberHelper.numberFormat2digit(itemQty);
+        paramsNewItem.solineamt = NumberHelper.numberFormat2digit(itemAmount);
+
+        // const paramsNewItem: Partial<BlDetailEntity> = {
+        //   iprod: newPriceDiscount.idprod,
+        //   sono: sono,
+        //   soserlno: nextSeqNo,
+        //   sopricunit: NumberHelper.numberFormat2digit(price),
+        //   sopricdisc: priceDiscount,
+        //   socstunit: NumberHelper.numberFormat2digit(cost),
+        //   untcode: unitCode,
+        //   untconv: NumberHelper.numberFormat2digit(unitConversion),
+        //   qty: NumberHelper.numberFormat2digit(itemQty),
+        //   soqty: NumberHelper.numberFormat2digit(parseFloat(saleQty)),
+        //   solineamt: NumberHelper.numberFormat2digit(itemAmount),
+        //   soinserttime: DateHelper.getTime(),
+        //   solinetype: line_type.toUpperCase(), // D
+        // };
+
+        // const resCreateDetail = await queryRunner.manager.insert(BlDetailEntity, newSets);
+        // this.logger.log('After create item of sale order');
+        // if (resCreateDetail?.raw?.affectedRows < 1) {
+        //   throw new InternalServerErrorException('something wrong create item detail');
+        // }
+
+        // const newSoLineAmount = newSets.reduce((sum, line) => {
+        //   return sum + parseFloat(line.solineamt);
+        // }, 0.0);
+
+        // const lastTotalAmount = orderSaleDetails.reduce(
+        //   (sum, d) => parseFloat(d.solineamt) + sum,
+        //   0.0,
+        // );
+        // const nextTotalAmount = lastTotalAmount + newSoLineAmount;
+
+        // this.logger.log(`Update order ${orderNo} new total amount ${newSoLineAmount}`);
+        // await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
+        // await this.updateTotalSummaryToOrder(orderNo, queryRunner);
+
+        // this.logger.log('response item');
+        // const seqNos = newSets.map((s) => s.soserlno);
+        // const response = await queryRunner.manager.find(BlDetailEntity, {
+        //   sono: orderNo,
+        //   soserlno: In(seqNos),
+        // });
+
+        // await queryRunner.commitTransaction();
+
+        // return response;
+      }
+
+      // "S"= สินค้าชุด/จับคู่
       if (line_type === 'S') {
         const foundSets = await this.itemsService.getAllSetByPromotion(
           saleWarehouse,
@@ -654,7 +735,7 @@ export class OrderSalesService {
 
       this.logger.log('response item');
 
-      const resGetLastUpdate = await queryRunner.manager.findOne(BlDetailEntity, {
+      const response = await queryRunner.manager.findOne(BlDetailEntity, {
         sono: orderNo,
         iprod: barcode,
         soserlno: nextSeqNo,
@@ -662,7 +743,7 @@ export class OrderSalesService {
 
       await queryRunner.commitTransaction();
 
-      return resGetLastUpdate;
+      return response;
     } catch (error) {
       this.logger.error(error);
       await queryRunner.rollbackTransaction();
