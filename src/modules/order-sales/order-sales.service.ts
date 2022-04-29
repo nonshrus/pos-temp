@@ -1007,6 +1007,7 @@ export class OrderSalesService {
           // const endSeqNo = foundOrderItem.soserlno;
           const indexSeqNo = parseInt(foundOrderItem.soserlno);
           this.logger.debug(`Index Seq No ${indexSeqNo}`);
+
           for (let i = startOffset; i < sets.length + startOffset; i++) {
             const nextSeqNo = NumberHelper.numberFormatPrefix000(indexSeqNo + i);
             this.logger.debug(`Next Seq ${nextSeqNo}`);
@@ -1014,52 +1015,63 @@ export class OrderSalesService {
           }
 
           this.logger.log(`barcode ${foundOrderItem.iprod} index ${setIndex}`);
-          const updateSets = sets.forEach((s, nextIndex) => {
-            // const price = s.setprice;
-            // const itemQty = s.setqty;
-            // // const itemQty = parseFloat(saleQty) * parseFloat(unitConversion.toString());
-            // const itemAmount =
-            //   parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
-            // const nextSeqNo = NumberHelper.numberFormatPrefix000(countSeqNo + 1 + nextIndex);
-            // const paramsNewItem: Partial<BlDetailEntity> = {
-            //   iprod: s.setprod,
-            //   sono: sono,
-            //   soserlno: nextSeqNo,
-            //   sopricunit: NumberHelper.numberFormat2digit(price),
-            //   sopricdisc: priceDiscount,
-            //   socstunit: NumberHelper.numberFormat2digit(cost),
-            //   untcode: unitCode,
-            //   untconv: NumberHelper.numberFormat2digit(unitConversion),
-            //   qty: NumberHelper.numberFormat2digit(itemQty),
-            //   soqty: NumberHelper.numberFormat2digit(parseFloat(saleQty)),
-            //   solineamt: NumberHelper.numberFormat2digit(itemAmount),
-            //   soinserttime: DateHelper.getTime(),
-            //   solinetype: line_type.toUpperCase(), // S
-            // };
-            // return paramsNewItem;
+          const orderItemsToCancel = await queryRunner.manager.find(BlDetailEntity, {
+            where: { sono: orderNo, soserlno: In(seqNoToCancels) },
           });
+
+          const oldTotalAmountItem = orderItemsToCancel.reduce(
+            (totalAmount, item) => totalAmount + parseFloat(item.solineamt),
+            0.0,
+          );
+
+          const updateSets = orderItemsToCancel.map(async (s, nextIndex) => {
+            const updateParam: Partial<BlDetailEntity> = {
+              bldstatus: 'C',
+              solinetype: 'C',
+              socanceltime: DateHelper.getTime(),
+              sopricdisc: NumberHelper.numberFormat2digit(parseFloat(initDiscount)) || initDiscount,
+              untconv: '1.00',
+              qty: '0.00',
+              solineamt: '0.00',
+            };
+            await queryRunner.manager.update(
+              BlDetailEntity,
+              { sono: orderNo, soserlno: seqNo },
+              updateParam,
+            );
+            this.logger.log(`Cancel Order Item ${foundOrderItem.iprod}/${seqNo} completed`);
+          });
+
+          await Promise.all(updateSets);
+
+          // Reset line amount
+          const initialLineAmount = '0.00';
+          const newSoLineAmount = parseFloat(initialLineAmount);
+          const oldTotalAmount = parseFloat(foundOrder.soamount) - oldTotalAmountItem;
+          const nextTotalAmount = oldTotalAmount + newSoLineAmount;
+
+          await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
+
+          // end promotion S
+        } else {
+          // Update Order item
+
+          await queryRunner.manager.update(
+            BlDetailEntity,
+            { sono: orderNo, iprod: foundOrderItem.iprod, soserlno: seqNo },
+            updateParam,
+          );
+          this.logger.log(`Cancel Order Item ${foundOrderItem.iprod}/${seqNo} completed`);
+
+          // Reset line amount
+          const initialLineAmount = '0.00';
+          const newSoLineAmount = parseFloat(initialLineAmount);
+          const oldTotalAmount =
+            parseFloat(foundOrder.soamount) - parseFloat(foundOrderItem.solineamt);
+          const nextTotalAmount = oldTotalAmount + newSoLineAmount;
+
+          await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
         }
-
-        // await queryRunner.rollbackTransaction();
-        // return updateParam;
-
-        // Update Order item
-
-        await queryRunner.manager.update(
-          BlDetailEntity,
-          { sono: orderNo, iprod: foundOrderItem.iprod, soserlno: seqNo },
-          updateParam,
-        );
-        this.logger.log(`Cancel Order Item ${foundOrderItem.iprod}/${seqNo} completed`);
-
-        // Reset line amount
-        const initialLineAmount = '0.00';
-        const newSoLineAmount = parseFloat(initialLineAmount);
-        const oldTotalAmount =
-          parseFloat(foundOrder.soamount) - parseFloat(foundOrderItem.solineamt);
-        const nextTotalAmount = oldTotalAmount + newSoLineAmount;
-
-        await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
 
         const response = await queryRunner.manager.findOne(BlDetailEntity, {
           sono: orderNo,
