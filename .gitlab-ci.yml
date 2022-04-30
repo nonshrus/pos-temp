@@ -4,8 +4,8 @@ stages:
   - deploy
 
 variables:
-  IMAGE_TAG_TESTING: $CI_REGISTRY_IMAGE:1.0.1
-  IMAGE_TAG: $CI_REGISTRY_IMAGE:1.0.2
+  IMAGE_TAG_TESTING: $CI_REGISTRY_IMAGE:1.0.2
+  IMAGE_TAG: $CI_REGISTRY_IMAGE:1.0.1
   APP_CONTAINER_NAME: tuenjai_service_pos
   SERVICE_NAME_DEV: service_pos_dev_api
   SERVICE_NAME: service_pos_api

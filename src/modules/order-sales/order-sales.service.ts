@@ -1004,7 +1004,6 @@ export class OrderSalesService {
           this.logger.debug(`Start Point ${startOffset}`);
           const startSeqNo = foundOrderItem.soserlno;
           this.logger.debug(`Start Seq No ${startSeqNo}`);
-          // const endSeqNo = foundOrderItem.soserlno;
           const indexSeqNo = parseInt(foundOrderItem.soserlno);
           this.logger.debug(`Index Seq No ${indexSeqNo}`);
 
@@ -1024,7 +1023,7 @@ export class OrderSalesService {
             0.0,
           );
 
-          const updateSets = orderItemsToCancel.map(async (s, nextIndex) => {
+          const updateSets = orderItemsToCancel.map(async (itemToCancel, nextIndex) => {
             const updateParam: Partial<BlDetailEntity> = {
               bldstatus: 'C',
               solinetype: 'C',
@@ -1036,10 +1035,12 @@ export class OrderSalesService {
             };
             await queryRunner.manager.update(
               BlDetailEntity,
-              { sono: orderNo, soserlno: seqNo },
+              { sono: orderNo, soserlno: itemToCancel.soserlno },
               updateParam,
             );
-            this.logger.log(`Cancel Order Item ${foundOrderItem.iprod}/${seqNo} completed`);
+            this.logger.log(
+              `Cancel Order Item ${foundOrderItem.iprod}/${itemToCancel.soserlno} completed`,
+            );
           });
 
           await Promise.all(updateSets);
@@ -1055,7 +1056,7 @@ export class OrderSalesService {
           // end promotion S
         } else {
           // Update Order item
-
+          seqNoToCancels.push(seqNo);
           await queryRunner.manager.update(
             BlDetailEntity,
             { sono: orderNo, iprod: foundOrderItem.iprod, soserlno: seqNo },
@@ -1073,11 +1074,17 @@ export class OrderSalesService {
           await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
         }
 
-        const response = await queryRunner.manager.findOne(BlDetailEntity, {
-          sono: orderNo,
-          iprod: foundOrderItem.iprod,
-          soserlno: seqNo,
-        });
+        const response =
+          seqNoToCancels.length > 1
+            ? await queryRunner.manager.find(BlDetailEntity, {
+                sono: orderNo,
+                soserlno: In(seqNoToCancels),
+              })
+            : await queryRunner.manager.findOne(BlDetailEntity, {
+                sono: orderNo,
+                iprod: foundOrderItem.iprod,
+                soserlno: seqNo,
+              });
 
         await queryRunner.commitTransaction();
         return response;
