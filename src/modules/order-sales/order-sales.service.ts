@@ -624,18 +624,35 @@ export class OrderSalesService {
           foundSets[0].setid,
         );
         const barcodes = sets.map((s) => s.setprod);
+        this.logger.log(`barcodes`, { ...barcodes });
         const foundProducts = await queryRunner.manager
           .createQueryBuilder(ItemEntity, 'item')
-          .select(['iprod', 'untcode', 'ipunit3', 'iacst'])
+          .select('item_barcode.parcode', 'parcode')
+          .addSelect('item_barcode.barcode', 'barcode')
+          .addSelect('item.untcode', 'untcode')
+          .addSelect('item.ipunit3', 'ipunit3')
+          .addSelect('item.iacst', 'iacst')
+          // .select(['iprod', 'untcode', 'ipunit3', 'iacst'])
           .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
           .andWhere('item_barcode.barcode IN (:barcodes)', { barcodes: barcodes })
-          .getRawMany<{ iprod: string; untcode: string; ipunit3: string; iacst: string }>();
+          .getRawMany<{
+            parcode: string;
+            barcode: string;
+            untcode: string;
+            ipunit3: string;
+            iacst: string;
+          }>();
 
         this.logger.log({ ...sets });
+        this.logger.log('products', { ...foundProducts });
 
         const newSets = sets.map((s, nextIndex) => {
+          const product = foundProducts.find((p) => p.barcode === s.setprod);
+          if (!product) throw new ForbiddenException('Product not found');
+          this.logger.log('set', { ...s });
+          this.logger.log('product', { ...product });
           const price = s.setprice;
-          const cost = foundProducts.find((p) => p.iprod === s.setprod).iacst;
+          const cost = product.iacst;
           const itemQty = s.setqty;
           // const itemQty = parseFloat(saleQty) * parseFloat(unitConversion.toString());
           const itemAmount =
@@ -1000,78 +1017,6 @@ export class OrderSalesService {
 
           await queryRunner.commitTransaction();
           return response;
-          // const foundSets = await this.itemsService.getAllSetByPromotion(
-          //   foundOrder.sotowhs,
-          //   null,
-          //   foundOrderItem.iprod,
-          // );
-
-          // const sets = await this.itemsService.getAllSetByPromotion(
-          //   foundSets[0]?.setwhs,
-          //   foundSets[0].setid,
-          // );
-
-          // this.logger.log({ ...sets });
-          // let setIndex = 0;
-
-          // sets.forEach((s, _index) => {
-          //   if (s.setprod === foundOrderItem.iprod) {
-          //     setIndex = _index;
-          //   }
-          // });
-
-          // const startOffset = -setIndex;
-          // this.logger.debug(`Start Point ${startOffset}`);
-          // const startSeqNo = foundOrderItem.soserlno;
-          // this.logger.debug(`Start Seq No ${startSeqNo}`);
-          // const indexSeqNo = parseInt(foundOrderItem.soserlno);
-          // this.logger.debug(`Index Seq No ${indexSeqNo}`);
-
-          // for (let i = startOffset; i < sets.length + startOffset; i++) {
-          //   const nextSeqNo = NumberHelper.numberFormatPrefix000(indexSeqNo + i);
-          //   this.logger.debug(`Next Seq ${nextSeqNo}`);
-          //   seqNoToCancels.push(nextSeqNo);
-          // }
-
-          // this.logger.log(`barcode ${foundOrderItem.iprod} index ${setIndex}`);
-          // const orderItemsToCancel = await queryRunner.manager.find(BlDetailEntity, {
-          //   where: { sono: orderNo, soserlno: In(seqNoToCancels) },
-          // });
-
-          // const oldTotalAmountItem = orderItemsToCancel.reduce(
-          //   (totalAmount, item) => totalAmount + parseFloat(item.solineamt),
-          //   0.0,
-          // );
-
-          // const updateSets = orderItemsToCancel.map(async (itemToCancel, nextIndex) => {
-          //   const updateParam: Partial<BlDetailEntity> = {
-          //     bldstatus: 'C',
-          //     solinetype: 'C',
-          //     socanceltime: DateHelper.getTime(),
-          //     sopricdisc: NumberHelper.numberFormat2digit(parseFloat(initDiscount)) || initDiscount,
-          //     untconv: '1.00',
-          //     qty: '0.00',
-          //     solineamt: '0.00',
-          //   };
-          //   await queryRunner.manager.update(
-          //     BlDetailEntity,
-          //     { sono: orderNo, soserlno: itemToCancel.soserlno },
-          //     updateParam,
-          //   );
-          //   this.logger.log(
-          //     `Cancel Order Item ${foundOrderItem.iprod}/${itemToCancel.soserlno} completed`,
-          //   );
-          // });
-
-          // await Promise.all(updateSets);
-
-          // // Reset line amount
-          // const initialLineAmount = '0.00';
-          // const newSoLineAmount = parseFloat(initialLineAmount);
-          // const oldTotalAmount = parseFloat(foundOrder.soamount) - oldTotalAmountItem;
-          // const nextTotalAmount = oldTotalAmount + newSoLineAmount;
-
-          // await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
 
           // end promotion S
         } else {
@@ -1102,6 +1047,49 @@ export class OrderSalesService {
 
         await queryRunner.commitTransaction();
         return response;
+      }
+
+      if (updateOrderItem.line_type === 'S') {
+        this.logger.log(`Start Set item ${foundOrderItem.iprod} To update`);
+
+        // calculate current line amount change sale qty
+        const unitConversionValue = updateOrderItem?.unit_conversion
+          ? parseFloat(updateOrderItem.unit_conversion)
+          : parseFloat(foundOrderItem.untconv);
+        this.logger.log(`Unit conversion value ${unitConversionValue}`);
+        const saleQtyValue = updateOrderItem?.sale_qty
+          ? parseFloat(updateOrderItem?.sale_qty)
+          : parseFloat(foundOrderItem.soqty);
+        this.logger.log(`Sale qty value ${saleQtyValue}`);
+        // const lineAmountValue = parseFloat(foundOrderItem.sopricunit);
+        // this.logger.log(`Line Amount ${lineAmountValue}`);
+        // const lineDiscountValue = updateOrderItem?.price_discount
+        //   ? parseFloat(updateOrderItem?.price_discount)
+        //   : parseFloat(foundOrderItem.sopricdisc);
+
+        // const qty = saleQtyValue * unitConversionValue;
+        // const lineNetAmount = (lineAmountValue - lineDiscountValue) * qty;
+        const updateParam: Partial<BlDetailEntity> = {
+          solinetype: lineType,
+          soqty: NumberHelper.numberFormat2digit(saleQtyValue),
+          // sopricdisc: NumberHelper.numberFormat2digit(lineDiscountValue),
+          untconv: NumberHelper.numberFormat2digit(unitConversionValue) || '1.00',
+          // qty: NumberHelper.numberFormat2digit(qty) || '0.00',
+          // solineamt: NumberHelper.numberFormat2digit(lineNetAmount) || '0.00',
+        };
+
+        const toUpdate = await this.updateOrderItemTypeSet(
+          orderNo,
+          seqNo,
+          updateParam,
+          queryRunner,
+        );
+        const response = toUpdate;
+
+        await queryRunner.commitTransaction();
+        return response;
+
+        // end promotion S
       }
 
       // calculate current line amount change sale qty
@@ -1992,7 +1980,12 @@ export class OrderSalesService {
     return orderUpdated;
   }
 
-  async updateSummaryAmountToOrder(orderNo: string, amount: number, queryRunner?: QueryRunner) {
+  async updateSummaryAmountToOrder(
+    orderNo: string,
+    amount: number | null | undefined,
+    queryRunner?: QueryRunner,
+  ) {
+    this.logger.log(`Update summary Amount To Order ${orderNo} amount to ${amount}`);
     const order = queryRunner
       ? await queryRunner.manager.findOne(BlHeaderEntity, { sono: orderNo })
       : await this.myposConnection.manager.findOne(BlHeaderEntity, { sono: orderNo });
@@ -2004,7 +1997,11 @@ export class OrderSalesService {
     const isCustomerMember =
       checkCustomer.cstcode === order.cstcode && order.cstcode !== guestCustomer;
 
-    const totalAmount = (amount && amount) || parseFloat(order.soamount);
+    const totalAmount =
+      amount !== null || amount !== undefined ? amount : parseFloat(order.soamount);
+
+    // const totalAmount =
+    //   (amount && typeof amount === 'number' && amount) || parseFloat(order.soamount);
 
     const priceForUseDiscount = 200.0;
     const canUseDiscountForBill = totalAmount >= priceForUseDiscount;
@@ -2617,10 +2614,6 @@ export class OrderSalesService {
     const initialLineAmount = '0.00';
     let newSoLineAmount = parseFloat(initialLineAmount);
 
-    // const lineDiscountValue = updateItem?.sopricdisc
-    //   ? parseFloat(updateItem?.sopricdisc)
-    //   : parseFloat(foundOrderItem.sopricdisc);
-
     const updateSets = orderItemsToUpdate.map(async (itemToUpdate, nextIndex) => {
       const fountSet = sets.find((s) => s.setprod === itemToUpdate.iprod);
       const unitConversionValue = updateItem?.untconv
@@ -2632,17 +2625,11 @@ export class OrderSalesService {
       if (updateItem.solinetype === 'C') {
         saleQtyValue = 0.0;
       }
-      // const saleQtyValue = updateItem?.soqty
-      //   ? parseFloat(updateItem?.soqty)
-      //   : parseFloat(foundOrderItem.soqty);
+
       const lineDiscountValue = 0.0;
       const priceToSale = fountSet.setprice;
       const costToSale = itemToUpdate.socstunit;
       const qty = saleQtyValue * unitConversionValue;
-      // const qty =
-      //   parseFloat(updateItem.soqty) ||
-      //   parseFloat(foundOrderItem.soqty) * parseFloat(updateItem.untconv) ||
-      //   parseFloat(foundOrderItem.untconv);
 
       const lineNetAmount = (priceToSale - lineDiscountValue) * qty;
 
@@ -2682,7 +2669,10 @@ export class OrderSalesService {
 
     const oldTotalAmount = parseFloat(foundOrder.soamount) - oldTotalAmountItem;
     const nextTotalAmount = oldTotalAmount + newSoLineAmount;
-
+    this.logger.debug(`Order ${orderNo} new SoLine Amount ${newSoLineAmount}`);
+    this.logger.debug(
+      `Order ${orderNo} old Total Amount ${oldTotalAmount} next Total Amount ${nextTotalAmount}`,
+    );
     await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
 
     const response = await queryRunner.manager.find(BlDetailEntity, {
