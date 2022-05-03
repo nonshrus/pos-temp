@@ -1049,6 +1049,49 @@ export class OrderSalesService {
         return response;
       }
 
+      if (updateOrderItem.line_type === 'S') {
+        this.logger.log(`Start Set item ${foundOrderItem.iprod} To update`);
+
+        // calculate current line amount change sale qty
+        const unitConversionValue = updateOrderItem?.unit_conversion
+          ? parseFloat(updateOrderItem.unit_conversion)
+          : parseFloat(foundOrderItem.untconv);
+        this.logger.log(`Unit conversion value ${unitConversionValue}`);
+        const saleQtyValue = updateOrderItem?.sale_qty
+          ? parseFloat(updateOrderItem?.sale_qty)
+          : parseFloat(foundOrderItem.soqty);
+        this.logger.log(`Sale qty value ${saleQtyValue}`);
+        // const lineAmountValue = parseFloat(foundOrderItem.sopricunit);
+        // this.logger.log(`Line Amount ${lineAmountValue}`);
+        // const lineDiscountValue = updateOrderItem?.price_discount
+        //   ? parseFloat(updateOrderItem?.price_discount)
+        //   : parseFloat(foundOrderItem.sopricdisc);
+
+        // const qty = saleQtyValue * unitConversionValue;
+        // const lineNetAmount = (lineAmountValue - lineDiscountValue) * qty;
+        const updateParam: Partial<BlDetailEntity> = {
+          solinetype: lineType,
+          soqty: NumberHelper.numberFormat2digit(saleQtyValue),
+          // sopricdisc: NumberHelper.numberFormat2digit(lineDiscountValue),
+          untconv: NumberHelper.numberFormat2digit(unitConversionValue) || '1.00',
+          // qty: NumberHelper.numberFormat2digit(qty) || '0.00',
+          // solineamt: NumberHelper.numberFormat2digit(lineNetAmount) || '0.00',
+        };
+
+        const toUpdate = await this.updateOrderItemTypeSet(
+          orderNo,
+          seqNo,
+          updateParam,
+          queryRunner,
+        );
+        const response = toUpdate;
+
+        await queryRunner.commitTransaction();
+        return response;
+
+        // end promotion S
+      }
+
       // calculate current line amount change sale qty
       const unitConversionValue = updateOrderItem?.unit_conversion
         ? parseFloat(updateOrderItem.unit_conversion)
@@ -1937,7 +1980,12 @@ export class OrderSalesService {
     return orderUpdated;
   }
 
-  async updateSummaryAmountToOrder(orderNo: string, amount: number, queryRunner?: QueryRunner) {
+  async updateSummaryAmountToOrder(
+    orderNo: string,
+    amount: number | null | undefined,
+    queryRunner?: QueryRunner,
+  ) {
+    this.logger.log(`Update summary Amount To Order ${orderNo} amount to ${amount}`);
     const order = queryRunner
       ? await queryRunner.manager.findOne(BlHeaderEntity, { sono: orderNo })
       : await this.myposConnection.manager.findOne(BlHeaderEntity, { sono: orderNo });
@@ -1949,7 +1997,11 @@ export class OrderSalesService {
     const isCustomerMember =
       checkCustomer.cstcode === order.cstcode && order.cstcode !== guestCustomer;
 
-    const totalAmount = (amount && amount) || parseFloat(order.soamount);
+    const totalAmount =
+      amount !== null || amount !== undefined ? amount : parseFloat(order.soamount);
+
+    // const totalAmount =
+    //   (amount && typeof amount === 'number' && amount) || parseFloat(order.soamount);
 
     const priceForUseDiscount = 200.0;
     const canUseDiscountForBill = totalAmount >= priceForUseDiscount;
@@ -2562,10 +2614,6 @@ export class OrderSalesService {
     const initialLineAmount = '0.00';
     let newSoLineAmount = parseFloat(initialLineAmount);
 
-    // const lineDiscountValue = updateItem?.sopricdisc
-    //   ? parseFloat(updateItem?.sopricdisc)
-    //   : parseFloat(foundOrderItem.sopricdisc);
-
     const updateSets = orderItemsToUpdate.map(async (itemToUpdate, nextIndex) => {
       const fountSet = sets.find((s) => s.setprod === itemToUpdate.iprod);
       const unitConversionValue = updateItem?.untconv
@@ -2577,17 +2625,11 @@ export class OrderSalesService {
       if (updateItem.solinetype === 'C') {
         saleQtyValue = 0.0;
       }
-      // const saleQtyValue = updateItem?.soqty
-      //   ? parseFloat(updateItem?.soqty)
-      //   : parseFloat(foundOrderItem.soqty);
+
       const lineDiscountValue = 0.0;
       const priceToSale = fountSet.setprice;
       const costToSale = itemToUpdate.socstunit;
       const qty = saleQtyValue * unitConversionValue;
-      // const qty =
-      //   parseFloat(updateItem.soqty) ||
-      //   parseFloat(foundOrderItem.soqty) * parseFloat(updateItem.untconv) ||
-      //   parseFloat(foundOrderItem.untconv);
 
       const lineNetAmount = (priceToSale - lineDiscountValue) * qty;
 
@@ -2627,7 +2669,10 @@ export class OrderSalesService {
 
     const oldTotalAmount = parseFloat(foundOrder.soamount) - oldTotalAmountItem;
     const nextTotalAmount = oldTotalAmount + newSoLineAmount;
-
+    this.logger.debug(`Order ${orderNo} new SoLine Amount ${newSoLineAmount}`);
+    this.logger.debug(
+      `Order ${orderNo} old Total Amount ${oldTotalAmount} next Total Amount ${nextTotalAmount}`,
+    );
     await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
 
     const response = await queryRunner.manager.find(BlDetailEntity, {
