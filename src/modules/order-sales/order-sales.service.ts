@@ -1230,10 +1230,11 @@ export class OrderSalesService {
 
         const computed = allTypeOfBarcode.map(async (type, nextSeqNoIndexType) => {
           // ถ้า type D ไม่ต้อง รวม type
-          // if (type === 'D') {
-          //   this.logger.log(' type of barcode is D not merge type');
-          //   return;
-          // }
+          // Skip type D
+          if (type === 'D') {
+            this.logger.log(' type of barcode is D not merge type');
+            return;
+          }
 
           const itemsSameTypes = items.filter((i) => i.solinetype === type);
           const sumQtySameType: number = itemsSameTypes.reduce(
