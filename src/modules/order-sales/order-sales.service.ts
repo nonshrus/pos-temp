@@ -1219,7 +1219,7 @@ export class OrderSalesService {
       const barcodesSkipTypeS = [];
       let nextSeqNo = 0;
       // Clean Item List Barcode
-      // !FIXME: มาปรับ logic ใหม่
+
       const summaryQty = duplicateBarcode.map(async (barcode, nextSeqNoIndex) => {
         const items = await queryRunner.manager
           .createQueryBuilder(BlDetailEntity, 'bld')
@@ -1432,6 +1432,7 @@ export class OrderSalesService {
 
       await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
 
+      await this.updateTotalSummaryToOrder(orderNo, queryRunner);
       // this.logger.log('New total amount -> ' + nextTotalAmount);
 
       const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
@@ -2108,13 +2109,9 @@ export class OrderSalesService {
     const totalAmount =
       amount !== null || amount !== undefined ? amount : parseFloat(order.soamount);
 
-    // const totalAmount =
-    //   (amount && typeof amount === 'number' && amount) || parseFloat(order.soamount);
-
     const priceForUseDiscount = 200.0;
     const canUseDiscountForBill = totalAmount >= priceForUseDiscount;
 
-    // const discountToOrder = parseFloat(order.sodisc);
     const discountBill = parseFloat(order.sodisc_bill);
     const totalDiscount =
       (isCustomerMember &&
@@ -2229,12 +2226,14 @@ export class OrderSalesService {
       "sototcost": "0.00",  // ยอดต้นทุน
     */
   async updateTotalSummaryToOrder(orderNo: string, queryRunner?: QueryRunner) {
-    const countSku = queryRunner
+    this.logger.log(`Update Total Summary to ${orderNo}`);
+    const countSkus = queryRunner
       ? await queryRunner.manager
           .createQueryBuilder(BlDetailEntity, 'item')
-          .select('COUNT(item.sono)', 'count')
+          .select('item.iprod', 'sku')
           .where({ sono: orderNo, solinetype: Not('C') })
-          .getRawOne()
+          .groupBy('item.iprod')
+          .getRawMany()
       : await this.myposConnection.manager
           .createQueryBuilder(BlDetailEntity, 'item')
           .select('COUNT(item.sono)', 'count')
@@ -2243,32 +2242,34 @@ export class OrderSalesService {
     const countQty = queryRunner
       ? await queryRunner.manager
           .createQueryBuilder(BlDetailEntity, 'item')
-          .select('COUNT(item.soqty)', 'count')
+          .select('SUM(item.soqty)', 'sum')
           .where({ sono: orderNo, solinetype: Not('C') })
           .getRawOne()
       : await this.myposConnection.manager
           .createQueryBuilder(BlDetailEntity, 'item')
-          .select('COUNT(item.soqty)', 'count')
+          .select('SUM(item.soqty)', 'sum')
           .where({ sono: orderNo, solinetype: Not('C') })
           .getRawOne();
     const sumCost = queryRunner
       ? await queryRunner.manager
           .createQueryBuilder(BlDetailEntity, 'item')
-          .select('SUM(item.socstunit)', 'count')
+          .select('SUM(item.socstunit)', 'sum')
           .where({ sono: orderNo, solinetype: Not('C') })
           .getRawOne()
       : await this.myposConnection.manager
           .createQueryBuilder(BlDetailEntity, 'item')
-          .select('SUM(item.socstunit)', 'count')
+          .select('SUM(item.socstunit)', 'sum')
           .where({ sono: orderNo, solinetype: Not('C') })
           .getRawOne();
 
     // Update Score Available
     const totalUpdateParams: Partial<BlHeaderEntity> = {
-      sototsku: countSku?.count || '0.00', // จำนวน SKU
-      sototqty: countQty?.count || '0.00', // จำนวน ชิ้น
-      sototcost: sumCost?.count || '0.00', // ยอดต้นทุน
+      sototsku: countSkus?.length || '0.00', // จำนวน SKU
+      sototqty: countQty?.sum || '0.00', // จำนวน ชิ้น
+      sototcost: sumCost?.sum || '0.00', // ยอดต้นทุน
     };
+
+    this.logger.log({ ...totalUpdateParams });
 
     await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, totalUpdateParams);
   }
