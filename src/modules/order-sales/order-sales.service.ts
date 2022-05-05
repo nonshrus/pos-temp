@@ -43,6 +43,8 @@ import { WarehousesService } from '../warehouses/warehouses.service';
 import { UsersService } from '../users/users.service';
 import { OrderReturnsService } from '../order-returns/order-returns.service';
 import { ItemsService } from '../items/items.service';
+import { OrderSalesHistoryService } from './order-sales-history.service';
+import { BlDetailHistoryEntity } from './entities/bld-acc.entity';
 
 @Injectable()
 export class OrderSalesService {
@@ -58,6 +60,7 @@ export class OrderSalesService {
     private readonly orderReturnService: OrderReturnsService,
     private readonly vatService: VatService,
     private readonly itemsService: ItemsService,
+    private readonly orderSalesHistoryService: OrderSalesHistoryService,
   ) {}
 
   async getAllOrders(page = 1, pageSize = 20) {
@@ -91,7 +94,14 @@ export class OrderSalesService {
   }
 
   async getOrder(orderNo: string) {
-    return this.blHeaderRepository.findOne({ where: { sono: orderNo } });
+    const order = await this.blHeaderRepository.findOne({ where: { sono: orderNo } });
+
+    if (!order) {
+      const order = await this.orderSalesHistoryService.getOrder(orderNo);
+      return order;
+    }
+
+    return order;
   }
 
   async getOrderAndItems(orderNo: string) {
@@ -101,6 +111,11 @@ export class OrderSalesService {
       }),
       this.getOrderItems(orderNo),
     ]);
+
+    if (!order) {
+      const history = await this.orderSalesHistoryService.getOrderAndItems(orderNo);
+      return history;
+    }
 
     const [couponMember, customer, customerBranch] = await Promise.all([
       this.getCouponCustomer(order?.cstcode, order?.sono),
@@ -121,6 +136,15 @@ export class OrderSalesService {
       relations: ['unit'],
       where: { sono: orderNo },
     });
+
+    if (items.length === 0) {
+      const history = await this.orderSalesHistoryService.getOrderItems(orderNo);
+      return history;
+      // items = await this.myposConnection.manager.find(BlDetailHistoryEntity, {
+      //   relations: ['unit'],
+      //   where: { sono: orderNo },
+      // });
+    }
 
     const itemHasProduct = await Promise.all(
       items.map(async (item) => {
