@@ -8,13 +8,15 @@ import { OrderReturnsModule } from '../order-returns/order-returns.module';
 import { RunningModule } from '../running/running.module';
 import { UsersModule } from '../users/users.module';
 import { WarehousesModule } from '../warehouses/warehouses.module';
+import { BlHeaderHistoryEntity } from './entities/blh-acc.entity';
+import { OrderSalesHistoryService } from './order-sales-history.service';
 import { OrderSalesController } from './order-sales.controller';
 import { OrderSalesService } from './order-sales.service';
 import { VatService } from './vat.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([BlHeaderRepository]),
+    TypeOrmModule.forFeature([BlHeaderRepository, BlHeaderHistoryEntity]),
     RunningModule,
     CustomersModule,
     InvoicesModule,
@@ -24,7 +26,7 @@ import { VatService } from './vat.service';
     ItemsModule,
   ],
   controllers: [OrderSalesController],
-  providers: [OrderSalesService, VatService],
+  providers: [OrderSalesService, VatService, OrderSalesHistoryService],
   exports: [OrderSalesService, VatService],
 })
 export class OrderSalesModule {}
