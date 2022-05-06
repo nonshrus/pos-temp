@@ -1564,7 +1564,7 @@ export class OrderSalesService {
 
       await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, updateScoreOrderParam);
 
-      await this.updateSummaryAmountToOrder(orderNo, null, queryRunner);
+      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
 
       await this.updateNewScoreToOrder(orderNo, queryRunner);
 
@@ -1637,7 +1637,6 @@ export class OrderSalesService {
 
       // calculate tax to save
       await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
-
       // Order Item uplink U
       await queryRunner.manager.update(BlDetailEntity, { sono: orderNo }, updateOrderItemParam);
       // Order uplink U
@@ -2131,8 +2130,8 @@ export class OrderSalesService {
       checkCustomer.cstcode === order.cstcode && order.cstcode !== guestCustomer;
 
     const totalAmount =
-      amount !== null || amount !== undefined ? amount : parseFloat(order.soamount);
-
+      ((amount !== null || amount !== undefined) && amount) || parseFloat(order.soamount);
+    this.logger.log(`Total amount ${amount} To Update ${totalAmount}`);
     const priceForUseDiscount = 200.0;
     const canUseDiscountForBill = totalAmount >= priceForUseDiscount;
 
