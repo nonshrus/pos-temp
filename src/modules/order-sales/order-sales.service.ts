@@ -1637,10 +1637,10 @@ export class OrderSalesService {
 
       // calculate tax to save
       await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
-      // Order Item uplink U
-      await queryRunner.manager.update(BlDetailEntity, { sono: orderNo }, updateOrderItemParam);
       // Order uplink U
       await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, updateOrderParam);
+      // Order Item uplink U
+      await queryRunner.manager.update(BlDetailEntity, { sono: orderNo }, updateOrderItemParam);
 
       // step 3 : re-balance member score
       // ? New Feature: [2022-03-18] Create cuepon for member
