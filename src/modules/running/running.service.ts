@@ -123,7 +123,7 @@ export class RunningService {
     queryRunner?: QueryRunner,
   ): Promise<GetRunningNoResponse> {
     return this.myposConnection.query(
-      'CALL usp_document_running(?, ?, ?)',
+      'CALL usp_document_running_online(?, ?, ?)',
       [warehouseCode, runningType, posNo],
       queryRunner,
     );
