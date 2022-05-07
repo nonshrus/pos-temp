@@ -32,6 +32,7 @@ import { CustomerCouponEntity, CustomerEntity, CustomerBranchEntity } from './en
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { InjectRepository } from '@nestjs/typeorm';
+import { QueryOption } from 'src/common/query-option';
 
 @Injectable()
 export class CustomersService {
@@ -248,7 +249,12 @@ export class CustomersService {
     return customer;
   }
 
-  async searchCustomerByName(fullname: string) {
+  async searchCustomerByName(
+    fullname: string,
+    { pageSize, page }: QueryOption = { page: 1, pageSize: 10 },
+  ) {
+    const skip = (page - 1) * pageSize,
+      take = pageSize;
     const customer = await this.customerRepository
       .createQueryBuilder('customer')
       .leftJoinAndSelect('customer.title', 'title')
@@ -259,6 +265,8 @@ export class CustomersService {
       .leftJoinAndSelect('customer.customer_occupation', 'customer_occupation')
       .where('customer.cstname LIKE :cstname', { cstname: `%${fullname}%` })
       .orderBy('customer.cstname')
+      .skip(skip)
+      .take(take)
       .getMany();
     return customer;
   }

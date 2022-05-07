@@ -5,10 +5,15 @@ export class QueryOption {
   @IsInt()
   @Type(() => Number)
   @IsOptional()
-  limit: number;
+  limit?: number;
 
   @IsInt()
   @Type(() => Number)
   @IsOptional()
-  page: number;
+  pageSize?: number;
+
+  @IsInt()
+  @Type(() => Number)
+  @IsOptional()
+  page?: number;
 }
