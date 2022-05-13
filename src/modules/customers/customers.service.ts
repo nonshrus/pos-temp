@@ -66,6 +66,7 @@ export class CustomersService {
   }
 
   async getOneCustomer(customerCode: string, queryRunner?: QueryRunner): Promise<CustomerEntity> {
+    this.logger.log(`Get customer ${customerCode}`);
     if (queryRunner) return queryRunner.manager.findOne(CustomerEntity, { cstcode: customerCode });
     return this.customerRepository.findOne({ cstcode: customerCode });
   }
@@ -369,6 +370,7 @@ export class CustomersService {
     customerBranchCode: string,
     queryRunner?: QueryRunner,
   ): Promise<CustomerBranchEntity> {
+    this.logger.log(`Get Branch of customer ${customerCode}/${customerBranchCode}`);
     if (queryRunner) {
       return queryRunner.manager.findOne(CustomerBranchEntity, {
         cstcode: customerCode,
