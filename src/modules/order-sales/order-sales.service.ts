@@ -64,6 +64,7 @@ export class OrderSalesService {
   ) {}
 
   async getAllOrders(page = 1, pageSize = 20) {
+    this.logger.log(`Get list orders page ${page} page size ${pageSize}`);
     const offset = (page - 1) * pageSize;
     const limit = pageSize;
     return this.blHeaderRepository.find({
@@ -74,6 +75,7 @@ export class OrderSalesService {
   }
 
   async countAllOrders(filters?: FilterOrderDto) {
+    this.logger.log(`Count list orders`);
     const where: Partial<BlHeaderEntity> = {};
     if (filters?.status) {
       where.sostatus = filters?.status;
@@ -94,6 +96,7 @@ export class OrderSalesService {
   }
 
   async getOrder(orderNo: string) {
+    this.logger.log(`Get order ${orderNo}`);
     const order = await this.blHeaderRepository.findOne({ where: { sono: orderNo } });
 
     if (!order) {
@@ -241,6 +244,11 @@ export class OrderSalesService {
           where: { warehouse_code: warehouseCode },
         });
 
+    this.logger.log(
+      `Check Product ${barcode} is Promotion for member ${
+        isPromotionActive ? 'Promotion' : ' Not Promotion'
+      }`,
+    );
     if (!isPromotionActive) {
       return;
     }
