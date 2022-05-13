@@ -28,9 +28,6 @@ export class OrderSalesHistoryService {
     private readonly customersService: CustomersService,
     private readonly warehousesService: WarehousesService,
     private readonly usersService: UsersService,
-    private readonly orderReturnService: OrderReturnsService,
-    private readonly vatService: VatService,
-    private readonly itemsService: ItemsService,
     @InjectRepository(BlHeaderHistoryEntity)
     private readonly blHeaderHistoryRepository: Repository<BlHeaderHistoryEntity>,
   ) {}

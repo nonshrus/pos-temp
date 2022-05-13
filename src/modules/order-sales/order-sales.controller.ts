@@ -108,19 +108,6 @@ export class OrderSalesController {
     }
   }
 
-  @Get('/:order_no')
-  @UsePipes(new ValidationPipe({ transform: true }))
-  async getOrder(@Param('order_no') orderNo: string) {
-    const foundOrder = await this.orderSaleService.getOrder(orderNo);
-    if (!foundOrder) {
-      throw new HttpException(`Not found order ${orderNo}`, HttpStatus.NOT_FOUND);
-    }
-    const order = await this.orderSaleService.getOrderAndItems(orderNo);
-    return {
-      data: order,
-    };
-  }
-
   @Get('/:order_no/items')
   @UsePipes(new ValidationPipe({ transform: true }))
   async getOrderItems(@Param('order_no') orderNo: string) {
@@ -131,6 +118,19 @@ export class OrderSalesController {
     const items = await this.orderSaleService.getOrderItems(orderNo);
     return {
       data: items,
+    };
+  }
+
+  @Get('/:order_no')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async getOrder(@Param('order_no') orderNo: string) {
+    const foundOrder = await this.orderSaleService.getOrder(orderNo);
+    if (!foundOrder) {
+      throw new HttpException(`Not found order ${orderNo}`, HttpStatus.NOT_FOUND);
+    }
+    const order = await this.orderSaleService.getOrderAndItems(orderNo);
+    return {
+      data: order,
     };
   }
 
