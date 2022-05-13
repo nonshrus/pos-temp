@@ -19,7 +19,7 @@ build_testing:
   only:
     - testing
   tags:
-    - docker_testing
+    - docker
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
   # image: docker:20.10.14
@@ -45,7 +45,7 @@ deploy_testing:
   only:
     - testing
   tags:
-    - shell_testing
+    - shell
   before_script:
     # - sudo chown -R gitlab-runner:gitlab-runner /home/gitlab-runner
     - echo "login docker gitlab registry"
@@ -91,7 +91,7 @@ deploy_development:
   only:
     - production
   tags:
-    - shell_testing
+    - shell
   before_script:
     # - sudo chown -R gitlab-runner:gitlab-runner /home/gitlab-runner
     - echo "login docker gitlab registry"
@@ -107,7 +107,7 @@ deploy_development:
     - docker rm $(docker ps -a -f status=exited -q) || true
     - docker image prune -f
   environment:
-    name: development
+    name: staging
 
 deploy_production:
   stage: deploy
