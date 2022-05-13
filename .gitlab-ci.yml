@@ -29,7 +29,7 @@ build_testing:
   script:
     # - docker build --cache-from $IMAGE_TAG -t $IMAGE_TAG .
     # - docker pull $IMAGE_TAG_TESTING || true
-    - docker build --cache-from $IMAGE_TAG_TESTING -t $IMAGE_TAG_TESTING -f Dockerfile.prod .
+    - docker build --cache-from $IMAGE_TAG_TESTING -t $IMAGE_TAG_TESTING  -t IMAGE_TAG_COMMIT_TAG -f Dockerfile.prod .
     - docker push $IMAGE_TAG_TESTING
   environment:
     name: testing
@@ -50,8 +50,8 @@ deploy_testing:
     # notice the cache-from, which is going to use the image we just pulled locally
     # the built image is tagged locally with the commit SHA, and then pushed to
     # the GitLab registry
-    - docker pull $IMAGE_TAG_TESTING
-    - docker service update --image $IMAGE_TAG_TESTING $SERVICE_NAME_DEV --force
+    - docker pull $IMAGE_TAG_COMMIT_TAG
+    - docker service update --image $IMAGE_TAG_COMMIT_TAG $SERVICE_NAME_DEV --force
     - docker rm $(docker ps -a -f status=exited -q) || true
     - docker image prune -f
   environment:
@@ -94,8 +94,8 @@ deploy_production:
     # notice the cache-from, which is going to use the image we just pulled locally
     # the built image is tagged locally with the commit SHA, and then pushed to
     # the GitLab registry
-    - docker pull $IMAGE_TAG
-    - docker service update --image $IMAGE_TAG $SERVICE_NAME --force
+    - docker pull $IMAGE_TAG_COMMIT_TAG
+    - docker service update --image $IMAGE_TAG_COMMIT_TAG $SERVICE_NAME --force
     - docker rm $(docker ps -a -f status=exited -q) || true
     - docker image prune -f
   environment:
