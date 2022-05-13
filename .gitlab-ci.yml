@@ -107,7 +107,7 @@ deploy_development:
     - docker rm $(docker ps -a -f status=exited -q) || true
     - docker image prune -f
   environment:
-    name: staging
+    name: development
 
 deploy_production:
   stage: deploy
