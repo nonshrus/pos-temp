@@ -29,7 +29,7 @@ build_testing:
   script:
     # - docker build --cache-from $IMAGE_TAG -t $IMAGE_TAG .
     # - docker pull $IMAGE_TAG_TESTING || true
-    - docker build --cache-from $IMAGE_TAG_TESTING -t $IMAGE_TAG_TESTING  -t IMAGE_TAG_COMMIT_TAG -f Dockerfile.prod .
+    - docker build --cache-from $IMAGE_TAG_TESTING -t $IMAGE_TAG_TESTING  -t $IMAGE_TAG_COMMIT_TAG -f Dockerfile.prod .
     - docker push $IMAGE_TAG_TESTING
   environment:
     name: testing
