@@ -25,7 +25,7 @@ build_testing:
     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
   script:
     # - docker build --cache-from $IMAGE_TAG -t $IMAGE_TAG .
-    - docker pull $IMAGE_TAG_TESTING || true
+    # - docker pull $IMAGE_TAG_TESTING || true
     - docker build --cache-from $IMAGE_TAG_TESTING -t $IMAGE_TAG_TESTING -f Dockerfile.prod .
     - docker push $IMAGE_TAG_TESTING
   environment:
@@ -69,7 +69,7 @@ build:
     - echo "login docker gitlab registry"
     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
   script:
-    - docker pull $IMAGE_TAG || true
+    # - docker pull $IMAGE_TAG || true
     - docker build --cache-from $IMAGE_TAG -t $IMAGE_TAG -f Dockerfile.prod .
     - docker push $IMAGE_TAG
   environment:

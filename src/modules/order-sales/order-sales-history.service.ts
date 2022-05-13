@@ -66,6 +66,7 @@ export class OrderSalesHistoryService {
   }
 
   async getOrder(orderNo: string) {
+    this.logger.log(`Get order ${orderNo}`);
     const order = await this.blHeaderHistoryRepository.findOne({ where: { sono: orderNo } });
 
     if (!order) {
