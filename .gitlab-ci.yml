@@ -9,6 +9,7 @@ variables:
   IMAGE_TAG_COMMIT_REF_NAME: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_NAME
   IMAGE_TAG_COMMIT_REF_SLUG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
   IMAGE_TAG_COMMIT_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
+  IMAGE_TAG_COMMIT_SHA: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
   SERVICE_NAME_DEV: service_pos_dev_api
   SERVICE_NAME: service_pos_api
 
@@ -29,10 +30,12 @@ build_testing:
   script:
     # - docker build --cache-from $IMAGE_TAG -t $IMAGE_TAG .
     # - docker pull $IMAGE_TAG_TESTING || true
-    - docker build --cache-from $IMAGE_TAG_TESTING -f Dockerfile.prod .
-    - docker tag $IMAGE_TAG_COMMIT_TAG
-    - docker tag $IMAGE_TAG_TESTING
+    - docker build --cache-from $IMAGE_TAG_TESTING -t $IMAGE_TAG_COMMIT_SHA -f Dockerfile.prod .
+    - docker push $IMAGE_TAG_COMMIT_SHA
+    - docker tag $IMAGE_TAG_COMMIT_SHA $IMAGE_TAG_TESTING
     - docker push $IMAGE_TAG_TESTING
+    - docker tag $IMAGE_TAG_COMMIT_SHA $IMAGE_TAG_COMMIT_REF_NAME
+    - docker push $IMAGE_TAG_COMMIT_REF_NAME
   environment:
     name: testing
 
@@ -52,12 +55,13 @@ deploy_testing:
     # notice the cache-from, which is going to use the image we just pulled locally
     # the built image is tagged locally with the commit SHA, and then pushed to
     # the GitLab registry
-    - docker pull $IMAGE_TAG_COMMIT_TAG
-    - docker service update --image $IMAGE_TAG_COMMIT_TAG $SERVICE_NAME_DEV --force
+    - docker pull $IMAGE_TAG_COMMIT_REF_NAME
+    - docker service update --image $IMAGE_TAG_COMMIT_REF_NAME $SERVICE_NAME_DEV --force
     - docker rm $(docker ps -a -f status=exited -q) || true
     - docker image prune -f
   environment:
     name: testing
+  when: manual
 
 build:
   stage: build
