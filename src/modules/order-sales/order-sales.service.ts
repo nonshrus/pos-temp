@@ -125,10 +125,13 @@ export class OrderSalesService {
       this.customersService.getOneCustomer(order.cstcode),
       this.customersService.getOneBranchesWithCustomer(order.cstcode, order.cstbcode),
     ]);
-    this.logger.log(`Is Order ${orderNo} has customer ${!customer} has branch ${!customerBranch}`, {
-      customer,
-      customerBranch,
-    });
+    this.logger.log(
+      `Is Order ${orderNo} has customer ${!!customer} has branch ${!!customerBranch}`,
+      {
+        customer,
+        customerBranch,
+      },
+    );
     this.logger.log('Get order and items ' + orderNo, { ...order });
     // const couponMember = await this.getCouponCustomer(order?.cstcode, order?.sono);
     if (couponMember) {
