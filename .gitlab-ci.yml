@@ -91,7 +91,7 @@ deploy_development:
   only:
     - production
   tags:
-    - shell
+    - shell_testing
   before_script:
     # - sudo chown -R gitlab-runner:gitlab-runner /home/gitlab-runner
     - echo "login docker gitlab registry"
