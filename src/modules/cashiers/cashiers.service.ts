@@ -292,13 +292,16 @@ export class CashiersService {
             sodate: getDateTimeTZAsiaBangkok0(),
           },
         });
-        const [resBillToDate, resRtBillToDate] = await Promise.all([queryBillToDate,queryRtBillToDate]);
+        const [resBillToDate, resRtBillToDate] = await Promise.all([
+          queryBillToDate,
+          queryRtBillToDate,
+        ]);
 
         sumCash = resBillToDate.reduce((sum, d) => parseFloat(d.sonetamt_cash) + sum, 0.0);
         subCash = resRtBillToDate.reduce((sum, d) => parseFloat(d.rtnetamt) + sum, 0.0);
       }
       const preCashierShift = {
-        shsryamt_com: sumCash-subCash,
+        shsryamt_com: sumCash - subCash,
         shsrystatus: createShiftSurvey.shsrystatus,
         shsryamt_chng_resve: createShiftSurvey.shsryamt_chng_resve,
         shsryamt_pick: createShiftSurvey.shsryamt_pick,
