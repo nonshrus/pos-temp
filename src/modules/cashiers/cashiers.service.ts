@@ -287,9 +287,9 @@ export class CashiersService {
         const queryRtBillToDate = queryRunner.manager.find(RtHeaderEntity, {
           where: {
             rttowhs: createShiftSurvey.shsrywhs,
-            sostatus: 'U',
-            uname: uid,
-            sodate: getDateTimeTZAsiaBangkok0(),
+            rtstatus: 'U',
+            rtuname: uid,
+            rtsodate: getDateTimeTZAsiaBangkok0(),
           },
         });
         const [resBillToDate, resRtBillToDate] = await Promise.all([
