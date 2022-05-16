@@ -289,9 +289,10 @@ export class CashiersService {
             rttowhs: createShiftSurvey.shsrywhs,
             rtstatus: 'U',
             rtuname: uid,
-            rtsodate: getDateTimeTZAsiaBangkok0(),
+            rtdate: getDateTimeTZAsiaBangkok0(),
           },
         });
+
         const [resBillToDate, resRtBillToDate] = await Promise.all([
           queryBillToDate,
           queryRtBillToDate,
