@@ -1,0 +1,164 @@
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { NumberHelper } from 'src/helpers/number.helper';
+import { Connection, QueryRunner } from 'typeorm';
+import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
+import { CustomersService } from '../customers/customers.service';
+import { CustomerEntity } from '../customers/entities';
+
+export class ResponseCustomerScores {}
+
+@Injectable()
+export class CustomerScoresService {
+  private logger = new Logger(CustomerScoresService.name);
+  private readonly scorePerExchange = 8.0;
+  private readonly rateBathToNewScore = 25.0;
+  constructor(
+    private readonly myposConnection: Connection,
+    private readonly customersService: CustomersService,
+  ) {}
+
+  async useScoreDiscount(
+    orderNo: string,
+    customerCode: string,
+    scoreDiscount = '0.00',
+    queryRunner?: QueryRunner,
+  ): Promise<ResponseCustomerScores> {
+    const foundOrder = queryRunner
+      ? await queryRunner.manager.findOne(
+          BlHeaderEntity,
+          { sono: orderNo },
+          { select: ['score_blf'] },
+        )
+      : await this.myposConnection.manager.findOne(
+          BlHeaderEntity,
+          { sono: orderNo },
+          { select: ['score_blf'] },
+        );
+
+    if (foundOrder.score_blf == undefined) {
+      this.logger.error(`Not found score balance`);
+      return undefined;
+    }
+    const maxScore = foundOrder.score_blf;
+
+    const isCustomerMember = await this.customersService.isCustomerMember(
+      customerCode,
+      queryRunner,
+    );
+
+    if (!isCustomerMember) return undefined;
+
+    // {}
+    if (parseFloat(scoreDiscount) < 1.0) return undefined;
+
+    const _scoreDiscount = parseFloat(scoreDiscount) || 0.0;
+
+    const scoreUse = Math.ceil(_scoreDiscount * this.scorePerExchange) || 0;
+
+    this.logger.log('score to bath =>' + _scoreDiscount);
+    this.logger.log(`score use => ${scoreUse}, max score => ${maxScore}`);
+    if (scoreUse > maxScore) {
+      throw new ForbiddenException(`Score over ${scoreUse} max score ${maxScore}`);
+    }
+
+    const updateScoreParam: Partial<BlHeaderEntity> = {
+      score_use: scoreUse,
+      sodisc_score: _scoreDiscount >= 0 ? NumberHelper.numberFormat2digit(_scoreDiscount) : '0.00',
+    };
+
+    queryRunner
+      ? await queryRunner.manager.update(
+          BlHeaderEntity,
+          {
+            sono: orderNo,
+          },
+          updateScoreParam,
+        )
+      : await this.myposConnection.manager.update(
+          BlHeaderEntity,
+          { sono: orderNo },
+          updateScoreParam,
+        );
+    return {};
+  }
+
+  async newCustomerScore(orderNo: string, customerCode: string, queryRunner?: QueryRunner) {
+    const foundOrder = queryRunner
+      ? await queryRunner.manager.findOne(
+          BlHeaderEntity,
+          { sono: orderNo },
+          { select: ['sonetamt', 'score_use', 'score_blf'] },
+        )
+      : await this.myposConnection.manager.findOne(
+          BlHeaderEntity,
+          { sono: orderNo },
+          { select: ['sonetamt', 'score_use', 'score_blf'] },
+        );
+
+    const isCustomerMember = await this.customersService.isCustomerMember(
+      customerCode,
+      queryRunner,
+    );
+
+    if (!isCustomerMember) return undefined;
+
+    const { sonetamt, score_use, score_blf } = foundOrder;
+
+    const newScoreOrder = Math.floor(parseFloat(sonetamt) / this.rateBathToNewScore);
+
+    const newScoreBalance = score_blf - score_use + newScoreOrder;
+    this.logger.log(`Order ${orderNo} New Score ${newScoreOrder} New Balance ${newScoreBalance}`);
+
+    // Update Score Available
+    const scoreParams: Partial<BlHeaderEntity> = {
+      score_rec: newScoreOrder,
+      score_bal: newScoreBalance,
+    };
+
+    queryRunner
+      ? await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, scoreParams)
+      : await this.myposConnection.manager.update(BlHeaderEntity, { sono: orderNo }, scoreParams);
+  }
+
+  async rebalanceCustomerScore(
+    orderNo: string,
+    customerCode: string,
+    queryRunner?: QueryRunner,
+  ): Promise<void> {
+    const foundOrder = queryRunner
+      ? await queryRunner.manager.findOne(
+          BlHeaderEntity,
+          { sono: orderNo },
+          { select: ['score_blf', 'score_bal'] },
+        )
+      : await this.myposConnection.manager.findOne(
+          BlHeaderEntity,
+          { sono: orderNo },
+          { select: ['score_blf', 'score_bal'] },
+        );
+
+    const isCustomerMember = await this.customersService.isCustomerMember(
+      customerCode,
+      queryRunner,
+    );
+
+    if (!isCustomerMember) return undefined;
+
+    const { score_blf, score_bal } = foundOrder;
+
+    this.logger.log(`Customer ${customerCode} score before balance ${score_blf}`);
+
+    const scoreExchange = score_bal;
+    // const scoreExchange = score_bal === 0 ? 0 : score_bal;
+
+    this.logger.log(`Customer ${customerCode} score new balance ${scoreExchange}`);
+    await queryRunner.manager.update(
+      CustomerEntity,
+      { cstcode: foundOrder.cstcode },
+      { score_aval: scoreExchange },
+    );
+
+    this.logger.log('update score_aval on customer success');
+  }
+}
