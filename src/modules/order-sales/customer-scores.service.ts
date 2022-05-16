@@ -50,7 +50,7 @@ export class CustomerScoresService {
     if (!isCustomerMember) return undefined;
 
     // {}
-    if (parseFloat(scoreDiscount) < 1.0) return undefined;
+    // if (parseFloat(scoreDiscount) < 1.0) return undefined;
 
     const _scoreDiscount = parseFloat(scoreDiscount) || 0.0;
 
