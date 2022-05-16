@@ -155,7 +155,7 @@ export class CustomerScoresService {
     this.logger.log(`Customer ${customerCode} score new balance ${scoreExchange}`);
     await queryRunner.manager.update(
       CustomerEntity,
-      { cstcode: foundOrder.cstcode },
+      { cstcode: customerCode },
       { score_aval: scoreExchange },
     );
 
