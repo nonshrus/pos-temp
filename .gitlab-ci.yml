@@ -1,11 +1,12 @@
 stages:
   - build
   - testing
+  - development
   - deploy
 
 variables:
   IMAGE_TAG_TESTING: $CI_REGISTRY_IMAGE:1.0.4
-  IMAGE_TAG: $CI_REGISTRY_IMAGE:1.0.3
+  IMAGE_TAG_RELEASE: $CI_REGISTRY_IMAGE:latest
   IMAGE_TAG_COMMIT_REF_NAME: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_NAME
   IMAGE_TAG_COMMIT_REF_SLUG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
   IMAGE_TAG_COMMIT_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
@@ -34,8 +35,8 @@ build_testing:
     - docker push $IMAGE_TAG_COMMIT_SHA
     - docker tag $IMAGE_TAG_COMMIT_SHA $IMAGE_TAG_TESTING
     - docker push $IMAGE_TAG_TESTING
-    - docker tag $IMAGE_TAG_COMMIT_SHA $IMAGE_TAG_COMMIT_REF_NAME
-    - docker push $IMAGE_TAG_COMMIT_REF_NAME
+    # - docker tag $IMAGE_TAG_COMMIT_SHA $IMAGE_TAG_COMMIT_REF_NAME
+    # - docker push $IMAGE_TAG_COMMIT_REF_NAME
   environment:
     name: testing
 
@@ -55,13 +56,12 @@ deploy_testing:
     # notice the cache-from, which is going to use the image we just pulled locally
     # the built image is tagged locally with the commit SHA, and then pushed to
     # the GitLab registry
-    - docker pull $IMAGE_TAG_COMMIT_REF_NAME
-    - docker service update --image $IMAGE_TAG_COMMIT_REF_NAME $SERVICE_NAME_DEV --force
+    - docker pull $IMAGE_TAG_COMMIT_SHA
+    - docker service update --image $IMAGE_TAG_COMMIT_SHA $SERVICE_NAME_DEV --force
     - docker rm $(docker ps -a -f status=exited -q) || true
     - docker image prune -f
   environment:
     name: testing
-  when: manual
 
 build:
   stage: build
@@ -79,10 +79,35 @@ build:
     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
   script:
     # - docker pull $IMAGE_TAG || true
-    - docker build --cache-from $IMAGE_TAG -t $IMAGE_TAG -f Dockerfile.prod .
-    - docker push $IMAGE_TAG
+    - docker build --cache-from $IMAGE_TAG_RELEASE -t $IMAGE_TAG_COMMIT_SHA -f Dockerfile.prod .
+    - docker push $IMAGE_TAG_COMMIT_SHA
+    - docker tag $IMAGE_TAG_COMMIT_SHA $IMAGE_TAG_RELEASE
+    - docker push $IMAGE_TAG_RELEASE
   environment:
     name: production
+
+# deploy_development:
+#   stage: development
+#   only:
+#     - production
+#   tags:
+#     - shell
+#   before_script:
+#     # - sudo chown -R gitlab-runner:gitlab-runner /home/gitlab-runner
+#     - echo "login docker gitlab registry"
+#     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
+#   script:
+#     # fetches the latest image (not failing if image is not found)
+#     # builds the project, passing proxy variables, and vcs vars for LABEL
+#     # notice the cache-from, which is going to use the image we just pulled locally
+#     # the built image is tagged locally with the commit SHA, and then pushed to
+#     # the GitLab registry
+#     - docker pull $IMAGE_TAG_COMMIT_SHA
+#     - docker service update --image $IMAGE_TAG_COMMIT_SHA $SERVICE_NAME_DEV
+#     - docker rm $(docker ps -a -f status=exited -q) || true
+#     - docker image prune -f
+#   environment:
+#     name: development
 
 deploy_production:
   stage: deploy
@@ -100,8 +125,9 @@ deploy_production:
     # notice the cache-from, which is going to use the image we just pulled locally
     # the built image is tagged locally with the commit SHA, and then pushed to
     # the GitLab registry
-    - docker pull $IMAGE_TAG
-    - docker service update --image $IMAGE_TAG $SERVICE_NAME --force
+    - docker pull $IMAGE_TAG_COMMIT_SHA
+    - docker service update --image $IMAGE_TAG_COMMIT_SHA $SERVICE_NAME
+    # - docker service update --image $IMAGE_TAG_COMMIT_SHA $SERVICE_NAME --force
     - docker rm $(docker ps -a -f status=exited -q) || true
     - docker image prune -f
   environment:

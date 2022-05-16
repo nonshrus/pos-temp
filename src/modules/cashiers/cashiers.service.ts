@@ -272,8 +272,9 @@ export class CashiersService {
       await queryRunner.connect();
       await queryRunner.startTransaction();
       let sumCash = createShiftSurvey.shsryamt_com;
+      let subCash = 0;
       if (createShiftSurvey.shsrystatus == 'U') {
-        const queryBillToDate = await queryRunner.manager.find(BlHeaderEntity, {
+        const queryBillToDate = queryRunner.manager.find(BlHeaderEntity, {
           where: {
             sotowhs: createShiftSurvey.shsrywhs,
             soposno: createShiftSurvey.shsrycashno.slice(0, 1),
@@ -283,10 +284,24 @@ export class CashiersService {
           },
         });
 
-        sumCash = queryBillToDate.reduce((sum, d) => parseFloat(d.sonetamt_cash) + sum, 0.0);
+        const queryRtBillToDate = queryRunner.manager.find(RtHeaderEntity, {
+          where: {
+            rttowhs: createShiftSurvey.shsrywhs,
+            rtstatus: 'U',
+            rtuname: uid,
+            rtsodate: getDateTimeTZAsiaBangkok0(),
+          },
+        });
+        const [resBillToDate, resRtBillToDate] = await Promise.all([
+          queryBillToDate,
+          queryRtBillToDate,
+        ]);
+
+        sumCash = resBillToDate.reduce((sum, d) => parseFloat(d.sonetamt_cash) + sum, 0.0);
+        subCash = resRtBillToDate.reduce((sum, d) => parseFloat(d.rtnetamt) + sum, 0.0);
       }
       const preCashierShift = {
-        shsryamt_com: sumCash,
+        shsryamt_com: sumCash - subCash,
         shsrystatus: createShiftSurvey.shsrystatus,
         shsryamt_chng_resve: createShiftSurvey.shsryamt_chng_resve,
         shsryamt_pick: createShiftSurvey.shsryamt_pick,
