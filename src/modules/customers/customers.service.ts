@@ -659,4 +659,31 @@ export class CustomersService {
 
     return coupon;
   }
+
+  async isCustomerMember(customerCode: string, queryRunner?: QueryRunner): Promise<boolean> {
+    const checkCustomer = queryRunner
+      ? await queryRunner.manager.findOne(CustomerEntity, {
+          where: { cstcode: customerCode },
+          select: ['cstcode'],
+        })
+      : await this.myposConnection.manager.findOne(CustomerEntity, {
+          where: { cstcode: customerCode },
+          select: ['cstcode'],
+        });
+
+    if (!checkCustomer?.cstcode.trim()) {
+      this.logger.error(`Customer ${customerCode} Is Not found`);
+      return false;
+    }
+
+    const guestCustomer = '0000' || '00000';
+    const isGuestCustomer = customerCode === guestCustomer;
+    if (isGuestCustomer) {
+      this.logger.log(`Customer ${customerCode} Is Guest`);
+      return false;
+    }
+    const isCustomerMember = !isGuestCustomer && customerCode === checkCustomer.cstcode.trim();
+    this.logger.log(`Customer ${customerCode} Is Member`);
+    return isCustomerMember;
+  }
 }

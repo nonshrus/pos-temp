@@ -162,10 +162,6 @@ export class OrderSalesController {
   async summaryOrder(@Param('order_no') orderNo: string) {
     const order = await this.orderSaleService.summaryOrder(orderNo);
 
-    if (order) {
-      // await this.orderSaleService.reSequenceLineItemProcess(orderNo);
-    }
-
     return {
       message: 'Summary order completed',
       data: order,
@@ -178,7 +174,7 @@ export class OrderSalesController {
     @Param('order_no') orderNo: string,
     @Body() paymentOrderDto: PaymentOrderDto,
   ) {
-    const order = await this.orderSaleService.prePaymentOrder(orderNo, paymentOrderDto);
+    const order = await this.orderSaleService.paymentOrder(orderNo, paymentOrderDto);
 
     return {
       message: 'Pre payment order completed',
@@ -189,7 +185,7 @@ export class OrderSalesController {
   @Post('/:order_no/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
   async paymentOrder(@Param('order_no') orderNo: string) {
-    const order = await this.orderSaleService.paymentOrder(orderNo);
+    const order = await this.orderSaleService.completedOrder(orderNo);
 
     return {
       message: 'Payment order completed',
