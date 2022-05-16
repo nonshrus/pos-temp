@@ -59,9 +59,17 @@ export class CustomerCouponsService {
       this.customersService.isCustomerMember(customerCode, queryRunner),
       ,
     ]);
-    if (!couponConfig) return undefined;
-    if (!couponRate) return undefined;
+
     if (!isCustomerMember) return undefined;
+
+    if (!couponConfig) {
+      this.logger.warn(`Coupon Expire For Create`);
+      return undefined;
+    }
+    if (!couponRate) {
+      this.logger.warn(`Over rate For Create`);
+      return undefined;
+    }
 
     this.logger.log(
       `Order ${orderNo} can create new Coupon for ${customerCode} ${couponConfig.begin_date} - ${couponConfig.expire_date}`,

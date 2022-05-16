@@ -1616,9 +1616,9 @@ export class OrderSalesService {
 
       await this.customerCouponsService.newCustomerCoupon(orderNo, customerCode, queryRunner);
 
-      await queryRunner.commitTransaction();
+      const responsePaymentOrder = await this.getOrderAndItems(orderNo, queryRunner);
 
-      const responsePaymentOrder = await this.getOrderAndItems(orderNo);
+      await queryRunner.commitTransaction();
 
       return responsePaymentOrder;
     } catch (error) {
