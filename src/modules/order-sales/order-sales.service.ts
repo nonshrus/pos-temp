@@ -1252,6 +1252,8 @@ export class OrderSalesService {
 
       await this.checkOrderCompleted(foundOrder.sono);
 
+      const customerCode = foundOrder.cstcode;
+
       const orderItemsActive = foundOrderItems.filter((detail) => detail.bldstatus !== 'C');
       const barcodes = orderItemsActive.map((item) => {
         return item.iprod;
@@ -1475,20 +1477,25 @@ export class OrderSalesService {
       );
 
       await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
-
+      await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
       await this.updateTotalSummaryToOrder(orderNo, queryRunner);
       // this.logger.log('New total amount -> ' + nextTotalAmount);
 
-      const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
-        BlHeaderEntity,
-        {
-          sono: orderNo,
-        },
-        { relations: ['items'] },
-      );
+      const responseSummaryOrder = await this.getOrderAndItems(orderNo, queryRunner);
+
       await queryRunner.commitTransaction();
 
-      return getOrderSaleLastAfterUpdate;
+      return responseSummaryOrder;
+      // const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
+      //   BlHeaderEntity,
+      //   {
+      //     sono: orderNo,
+      //   },
+      //   { relations: ['items'] },
+      // );
+      // await queryRunner.commitTransaction();
+
+      // return getOrderSaleLastAfterUpdate;
     } catch (error) {
       this.logger.error(error);
       await queryRunner.rollbackTransaction();
@@ -1543,9 +1550,14 @@ export class OrderSalesService {
       await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
       await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
 
-      const response = await queryRunner.manager.findOne(BlHeaderEntity, { sono: orderNo });
+      const responsePaymentOrder = await this.getOrderAndItems(orderNo, queryRunner);
+
       await queryRunner.commitTransaction();
-      return response;
+
+      return responsePaymentOrder;
+      // const response = await queryRunner.manager.findOne(BlHeaderEntity, { sono: orderNo });
+      // await queryRunner.commitTransaction();
+      // return response;
     } catch (error) {
       this.logger.error(error);
       await queryRunner.rollbackTransaction();
@@ -1612,15 +1624,24 @@ export class OrderSalesService {
       // re-balance member score
       await this.customerScoresService.rebalanceCustomerScore(orderNo, customerCode, queryRunner);
 
-      await this.customerCouponsService.closeCustomerCoupon(orderNo, customerCode, queryRunner);
+      const closeCustomerCoupon = await this.customerCouponsService.closeCustomerCoupon(
+        orderNo,
+        customerCode,
+        queryRunner,
+      );
 
-      await this.customerCouponsService.newCustomerCoupon(orderNo, customerCode, queryRunner);
+      // not have coupon used can create new coupon
+      const canCreateNewCounpon = !closeCustomerCoupon;
 
-      const responsePaymentOrder = await this.getOrderAndItems(orderNo, queryRunner);
+      if (canCreateNewCounpon) {
+        await this.customerCouponsService.newCustomerCoupon(orderNo, customerCode, queryRunner);
+      }
+
+      const responseCompletedOrder = await this.getOrderAndItems(orderNo, queryRunner);
 
       await queryRunner.commitTransaction();
 
-      return responsePaymentOrder;
+      return responseCompletedOrder;
     } catch (error) {
       this.logger.error(error);
       await queryRunner.rollbackTransaction();

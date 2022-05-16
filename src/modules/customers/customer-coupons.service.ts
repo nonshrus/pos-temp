@@ -97,24 +97,16 @@ export class CustomerCouponsService {
     // use coupon
     const [customerCoupon, isCustomerMember] = await Promise.all([
       queryRunner
-        ? queryRunner.manager.findOne(
-            CustomerCouponEntity,
-            {
-              customer_code: customerCode,
-              use_bill: orderNo,
-              status: 'N',
-            },
-            { select: ['status', 'customer_code', 'use_bill'] },
-          )
-        : this.myposConnection.manager.findOne(
-            CustomerCouponEntity,
-            {
-              customer_code: customerCode,
-              use_bill: orderNo,
-              status: 'N',
-            },
-            { select: ['status', 'customer_code', 'use_bill'] },
-          ),
+        ? queryRunner.manager.findOne(CustomerCouponEntity, {
+            customer_code: customerCode,
+            use_bill: orderNo,
+            status: 'N',
+          })
+        : this.myposConnection.manager.findOne(CustomerCouponEntity, {
+            customer_code: customerCode,
+            use_bill: orderNo,
+            status: 'N',
+          }),
       this.customersService.isCustomerMember(customerCode, queryRunner),
     ]);
     // close coupon
