@@ -126,4 +126,72 @@ export class CustomerCouponsService {
       : await this.myposConnection.manager.save(CustomerCouponEntity, customerCoupon);
     return coupon;
   }
+
+  async matchCouponOnOrder(orderNo: string, coupon: string, queryRunner: QueryRunner) {
+    const match = await queryRunner.manager
+      .createQueryBuilder<{
+        coupon_no: string;
+        use_bill: string;
+      }>(CustomerCouponEntity, 'cus_coupon')
+      .select(['coupon_no', 'use_bill'])
+      .where({ coupon_no: coupon, status: 'N', use_bill: orderNo })
+      .getOne();
+
+    this.logger.log(
+      `Order ${orderNo} coupon ${coupon} ${match ? 'coupon used' : 'coupon not used'}`,
+    );
+    return match;
+  }
+
+  async useCustomerCoupon(
+    orderNo: string,
+    customerCode: string,
+    coupon: string,
+    queryRunner?: QueryRunner,
+  ) {
+    // use coupon
+    const customerCoupon = queryRunner
+      ? await queryRunner.manager.findOne(CustomerCouponEntity, {
+          customer_code: customerCode,
+          coupon_no: coupon,
+          status: 'N',
+        })
+      : await this.myposConnection.manager.findOne(CustomerCouponEntity, {
+          customer_code: customerCode,
+          coupon_no: coupon,
+          status: 'N',
+        });
+    // close coupon
+    customerCoupon.use_bill = orderNo;
+
+    const couponResult = queryRunner
+      ? await queryRunner.manager.save(CustomerCouponEntity, customerCoupon)
+      : await this.myposConnection.manager.save(CustomerCouponEntity, customerCoupon);
+    this.logger.log(`Order ${orderNo} use bill coupon: ${coupon}`);
+    return couponResult;
+  }
+
+  async clearCustomerCoupon(orderNo: string, coupon: string, queryRunner?: QueryRunner) {
+    // use coupon
+    const customerCoupon = queryRunner
+      ? await queryRunner.manager.findOne(CustomerCouponEntity, {
+          use_bill: orderNo,
+          coupon_no: coupon,
+          status: 'N',
+        })
+      : await this.myposConnection.manager.findOne(CustomerCouponEntity, {
+          use_bill: orderNo,
+          coupon_no: coupon,
+          status: 'N',
+        });
+    // close coupon
+    customerCoupon.use_bill = null;
+
+    const couponResult = queryRunner
+      ? await queryRunner.manager.save(CustomerCouponEntity, customerCoupon)
+      : await this.myposConnection.manager.save(CustomerCouponEntity, customerCoupon);
+
+    this.logger.log(`Order ${orderNo} clear bill use coupon: ${coupon}`);
+    return couponResult;
+  }
 }
