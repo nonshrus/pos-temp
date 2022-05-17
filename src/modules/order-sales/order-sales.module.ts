@@ -15,6 +15,7 @@ import { OrderSalesService } from './order-sales.service';
 import { CustomerScoresService } from './customer-scores.service';
 import { VatService } from './vat.service';
 import { PaymentsService } from './payments.service';
+import { DiscountBillsService } from './discount-bills.service';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { PaymentsService } from './payments.service';
     OrderSalesHistoryService,
     CustomerScoresService,
     PaymentsService,
+    DiscountBillsService,
   ],
   exports: [OrderSalesService, VatService],
 })

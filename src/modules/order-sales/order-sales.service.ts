@@ -34,8 +34,6 @@ import {
 import { RtHeaderEntity, RtDetailEntity } from '../order-returns/entities';
 import { CustomersService } from '../customers/customers.service';
 import { CustomerCouponEntity } from '../customers/entities';
-import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
-import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { VatService } from './vat.service';
 import { DiscountBillPeriodEntity } from '../coupons/entities/discount-bill-period.entity';
 import { PromotionDateEntityV2 } from '../promotions/entities/promotion-date-v2.entity';
@@ -47,6 +45,7 @@ import { OrderSalesHistoryService } from './order-sales-history.service';
 import { CustomerScoresService } from './customer-scores.service';
 import { PaymentsService } from './payments.service';
 import { CustomerCouponsService } from '../customers/customer-coupons.service';
+import { DiscountBillsService } from './discount-bills.service';
 
 @Injectable()
 export class OrderSalesService {
@@ -66,6 +65,7 @@ export class OrderSalesService {
     private readonly customerScoresService: CustomerScoresService,
     private readonly customerCouponsService: CustomerCouponsService,
     private readonly paymentsService: PaymentsService,
+    private readonly discountBillsService: DiscountBillsService,
   ) {}
 
   async getAllOrders(page = 1, pageSize = 20) {
@@ -1545,9 +1545,6 @@ export class OrderSalesService {
       await queryRunner.commitTransaction();
 
       return responsePaymentOrder;
-      // const response = await queryRunner.manager.findOne(BlHeaderEntity, { sono: orderNo });
-      // await queryRunner.commitTransaction();
-      // return response;
     } catch (error) {
       this.logger.error(error);
       await queryRunner.rollbackTransaction();
@@ -1841,9 +1838,14 @@ export class OrderSalesService {
       }
 
       await this.checkOrderCompleted(order.sono);
+      const isDiscountBillUsed = await this.discountBillsService.isDiscountBillUsed(
+        orderNo,
+        queryRunner,
+      );
 
       const customerCode = order.cstcode;
 
+      this.logger.log(`Discount order event_type ${discountOrderDto?.event_type}`);
       /**
        * type:
        *    event: กิจกรรมจับไข่
@@ -1903,7 +1905,6 @@ export class OrderSalesService {
         }
       }
       if (discountOrderDto?.event_type === 'manually') {
-        this.logger.debug('discount order event_type manually');
         if (discountOrderDto?.discount_type === 'bath' && discountOrderDto?.discount) {
           const discountToOrder = discountOrderDto.discount;
           const orderUpdated = await this.updateDiscountToOrder(
@@ -1943,12 +1944,45 @@ export class OrderSalesService {
         }
       }
       if (discountOrderDto?.event_type === 'coupon') {
-        this.logger.debug('discount order event_type coupon');
         if (discountOrderDto?.coupon) {
           const stateCanUse = 'N';
 
           const currentDate = DateHelper.getDateFormat();
-          this.logger.debug(currentDate);
+
+          // cancel discount order coupon
+          if (isDiscountBillUsed) {
+            const match = this.customerCouponsService.matchCouponOnOrder(
+              orderNo,
+              discountOrderDto.coupon,
+              queryRunner,
+            );
+
+            if (match) {
+              const discountToOrder = '0.00';
+              const orderUpdated = await this.updateDiscountToOrder(
+                orderNo,
+                parseFloat(discountToOrder),
+                queryRunner,
+              );
+
+              await this.customerCouponsService.clearCustomerCoupon(
+                order.sono,
+                discountOrderDto.coupon,
+                queryRunner,
+              );
+
+              await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+
+              const discountOrderResponse = {
+                ...orderUpdated,
+              };
+
+              await queryRunner.commitTransaction();
+
+              return discountOrderResponse;
+            }
+          }
+
           const foundCustomerCoupon = await queryRunner.manager.findOne(CustomerCouponEntity, {
             where: {
               coupon_no: discountOrderDto.coupon,
@@ -1958,7 +1992,6 @@ export class OrderSalesService {
               expire_date: MoreThanOrEqual(currentDate),
             },
           });
-          this.logger.debug(foundCustomerCoupon);
           const canUseCoupon = !!foundCustomerCoupon;
           if (!canUseCoupon) {
             throw new ForbiddenException(`Coupon Expire or useded`);
@@ -1973,7 +2006,7 @@ export class OrderSalesService {
             queryRunner,
           );
 
-          await this.useCustomerCoupon(
+          await this.customerCouponsService.useCustomerCoupon(
             order.sono,
             order.cstcode,
             discountOrderDto.coupon,
@@ -2224,33 +2257,6 @@ export class OrderSalesService {
       { ldwhs: warehouseCode, ldgroup: lineType },
       lineDiscountParams,
     );
-  }
-
-  async useCustomerCoupon(
-    orderNo: string,
-    customerCode: string,
-    coupon: string,
-    queryRunner?: QueryRunner,
-  ) {
-    // use coupon
-    const customerCoupon = queryRunner
-      ? await queryRunner.manager.findOne(CustomerCouponEntity, {
-          customer_code: customerCode,
-          coupon_no: coupon,
-          status: 'N',
-        })
-      : await this.myposConnection.manager.findOne(CustomerCouponEntity, {
-          customer_code: customerCode,
-          coupon_no: coupon,
-          status: 'N',
-        });
-    // close coupon
-    customerCoupon.use_bill = orderNo;
-
-    const couponResult = queryRunner
-      ? await queryRunner.manager.save(CustomerCouponEntity, customerCoupon)
-      : await this.myposConnection.manager.save(CustomerCouponEntity, customerCoupon);
-    return couponResult;
   }
 
   async checkOrderCompleted(orderNo: string) {
