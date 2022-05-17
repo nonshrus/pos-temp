@@ -1822,7 +1822,7 @@ export class OrderSalesService {
   }
 
   async discountOrder(orderNo: string, discountOrderDto: DiscountOrderDto) {
-    this.logger.log(`--> Start Process use discount on ${orderNo}`, discountOrderDto);
+    this.logger.log(`--> Start Process use discount on ${orderNo}`, { ...discountOrderDto });
     // const { discount, discount_type, type, coupon } = discountOrderDto;
     // const typeOfDiscounts = ['event', 'manually', 'coupon'];
     const queryRunner = this.myposConnection.createQueryRunner();
@@ -1862,9 +1862,9 @@ export class OrderSalesService {
         if (
           eventBillPeroid &&
           discountOrderDto?.discount_type === 'bath' &&
-          discountOrderDto?.discount
+          discountOrderDto?.discount >= 0
         ) {
-          const discountToOrder = discountOrderDto.discount;
+          const discountToOrder = discountOrderDto.discount || 0;
 
           const orderUpdated = await this.updateDiscountToOrder(
             orderNo,
@@ -1883,13 +1883,16 @@ export class OrderSalesService {
         if (
           eventBillPeroid &&
           discountOrderDto?.discount_type === 'percent' &&
-          discountOrderDto?.discount
+          discountOrderDto?.discount >= 0
         ) {
-          const discountPercent = discountOrderDto.discount;
-          if (discountPercent < 1) {
-            throw new ForbiddenException(`Discount percent more then 1 only`);
+          const discountPercent = discountOrderDto.discount || 0;
+          if (discountPercent < 0) {
+            throw new ForbiddenException(`Discount percent more then 0 only`);
           }
-          const discountToBath = Math.floor(parseFloat(order.soamount) * (discountPercent / 100));
+          const discountToBath =
+            discountPercent <= 0
+              ? 0.0
+              : Math.floor(parseFloat(order.soamount) * (discountPercent / 100));
           const discountToOrder = discountToBath;
 
           const orderUpdated = await this.updateDiscountToOrder(
@@ -1905,8 +1908,8 @@ export class OrderSalesService {
         }
       }
       if (discountOrderDto?.event_type === 'manually') {
-        if (discountOrderDto?.discount_type === 'bath' && discountOrderDto?.discount) {
-          const discountToOrder = discountOrderDto.discount;
+        if (discountOrderDto?.discount_type === 'bath' && discountOrderDto?.discount >= 0) {
+          const discountToOrder = discountOrderDto.discount || 0;
           const orderUpdated = await this.updateDiscountToOrder(
             orderNo,
             discountToOrder,
@@ -1921,12 +1924,15 @@ export class OrderSalesService {
           return discountOrderResponse;
         }
 
-        if (discountOrderDto?.discount_type === 'percent' && discountOrderDto?.discount) {
-          const discountPercent = discountOrderDto.discount;
-          if (discountPercent < 1) {
-            throw new ForbiddenException(`Discount percent more then 1 only`);
+        if (discountOrderDto?.discount_type === 'percent' && discountOrderDto?.discount >= 0) {
+          const discountPercent = discountOrderDto.discount || 0;
+          if (discountPercent < 0) {
+            throw new ForbiddenException(`Discount percent more then 0 only`);
           }
-          const discountToBath = Math.floor(parseFloat(order.soamount) * (discountPercent / 100));
+          const discountToBath =
+            discountPercent <= 0
+              ? 0.0
+              : Math.floor(parseFloat(order.soamount) * (discountPercent / 100));
           const discountToOrder = discountToBath;
 
           const orderUpdated = await this.updateDiscountToOrder(
@@ -2058,12 +2064,14 @@ export class OrderSalesService {
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
     const netAmount = productAmount + taxAmount;
 
-    order.sodisc_bill = NumberHelper.numberFormat2digit(discountToOrder);
-    order.sodisc = NumberHelper.numberFormat2digit(totalDiscount);
-    order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount);
-    order.soprodamt = NumberHelper.numberFormat2digit(productAmount);
-    order.sotax = NumberHelper.numberFormat2digit(taxAmount);
-    order.sonetamt = NumberHelper.numberFormat2digit(netAmount);
+    order.sodisc_bill =
+      (discountToOrder && NumberHelper.numberFormat2digit(discountToOrder)) || '0.0';
+    order.sodisc = (totalDiscount && NumberHelper.numberFormat2digit(totalDiscount)) || '0.0';
+    order.soafterdisc =
+      (afterDiscountToAmount && NumberHelper.numberFormat2digit(afterDiscountToAmount)) || '0.0';
+    order.soprodamt = (productAmount && NumberHelper.numberFormat2digit(productAmount)) || '0.0';
+    order.sotax = (taxAmount && NumberHelper.numberFormat2digit(taxAmount)) || '0.0';
+    order.sonetamt = (netAmount && NumberHelper.numberFormat2digit(netAmount)) || '0.0';
 
     // เพิ่มส่วนลด
     const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
