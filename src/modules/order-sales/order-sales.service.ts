@@ -1486,16 +1486,6 @@ export class OrderSalesService {
       await queryRunner.commitTransaction();
 
       return responseSummaryOrder;
-      // const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
-      //   BlHeaderEntity,
-      //   {
-      //     sono: orderNo,
-      //   },
-      //   { relations: ['items'] },
-      // );
-      // await queryRunner.commitTransaction();
-
-      // return getOrderSaleLastAfterUpdate;
     } catch (error) {
       this.logger.error(error);
       await queryRunner.rollbackTransaction();
@@ -1624,14 +1614,12 @@ export class OrderSalesService {
       // re-balance member score
       await this.customerScoresService.rebalanceCustomerScore(orderNo, customerCode, queryRunner);
 
-      const closeCustomerCoupon = await this.customerCouponsService.closeCustomerCoupon(
-        orderNo,
-        customerCode,
-        queryRunner,
-      );
+      await this.customerCouponsService.closeCustomerCoupon(orderNo, customerCode, queryRunner);
 
+      // has score tail bill
+      const hasScoreBill = parseFloat(foundOrder.sodisc_bill) > 0;
       // not have coupon used can create new coupon
-      const canCreateNewCounpon = !closeCustomerCoupon;
+      const canCreateNewCounpon = !hasScoreBill;
 
       if (canCreateNewCounpon) {
         await this.customerCouponsService.newCustomerCoupon(orderNo, customerCode, queryRunner);
