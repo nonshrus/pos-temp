@@ -720,6 +720,7 @@ export class OrderReturnsService {
           },
           {
             retqty: returnQty,
+            soretflag: 'Y',
           },
         );
       }),
