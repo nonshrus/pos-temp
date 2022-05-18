@@ -912,11 +912,13 @@ export class OrderSalesService {
                 NumberHelper.numberFormat2digit(discountAmount)) ||
               '0.00';
 
-            if (isCustomerMember && isProductForMember) {
-              lineType = 'H';
-            } else {
-              if (lineType === 'H') {
-                lineType = 'N';
+            if (lineType !== 'C') {
+              if (isCustomerMember && isProductForMember) {
+                lineType = 'H';
+              } else {
+                if (lineType === 'H') {
+                  lineType = 'N';
+                }
               }
             }
 
@@ -1436,21 +1438,18 @@ export class OrderSalesService {
               solineamt: (type !== 'C' && NumberHelper.numberFormat2digit(lineAmount)) || '0.00',
             };
 
-            // this.logger.log(`New Item`, { ...newItem });
-
             // Add New Items
             newItems.push(newItem);
 
-            // this.logger.log('items same type', { ...itemsSameTypes });
-            // this.logger.log('item sum soqty ' + soqty);
-            const itemsToRemove = itemsSameTypes;
-            // this.logger.log(`ItemsToRemove: `, { ...itemsToRemove });
-            const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
+            if (type !== 'C') {
+              const itemsToRemove = itemsSameTypes;
+              const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
 
-            await queryRunner.manager.delete(BlDetailEntity, {
-              sono: orderNo,
-              soserlno: In(itemSeqNosToRemove),
-            });
+              await queryRunner.manager.delete(BlDetailEntity, {
+                sono: orderNo,
+                soserlno: In(itemSeqNosToRemove),
+              });
+            }
           }
         });
 
