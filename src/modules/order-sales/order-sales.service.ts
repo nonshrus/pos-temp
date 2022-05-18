@@ -885,6 +885,7 @@ export class OrderSalesService {
             ]);
 
             const price = foundOrderItem.sopricunit;
+            const currentDiscount = foundOrderItem.sopricdisc;
             let lineType = foundOrderItem.solinetype;
 
             // Customer checking
@@ -906,10 +907,15 @@ export class OrderSalesService {
               discountPercent >= 1 &&
               this.calculateDiscountPercentToBath(parseFloat(price), discountPercent);
 
-            const priceDiscount =
+            const priceDiscountOnlyMember =
               (isCustomerMember &&
                 isProductForMember &&
                 NumberHelper.numberFormat2digit(discountAmount)) ||
+              '0.00';
+
+            const priceDiscount =
+              NumberHelper.numberFormat2digit(parseFloat(currentDiscount)) ||
+              priceDiscountOnlyMember ||
               '0.00';
 
             if (lineType !== 'C') {
