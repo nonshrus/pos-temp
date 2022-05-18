@@ -1044,11 +1044,11 @@ export class OrderSalesService {
           solinetype: 'C',
           socanceltime: DateHelper.getTime(),
 
-          sopricdisc: NumberHelper.numberFormat2digit(parseFloat(initDiscount)) || initDiscount,
-          untconv: '1.00',
-          qty: '0.00',
-          solineamt: '0.00',
-          soqty: '0.00',
+          // sopricdisc: NumberHelper.numberFormat2digit(parseFloat(initDiscount)) || initDiscount,
+          // untconv: '1.00',
+          // qty: '0.00',
+          // solineamt: '0.00',
+          // soqty: '0.00',
         };
 
         // const seqNoToUpdates = [];
@@ -1428,20 +1428,42 @@ export class OrderSalesService {
             const lineAmount =
               parseFloat(soqty.toString()) * (parseFloat(sopricunit) - parseFloat(sopricdisc));
 
-            nextSeqNo += 1;
+            if (type === 'C') {
+              const maxItemAdd = itemsSameTypes.length;
+              this.logger.log(`Order ${orderNo} Summary type [${type}] ${maxItemAdd} record`);
+              for (let i = 0; i < maxItemAdd; i++) {
+                nextSeqNo += 1;
 
-            const newItem = {
-              ...itemsSameTypes[0],
-              soserlno: NumberHelper.numberFormatPrefix000(nextSeqNo),
-              soqty: NumberHelper.numberFormat2digit(soqty),
-              qty: (type !== 'C' && NumberHelper.numberFormat2digit(totalQty)) || '0.00',
-              solineamt: (type !== 'C' && NumberHelper.numberFormat2digit(lineAmount)) || '0.00',
-            };
+                const newItem = {
+                  ...itemsSameTypes[i],
+                  soserlno: NumberHelper.numberFormatPrefix000(nextSeqNo),
+                };
 
-            // Add New Items
-            newItems.push(newItem);
+                // Add New Items
+                newItems.push(newItem);
+              }
 
-            if (type !== 'C') {
+              const itemsToRemove = itemsSameTypes;
+              const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
+
+              await queryRunner.manager.delete(BlDetailEntity, {
+                sono: orderNo,
+                soserlno: In(itemSeqNosToRemove),
+              });
+            } else {
+              nextSeqNo += 1;
+
+              const newItem = {
+                ...itemsSameTypes[0],
+                soserlno: NumberHelper.numberFormatPrefix000(nextSeqNo),
+                soqty: NumberHelper.numberFormat2digit(soqty),
+                qty: (type !== 'C' && NumberHelper.numberFormat2digit(totalQty)) || '0.00',
+                solineamt: (type !== 'C' && NumberHelper.numberFormat2digit(lineAmount)) || '0.00',
+              };
+
+              // Add New Items
+              newItems.push(newItem);
+
               const itemsToRemove = itemsSameTypes;
               const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
 
