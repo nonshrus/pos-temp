@@ -10,7 +10,7 @@ export default () => ({
     password: process.env.DATABASE_MYPOS_PASSWORD,
     entities: ['dist/**/*.entity{.ts,.js}'],
     dateStrings: true,
-    logging: process.env.NODE_ENV !== 'production',
+    logging: process.env.NODE_ENV !== 'production' ? ['error', 'schema'] : false,
     // debugger: true,
   },
 });

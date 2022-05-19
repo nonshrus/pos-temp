@@ -271,7 +271,7 @@ export class CashiersService {
     try {
       await queryRunner.connect();
       await queryRunner.startTransaction();
-      let sumCash = createShiftSurvey.shsryamt_com;
+      let sumCash = 0;
       let subCash = 0;
       if (createShiftSurvey.shsrystatus == 'U') {
         const queryBillToDate = queryRunner.manager.find(BlHeaderEntity, {
@@ -289,9 +289,10 @@ export class CashiersService {
             rttowhs: createShiftSurvey.shsrywhs,
             rtstatus: 'U',
             rtuname: uid,
-            rtsodate: getDateTimeTZAsiaBangkok0(),
+            rtdate: getDateTimeTZAsiaBangkok0(),
           },
         });
+
         const [resBillToDate, resRtBillToDate] = await Promise.all([
           queryBillToDate,
           queryRtBillToDate,
