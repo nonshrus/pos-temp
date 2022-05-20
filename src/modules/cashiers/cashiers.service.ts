@@ -427,10 +427,10 @@ export class CashiersService {
       const sumRtCash = rtCashPosno.reduce((sum, d) => parseFloat(d.rtnetamt) + sum, 0.0);
 
       const createHeader = {
-        ccfhamtcom: sumCom,
+        ccfhamtcom: sumCom - sumNonCash, // only cash
+        ccfhamtcom_noncash: sumNonCash, // non cash
+        ccfhrtnetamt_com: sumRtCash, // return cash
         ccfhamtclose: cashierHeaderDto.ccfhamtclose,
-        ccfhamtcom_noncash: sumNonCash,
-        ccfhrtnetamt_com: sumRtCash,
         ccfhcloseby: cashierHeaderDto.ccfhcloseby,
         ccfhclosedt: getDateTimeNowFormat(),
         ccfhstatus: 'F',
