@@ -1049,12 +1049,12 @@ export class OrderSalesService {
           bldstatus: 'C',
           solinetype: 'C',
           socanceltime: DateHelper.getTime(),
+          soqty: '0.00',
 
           // sopricdisc: NumberHelper.numberFormat2digit(parseFloat(initDiscount)) || initDiscount,
           // untconv: '1.00',
           // qty: '0.00',
           // solineamt: '0.00',
-          // soqty: '0.00',
         };
 
         // const seqNoToUpdates = [];
@@ -1263,7 +1263,7 @@ export class OrderSalesService {
       const customerCode = foundOrder.cstcode;
 
       const orderItemsActive = foundOrderItems.filter((detail) => detail.bldstatus !== 'C');
-      const barcodes = orderItemsActive.map((item) => {
+      const barcodes = foundOrderItems.map((item) => {
         return item.iprod;
       });
       const duplicateBarcode = [...new Set(barcodes)];
