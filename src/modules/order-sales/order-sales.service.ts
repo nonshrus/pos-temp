@@ -1263,7 +1263,7 @@ export class OrderSalesService {
       const customerCode = foundOrder.cstcode;
 
       const orderItemsActive = foundOrderItems.filter((detail) => detail.bldstatus !== 'C');
-      const barcodes = orderItemsActive.map((item) => {
+      const barcodes = foundOrderItems.map((item) => {
         return item.iprod;
       });
       const duplicateBarcode = [...new Set(barcodes)];
