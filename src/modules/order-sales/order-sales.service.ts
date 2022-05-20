@@ -1049,12 +1049,12 @@ export class OrderSalesService {
           bldstatus: 'C',
           solinetype: 'C',
           socanceltime: DateHelper.getTime(),
+          soqty: '0.00',
 
           // sopricdisc: NumberHelper.numberFormat2digit(parseFloat(initDiscount)) || initDiscount,
           // untconv: '1.00',
           // qty: '0.00',
           // solineamt: '0.00',
-          // soqty: '0.00',
         };
 
         // const seqNoToUpdates = [];
