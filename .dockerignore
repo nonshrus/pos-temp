@@ -4,8 +4,19 @@
 
 # Docker
 Dockerfile
+Dockerfile.prod.yml
+Dockerfile.dev.yml
 docker-compose.yml
+.dockerignore
 
 # NPM dependencies
 node_modules
 npm-debug.log
+
+# Mac
+.DS_Store
+
+# .env
+.env
+.env.example
+.env.production
