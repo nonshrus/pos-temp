@@ -75,15 +75,46 @@ export class CashiersController {
       cashiers: cashierHeader,
     };
   }
+
+  // Get all cashiers register
+  @Get('/registers/:warehouse/:status')
+  async getAllCashiersRegister(
+    @Param('warehouse') warehouse: string,
+    @Param('status') status: string,
+  ) {
+    const RegisterStatus = {
+      available: 'available',
+      unavailable: 'unavailable',
+    };
+
+    const cashiers = await this.userService.getAllCashierByWarehouse(warehouse);
+
+    let result = [];
+
+    const cashiersRegistered = await this.cashiersService.getAllCashiersRegistered(warehouse);
+    const cashiersUsers = cashiersRegistered.map((cashier) => cashier.ccfhuid);
+
+    if (status === RegisterStatus.available) {
+      result = cashiers.filter((cashier) => !cashiersUsers.includes(cashier.uname));
+    }
+    if (status === RegisterStatus.unavailable) {
+      result = cashiers.filter((cashier) => cashiersUsers.includes(cashier.uname));
+    }
+
+    return { data: result };
+  }
+
   // get all cashier
-  @Get('/:ccfhwhs/all/:pos_no')
+  @Get('/:warehouse/all/:pos_no')
   async getAllCashierHeaderByWHSCode(
-    @Param('ccfhwhs') ccfhwhs: string,
+    @Param('warehouse') warehouse: string,
     @Param('pos_no') pos_no: string,
   ) {
-    const cashiers = await this.cashiersService.getAllCashierHeaderByWHSCode(ccfhwhs, pos_no);
+    const cashiers = await this.cashiersService.getAllCashierHeaderByWHSCode(warehouse, pos_no);
+    const result = cashiers;
     return {
-      cashiers: cashiers,
+      data: result,
+      cashiers: result, // !FIXME: remove v1.2
     };
   }
 
@@ -110,13 +141,28 @@ export class CashiersController {
       details: details,
     };
   }
-
   // get cashier can sale
+  // !FIXME: remove v1.2 -> can use : getAllCashiersRegister
   @Get('/:warehouse/active')
   async getAllCashierCanSale(@Param('warehouse') warehouse: string) {
     const cashiers = await this.userService.getAllCashierByWarehouse(warehouse);
     return { cashiers: cashiers };
   }
+
+  // @Get('/:warehouse/sold')
+  // async getAllCashiersSold(@Param('warehouse') warehouse: string, @Query('pos_no') posNo: string) {
+  //   const cashiers = await this.cashiersService.getAllCashiersSold(warehouse, posNo);
+  //   return { data: cashiers };
+  // }
+
+  // @Get('/:warehouse/registers')
+  // async getAllCashiersRegister(
+  //   @Param('warehouse') warehouse: string,
+  //   @Query('pos_no') posNo: string,
+  // ) {
+  //   const cashiers = await this.cashiersService.getAllCashiersRegistered(warehouse, posNo);
+  //   return { data: cashiers };
+  // }
 
   @Post('/:pos_no/cash')
   async saveCashierHeader(
