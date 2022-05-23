@@ -76,9 +76,9 @@ export class CashiersController {
     };
   }
 
-  // Get all cashiers register
+  // Get all cashiers register has status
   @Get('/registers/:warehouse/:status')
-  async getAllCashiersRegister(
+  async getAllCashiersRegisterStatus(
     @Param('warehouse') warehouse: string,
     @Param('status') status: string,
   ) {
