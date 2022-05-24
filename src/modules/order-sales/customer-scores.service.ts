@@ -13,9 +13,7 @@ export class ResponseCustomerScores {}
 @Injectable()
 export class CustomerScoresService {
   private logger = new Logger(CustomerScoresService.name);
-  // TODO: 1 / 0.125 = 8
-  private scorePerExchange = 8.0;
-  private rateBathToNewScore = 25.0;
+
   constructor(
     private readonly myposConnection: Connection,
     private readonly customersService: CustomersService,
@@ -54,15 +52,15 @@ export class CustomerScoresService {
 
     if (!isCustomerMember) return undefined;
 
-    this.scorePerExchange = Math.floor(1 / configurationCurrent.perc_baht_score) || 8.0; // formula: 1 / 0.125 = 8
+    const scorePerExchange = Math.floor(1 / configurationCurrent.perc_baht_score) || 8.0; // formula: 1 / 0.125 = 8
 
     const _scoreDiscount = parseFloat(scoreDiscount) || 0.0;
 
-    const scoreUse = Math.ceil(_scoreDiscount * this.scorePerExchange) || 0;
+    const scoreUse = Math.ceil(_scoreDiscount * scorePerExchange) || 0;
 
     this.logger.log('score to bath =>' + _scoreDiscount);
     this.logger.log(
-      `score use => ${scoreUse}, max score => ${maxScore}, score per exchange => ${this.scorePerExchange}`,
+      `score use => ${scoreUse}, max score => ${maxScore}, score per exchange => ${scorePerExchange}`,
     );
     if (scoreUse > maxScore) {
       throw new ForbiddenException(`Score over ${scoreUse} max score ${maxScore}`);
@@ -109,8 +107,7 @@ export class CustomerScoresService {
     ]);
 
     // config from last configuration
-    this.rateBathToNewScore = configurationCurrent.score_from_baht || 25.0;
-    this.scorePerExchange = Math.floor(1 / configurationCurrent.perc_baht_score) || 8.0; // formula: 1 / 0.125 = 8
+    const rateBathToNewScore = configurationCurrent.score_from_baht || 25.0;
 
     if (!isCustomerMember) return undefined;
 
@@ -124,11 +121,11 @@ export class CustomerScoresService {
       extraScore = config.score_transfer_payment || 20;
     }
 
-    const newScoreOrder = Math.floor(parseFloat(sonetamt) / this.rateBathToNewScore);
+    const newScoreOrder = Math.floor(parseFloat(sonetamt) / rateBathToNewScore);
 
     const newScoreBalance = score_blf - score_use + newScoreOrder + extraScore;
     this.logger.log(
-      `Order ${orderNo} New Score ${newScoreOrder} New Balance ${newScoreBalance} Extra ${extraScore} rate bath per score ${this.rateBathToNewScore}`,
+      `Order ${orderNo} New Score ${newScoreOrder} New Balance ${newScoreBalance} Extra ${extraScore} rate bath per score ${rateBathToNewScore}`,
     );
 
     // Update Score Available
