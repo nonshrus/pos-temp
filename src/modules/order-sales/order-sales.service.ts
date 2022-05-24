@@ -46,6 +46,7 @@ import { CustomerScoresService } from './customer-scores.service';
 import { PaymentsService } from './payments.service';
 import { CustomerCouponsService } from '../customers/customer-coupons.service';
 import { DiscountBillsService } from './discount-bills.service';
+import { ConfigurationService } from '../configuration/configuration.service';
 
 @Injectable()
 export class OrderSalesService {
@@ -66,6 +67,7 @@ export class OrderSalesService {
     private readonly customerCouponsService: CustomerCouponsService,
     private readonly paymentsService: PaymentsService,
     private readonly discountBillsService: DiscountBillsService,
+    private readonly configurationService: ConfigurationService,
   ) {}
 
   async getAllOrders(page = 1, pageSize = 20) {
@@ -2039,7 +2041,17 @@ export class OrderSalesService {
             throw new ForbiddenException(`Coupon Expire or useded`);
           }
 
-          await this.customerCouponsService.canUseDiscountForBill(order.sono);
+          const canUseDiscountForBill = await this.customerCouponsService.canUseDiscountForBill(
+            order.sono,
+            queryRunner,
+          );
+          if (!canUseDiscountForBill) {
+            const config = await this.configurationService.getLastConfiguration();
+            const priceCondition = parseFloat(config.bill_can_use_score.toString()) || 200.0;
+            throw new ForbiddenException(
+              `Coupon not condition, current price ${order.sonetamt} < ${priceCondition}`,
+            );
+          }
 
           const discountToOrder = foundCustomerCoupon.discount;
           const orderUpdated = await this.updateDiscountToOrder(
@@ -2138,9 +2150,13 @@ export class OrderSalesService {
 
     const totalAmount =
       ((amount !== null || amount !== undefined) && amount) || parseFloat(order.soamount);
-    // this.logger.log(`Total amount ${amount} To Update ${totalAmount}`);
-    const priceForUseDiscount = 200.0;
-    const canUseDiscountForBill = totalAmount >= priceForUseDiscount;
+    // !FIXME: remove -> this.logger.log(`Total amount ${amount} To Update ${totalAmount}`);
+    // !FIXME: remove -> const priceForUseDiscount = 200.0;
+    // !FIXME: remove -> const canUseDiscountForBill = totalAmount >= priceForUseDiscount;
+    const canUseDiscountForBill = await this.customerCouponsService.canUseDiscountForBill(
+      order.sono,
+      queryRunner,
+    );
 
     const discountBill = parseFloat(order.sodisc_bill);
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
