@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { NumberHelper } from 'src/helpers/number.helper';
 import { Connection, QueryRunner } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
+import { ConfigurationService } from '../configuration/configuration.service';
 import { CustomersService } from '../customers/customers.service';
 import { CustomerEntity } from '../customers/entities';
 import { PaymentsService } from './payments.service';
@@ -18,6 +19,7 @@ export class CustomerScoresService {
     private readonly myposConnection: Connection,
     private readonly customersService: CustomersService,
     private readonly paymentsService: PaymentsService,
+    private readonly configurationService: ConfigurationService,
   ) {}
 
   async useScoreDiscount(
@@ -105,7 +107,12 @@ export class CustomerScoresService {
     const { sonetamt, score_use, score_blf } = foundOrder;
 
     let extraScore = 0;
-    if (isPaymentTransfer) extraScore = 20;
+    if (isPaymentTransfer) {
+      const config = await this.configurationService.getLastConfiguration();
+
+      // Extra score from transfer payment
+      extraScore = config.score_transfer_payment || 20;
+    }
 
     const newScoreOrder = Math.floor(parseFloat(sonetamt) / this.rateBathToNewScore);
 
