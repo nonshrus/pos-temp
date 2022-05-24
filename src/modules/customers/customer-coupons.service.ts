@@ -1,8 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DateHelper } from 'src/helpers/date.helper';
 import { Connection, LessThanOrEqual, MoreThanOrEqual, QueryRunner, Repository } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
+import { ConfigurationService } from '../configuration/configuration.service';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { CustomersService } from '../customers/customers.service';
@@ -21,6 +22,7 @@ export class CustomerCouponsService {
     private readonly couponConfigRepository: Repository<CouponConfigEntity>,
     @InjectRepository(CouponRateEntity)
     private readonly couponRateRepository: Repository<CouponRateEntity>,
+    private readonly configurationService: ConfigurationService,
   ) {}
   async getCountConfigActive() {
     return this.couponConfigRepository.findOne({
@@ -193,5 +195,27 @@ export class CustomerCouponsService {
 
     this.logger.log(`Order ${orderNo} clear bill use coupon: ${coupon}`);
     return couponResult;
+  }
+
+  async canUseDiscountForBill(orderNo: string, queryRunner?: QueryRunner) {
+    const config = await this.configurationService.getLastConfiguration();
+    const priceCondition = parseFloat(config.bill_can_use_score.toString()) || 200.0;
+
+    const order = queryRunner
+      ? await queryRunner.manager.findOne(BlHeaderEntity, {
+          where: { sono: orderNo },
+          select: ['sonetamt'],
+        })
+      : await this.myposConnection.manager.findOne(BlHeaderEntity, {
+          where: { sono: orderNo },
+          select: ['sonetamt'],
+        });
+
+    const canUsePriceCondition = parseFloat(order.sonetamt) >= priceCondition;
+    if (!canUsePriceCondition) {
+      throw new ForbiddenException(
+        `Coupon not condition, current price ${order.sonetamt} < ${priceCondition}`,
+      );
+    }
   }
 }

@@ -2039,7 +2039,7 @@ export class OrderSalesService {
             throw new ForbiddenException(`Coupon Expire or useded`);
           }
 
-          await this.canUseDiscountForBill(order.sono);
+          await this.customerCouponsService.canUseDiscountForBill(order.sono);
 
           const discountToOrder = foundCustomerCoupon.discount;
           const orderUpdated = await this.updateDiscountToOrder(
@@ -2332,27 +2332,6 @@ export class OrderSalesService {
       throw new HttpException(
         'Order ' + orderNo + ' barcode ' + seqNo + " is completed can't update",
         HttpStatus.FORBIDDEN,
-      );
-    }
-  }
-
-  async canUseDiscountForBill(orderNo: string, queryRunner?: QueryRunner) {
-    const priceCondition = 200.0;
-
-    const order = queryRunner
-      ? await queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { sono: orderNo },
-          select: ['sonetamt'],
-        })
-      : await this.myposConnection.manager.findOne(BlHeaderEntity, {
-          where: { sono: orderNo },
-          select: ['sonetamt'],
-        });
-
-    const canUsePriceCondition = parseFloat(order.sonetamt) >= priceCondition;
-    if (!canUsePriceCondition) {
-      throw new ForbiddenException(
-        `Coupon not condition, current price ${order.sonetamt} < ${priceCondition}`,
       );
     }
   }
