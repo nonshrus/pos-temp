@@ -13,8 +13,9 @@ export class ResponseCustomerScores {}
 @Injectable()
 export class CustomerScoresService {
   private logger = new Logger(CustomerScoresService.name);
-  private readonly scorePerExchange = 8.0;
-  private readonly rateBathToNewScore = 25.0;
+  // TODO: 1 / 0.125 = 8
+  private scorePerExchange = 8.0;
+  private rateBathToNewScore = 25.0;
   constructor(
     private readonly myposConnection: Connection,
     private readonly customersService: CustomersService,
@@ -46,19 +47,23 @@ export class CustomerScoresService {
     }
     const maxScore = foundOrder.score_blf;
 
-    const isCustomerMember = await this.customersService.isCustomerMember(
-      customerCode,
-      queryRunner,
-    );
+    const [isCustomerMember, configurationCurrent] = await Promise.all([
+      this.customersService.isCustomerMember(customerCode, queryRunner),
+      this.configurationService.getLastConfiguration(),
+    ]);
 
     if (!isCustomerMember) return undefined;
+
+    this.scorePerExchange = Math.floor(1 / configurationCurrent.perc_baht_score) || 8.0; // formula: 1 / 0.125 = 8
 
     const _scoreDiscount = parseFloat(scoreDiscount) || 0.0;
 
     const scoreUse = Math.ceil(_scoreDiscount * this.scorePerExchange) || 0;
 
     this.logger.log('score to bath =>' + _scoreDiscount);
-    this.logger.log(`score use => ${scoreUse}, max score => ${maxScore}`);
+    this.logger.log(
+      `score use => ${scoreUse}, max score => ${maxScore}, score per exchange => ${this.scorePerExchange}`,
+    );
     if (scoreUse > maxScore) {
       throw new ForbiddenException(`Score over ${scoreUse} max score ${maxScore}`);
     }
@@ -97,10 +102,15 @@ export class CustomerScoresService {
           { select: ['sonetamt', 'score_use', 'score_blf'] },
         );
 
-    const [isCustomerMember, isPaymentTransfer] = await Promise.all([
+    const [isCustomerMember, isPaymentTransfer, configurationCurrent] = await Promise.all([
       this.customersService.isCustomerMember(customerCode, queryRunner),
       this.paymentsService.isPaymentTransfer(orderNo, queryRunner),
+      this.configurationService.getLastConfiguration(),
     ]);
+
+    // config from last configuration
+    this.rateBathToNewScore = configurationCurrent.score_from_baht || 25.0;
+    this.scorePerExchange = Math.floor(1 / configurationCurrent.perc_baht_score) || 8.0; // formula: 1 / 0.125 = 8
 
     if (!isCustomerMember) return undefined;
 
@@ -118,7 +128,7 @@ export class CustomerScoresService {
 
     const newScoreBalance = score_blf - score_use + newScoreOrder + extraScore;
     this.logger.log(
-      `Order ${orderNo} New Score ${newScoreOrder} New Balance ${newScoreBalance} Extra ${extraScore}`,
+      `Order ${orderNo} New Score ${newScoreOrder} New Balance ${newScoreBalance} Extra ${extraScore} rate bath per score ${this.rateBathToNewScore}`,
     );
 
     // Update Score Available
