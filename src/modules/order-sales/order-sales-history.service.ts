@@ -93,10 +93,9 @@ export class OrderSalesHistoryService {
 
     this.logger.log('Get order and items ' + orderNo, { ...order });
     // const couponMember = await this.getCouponCustomer(order?.cstcode, order?.sono);
-    if (couponMember) {
-      return { ...order, coupon_member: couponMember, items: items };
-    }
-    return { ...order, customer, customer_branch: customerBranch, items: items };
+    const coupon_member = couponMember;
+    const customer_branch = customerBranch;
+    return { ...order, customer, customer_branch, coupon_member, items: items };
   }
 
   async getOrderItems(orderNo: string) {
