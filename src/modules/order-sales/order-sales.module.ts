@@ -16,6 +16,7 @@ import { CustomerScoresService } from './customer-scores.service';
 import { VatService } from './vat.service';
 import { PaymentsService } from './payments.service';
 import { DiscountBillsService } from './discount-bills.service';
+import { ConfigurationModule } from '../configuration/configuration.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { DiscountBillsService } from './discount-bills.service';
     UsersModule,
     OrderReturnsModule,
     ItemsModule,
+    ConfigurationModule,
   ],
   controllers: [OrderSalesController],
   providers: [
