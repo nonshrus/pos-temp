@@ -204,12 +204,12 @@ export class CustomerCouponsService {
     const order = queryRunner
       ? await queryRunner.manager
           .createQueryBuilder<{ sonetamt: string }>(BlHeaderEntity, 'order')
-          .select(['sonetamt'])
+          .select(['order.sonetamt'])
           .where({ sono: orderNo })
           .getOne()
       : await this.myposConnection.manager
           .createQueryBuilder<{ sonetamt: string }>(BlHeaderEntity, 'order')
-          .select(['sonetamt'])
+          .select(['order.sonetamt'])
           .where({ sono: orderNo })
           .getOne();
 
