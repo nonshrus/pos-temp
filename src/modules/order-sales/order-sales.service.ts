@@ -136,8 +136,9 @@ export class OrderSalesService {
       this.customersService.getOneBranchesWithCustomer(order.cstcode, order.cstbcode),
     ]);
     this.logger.log('Get order and items ' + orderNo, { ...order });
-
-    return { ...order, customer, customer_branch: customerBranch, couponMember, items: items };
+    const coupon_member = couponMember;
+    const customer_branch = customerBranch;
+    return { ...order, customer, customer_branch, coupon_member, items: items };
   }
 
   async getOrderItems(orderNo: string, queryRunner?: QueryRunner) {
