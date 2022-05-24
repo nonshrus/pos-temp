@@ -33,6 +33,7 @@ import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryOption } from 'src/common/query-option';
+import { ConfigurationService } from '../configuration/configuration.service';
 
 @Injectable()
 export class CustomersService {
@@ -55,6 +56,7 @@ export class CustomersService {
     private couponConfigRepository: Repository<CouponConfigEntity>,
     @InjectRepository(CouponRateEntity)
     private couponRateRepository: Repository<CouponRateEntity>,
+    private readonly configurationService: ConfigurationService,
   ) {}
 
   async getAllCustomers(
@@ -302,9 +304,15 @@ export class CustomersService {
 
   async createCustomer(createCustomerDto: CreateCustomerDto) {
     const dateDCFormat = DateHelper.getDateDC();
-    createCustomerDto.cstmemdate = dateDCFormat;
-    createCustomerDto.cstupdate = dateDCFormat;
-    return this.customerRepository.save(createCustomerDto);
+    const configurationCurrent = await this.configurationService.getLastConfiguration();
+    const newCustomer = this.customerRepository.create(createCustomerDto);
+    newCustomer.cstmemdate = dateDCFormat;
+    newCustomer.cstupdate = dateDCFormat;
+    newCustomer.cstactive = 'Y';
+    newCustomer.cstcdlimit = 0.0;
+    newCustomer.cstcdterm = 30;
+    newCustomer.score_aval = configurationCurrent.score_start_mem || 160;
+    return this.customerRepository.save(newCustomer);
   }
 
   async updateCustomer(updateCustomerDto: UpdateCustomerDto, queryRunner?: QueryRunner) {
@@ -499,10 +507,12 @@ export class CustomersService {
   async createCustomerBranch(createCustomerBranchDto: CreateCustomerBranchDto) {
     const dateDCFormat = DateHelper.getDateDC();
     createCustomerBranchDto.cstbupdate = dateDCFormat;
-    const customerCreate = await this.customerBranchesRepository.insert(createCustomerBranchDto);
+    const customerCreate = await this.customerBranchesRepository.save(createCustomerBranchDto);
 
-    const customerCode = customerCreate.identifiers[0]?.cstcode;
-    const customerBranchCode = customerCreate.identifiers[0]?.cstbcode;
+    const customerCode = customerCreate.cstcode;
+    const customerBranchCode = customerCreate.cstbcode;
+    // const customerCode = customerCreate.identifiers[0]?.cstcode;
+    // const customerBranchCode = customerCreate.identifiers[0]?.cstbcode;
 
     return this.customerBranchesRepository.findOne({
       cstcode: customerCode,

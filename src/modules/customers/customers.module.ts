@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ConfigurationModule } from '../configuration/configuration.module';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { CustomerCouponsService } from './customer-coupons.service';
@@ -18,6 +19,7 @@ import { CustomerRepository } from './repositories/customer.repository';
 
 @Module({
   imports: [
+    ConfigurationModule,
     TypeOrmModule.forFeature([
       CustomerRepository,
       CustomerBranchRepository,
