@@ -8,5 +8,6 @@ import { ConfigurationRepository } from './repositories/configuration.repository
   imports: [TypeOrmModule.forFeature([ConfigurationRepository])],
   controllers: [ConfigurationController],
   providers: [ConfigurationService],
+  exports: [ConfigurationService],
 })
 export class ConfigurationModule {}
