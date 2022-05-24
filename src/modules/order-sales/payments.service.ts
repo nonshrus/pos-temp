@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { NumberHelper } from 'src/helpers/number.helper';
 import { Connection, QueryRunner } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
@@ -38,6 +38,17 @@ export class PaymentsService {
     );
 
     const cashReceived = (cash_received && cash_received) || socashrec;
+
+    // cash received must more then or equal order net amount [sonetamt - amountTransfer - amountCredit]
+    const onlyCashReceived =
+      parseFloat(sonetamt) - parseFloat(amountTransfer) - parseFloat(amountCredit);
+    const canPaymentCashReceived = parseFloat(cashReceived) > onlyCashReceived;
+    if (!canPaymentCashReceived) {
+      throw new ForbiddenException(
+        `Order ${orderNo} cash received ${cashReceived} < only cash total ${onlyCashReceived}`,
+      );
+    }
+
     const cashReturn: number = parseFloat(cashReceived) - amountCash || parseFloat(socashret);
     this.logger.log(`Cash Received ${cashReceived} Cash Return ${cashReturn}`);
 
