@@ -513,13 +513,13 @@ export class OrderSalesService {
         .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
         .getRawOne();
 
-      const [orderSale, orderSaleDetails, product] = await Promise.all([
+      const [foundOrder, orderSaleDetails, product] = await Promise.all([
         queryHeader,
         queryDetails,
         queryProduct,
       ]);
 
-      if (!orderSale) {
+      if (!foundOrder) {
         throw new ForbiddenException('Order ' + orderNo + ' not found');
       }
 
@@ -527,7 +527,9 @@ export class OrderSalesService {
         throw new ForbiddenException('Product ' + barcode + ' not found');
       }
 
-      const { sono, sotowhs, cstcode } = orderSale;
+      await this.checkOrderCompleted(foundOrder.sono);
+
+      const { sono, sotowhs, cstcode } = foundOrder;
       const { untcode, ipunit3, iacst } = product;
 
       const price = ipunit3;

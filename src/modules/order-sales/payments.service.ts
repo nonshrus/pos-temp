@@ -31,13 +31,34 @@ export class PaymentsService {
 
     const amountCredit = amount_credit || '0.00';
     const amountTransfer = amount_transfer || '0.00';
-    const amountCash = parseFloat(sonetamt) - parseFloat(amountCredit) - parseFloat(amountTransfer);
+    const cashReceived = cash_received || '0.00';
+
+    const isCashReceived = parseFloat(cashReceived) > 0;
+    const isTransfer = parseFloat(amountTransfer) > 0;
+    const isCashCredit = parseFloat(amountCredit) > 0;
+
+    if (parseFloat(amountTransfer) >= parseFloat(sonetamt) && isCashReceived) {
+      throw new ForbiddenException(`Order ${orderNo} cash can't received `);
+    }
+
+    const amountTotal =
+      parseFloat(amountCredit) + parseFloat(amountTransfer) + parseFloat(cashReceived);
+    const canPayment = amountTotal >= parseFloat(sonetamt);
+
+    if (!canPayment) {
+      throw new ForbiddenException(
+        `Order ${orderNo} cash can't payment amount ${amountTotal} < ${parseFloat(sonetamt)}`,
+      );
+    }
+
+    const amountCash =
+      (isCashReceived &&
+        parseFloat(sonetamt) - parseFloat(amountCredit) - parseFloat(amountTransfer)) ||
+      0.0;
 
     this.logger.log(
       `Payment Amount Credit ${amountCredit} Transfer ${amountTransfer} Cash ${amountCash}`,
     );
-
-    const cashReceived = (cash_received && cash_received) || socashrec;
 
     // cash received must more then or equal order net amount [sonetamt - amountTransfer - amountCredit]
     const canPaymentCashReceived: boolean = parseFloat(cashReceived) >= amountCash;
