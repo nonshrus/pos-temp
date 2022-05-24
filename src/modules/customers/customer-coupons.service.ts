@@ -202,20 +202,22 @@ export class CustomerCouponsService {
     const priceCondition = parseFloat(config.bill_can_use_score.toString()) || 200.0;
 
     const order = queryRunner
-      ? await queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { sono: orderNo },
-          select: ['sonetamt'],
-        })
-      : await this.myposConnection.manager.findOne(BlHeaderEntity, {
-          where: { sono: orderNo },
-          select: ['sonetamt'],
-        });
+      ? await queryRunner.manager
+          .createQueryBuilder<{ sonetamt: string }>(BlHeaderEntity, 'order')
+          .select(['sonetamt'])
+          .where({ sono: orderNo })
+          .getOne()
+      : await this.myposConnection.manager
+          .createQueryBuilder<{ sonetamt: string }>(BlHeaderEntity, 'order')
+          .select(['sonetamt'])
+          .where({ sono: orderNo })
+          .getOne();
 
-    const canUsePriceCondition = parseFloat(order.sonetamt) >= priceCondition;
-    if (!canUsePriceCondition) {
-      throw new ForbiddenException(
-        `Coupon not condition, current price ${order.sonetamt} < ${priceCondition}`,
-      );
-    }
+    return parseFloat(order.sonetamt) >= priceCondition;
+    // !FIXME: remove -> if (!canUsePriceCondition) {
+    //   throw new ForbiddenException(
+    //     `Coupon not condition, current price ${order.sonetamt} < ${priceCondition}`,
+    //   );
+    // }
   }
 }
