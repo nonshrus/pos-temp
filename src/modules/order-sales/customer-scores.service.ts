@@ -5,6 +5,7 @@ import { Connection, QueryRunner } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { CustomersService } from '../customers/customers.service';
 import { CustomerEntity } from '../customers/entities';
+import { PaymentsService } from './payments.service';
 
 export class ResponseCustomerScores {}
 
@@ -16,6 +17,7 @@ export class CustomerScoresService {
   constructor(
     private readonly myposConnection: Connection,
     private readonly customersService: CustomersService,
+    private readonly paymentsService: PaymentsService,
   ) {}
 
   async useScoreDiscount(
@@ -49,9 +51,6 @@ export class CustomerScoresService {
 
     if (!isCustomerMember) return undefined;
 
-    // {}
-    // if (parseFloat(scoreDiscount) < 1.0) return undefined;
-
     const _scoreDiscount = parseFloat(scoreDiscount) || 0.0;
 
     const scoreUse = Math.ceil(_scoreDiscount * this.scorePerExchange) || 0;
@@ -80,7 +79,7 @@ export class CustomerScoresService {
           { sono: orderNo },
           updateScoreParam,
         );
-    return {};
+    return updateScoreParam;
   }
 
   async newCustomerScore(orderNo: string, customerCode: string, queryRunner?: QueryRunner) {
@@ -96,19 +95,24 @@ export class CustomerScoresService {
           { select: ['sonetamt', 'score_use', 'score_blf'] },
         );
 
-    const isCustomerMember = await this.customersService.isCustomerMember(
-      customerCode,
-      queryRunner,
-    );
+    const [isCustomerMember, isPaymentTransfer] = await Promise.all([
+      this.customersService.isCustomerMember(customerCode, queryRunner),
+      this.paymentsService.isPaymentTransfer(orderNo, queryRunner),
+    ]);
 
     if (!isCustomerMember) return undefined;
 
     const { sonetamt, score_use, score_blf } = foundOrder;
 
+    let extraScore = 0;
+    if (isPaymentTransfer) extraScore = 20;
+
     const newScoreOrder = Math.floor(parseFloat(sonetamt) / this.rateBathToNewScore);
 
-    const newScoreBalance = score_blf - score_use + newScoreOrder;
-    this.logger.log(`Order ${orderNo} New Score ${newScoreOrder} New Balance ${newScoreBalance}`);
+    const newScoreBalance = score_blf - score_use + newScoreOrder + extraScore;
+    this.logger.log(
+      `Order ${orderNo} New Score ${newScoreOrder} New Balance ${newScoreBalance} Extra ${extraScore}`,
+    );
 
     // Update Score Available
     const scoreParams: Partial<BlHeaderEntity> = {

@@ -136,8 +136,9 @@ export class OrderSalesService {
       this.customersService.getOneBranchesWithCustomer(order.cstcode, order.cstbcode),
     ]);
     this.logger.log('Get order and items ' + orderNo, { ...order });
-
-    return { ...order, customer, customer_branch: customerBranch, couponMember, items: items };
+    const coupon_member = couponMember;
+    const customer_branch = customerBranch;
+    return { ...order, customer, customer_branch, coupon_member, items: items };
   }
 
   async getOrderItems(orderNo: string, queryRunner?: QueryRunner) {
@@ -512,13 +513,13 @@ export class OrderSalesService {
         .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
         .getRawOne();
 
-      const [orderSale, orderSaleDetails, product] = await Promise.all([
+      const [foundOrder, orderSaleDetails, product] = await Promise.all([
         queryHeader,
         queryDetails,
         queryProduct,
       ]);
 
-      if (!orderSale) {
+      if (!foundOrder) {
         throw new ForbiddenException('Order ' + orderNo + ' not found');
       }
 
@@ -526,7 +527,9 @@ export class OrderSalesService {
         throw new ForbiddenException('Product ' + barcode + ' not found');
       }
 
-      const { sono, sotowhs, cstcode } = orderSale;
+      await this.checkOrderCompleted(foundOrder.sono);
+
+      const { sono, sotowhs, cstcode } = foundOrder;
       const { untcode, ipunit3, iacst } = product;
 
       const price = ipunit3;
@@ -1562,9 +1565,15 @@ export class OrderSalesService {
         paymentOrderDto.score_discount,
         queryRunner,
       );
-
+      // re-balance sonetamt before payment
+      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
       await this.paymentsService.payment(orderNo, paymentOrderDto, queryRunner);
+
+      // re-balance sonetamt_transfer before new score
+      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
       await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+
+      // re-balance sonetamt before end process
       await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
 
       const responsePaymentOrder = await this.getOrderAndItems(orderNo, queryRunner);
