@@ -23,7 +23,7 @@ import {
   CreateCustomerDto,
   QueryAllCustomers,
   QueryAllCustomersBranches,
-} from './dto/request.dto';
+} from './dto';
 import { UpdateCustomerBranchDto } from './dto/update-customer-branch.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 import { CustomerBranchEntity } from './entities/customer-branch.entity';
@@ -260,9 +260,10 @@ export class CustomersController {
   }
 
   @Post('/')
+  @UsePipes(new ValidationPipe({ transform: true }))
   async createCustomer(@Body() createCustomerDto: CreateCustomerDto) {
-    this.logger.log('create new customer');
-    this.logger.log({ ...createCustomerDto });
+    this.logger.log('---> New customer Starting <---', { createCustomerDto });
+
     const dateDCFormat = DateHelper.getDateDC();
     const createCustomerBranchDto: CreateCustomerBranchDto = {
       cstcode: createCustomerDto.cstcode,
@@ -277,11 +278,7 @@ export class CustomersController {
       prvn_code: createCustomerDto.prvn_code || '00',
       cstbtel: createCustomerDto.csttel || '001',
       cstbupdate: dateDCFormat,
-      // cstbactive: 'Y',
     };
-
-    this.logger.log('customer information to create');
-    this.logger.log(createCustomerBranchDto);
 
     try {
       const newCustomer = await this.customersService.createCustomer(createCustomerDto);
@@ -295,6 +292,8 @@ export class CustomersController {
       };
     } catch (error) {
       throw new CommonHttpException(error);
+    } finally {
+      this.logger.log('---> New customer Finished <---');
     }
   }
 

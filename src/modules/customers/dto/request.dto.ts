@@ -1,3 +1,4 @@
+import { IsNotEmpty, IsString } from 'class-validator';
 import { CustomerBranchEntity } from '../entities/customer-branch.entity';
 import { CustomerEntity } from '../entities/customer.entity';
 
@@ -12,7 +13,5 @@ export interface QueryAllCustomersBranches {
   offset?: string;
   order?: string;
 }
-
-export class CreateCustomerDto extends CustomerEntity {}
 
 export class CreateCustomerBranchDto extends CustomerBranchEntity {}
