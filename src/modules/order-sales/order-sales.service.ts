@@ -1563,9 +1563,15 @@ export class OrderSalesService {
         paymentOrderDto.score_discount,
         queryRunner,
       );
-
+      // re-balance sonetamt before payment
+      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
       await this.paymentsService.payment(orderNo, paymentOrderDto, queryRunner);
+
+      // re-balance sonetamt_transfer before new score
+      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
       await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+
+      // re-balance sonetamt before end process
       await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
 
       const responsePaymentOrder = await this.getOrderAndItems(orderNo, queryRunner);

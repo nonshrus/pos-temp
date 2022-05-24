@@ -29,8 +29,8 @@ export class PaymentsService {
     const { amount_credit, amount_transfer, cash_received } = paymentOrderDto;
     const { sonetamt, socashret, socashrec } = foundOrder;
 
-    const amountCredit = (amount_credit && amount_credit) || foundOrder.sonetamt_credit;
-    const amountTransfer = (amount_transfer && amount_transfer) || foundOrder.sonetamt_transfer;
+    const amountCredit = amount_credit || '0.00';
+    const amountTransfer = amount_transfer || '0.00';
     const amountCash = parseFloat(sonetamt) - parseFloat(amountCredit) - parseFloat(amountTransfer);
 
     this.logger.log(
@@ -40,16 +40,15 @@ export class PaymentsService {
     const cashReceived = (cash_received && cash_received) || socashrec;
 
     // cash received must more then or equal order net amount [sonetamt - amountTransfer - amountCredit]
-    const onlyCashReceived =
-      parseFloat(sonetamt) - parseFloat(amountTransfer) - parseFloat(amountCredit);
-    const canPaymentCashReceived = parseFloat(cashReceived) > onlyCashReceived;
+    const canPaymentCashReceived: boolean = parseFloat(cashReceived) >= amountCash;
     if (!canPaymentCashReceived) {
       throw new ForbiddenException(
-        `Order ${orderNo} cash received ${cashReceived} < only cash total ${onlyCashReceived}`,
+        `Order ${orderNo} cash received ${cashReceived} < only cash total ${amountCash}`,
       );
     }
 
-    const cashReturn: number = parseFloat(cashReceived) - amountCash || parseFloat(socashret);
+    // only cash return
+    const cashReturn: number = parseFloat(cashReceived) - amountCash;
     this.logger.log(`Cash Received ${cashReceived} Cash Return ${cashReturn}`);
 
     const paymentOrderParam: Partial<BlHeaderEntity> = {
@@ -62,5 +61,21 @@ export class PaymentsService {
     };
 
     await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, paymentOrderParam);
+  }
+
+  async isPaymentTransfer(orderNo: string, queryRunner?: QueryRunner) {
+    const foundOrder = queryRunner
+      ? await queryRunner.manager
+          .createQueryBuilder<{ sonetamt_transfer: string }>(BlHeaderEntity, 'blh')
+          .select(['blh.sonetamt_transfer'])
+          .where({ sono: orderNo })
+          .getOne()
+      : await this.myposConnection.manager
+          .createQueryBuilder<{ sonetamt_transfer: string }>(BlHeaderEntity, 'blh')
+          .select(['blh.sonetamt_transfer'])
+          .where({ sono: orderNo })
+          .getOne();
+
+    return parseFloat(foundOrder?.sonetamt_transfer) > 0;
   }
 }
