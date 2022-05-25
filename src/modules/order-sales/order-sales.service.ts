@@ -815,7 +815,7 @@ export class OrderSalesService {
   }
 
   async updateOrder(orderNo: string, body: UpdateSaleOrderDto) {
-    this.logger.log(`Starting Update Order ${orderNo} `);
+    this.logger.log(`--> Starting process <-- Update Order ${orderNo}`, { ...body });
     const queryRunner = this.myposConnection.createQueryRunner();
 
     try {
@@ -841,8 +841,6 @@ export class OrderSalesService {
         remark,
       } = body;
 
-      this.logger.log(`Order ${orderNo} has body`, body);
-
       // step 1: Update Header
       const paramsToUpdate: Partial<BlHeaderEntity> = {};
       if (username) paramsToUpdate.uname = username;
@@ -859,10 +857,11 @@ export class OrderSalesService {
         .set(paramsToUpdate)
         .where('sono = :order_no', { order_no: orderNo })
         .execute();
-      this.logger.log(`Update Order ${orderNo} successfully `);
+      // this.logger.log(`Update Order ${orderNo} successfully `);
 
       // FIXME: 2. After customer change checking discount for customer member
       if (customer_code) {
+        this.logger.log(`Update Order ${orderNo} has update customer ${customer_code}`);
         const queryHeader = queryRunner.manager.findOne(BlHeaderEntity, {
           where: { sono: orderNo },
         });
@@ -969,29 +968,16 @@ export class OrderSalesService {
 
         await this.updateTotalSummaryToOrder(orderNo, queryRunner);
 
-        const queryGetLastUpdate = queryRunner.manager.findOne(
-          BlHeaderEntity,
-          {
-            sono: orderNo,
-          },
-          { relations: ['items'] },
-        );
-        const resGetLastUpdate = await queryGetLastUpdate;
-        this.logger.log('After Update completed', resGetLastUpdate);
+        const responseSummaryOrder = await this.getOrderAndItems(orderNo, queryRunner);
         await queryRunner.commitTransaction();
-        return resGetLastUpdate;
+
+        return responseSummaryOrder;
       }
 
-      const queryGetLastUpdate = queryRunner.manager.findOne(
-        BlHeaderEntity,
-        {
-          sono: orderNo,
-        },
-        { relations: ['items'] },
-      );
-      const resGetLastUpdate = await queryGetLastUpdate;
+      const responseSummaryOrder = await this.getOrderAndItems(orderNo, queryRunner);
       await queryRunner.commitTransaction();
-      return resGetLastUpdate;
+
+      return responseSummaryOrder;
     } catch (error) {
       this.logger.error(error);
       if (error.status === 403) {
@@ -1004,6 +990,7 @@ export class OrderSalesService {
 
       throw new InternalServerErrorException('Something wrong');
     } finally {
+      this.logger.log(`--> end process <-- Update Order ${orderNo}`);
       queryRunner.release();
     }
   }
@@ -1243,7 +1230,7 @@ export class OrderSalesService {
   }
 
   async summaryOrder(orderNo: string) {
-    this.logger.log('--> start process<-- Summary order' + orderNo);
+    this.logger.log('--> start process <-- Summary order' + orderNo);
     const queryRunner = this.myposConnection.createQueryRunner();
 
     try {
@@ -2108,7 +2095,7 @@ export class OrderSalesService {
     const discountToOrder = discount;
     const totalDiscount = discountToOrder + parseFloat(order.sodisc_score);
     const afterDiscountToAmount = parseFloat(order.soamount) - totalDiscount;
-    const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
+    const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
     const netAmount = productAmount + taxAmount;
 
@@ -2141,9 +2128,12 @@ export class OrderSalesService {
       ? await queryRunner.manager.findOne(BlHeaderEntity, { sono: orderNo })
       : await this.myposConnection.manager.findOne(BlHeaderEntity, { sono: orderNo });
 
-    const checkCustomer = await this.myposConnection.manager.findOne(CustomerEntity, {
-      cstcode: order.cstcode,
-    });
+    const [checkCustomer, canUseDiscountForBill] = await Promise.all([
+      this.myposConnection.manager.findOne(CustomerEntity, {
+        cstcode: order.cstcode,
+      }),
+      this.customerCouponsService.canUseDiscountForBill(order.sono, queryRunner),
+    ]);
     const guestCustomer = '0000' || '00000';
     const isCustomerMember =
       checkCustomer.cstcode === order.cstcode && order.cstcode !== guestCustomer;
@@ -2153,17 +2143,13 @@ export class OrderSalesService {
     // !FIXME: remove -> this.logger.log(`Total amount ${amount} To Update ${totalAmount}`);
     // !FIXME: remove -> const priceForUseDiscount = 200.0;
     // !FIXME: remove -> const canUseDiscountForBill = totalAmount >= priceForUseDiscount;
-    const canUseDiscountForBill = await this.customerCouponsService.canUseDiscountForBill(
-      order.sono,
-      queryRunner,
-    );
 
-    const discountBill = parseFloat(order.sodisc_bill);
+    const discountBill = parseFloat(order.sodisc_bill) || 0.0;
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
     const totalDiscount = discountBill + discountScore;
 
     const afterDiscountToAmount = totalAmount - totalDiscount;
-    const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
+    const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
     const netAmount = productAmount + taxAmount;
 
@@ -2172,8 +2158,7 @@ export class OrderSalesService {
 
       if (canUseDiscountForBill) {
         order.sodisc_bill =
-          (discountBill && discountBill > 0 && NumberHelper.numberFormat2digit(discountBill)) ||
-          '0.00';
+          (discountBill > 0 && NumberHelper.numberFormat2digit(discountBill)) || '0.00';
       }
     }
 
