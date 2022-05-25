@@ -100,14 +100,17 @@ export class CustomerScoresService {
           { select: ['sonetamt', 'score_use', 'score_blf'] },
         );
 
-    const [isCustomerMember, isPaymentTransfer, configurationCurrent] = await Promise.all([
-      this.customersService.isCustomerMember(customerCode, queryRunner),
-      this.paymentsService.isPaymentTransfer(orderNo, queryRunner),
-      this.configurationService.getLastConfiguration(),
-    ]);
+    const [isCustomerMember, isPaymentTransfer, configurationCurrent, isCustomerEmployee] =
+      await Promise.all([
+        this.customersService.isCustomerMember(customerCode, queryRunner),
+        this.paymentsService.isPaymentTransfer(orderNo, queryRunner),
+        this.configurationService.getLastConfiguration(),
+        this.customersService.isCustomerEmployee(customerCode, queryRunner),
+      ]);
 
     // config from last configuration
     const rateBathToNewScore = configurationCurrent.score_from_baht || 25.0;
+    const extraMultipleScoreEmployee = configurationCurrent.emp_get_multi_score || 2;
 
     if (!isCustomerMember) return undefined;
 
@@ -121,7 +124,14 @@ export class CustomerScoresService {
       extraScore = config.score_transfer_payment || 20;
     }
 
-    const newScoreOrder = Math.floor(parseFloat(sonetamt) / rateBathToNewScore);
+    let newScoreOrder = Math.floor(parseFloat(sonetamt) / rateBathToNewScore);
+    if (isCustomerEmployee) {
+      const oldNewScoreOrder = newScoreOrder;
+      newScoreOrder = oldNewScoreOrder * extraMultipleScoreEmployee;
+      this.logger.log(
+        `Order ${orderNo} Employee Used  New Score ${newScoreOrder} From ${oldNewScoreOrder}`,
+      );
+    }
 
     const newScoreBalance = score_blf - score_use + newScoreOrder + extraScore;
     this.logger.log(
