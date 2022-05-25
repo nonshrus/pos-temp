@@ -25,7 +25,6 @@ export class DiscountBillsService {
             .where({ sono: orderNo })
             .getOne(),
     ]);
-    this.logger.debug({ foundOrder });
     const used = parseFloat(foundOrder.sodisc_bill) > 0;
 
     this.logger.log(`Order ${orderNo} Discount Bill is ${used ? 'used' : 'can use'}`);
