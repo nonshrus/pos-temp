@@ -696,4 +696,36 @@ export class CustomersService {
     this.logger.log(`Customer ${customerCode} Is Member`);
     return isCustomerMember;
   }
+  async isCustomerEmployee(customerCode: string, queryRunner?: QueryRunner): Promise<boolean> {
+    const checkCustomer = queryRunner
+      ? await queryRunner.manager.findOne(CustomerEntity, {
+          where: { cstcode: customerCode },
+          select: ['cstcode', 'ctycode'],
+        })
+      : await this.myposConnection.manager.findOne(CustomerEntity, {
+          where: { cstcode: customerCode },
+          select: ['cstcode', 'ctycode'],
+        });
+
+    if (!checkCustomer?.cstcode.trim()) {
+      this.logger.error(`Customer ${customerCode} Is Not found`);
+      return false;
+    }
+
+    const guestCustomer = '0000' || '00000';
+    const isGuestCustomer = customerCode === guestCustomer;
+    if (isGuestCustomer) {
+      this.logger.log(`Customer ${customerCode} Is Guest`);
+      return false;
+    }
+    const isCustomerMember = !isGuestCustomer && customerCode === checkCustomer.cstcode.trim();
+    // customer type 02 = 'employee discount'
+    const isCustomerEmployee = isCustomerMember && checkCustomer.ctycode.trim() === '02';
+    if (!isCustomerEmployee) {
+      this.logger.log(`Customer ${customerCode} Is Member And Not Employee`);
+      return false;
+    }
+    this.logger.log(`Customer ${customerCode} Is Member And Employee`);
+    return isCustomerEmployee;
+  }
 }

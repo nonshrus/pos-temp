@@ -193,6 +193,17 @@ export class OrderSalesController {
     };
   }
 
+  @Post('/:order_no/completed')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async completedOrder(@Param('order_no') orderNo: string) {
+    const order = await this.orderSaleService.completedOrder(orderNo);
+
+    return {
+      message: 'complete order completed',
+      data: order,
+    };
+  }
+
   @Post('/:order_no/returns')
   @UsePipes(new ValidationPipe({ transform: true }))
   async returnOrder(@Param('order_no') orderNo: string, @Body() createReturnDto: CreateReturnDto) {
