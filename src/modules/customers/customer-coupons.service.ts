@@ -213,7 +213,14 @@ export class CustomerCouponsService {
           .where({ sono: orderNo })
           .getOne();
 
-    return parseFloat(order.sonetamt) >= priceCondition;
+    const canUseDiscountForBill = parseFloat(order.sonetamt) >= priceCondition;
+    if (!canUseDiscountForBill) {
+      this.logger.warn(`Order ${orderNo} can't use discount for bill`);
+    } else {
+      this.logger.log(`Order ${orderNo} can use discount for bill`);
+    }
+
+    return canUseDiscountForBill;
     // !FIXME: remove -> if (!canUsePriceCondition) {
     //   throw new ForbiddenException(
     //     `Coupon not condition, current price ${order.sonetamt} < ${priceCondition}`,
