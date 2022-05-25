@@ -200,15 +200,15 @@ export class CustomerScoresService {
     ] = await Promise.all([
       queryRunner
         ? queryRunner.manager
-            .createQueryBuilder<{ rtnetamt: string }>(RtHeaderEntity, 'rth')
-            .select(['rth.rtnetamt'])
+            .createQueryBuilder<{ rtamount: string }>(RtHeaderEntity, 'rth')
+            .select(['rth.rtamount'])
             .where({
               rtno: returnNo,
             })
             .getOne()
         : this.myposConnection.manager
-            .createQueryBuilder<{ rtnetamt: string }>(RtHeaderEntity, 'rth')
-            .select(['rth.rtnetamt'])
+            .createQueryBuilder<{ rtamount: string }>(RtHeaderEntity, 'rth')
+            .select(['rth.rtamount'])
             .where({
               rtno: returnNo,
             })
@@ -225,11 +225,11 @@ export class CustomerScoresService {
 
     if (!isCustomerMember) return undefined;
 
-    const { rtnetamt } = foundReturn;
+    const { rtamount } = foundReturn;
 
     const extraScore = 0;
 
-    let returnScoreOrder = Math.floor(parseFloat(rtnetamt) / rateBathToNewScore);
+    let returnScoreOrder = Math.floor(parseFloat(rtamount) / rateBathToNewScore);
     if (isCustomerEmployee) {
       const oldReturnScoreOrder = returnScoreOrder;
       returnScoreOrder = returnScoreOrder * extraMultipleScoreEmployee;
