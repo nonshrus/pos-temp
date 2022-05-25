@@ -9,6 +9,7 @@ import { RunningOnlineRepository } from '../running/repositories/running-online.
 import { OrderReturnsController } from './order-returns.controller';
 import { OrderReturnsService } from './order-returns.service';
 import { ProductsModule } from '../products/products.module';
+import { CustomersModule } from '../customers/customers.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { ProductsModule } from '../products/products.module';
       RunningOnlineRepository,
     ]),
     ProductsModule,
+    CustomersModule,
   ],
   controllers: [OrderReturnsController],
   providers: [OrderReturnsService],

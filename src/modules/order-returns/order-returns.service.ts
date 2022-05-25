@@ -27,6 +27,7 @@ import { WarehouseEntity } from '../warehouses/entities/warehouse.entity';
 import { ProductsService } from '../products/products.service';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { CustomerBranchEntity, CustomerEntity } from '../customers/entities';
+import { CustomerScoresService } from '../customers/customer-scores.service';
 
 @Injectable()
 export class OrderReturnsService {
@@ -38,6 +39,7 @@ export class OrderReturnsService {
     private rtDetailRepository: RtDetailRepository,
     private rtReasonRepository: RtReasonRepository,
     private readonly productsService: ProductsService,
+    private readonly customerScoresService: CustomerScoresService,
   ) {}
 
   async getAllOrderReturn(option: GetAllOrderReturnQuery = { limit: 100, offset: 0 }) {
@@ -460,12 +462,19 @@ export class OrderReturnsService {
       const [order] = await Promise.all([
         queryRunner.manager.findOne(RtHeaderEntity, {
           where: { rtno: returnNo },
-          select: ['rtno'],
+          select: ['rtno', 'cstcode'],
         }),
       ]);
 
       if (!order) {
         throw new ForbiddenException(`Update Return ${returnNo} Something wrong`);
+      }
+
+      // Customer to rebalanced score
+      const customerCode = order.cstcode;
+
+      if (!customerCode) {
+        throw new ForbiddenException(`Customer of ${returnNo} wrong`);
       }
 
       const params: Partial<RtHeaderEntity> = {};
@@ -488,9 +497,11 @@ export class OrderReturnsService {
         paramsOrderReturnItemLine,
       );
 
+      await this.customerScoresService.returnCustomerScore(returnNo, customerCode, queryRunner);
+
       const result = await this.getReturnWithItems(returnNo, queryRunner);
 
-      const response = { ...result };
+      const response = result;
 
       await queryRunner.commitTransaction();
       return response;

@@ -15,6 +15,7 @@ import {
 import { DateHelper } from 'src/helpers/date.helper';
 import { CreateTaxInvoiceV1Dto } from '../invoices/dto';
 import { InvoicesService } from '../invoices/invoices.service';
+import { PaymentOrderDto } from '../payments/dto';
 import {
   UpdateSaleOrderDto,
   CreateSaleOrderDto,
@@ -22,7 +23,6 @@ import {
   UpdateOrderItemDto,
   CreateReturnDto,
   DiscountOrderDto,
-  PaymentOrderDto,
 } from './dto';
 
 import { OrderSalesService } from './order-sales.service';
