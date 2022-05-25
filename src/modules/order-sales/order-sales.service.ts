@@ -28,7 +28,6 @@ import {
   CreateSaleOrderItemDto,
   CreateReturnDto,
   DiscountOrderDto,
-  PaymentOrderDto,
   FilterOrderDto,
 } from './dto';
 import { RtHeaderEntity, RtDetailEntity } from '../order-returns/entities';
@@ -42,11 +41,12 @@ import { UsersService } from '../users/users.service';
 import { OrderReturnsService } from '../order-returns/order-returns.service';
 import { ItemsService } from '../items/items.service';
 import { OrderSalesHistoryService } from './order-sales-history.service';
-import { CustomerScoresService } from './customer-scores.service';
-import { PaymentsService } from './payments.service';
 import { CustomerCouponsService } from '../customers/customer-coupons.service';
 import { DiscountBillsService } from './discount-bills.service';
 import { ConfigurationService } from '../configuration/configuration.service';
+import { CustomerScoresService } from '../customers/customer-scores.service';
+import { PaymentsService } from '../payments/payments.service';
+import { PaymentOrderDto } from '../payments/dto';
 
 @Injectable()
 export class OrderSalesService {
