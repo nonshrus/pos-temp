@@ -3,7 +3,9 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigurationModule } from '../configuration/configuration.module';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
+import { PaymentsModule } from '../payments/payments.module';
 import { CustomerCouponsService } from './customer-coupons.service';
+import { CustomerScoresService } from './customer-scores.service';
 import { CustomersController } from './customers.controller';
 import { CustomersService } from './customers.service';
 import { CustomerCouponEntity } from './entities';
@@ -34,9 +36,10 @@ import { CustomerRepository } from './repositories/customer.repository';
       CouponConfigEntity,
       CouponRateEntity,
     ]),
+    PaymentsModule,
   ],
   controllers: [CustomersController],
-  providers: [CustomersService, CustomerCouponsService],
-  exports: [CustomersService, CustomerCouponsService],
+  providers: [CustomersService, CustomerCouponsService, CustomerScoresService],
+  exports: [CustomersService, CustomerCouponsService, CustomerScoresService],
 })
 export class CustomersModule {}

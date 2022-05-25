@@ -1,12 +1,12 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
 import { NumberHelper } from 'src/helpers/number.helper';
 import { Connection, QueryRunner } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { ConfigurationService } from '../configuration/configuration.service';
 import { CustomersService } from '../customers/customers.service';
 import { CustomerEntity } from '../customers/entities';
-import { PaymentsService } from './payments.service';
+import { RtHeaderEntity } from '../order-returns/entities';
+import { PaymentsService } from '../payments/payments.service';
 
 export class ResponseCustomerScores {}
 
@@ -188,5 +188,62 @@ export class CustomerScoresService {
     );
 
     this.logger.log('update score_aval on customer success');
+  }
+
+  async returnCustomerScore(returnNo: string, customerCode: string, queryRunner?: QueryRunner) {
+    const [
+      foundReturn,
+      isCustomerMember,
+      isCustomerEmployee,
+      availableScore,
+      configurationCurrent,
+    ] = await Promise.all([
+      queryRunner
+        ? queryRunner.manager
+            .createQueryBuilder<{ rtnetamt: string }>(RtHeaderEntity, 'rth')
+            .select(['rth.rtnetamt'])
+            .where({
+              rtno: returnNo,
+            })
+            .getOne()
+        : this.myposConnection.manager
+            .createQueryBuilder<{ rtnetamt: string }>(RtHeaderEntity, 'rth')
+            .select(['rth.rtnetamt'])
+            .where({
+              rtno: returnNo,
+            })
+            .getOne(),
+      this.customersService.isCustomerMember(customerCode, queryRunner),
+      this.customersService.isCustomerEmployee(customerCode, queryRunner),
+      this.customersService.getAvailableScore(customerCode, queryRunner),
+      this.configurationService.getLastConfiguration(),
+    ]);
+
+    // config from last configuration
+    const rateBathToNewScore = configurationCurrent.score_from_baht || 25.0;
+    const extraMultipleScoreEmployee = configurationCurrent.emp_get_multi_score || 2;
+
+    if (!isCustomerMember) return undefined;
+
+    const { rtnetamt } = foundReturn;
+
+    const extraScore = 0;
+
+    let returnScoreOrder = Math.floor(parseFloat(rtnetamt) / rateBathToNewScore);
+    if (isCustomerEmployee) {
+      const oldReturnScoreOrder = returnScoreOrder;
+      returnScoreOrder = returnScoreOrder * extraMultipleScoreEmployee;
+      this.logger.log(
+        `Return ${returnNo} Employee Used  Return Score ${returnScoreOrder} From ${oldReturnScoreOrder}`,
+      );
+    }
+
+    const newScoreBalance = availableScore - returnScoreOrder;
+
+    this.logger.log(
+      `Return ${returnNo} Return Score ${returnScoreOrder} New Balance ${newScoreBalance} Extra ${extraScore} rate bath per score ${rateBathToNewScore}`,
+    );
+
+    await this.customersService.updateAvailableScore(customerCode, newScoreBalance, queryRunner);
   }
 }

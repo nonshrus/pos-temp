@@ -12,11 +12,10 @@ import { BlHeaderHistoryEntity } from './entities/blh-acc.entity';
 import { OrderSalesHistoryService } from './order-sales-history.service';
 import { OrderSalesController } from './order-sales.controller';
 import { OrderSalesService } from './order-sales.service';
-import { CustomerScoresService } from './customer-scores.service';
 import { VatService } from './vat.service';
-import { PaymentsService } from './payments.service';
 import { DiscountBillsService } from './discount-bills.service';
 import { ConfigurationModule } from '../configuration/configuration.module';
+import { PaymentsModule } from '../payments/payments.module';
 
 @Module({
   imports: [
@@ -29,16 +28,10 @@ import { ConfigurationModule } from '../configuration/configuration.module';
     OrderReturnsModule,
     ItemsModule,
     ConfigurationModule,
+    PaymentsModule,
   ],
   controllers: [OrderSalesController],
-  providers: [
-    OrderSalesService,
-    VatService,
-    OrderSalesHistoryService,
-    CustomerScoresService,
-    PaymentsService,
-    DiscountBillsService,
-  ],
+  providers: [OrderSalesService, VatService, OrderSalesHistoryService, DiscountBillsService],
   exports: [OrderSalesService, VatService],
 })
 export class OrderSalesModule {}

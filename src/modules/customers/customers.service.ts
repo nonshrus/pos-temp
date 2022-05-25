@@ -302,6 +302,28 @@ export class CustomersService {
     return this.customerTypeRepository.find();
   }
 
+  async getAvailableScore(customerCode: string, queryRunner?: QueryRunner): Promise<number> {
+    const [availableScore] = await Promise.all([
+      queryRunner
+        ? queryRunner.manager
+            .createQueryBuilder<{ score_aval: string }>(CustomerEntity, 'c')
+            .select(['c.score_aval'])
+            .where({
+              cstcode: customerCode,
+            })
+            .getOne()
+        : this.myposConnection.manager
+            .createQueryBuilder<{ score_aval: string }>(CustomerEntity, 'c')
+            .select(['c.score_aval'])
+            .where({
+              cstcode: customerCode,
+            })
+            .getOne(),
+    ]);
+
+    return parseFloat(availableScore.score_aval) || 0.0;
+  }
+
   async createCustomer(createCustomerDto: CreateCustomerDto) {
     const dateDCFormat = DateHelper.getDateDC();
     const configurationCurrent = await this.configurationService.getLastConfiguration();
@@ -362,6 +384,26 @@ export class CustomersService {
     } finally {
       await queryRunner.release();
     }
+  }
+
+  async updateAvailableScore(
+    customerCode: string,
+    availableScore: number,
+    queryRunner?: QueryRunner,
+  ) {
+    const result = queryRunner
+      ? await queryRunner.manager
+          .createQueryBuilder(CustomerEntity, 'c')
+          .update({ score_aval: availableScore })
+          .where({ cstcode: customerCode })
+          .execute()
+      : await this.myposConnection.manager
+          .createQueryBuilder(CustomerEntity, 'c')
+          .update({ score_aval: availableScore })
+          .where({ cstcode: customerCode })
+          .execute();
+
+    this.logger.log(`Customer ${customerCode} Change available score ${availableScore}`);
   }
 
   // ดึงข้อมูลสาขาของลูกค้าทั้งหมด
