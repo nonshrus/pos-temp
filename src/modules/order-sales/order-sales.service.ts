@@ -1733,9 +1733,10 @@ export class OrderSalesService {
       // A
       // createRtHeaderDto.rtamount = 0.0; //  				-- รวมเงินค่าสินค้า (A)
       const rtamount = Math.round(
-        foundOrderItems.reduce((sum, saleOrder) => {
+        foundOrderItems.reduce((sum, orderItem) => {
           const soqty = 1.0;
-          const price = parseFloat(saleOrder.sopricunit) * soqty;
+          const price =
+            (parseFloat(orderItem.sopricunit) - parseFloat(orderItem.sopricdisc)) * soqty;
           const amount = price;
           return sum + amount;
         }, 0.0),
@@ -1789,7 +1790,8 @@ export class OrderSalesService {
 
       const newOrderReturnLines = foundOrderItems.map((item, index) => {
         const rtserlno = NumberHelper.numberFormatPrefix000(index + 1);
-        const returnLineAmount = parseFloat(initialRtQty) * parseFloat(item.sopricunit);
+        const returnLineAmount =
+          (parseFloat(item.sopricunit) - parseFloat(item.sopricdisc)) * parseFloat(initialRtQty);
         const qty = parseFloat(initialRtQty) * parseFloat(item.untconv);
 
         const createOrderReturnLine: Partial<RtDetailEntity> = {

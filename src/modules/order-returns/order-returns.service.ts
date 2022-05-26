@@ -588,7 +588,7 @@ export class OrderReturnsService {
     // -- รวมเงินค่าสินค้า (A)
     const returnAmount = Math.round(
       items.reduce((sum, returnItem) => {
-        const price = parseFloat(returnItem.rtpricunit) * parseFloat(returnItem.rtqty);
+        const price = parseFloat(returnItem.rtlineamt); // rtlineamt
         const amount = price;
         return sum + amount;
       }, 0.0),
@@ -671,7 +671,9 @@ export class OrderReturnsService {
     // ?FIXME: คิดส่วนลด
     // params.rtpricdisc ส่วนลด/หน่วยขาย (ส่วนลดเป็นบาท)
 
-    const lineAmount = Math.round(parseFloat(returnQty) * parseFloat(item.rtpricunit));
+    const lineAmount = Math.round(
+      (parseFloat(item.rtpricunit) - parseFloat(item.rtpricdisc)) * parseFloat(returnQty),
+    );
     params.rtlineamt = NumberHelper.numberFormat2digit(lineAmount);
 
     const qty = Math.round(parseFloat(returnQty) * parseFloat(item.untconv));
