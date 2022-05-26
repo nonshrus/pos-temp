@@ -28,6 +28,8 @@ import { ProductsService } from '../products/products.service';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { CustomerBranchEntity, CustomerEntity } from '../customers/entities';
 import { CustomerScoresService } from '../customers/customer-scores.service';
+import { CreateReturnDto } from '../order-sales/dto';
+import { RunningService } from '../running/running.service';
 
 @Injectable()
 export class OrderReturnsService {
@@ -40,6 +42,7 @@ export class OrderReturnsService {
     private rtReasonRepository: RtReasonRepository,
     private readonly productsService: ProductsService,
     private readonly customerScoresService: CustomerScoresService,
+    private readonly runningService: RunningService,
   ) {}
 
   async getAllOrderReturn(option: GetAllOrderReturnQuery = { limit: 100, offset: 0 }) {
@@ -588,9 +591,8 @@ export class OrderReturnsService {
     // -- รวมเงินค่าสินค้า (A)
     const returnAmount = Math.round(
       items.reduce((sum, returnItem) => {
-        const price = parseFloat(returnItem.rtlineamt); // rtlineamt
-        const amount = price;
-        return sum + amount;
+        const lineAmount = parseFloat(returnItem.rtlineamt); // rtlineamt
+        return sum + lineAmount;
       }, 0.0),
     );
     params.rtamount = NumberHelper.numberFormat2digit(returnAmount);
@@ -671,12 +673,10 @@ export class OrderReturnsService {
     // ?FIXME: คิดส่วนลด
     // params.rtpricdisc ส่วนลด/หน่วยขาย (ส่วนลดเป็นบาท)
 
-    const lineAmount = Math.round(
-      (parseFloat(item.rtpricunit) - parseFloat(item.rtpricdisc)) * parseFloat(returnQty),
-    );
+    const lineAmount = this.sumReturnItemAmount(item, parseFloat(returnQty));
     params.rtlineamt = NumberHelper.numberFormat2digit(lineAmount);
 
-    const qty = Math.round(parseFloat(returnQty) * parseFloat(item.untconv));
+    const qty = this.sumReturnItemQty(item, parseFloat(returnQty));
     params.qty = NumberHelper.numberFormat2digit(qty);
 
     queryRunner
@@ -777,4 +777,46 @@ export class OrderReturnsService {
   async getOrderReturnRunningNo() {
     return this.myposConnection.query('CALL usp_document_running_rt()');
   }
+
+  sumReturnItemAmountFromOrderItem(orderItem: BlDetailEntity, rtqty = 1.0) {
+    // rtlineamt = (rtqty * bl_detail.sopricunit) - (rtqty * bl_detail.sopricdisc)
+    const productPrice = parseFloat(orderItem.sopricunit);
+    const productDiscount = parseFloat(orderItem.sopricdisc);
+    const sumProductPrice = rtqty * productPrice;
+    const sumProductDiscount = rtqty * productDiscount;
+    const lineAmount = sumProductPrice - sumProductDiscount;
+    return Math.round(lineAmount);
+  }
+
+  sumReturnItemAmount(returnItem: RtDetailEntity, rtqty = 1.0) {
+    // rtlineamt = (rtqty * rt_detail.rtpricdisc) - (rtqty * rt_detail.rtpricdisc)
+    const productPrice = parseFloat(returnItem.rtpricdisc);
+    const productDiscount = parseFloat(returnItem.rtpricdisc);
+    const sumProductPrice = rtqty * productPrice;
+    const sumProductDiscount = rtqty * productDiscount;
+    const lineAmount = sumProductPrice - sumProductDiscount;
+    return Math.round(lineAmount);
+  }
+
+  sumReturnItemQty(returnItem: RtDetailEntity, rtqty = 1.0) {
+    // qty = (rtqty * rt_detail.untconv)
+    const itemQty = rtqty * parseFloat(returnItem.untconv);
+    return Math.round(itemQty);
+  }
+
+  // sumReturnItemAmount(returnItem: RtDetailEntity, rtqty = 1.0) {
+  //   // rtlineamt = ((bl_detail.sopricunit - bl_detail.sopricdisc) / bl_detail.soqty)  * rtqty
+  //   const productPrice = parseFloat(returnItem.rtpricdisc);
+  //   const itemDiscount = parseFloat(returnItem.rtpricdisc);
+  //   // const saleQty = parseFloat(returnItem.soqty);
+  //   const lineAmount = ((productPrice - itemDiscount) / saleQty) * rtqty;
+  // }
+
+  // sumReturnLineAmounts(returnItems: BlDetailEntity[], rtqty = 1.0) {
+  //   // rtlineamt = ((bl_detail.sopricunit - bl_detail.sopricdisc) / bl_detail.soqty)  * rtqty
+  //   const productPrice = parseFloat(orderItem.sopricunit);
+  //   const itemDiscount = parseFloat(orderItem.sopricdisc);
+  //   const saleQty = parseFloat(orderItem.soqty);
+  //   const lineAmount = ((productPrice - itemDiscount) / saleQty) * rtqty;
+  // }
 }

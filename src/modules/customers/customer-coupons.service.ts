@@ -29,6 +29,13 @@ export class CustomerCouponsService {
       end_create_date: MoreThanOrEqual(DateHelper.getDateFormat()),
     });
   }
+  async getConfigMinBuy() {
+    const minBuy = await this.myposConnection.manager
+      .createQueryBuilder<{ min_buy: string }>(CouponConfigEntity, 'cc')
+      .select(['cc.min_buy'])
+      .getOne();
+    return parseFloat(minBuy?.min_buy) || 0.0;
+  }
   async getDiscountRate(saleAmount: number) {
     const couponRate = await this.couponRateRepository.findOne({
       where: {
@@ -39,6 +46,17 @@ export class CustomerCouponsService {
     });
     if (!couponRate) return undefined;
     return couponRate;
+  }
+
+  async isOrderCouponUsed(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const couponCount = await queryBuilder
+      .createQueryBuilder(CustomerCouponEntity, 'cus_coupon')
+      .where({
+        use_bill: orderNo,
+      })
+      .getCount();
+    return couponCount > 0;
   }
 
   async getSaleAmountOrder(orderNo: string, queryRunner: QueryRunner) {
@@ -198,33 +216,26 @@ export class CustomerCouponsService {
   }
 
   async canUseDiscountForBill(orderNo: string, queryRunner?: QueryRunner) {
-    const config = await this.configurationService.getLastConfiguration();
-    const priceCondition = parseFloat(config.bill_can_use_score.toString()) || 200.0;
-
-    const order = queryRunner
-      ? await queryRunner.manager
-          .createQueryBuilder<{ sonetamt: string }>(BlHeaderEntity, 'order')
-          .select(['order.sonetamt'])
-          .where({ sono: orderNo })
-          .getOne()
-      : await this.myposConnection.manager
-          .createQueryBuilder<{ sonetamt: string }>(BlHeaderEntity, 'order')
-          .select(['order.sonetamt'])
-          .where({ sono: orderNo })
-          .getOne();
+    const configMinBuy = await this.getConfigMinBuy();
+    const priceCondition = parseFloat(configMinBuy.toString()) || 150.0;
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const order = await queryBuilder
+      .createQueryBuilder<{ sonetamt: string }>(BlHeaderEntity, 'order')
+      .select(['order.sonetamt'])
+      .where({ sono: orderNo })
+      .getOne();
 
     const canUseDiscountForBill = parseFloat(order.sonetamt) >= priceCondition;
     if (!canUseDiscountForBill) {
-      this.logger.warn(`Order ${orderNo} can't use discount for bill`);
+      this.logger.log(`Order ${orderNo} can't use discount for bill`);
     } else {
       this.logger.log(`Order ${orderNo} can use discount for bill`);
     }
 
     return canUseDiscountForBill;
-    // !FIXME: remove -> if (!canUsePriceCondition) {
-    //   throw new ForbiddenException(
-    //     `Coupon not condition, current price ${order.sonetamt} < ${priceCondition}`,
-    //   );
-    // }
+  }
+
+  async checkCouponMinBuy(orderNo: string, queryRunner?: QueryRunner) {
+    return this.canUseDiscountForBill(orderNo, queryRunner);
   }
 }
