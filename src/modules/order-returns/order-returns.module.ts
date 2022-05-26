@@ -10,6 +10,7 @@ import { OrderReturnsController } from './order-returns.controller';
 import { OrderReturnsService } from './order-returns.service';
 import { ProductsModule } from '../products/products.module';
 import { CustomersModule } from '../customers/customers.module';
+import { RunningModule } from '../running/running.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { CustomersModule } from '../customers/customers.module';
     ]),
     ProductsModule,
     CustomersModule,
+    RunningModule,
   ],
   controllers: [OrderReturnsController],
   providers: [OrderReturnsService],

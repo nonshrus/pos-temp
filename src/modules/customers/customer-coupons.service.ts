@@ -48,6 +48,17 @@ export class CustomerCouponsService {
     return couponRate;
   }
 
+  async isOrderCouponUsed(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const couponCount = await queryBuilder
+      .createQueryBuilder(CustomerCouponEntity, 'cus_coupon')
+      .where({
+        use_bill: orderNo,
+      })
+      .getCount();
+    return couponCount > 0;
+  }
+
   async getSaleAmountOrder(orderNo: string, queryRunner: QueryRunner) {
     const order = await queryRunner.manager.findOne(
       BlHeaderEntity,
@@ -207,26 +218,24 @@ export class CustomerCouponsService {
   async canUseDiscountForBill(orderNo: string, queryRunner?: QueryRunner) {
     const configMinBuy = await this.getConfigMinBuy();
     const priceCondition = parseFloat(configMinBuy.toString()) || 150.0;
-
-    const order = queryRunner
-      ? await queryRunner.manager
-          .createQueryBuilder<{ sonetamt: string }>(BlHeaderEntity, 'order')
-          .select(['order.sonetamt'])
-          .where({ sono: orderNo })
-          .getOne()
-      : await this.myposConnection.manager
-          .createQueryBuilder<{ sonetamt: string }>(BlHeaderEntity, 'order')
-          .select(['order.sonetamt'])
-          .where({ sono: orderNo })
-          .getOne();
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const order = await queryBuilder
+      .createQueryBuilder<{ sonetamt: string }>(BlHeaderEntity, 'order')
+      .select(['order.sonetamt'])
+      .where({ sono: orderNo })
+      .getOne();
 
     const canUseDiscountForBill = parseFloat(order.sonetamt) >= priceCondition;
     if (!canUseDiscountForBill) {
-      this.logger.warn(`Order ${orderNo} can't use discount for bill`);
+      this.logger.log(`Order ${orderNo} can't use discount for bill`);
     } else {
       this.logger.log(`Order ${orderNo} can use discount for bill`);
     }
 
     return canUseDiscountForBill;
+  }
+
+  async checkCouponMinBuy(orderNo: string, queryRunner?: QueryRunner) {
+    return this.canUseDiscountForBill(orderNo, queryRunner);
   }
 }

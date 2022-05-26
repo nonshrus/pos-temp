@@ -1250,7 +1250,23 @@ export class OrderSalesService {
         throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
       }
 
-      await this.checkOrderCompleted(foundOrder.sono);
+      const [isOrderCouponUsed] = await Promise.all([
+        this.customerCouponsService.isOrderCouponUsed(orderNo, queryRunner),
+        this.checkOrderCompleted(foundOrder.sono),
+      ]);
+
+      if (isOrderCouponUsed) {
+        const [configMinBuy, checkCouponMinBuy] = await Promise.all([
+          this.customerCouponsService.getConfigMinBuy(),
+          this.customerCouponsService.checkCouponMinBuy(orderNo, queryRunner),
+        ]);
+
+        if (!checkCouponMinBuy) {
+          throw new ForbiddenException(
+            `Order ${orderNo} coupon used but net amount ${foundOrder.sonetamt} < ${configMinBuy}`,
+          );
+        }
+      }
 
       const customerCode = foundOrder.cstcode;
 
