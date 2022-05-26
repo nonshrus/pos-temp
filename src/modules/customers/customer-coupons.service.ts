@@ -29,6 +29,13 @@ export class CustomerCouponsService {
       end_create_date: MoreThanOrEqual(DateHelper.getDateFormat()),
     });
   }
+  async getConfigMinBuy() {
+    const minBuy = await this.myposConnection.manager
+      .createQueryBuilder<{ min_buy: string }>(CouponConfigEntity, 'cc')
+      .select(['cc.min_buy'])
+      .getOne();
+    return parseFloat(minBuy?.min_buy) || 0.0;
+  }
   async getDiscountRate(saleAmount: number) {
     const couponRate = await this.couponRateRepository.findOne({
       where: {
@@ -198,8 +205,8 @@ export class CustomerCouponsService {
   }
 
   async canUseDiscountForBill(orderNo: string, queryRunner?: QueryRunner) {
-    const config = await this.configurationService.getLastConfiguration();
-    const priceCondition = parseFloat(config.bill_can_use_score.toString()) || 200.0;
+    const configMinBuy = await this.getConfigMinBuy();
+    const priceCondition = parseFloat(configMinBuy.toString()) || 150.0;
 
     const order = queryRunner
       ? await queryRunner.manager
@@ -221,10 +228,5 @@ export class CustomerCouponsService {
     }
 
     return canUseDiscountForBill;
-    // !FIXME: remove -> if (!canUsePriceCondition) {
-    //   throw new ForbiddenException(
-    //     `Coupon not condition, current price ${order.sonetamt} < ${priceCondition}`,
-    //   );
-    // }
   }
 }

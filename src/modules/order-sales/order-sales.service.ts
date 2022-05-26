@@ -2041,8 +2041,8 @@ export class OrderSalesService {
             queryRunner,
           );
           if (!canUseDiscountForBill) {
-            const config = await this.configurationService.getLastConfiguration();
-            const priceCondition = parseFloat(config.bill_can_use_score.toString()) || 200.0;
+            const configMinBuy = await this.customerCouponsService.getConfigMinBuy();
+            const priceCondition = parseFloat(configMinBuy.toString()) || 150.0;
             throw new ForbiddenException(
               `Coupon not condition, current price ${order.sonetamt} < ${priceCondition}`,
             );
@@ -2116,6 +2116,9 @@ export class OrderSalesService {
     order.sotax = (taxAmount && NumberHelper.numberFormat2digit(taxAmount)) || '0.0';
     order.sonetamt = (netAmount && NumberHelper.numberFormat2digit(netAmount)) || '0.0';
 
+    // remark = 'COUPON'
+    order.soremark = 'COUPON';
+
     // เพิ่มส่วนลด
     const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
 
@@ -2148,9 +2151,6 @@ export class OrderSalesService {
 
     const totalAmount =
       ((amount !== null || amount !== undefined) && amount) || parseFloat(order.soamount);
-    // !FIXME: remove -> this.logger.log(`Total amount ${amount} To Update ${totalAmount}`);
-    // !FIXME: remove -> const priceForUseDiscount = 200.0;
-    // !FIXME: remove -> const canUseDiscountForBill = totalAmount >= priceForUseDiscount;
 
     const discountBill = parseFloat(order.sodisc_bill) || 0.0;
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
