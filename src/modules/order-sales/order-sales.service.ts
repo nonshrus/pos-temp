@@ -1250,7 +1250,23 @@ export class OrderSalesService {
         throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
       }
 
-      await this.checkOrderCompleted(foundOrder.sono);
+      const [isOrderCouponUsed] = await Promise.all([
+        this.customerCouponsService.isOrderCouponUsed(orderNo, queryRunner),
+        this.checkOrderCompleted(foundOrder.sono),
+      ]);
+
+      if (isOrderCouponUsed) {
+        const [configMinBuy, checkCouponMinBuy] = await Promise.all([
+          this.customerCouponsService.getConfigMinBuy(),
+          this.customerCouponsService.checkCouponMinBuy(orderNo, queryRunner),
+        ]);
+
+        if (!checkCouponMinBuy) {
+          throw new ForbiddenException(
+            `Order ${orderNo} coupon used but net amount ${foundOrder.sonetamt} < ${configMinBuy}`,
+          );
+        }
+      }
 
       const customerCode = foundOrder.cstcode;
 
@@ -1734,11 +1750,13 @@ export class OrderSalesService {
       // createRtHeaderDto.rtamount = 0.0; //  				-- รวมเงินค่าสินค้า (A)
       const rtamount = Math.round(
         foundOrderItems.reduce((sum, orderItem) => {
-          const soqty = 1.0;
-          const price =
-            (parseFloat(orderItem.sopricunit) - parseFloat(orderItem.sopricdisc)) * soqty;
-          const amount = price;
-          return sum + amount;
+          // rtlineamt = ((bl_detail.sopricunit - bl_detail.sopricdisc) / bl_detail.soqty)  * rtqty
+          const rtqty = 1.0;
+          const returnLineAmount = this.orderReturnService.sumReturnItemAmountFromOrderItem(
+            orderItem,
+            rtqty,
+          );
+          return sum + returnLineAmount;
         }, 0.0),
       );
       // B
@@ -1790,8 +1808,12 @@ export class OrderSalesService {
 
       const newOrderReturnLines = foundOrderItems.map((item, index) => {
         const rtserlno = NumberHelper.numberFormatPrefix000(index + 1);
-        const returnLineAmount =
-          (parseFloat(item.sopricunit) - parseFloat(item.sopricdisc)) * parseFloat(initialRtQty);
+        // rtlineamt = ((bl_detail.sopricunit - bl_detail.sopricdisc) / bl_detail.soqty)  * rtqty
+        const rtqty = parseFloat(initialRtQty);
+        const returnLineAmount = this.orderReturnService.sumReturnItemAmountFromOrderItem(
+          item,
+          rtqty,
+        );
         const qty = parseFloat(initialRtQty) * parseFloat(item.untconv);
 
         const createOrderReturnLine: Partial<RtDetailEntity> = {
@@ -2035,8 +2057,8 @@ export class OrderSalesService {
             queryRunner,
           );
           if (!canUseDiscountForBill) {
-            const config = await this.configurationService.getLastConfiguration();
-            const priceCondition = parseFloat(config.bill_can_use_score.toString()) || 200.0;
+            const configMinBuy = await this.customerCouponsService.getConfigMinBuy();
+            const priceCondition = parseFloat(configMinBuy.toString()) || 150.0;
             throw new ForbiddenException(
               `Coupon not condition, current price ${order.sonetamt} < ${priceCondition}`,
             );
@@ -2110,6 +2132,9 @@ export class OrderSalesService {
     order.sotax = (taxAmount && NumberHelper.numberFormat2digit(taxAmount)) || '0.0';
     order.sonetamt = (netAmount && NumberHelper.numberFormat2digit(netAmount)) || '0.0';
 
+    // remark = 'COUPON'
+    order.soremark = 'COUPON';
+
     // เพิ่มส่วนลด
     const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
 
@@ -2142,9 +2167,6 @@ export class OrderSalesService {
 
     const totalAmount =
       ((amount !== null || amount !== undefined) && amount) || parseFloat(order.soamount);
-    // !FIXME: remove -> this.logger.log(`Total amount ${amount} To Update ${totalAmount}`);
-    // !FIXME: remove -> const priceForUseDiscount = 200.0;
-    // !FIXME: remove -> const canUseDiscountForBill = totalAmount >= priceForUseDiscount;
 
     const discountBill = parseFloat(order.sodisc_bill) || 0.0;
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
