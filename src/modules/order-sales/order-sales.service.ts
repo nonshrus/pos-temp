@@ -1581,6 +1581,7 @@ export class OrderSalesService {
       // re-balance sonetamt before end process
       await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
 
+      await this.updateTotalSummaryToOrder(orderNo, queryRunner);
       const responsePaymentOrder = await this.getOrderAndItems(orderNo, queryRunner);
 
       await queryRunner.commitTransaction();
@@ -1663,6 +1664,7 @@ export class OrderSalesService {
         await this.customerCouponsService.newCustomerCoupon(orderNo, customerCode, queryRunner);
       }
 
+      await this.updateTotalSummaryToOrder(orderNo, queryRunner);
       const responseCompletedOrder = await this.getOrderAndItems(orderNo, queryRunner);
 
       await queryRunner.commitTransaction();
@@ -2240,52 +2242,53 @@ export class OrderSalesService {
       "sototcost": "0.00",  // ยอดต้นทุน
     */
   async updateTotalSummaryToOrder(orderNo: string, queryRunner?: QueryRunner) {
-    this.logger.log(`Update Total Summary to ${orderNo}`);
-    const countSkus = queryRunner
-      ? await queryRunner.manager
-          .createQueryBuilder(BlDetailEntity, 'item')
-          .select('item.iprod', 'sku')
-          .where({ sono: orderNo, solinetype: Not('C') })
-          .groupBy('item.iprod')
-          .getRawMany()
-      : await this.myposConnection.manager
-          .createQueryBuilder(BlDetailEntity, 'item')
-          .select('COUNT(item.sono)', 'count')
-          .where({ sono: orderNo, solinetype: Not('C') })
-          .getRawOne();
-    const countQty = queryRunner
-      ? await queryRunner.manager
-          .createQueryBuilder(BlDetailEntity, 'item')
-          .select('SUM(item.soqty)', 'sum')
-          .where({ sono: orderNo, solinetype: Not('C') })
-          .getRawOne()
-      : await this.myposConnection.manager
-          .createQueryBuilder(BlDetailEntity, 'item')
-          .select('SUM(item.soqty)', 'sum')
-          .where({ sono: orderNo, solinetype: Not('C') })
-          .getRawOne();
-    const sumCost = queryRunner
-      ? await queryRunner.manager
-          .createQueryBuilder(BlDetailEntity, 'item')
-          .select('SUM(item.socstunit)', 'sum')
-          .where({ sono: orderNo, solinetype: Not('C') })
-          .getRawOne()
-      : await this.myposConnection.manager
-          .createQueryBuilder(BlDetailEntity, 'item')
-          .select('SUM(item.socstunit)', 'sum')
-          .where({ sono: orderNo, solinetype: Not('C') })
-          .getRawOne();
+    const countSku = await this.countSku(orderNo, queryRunner);
+    const countQty = await this.countQty(orderNo, queryRunner);
+    const sumCost = await this.sumCost(orderNo, queryRunner);
 
+    this.logger.log(
+      `Update Total Summary ${orderNo} countSku ${countSku} countQty ${countQty} sumCost ${sumCost} `,
+    );
     // Update Score Available
     const totalUpdateParams: Partial<BlHeaderEntity> = {
-      sototsku: countSkus?.length || '0.00', // จำนวน SKU
-      sototqty: countQty?.sum || '0.00', // จำนวน ชิ้น
-      sototcost: sumCost?.sum || '0.00', // ยอดต้นทุน
+      sototsku: countSku, // จำนวน SKU
+      sototqty: countQty, // จำนวน ชิ้น
+      sototcost: NumberHelper.numberFormat2digit(sumCost), // ยอดต้นทุน
     };
 
-    this.logger.log({ ...totalUpdateParams });
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    await queryBuilder.update(BlHeaderEntity, { sono: orderNo }, totalUpdateParams);
+  }
 
-    await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, totalUpdateParams);
+  async sumCost(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const sumCost = await queryBuilder
+      .createQueryBuilder(BlDetailEntity, 'item')
+      .select('SUM(item.socstunit)', 'sum')
+      .where({ sono: orderNo, solinetype: Not('C') })
+      .getRawOne();
+    return parseFloat(sumCost?.sum) || 0.0;
+  }
+
+  async countQty(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const countQty = await queryBuilder
+      .createQueryBuilder(BlDetailEntity, 'item')
+      .select('SUM(item.soqty)', 'sum')
+      .where({ sono: orderNo, solinetype: Not('C') })
+      .getRawOne();
+    return parseFloat(countQty?.sum) || 0.0; // จำนวน ชิ้น
+  }
+
+  async countSku(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const countSkus = await queryBuilder
+      .createQueryBuilder(BlDetailEntity, 'item')
+      .select('item.iprod', 'sku')
+      .where({ sono: orderNo, solinetype: Not('C') })
+      .groupBy('item.iprod')
+      .getRawMany();
+    return countSkus?.length || 0; // จำนวน SKU
   }
 
   async rebalanceCreditPromation(
