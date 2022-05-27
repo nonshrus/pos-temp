@@ -48,6 +48,29 @@ export class CustomerCouponsService {
     return couponRate;
   }
 
+  async getOrderCouponUsed(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const result = await queryBuilder
+      .createQueryBuilder(CustomerCouponEntity, 'cus_coupon')
+      .where({
+        use_bill: orderNo,
+      })
+      .getOne();
+    if (!result) return undefined;
+    this.logger.log(`Order ${orderNo} used coupon ${result.coupon_no}`);
+    return result;
+  }
+
+  async getOrderCouponIssued(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    return queryBuilder
+      .createQueryBuilder(CustomerCouponEntity, 'cus_coupon')
+      .where({
+        issue_bill: orderNo,
+      })
+      .getOne();
+  }
+
   async isOrderCouponUsed(orderNo: string, queryRunner?: QueryRunner) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const couponCount = await queryBuilder
