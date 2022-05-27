@@ -138,6 +138,10 @@ export class OrderSalesController {
       if (!coupon) throw new NotFoundException(`Order ${orderNo} coupon status issued not found`);
       return { data: coupon };
     }
+
+    throw new NotFoundException(
+      `Order ${orderNo} coupon status ${status} not found has status [used|issued]`,
+    );
   }
 
   @Get('/:order_no')
