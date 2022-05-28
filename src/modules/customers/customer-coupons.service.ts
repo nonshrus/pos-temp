@@ -48,6 +48,34 @@ export class CustomerCouponsService {
     return couponRate;
   }
 
+  async getCouponUsed(coupon: number, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const result = await queryBuilder
+      .createQueryBuilder(CustomerCouponEntity, 'cus_coupon')
+      .where({
+        coupon_no: coupon,
+        status: 'Y',
+      })
+      .getOne();
+    return result;
+  }
+
+  async getCouponAvailable(coupon: string, customerCode: string, queryRunner?: QueryRunner) {
+    const currentDate = DateHelper.getDateFormat();
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const result = await queryBuilder
+      .createQueryBuilder(CustomerCouponEntity, 'cus_coupon')
+      .where({
+        coupon_no: coupon,
+        customer_code: customerCode,
+        status: 'N',
+        begin_date: LessThanOrEqual(currentDate),
+        expire_date: MoreThanOrEqual(currentDate),
+      })
+      .getOne();
+    return result;
+  }
+
   async getOrderCouponUsed(orderNo: string, queryRunner?: QueryRunner) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const result = await queryBuilder
@@ -165,18 +193,18 @@ export class CustomerCouponsService {
 
   async matchCouponOnOrder(orderNo: string, coupon: string, queryRunner: QueryRunner) {
     const match = await queryRunner.manager
-      .createQueryBuilder<{
-        coupon_no: string;
-        use_bill: string;
-      }>(CustomerCouponEntity, 'cus_coupon')
-      .select(['coupon_no', 'use_bill'])
-      .where({ coupon_no: coupon, status: 'N', use_bill: orderNo })
-      .getOne();
+      .createQueryBuilder(CustomerCouponEntity, 'cus_coupon')
+      .where({
+        coupon_no: coupon,
+        status: 'N',
+        use_bill: orderNo,
+      })
+      .getCount();
 
     this.logger.log(
       `Order ${orderNo} coupon ${coupon} ${match ? 'coupon used' : 'coupon not used'}`,
     );
-    return match;
+    return match > 0;
   }
 
   async useCustomerCoupon(
@@ -212,7 +240,7 @@ export class CustomerCouponsService {
     });
 
     // close coupon
-    customerCoupon.use_bill = null;
+    customerCoupon.use_bill = '';
 
     const couponResult = await queryBuilder.save(CustomerCouponEntity, customerCoupon);
 
