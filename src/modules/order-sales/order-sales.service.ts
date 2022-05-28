@@ -1649,10 +1649,8 @@ export class OrderSalesService {
 
       await this.customerCouponsService.closeCustomerCoupon(orderNo, customerCode, queryRunner);
 
-      // has score tail bill
-      const hasScoreBill = parseFloat(foundOrder.sodisc_bill) > 0;
       // not have coupon used can create new coupon
-      const canCreateNewCounpon = !hasScoreBill;
+      const canCreateNewCounpon = this.customerCouponsService.canCreateNewCoupon(foundOrder);
 
       if (canCreateNewCounpon) {
         await this.customerCouponsService.newCustomerCoupon(orderNo, customerCode, queryRunner);

@@ -271,4 +271,13 @@ export class CustomerCouponsService {
   async checkCouponMinBuy(orderNo: string, queryRunner?: QueryRunner) {
     return this.canUseDiscountForBill(orderNo, queryRunner);
   }
+
+  canCreateNewCoupon(order: BlHeaderEntity) {
+    const hasDiscountBill = parseFloat(order.sodisc_bill) > 0;
+    const hasDiscountScore = parseFloat(order.sodisc_score) > 0;
+    const hasDiscount = parseFloat(order.sodisc) > 0;
+
+    const canCreate = !hasDiscount;
+    return canCreate;
+  }
 }
