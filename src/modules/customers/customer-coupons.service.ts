@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DateHelper } from 'src/helpers/date.helper';
 import { Connection, LessThanOrEqual, MoreThanOrEqual, QueryRunner, Repository } from 'typeorm';
@@ -94,6 +94,7 @@ export class CustomerCouponsService {
   }
 
   async newCustomerCoupon(orderNo: string, customerCode: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const saleAmount = await this.getSaleAmountOrder(orderNo, queryRunner);
     const [couponConfig, couponRate, isCustomerMember] = await Promise.all([
       this.getCountConfigActive(),
@@ -129,27 +130,20 @@ export class CustomerCouponsService {
       coupon_no: couponNo,
       status: 'N',
     };
-    const coupon = queryRunner
-      ? await queryRunner.manager.save(CustomerCouponEntity, createParams)
-      : await this.customerCouponRepository.save(createParams);
+    const coupon = queryBuilder.save(CustomerCouponEntity, createParams);
 
     return coupon;
   }
 
   async closeCustomerCoupon(orderNo: string, customerCode: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     // use coupon
     const [customerCoupon, isCustomerMember] = await Promise.all([
-      queryRunner
-        ? queryRunner.manager.findOne(CustomerCouponEntity, {
-            customer_code: customerCode,
-            use_bill: orderNo,
-            status: 'N',
-          })
-        : this.myposConnection.manager.findOne(CustomerCouponEntity, {
-            customer_code: customerCode,
-            use_bill: orderNo,
-            status: 'N',
-          }),
+      queryBuilder.findOne(CustomerCouponEntity, {
+        customer_code: customerCode,
+        use_bill: orderNo,
+        status: 'N',
+      }),
       this.customersService.isCustomerMember(customerCode, queryRunner),
     ]);
     // close coupon
@@ -164,9 +158,8 @@ export class CustomerCouponsService {
     customerCoupon.status = 'Y';
 
     this.logger.log(`Order ${orderNo} Customer ${customerCode} close coupon`);
-    const coupon = queryRunner
-      ? await queryRunner.manager.save(CustomerCouponEntity, customerCoupon)
-      : await this.myposConnection.manager.save(CustomerCouponEntity, customerCoupon);
+    const coupon = await queryBuilder.save(CustomerCouponEntity, customerCoupon);
+
     return coupon;
   }
 
@@ -192,47 +185,36 @@ export class CustomerCouponsService {
     coupon: string,
     queryRunner?: QueryRunner,
   ) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     // use coupon
-    const customerCoupon = queryRunner
-      ? await queryRunner.manager.findOne(CustomerCouponEntity, {
-          customer_code: customerCode,
-          coupon_no: coupon,
-          status: 'N',
-        })
-      : await this.myposConnection.manager.findOne(CustomerCouponEntity, {
-          customer_code: customerCode,
-          coupon_no: coupon,
-          status: 'N',
-        });
+    const customerCoupon = await queryBuilder.findOne(CustomerCouponEntity, {
+      customer_code: customerCode,
+      coupon_no: coupon,
+      status: 'N',
+    });
+
     // close coupon
     customerCoupon.use_bill = orderNo;
 
-    const couponResult = queryRunner
-      ? await queryRunner.manager.save(CustomerCouponEntity, customerCoupon)
-      : await this.myposConnection.manager.save(CustomerCouponEntity, customerCoupon);
-    this.logger.log(`Order ${orderNo} use bill coupon: ${coupon}`);
+    const couponResult = await queryBuilder.save(CustomerCouponEntity, customerCoupon);
+
+    this.logger.log(`Order ${orderNo} bill use coupon: ${coupon}`);
     return couponResult;
   }
 
   async clearCustomerCoupon(orderNo: string, coupon: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     // use coupon
-    const customerCoupon = queryRunner
-      ? await queryRunner.manager.findOne(CustomerCouponEntity, {
-          use_bill: orderNo,
-          coupon_no: coupon,
-          status: 'N',
-        })
-      : await this.myposConnection.manager.findOne(CustomerCouponEntity, {
-          use_bill: orderNo,
-          coupon_no: coupon,
-          status: 'N',
-        });
+    const customerCoupon = await queryBuilder.findOne(CustomerCouponEntity, {
+      use_bill: orderNo,
+      coupon_no: coupon,
+      status: 'N',
+    });
+
     // close coupon
     customerCoupon.use_bill = null;
 
-    const couponResult = queryRunner
-      ? await queryRunner.manager.save(CustomerCouponEntity, customerCoupon)
-      : await this.myposConnection.manager.save(CustomerCouponEntity, customerCoupon);
+    const couponResult = await queryBuilder.save(CustomerCouponEntity, customerCoupon);
 
     this.logger.log(`Order ${orderNo} clear bill use coupon: ${coupon}`);
     return couponResult;

@@ -2073,6 +2073,9 @@ export class OrderSalesService {
             queryRunner,
           );
 
+          // remark = 'COUPON'
+          await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
+
           await this.customerCouponsService.useCustomerCoupon(
             order.sono,
             order.cstcode,
@@ -2133,9 +2136,6 @@ export class OrderSalesService {
     order.soprodamt = (productAmount && NumberHelper.numberFormat2digit(productAmount)) || '0.0';
     order.sotax = (taxAmount && NumberHelper.numberFormat2digit(taxAmount)) || '0.0';
     order.sonetamt = (netAmount && NumberHelper.numberFormat2digit(netAmount)) || '0.0';
-
-    // remark = 'COUPON'
-    order.soremark = 'COUPON';
 
     // เพิ่มส่วนลด
     const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
@@ -2674,5 +2674,19 @@ export class OrderSalesService {
     });
 
     return response;
+  }
+
+  async changeOrderRemark(orderNo: string, remark: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+
+    const [updated] = await Promise.all([
+      queryBuilder
+        .createQueryBuilder(BlHeaderEntity, 'order')
+        .update({ soremark: remark })
+        .where({ sono: orderNo })
+        .execute(),
+    ]);
+
+    this.logger.log(`Order ${orderNo} changed rework ${remark} ${updated.affected}`);
   }
 }
