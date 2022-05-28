@@ -12,18 +12,13 @@ export class DiscountBillsService {
     private readonly customersService: CustomersService,
   ) {}
   async isDiscountBillUsed(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const [foundOrder] = await Promise.all([
-      queryRunner
-        ? queryRunner.manager
-            .createQueryBuilder(BlHeaderEntity, 'order')
-            .select(['order.cstcode', 'order.sodisc_bill'])
-            .where({ sono: orderNo })
-            .getOne()
-        : this.myposConnection.manager
-            .createQueryBuilder(BlHeaderEntity, 'order')
-            .select(['order.cstcode', 'order.sodisc_bill'])
-            .where({ sono: orderNo })
-            .getOne(),
+      queryBuilder
+        .createQueryBuilder(BlHeaderEntity, 'order')
+        .select(['order.cstcode', 'order.sodisc_bill'])
+        .where({ sono: orderNo })
+        .getOne(),
     ]);
     const used = parseFloat(foundOrder.sodisc_bill) > 0;
 
