@@ -33,6 +33,7 @@ import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryOption } from 'src/common/query-option';
+import { ConfigurationService } from '../configuration/configuration.service';
 
 @Injectable()
 export class CustomersService {
@@ -55,6 +56,7 @@ export class CustomersService {
     private couponConfigRepository: Repository<CouponConfigEntity>,
     @InjectRepository(CouponRateEntity)
     private couponRateRepository: Repository<CouponRateEntity>,
+    private readonly configurationService: ConfigurationService,
   ) {}
 
   async getAllCustomers(
@@ -300,11 +302,39 @@ export class CustomersService {
     return this.customerTypeRepository.find();
   }
 
+  async getAvailableScore(customerCode: string, queryRunner?: QueryRunner): Promise<number> {
+    const [availableScore] = await Promise.all([
+      queryRunner
+        ? queryRunner.manager
+            .createQueryBuilder<{ score_aval: string }>(CustomerEntity, 'c')
+            .select(['c.score_aval'])
+            .where({
+              cstcode: customerCode,
+            })
+            .getOne()
+        : this.myposConnection.manager
+            .createQueryBuilder<{ score_aval: string }>(CustomerEntity, 'c')
+            .select(['c.score_aval'])
+            .where({
+              cstcode: customerCode,
+            })
+            .getOne(),
+    ]);
+
+    return parseFloat(availableScore.score_aval) || 0.0;
+  }
+
   async createCustomer(createCustomerDto: CreateCustomerDto) {
     const dateDCFormat = DateHelper.getDateDC();
-    createCustomerDto.cstmemdate = dateDCFormat;
-    createCustomerDto.cstupdate = dateDCFormat;
-    return this.customerRepository.save(createCustomerDto);
+    const configurationCurrent = await this.configurationService.getLastConfiguration();
+    const newCustomer = this.customerRepository.create(createCustomerDto);
+    newCustomer.cstmemdate = dateDCFormat;
+    newCustomer.cstupdate = dateDCFormat;
+    newCustomer.cstactive = 'Y';
+    newCustomer.cstcdlimit = 0.0;
+    newCustomer.cstcdterm = 30;
+    newCustomer.score_aval = configurationCurrent.score_start_mem || 160;
+    return this.customerRepository.save(newCustomer);
   }
 
   async updateCustomer(updateCustomerDto: UpdateCustomerDto, queryRunner?: QueryRunner) {
@@ -354,6 +384,26 @@ export class CustomersService {
     } finally {
       await queryRunner.release();
     }
+  }
+
+  async updateAvailableScore(
+    customerCode: string,
+    availableScore: number,
+    queryRunner?: QueryRunner,
+  ) {
+    const result = queryRunner
+      ? await queryRunner.manager
+          .createQueryBuilder(CustomerEntity, 'c')
+          .update({ score_aval: availableScore })
+          .where({ cstcode: customerCode })
+          .execute()
+      : await this.myposConnection.manager
+          .createQueryBuilder(CustomerEntity, 'c')
+          .update({ score_aval: availableScore })
+          .where({ cstcode: customerCode })
+          .execute();
+
+    this.logger.log(`Customer ${customerCode} Change available score ${availableScore}`);
   }
 
   // ดึงข้อมูลสาขาของลูกค้าทั้งหมด
@@ -499,10 +549,12 @@ export class CustomersService {
   async createCustomerBranch(createCustomerBranchDto: CreateCustomerBranchDto) {
     const dateDCFormat = DateHelper.getDateDC();
     createCustomerBranchDto.cstbupdate = dateDCFormat;
-    const customerCreate = await this.customerBranchesRepository.insert(createCustomerBranchDto);
+    const customerCreate = await this.customerBranchesRepository.save(createCustomerBranchDto);
 
-    const customerCode = customerCreate.identifiers[0]?.cstcode;
-    const customerBranchCode = customerCreate.identifiers[0]?.cstbcode;
+    const customerCode = customerCreate.cstcode;
+    const customerBranchCode = customerCreate.cstbcode;
+    // const customerCode = customerCreate.identifiers[0]?.cstcode;
+    // const customerBranchCode = customerCreate.identifiers[0]?.cstbcode;
 
     return this.customerBranchesRepository.findOne({
       cstcode: customerCode,
@@ -658,5 +710,64 @@ export class CustomersService {
     const coupon = await this.customerCouponRepository.save(createParams);
 
     return coupon;
+  }
+
+  async isCustomerMember(customerCode: string, queryRunner?: QueryRunner): Promise<boolean> {
+    const checkCustomer = queryRunner
+      ? await queryRunner.manager.findOne(CustomerEntity, {
+          where: { cstcode: customerCode },
+          select: ['cstcode'],
+        })
+      : await this.myposConnection.manager.findOne(CustomerEntity, {
+          where: { cstcode: customerCode },
+          select: ['cstcode'],
+        });
+
+    if (!checkCustomer?.cstcode.trim()) {
+      this.logger.error(`Customer ${customerCode} Is Not found`);
+      return false;
+    }
+
+    const guestCustomer = '0000' || '00000';
+    const isGuestCustomer = customerCode === guestCustomer;
+    if (isGuestCustomer) {
+      this.logger.log(`Customer ${customerCode} Is Guest`);
+      return false;
+    }
+    const isCustomerMember = !isGuestCustomer && customerCode === checkCustomer.cstcode.trim();
+    this.logger.log(`Customer ${customerCode} Is Member`);
+    return isCustomerMember;
+  }
+  async isCustomerEmployee(customerCode: string, queryRunner?: QueryRunner): Promise<boolean> {
+    const checkCustomer = queryRunner
+      ? await queryRunner.manager.findOne(CustomerEntity, {
+          where: { cstcode: customerCode },
+          select: ['cstcode', 'ctycode'],
+        })
+      : await this.myposConnection.manager.findOne(CustomerEntity, {
+          where: { cstcode: customerCode },
+          select: ['cstcode', 'ctycode'],
+        });
+
+    if (!checkCustomer?.cstcode.trim()) {
+      this.logger.error(`Customer ${customerCode} Is Not found`);
+      return false;
+    }
+
+    const guestCustomer = '0000' || '00000';
+    const isGuestCustomer = customerCode === guestCustomer;
+    if (isGuestCustomer) {
+      this.logger.log(`Customer ${customerCode} Is Guest`);
+      return false;
+    }
+    const isCustomerMember = !isGuestCustomer && customerCode === checkCustomer.cstcode.trim();
+    // customer type 02 = 'employee discount'
+    const isCustomerEmployee = isCustomerMember && checkCustomer.ctycode.trim() === '02';
+    if (!isCustomerEmployee) {
+      this.logger.log(`Customer ${customerCode} Is Member And Not Employee`);
+      return false;
+    }
+    this.logger.log(`Customer ${customerCode} Is Member And Employee`);
+    return isCustomerEmployee;
   }
 }

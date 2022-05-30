@@ -13,6 +13,9 @@ import { OrderSalesHistoryService } from './order-sales-history.service';
 import { OrderSalesController } from './order-sales.controller';
 import { OrderSalesService } from './order-sales.service';
 import { VatService } from './vat.service';
+import { DiscountBillsService } from './discount-bills.service';
+import { ConfigurationModule } from '../configuration/configuration.module';
+import { PaymentsModule } from '../payments/payments.module';
 
 @Module({
   imports: [
@@ -24,9 +27,11 @@ import { VatService } from './vat.service';
     UsersModule,
     OrderReturnsModule,
     ItemsModule,
+    ConfigurationModule,
+    PaymentsModule,
   ],
   controllers: [OrderSalesController],
-  providers: [OrderSalesService, VatService, OrderSalesHistoryService],
+  providers: [OrderSalesService, VatService, OrderSalesHistoryService, DiscountBillsService],
   exports: [OrderSalesService, VatService],
 })
 export class OrderSalesModule {}

@@ -28,14 +28,11 @@ import {
   CreateSaleOrderItemDto,
   CreateReturnDto,
   DiscountOrderDto,
-  PaymentOrderDto,
   FilterOrderDto,
 } from './dto';
 import { RtHeaderEntity, RtDetailEntity } from '../order-returns/entities';
 import { CustomersService } from '../customers/customers.service';
 import { CustomerCouponEntity } from '../customers/entities';
-import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
-import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { VatService } from './vat.service';
 import { DiscountBillPeriodEntity } from '../coupons/entities/discount-bill-period.entity';
 import { PromotionDateEntityV2 } from '../promotions/entities/promotion-date-v2.entity';
@@ -44,7 +41,12 @@ import { UsersService } from '../users/users.service';
 import { OrderReturnsService } from '../order-returns/order-returns.service';
 import { ItemsService } from '../items/items.service';
 import { OrderSalesHistoryService } from './order-sales-history.service';
-import { BlDetailHistoryEntity } from './entities/bld-acc.entity';
+import { CustomerCouponsService } from '../customers/customer-coupons.service';
+import { DiscountBillsService } from './discount-bills.service';
+import { ConfigurationService } from '../configuration/configuration.service';
+import { CustomerScoresService } from '../customers/customer-scores.service';
+import { PaymentsService } from '../payments/payments.service';
+import { PaymentOrderDto } from '../payments/dto';
 
 @Injectable()
 export class OrderSalesService {
@@ -61,6 +63,11 @@ export class OrderSalesService {
     private readonly vatService: VatService,
     private readonly itemsService: ItemsService,
     private readonly orderSalesHistoryService: OrderSalesHistoryService,
+    private readonly customerScoresService: CustomerScoresService,
+    private readonly customerCouponsService: CustomerCouponsService,
+    private readonly paymentsService: PaymentsService,
+    private readonly discountBillsService: DiscountBillsService,
+    private readonly configurationService: ConfigurationService,
   ) {}
 
   async getAllOrders(page = 1, pageSize = 20) {
@@ -95,54 +102,55 @@ export class OrderSalesService {
     return this.blHeaderRepository.count({ where });
   }
 
-  async getOrder(orderNo: string) {
+  async getOrder(orderNo: string, queryRunner?: QueryRunner) {
     this.logger.log(`Get order ${orderNo}`);
-    const order = await this.blHeaderRepository.findOne({ where: { sono: orderNo } });
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const order = await queryBuilder.findOne(BlHeaderEntity, { where: { sono: orderNo } });
 
     if (!order) {
-      const order = await this.orderSalesHistoryService.getOrder(orderNo);
+      const order = await this.orderSalesHistoryService.getOrder(orderNo, queryRunner);
       return order;
     }
 
     return order;
   }
 
-  async getOrderAndItems(orderNo: string) {
+  async getOrderAndItems(orderNo: string, queryRunner?: QueryRunner) {
     const [order, items] = await Promise.all([
-      this.blHeaderRepository.findOne({
-        where: { sono: orderNo },
-      }),
-      this.getOrderItems(orderNo),
+      this.getOrder(orderNo, queryRunner),
+      this.getOrderItems(orderNo, queryRunner),
     ]);
 
     if (!order) {
-      const history = await this.orderSalesHistoryService.getOrderAndItems(orderNo);
+      const history = await this.orderSalesHistoryService.getOrderAndItems(orderNo, queryRunner);
       return history;
     }
 
+    const customerCode = order?.cstcode;
+    const customerBranchCode = order?.cstbcode;
+
     const [couponMember, customer, customerBranch] = await Promise.all([
-      this.getCouponCustomer(order?.cstcode, order?.sono),
-      this.customersService.getOneCustomer(order.cstcode),
-      this.customersService.getOneBranchesWithCustomer(order.cstcode, order.cstbcode),
+      this.getCouponCustomer(customerCode, orderNo, queryRunner),
+      this.customersService.getOneCustomer(customerCode),
+      this.customersService.getOneBranchesWithCustomer(customerCode, customerBranchCode),
     ]);
     this.logger.log('Get order and items ' + orderNo, { ...order });
-
-    return { ...order, customer, customer_branch: customerBranch, couponMember, items: items };
+    const coupon_member = couponMember;
+    const customer_branch = customerBranch;
+    return { ...order, customer, customer_branch, coupon_member, items: items };
   }
 
-  async getOrderItems(orderNo: string) {
-    const items = await this.myposConnection.manager.find(BlDetailEntity, {
+  async getOrderItems(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const items = await queryBuilder.find(BlDetailEntity, {
       relations: ['unit'],
       where: { sono: orderNo },
     });
 
     if (items.length === 0) {
+      // TODO: this
       const history = await this.orderSalesHistoryService.getOrderItems(orderNo);
       return history;
-      // items = await this.myposConnection.manager.find(BlDetailHistoryEntity, {
-      //   relations: ['unit'],
-      //   where: { sono: orderNo },
-      // });
     }
 
     const itemHasProduct = await Promise.all(
@@ -167,11 +175,16 @@ export class OrderSalesService {
       .getRawOne();
   }
 
-  async getCouponCustomer(customerCode: string, orderNo: string) {
-    const coupon = await this.myposConnection.manager.findOne(CustomerCouponEntity, {
-      customer_code: customerCode,
-      issue_bill: orderNo,
-    });
+  async getCouponCustomer(customerCode: string, orderNo: string, queryRunner?: QueryRunner) {
+    const coupon = queryRunner
+      ? await queryRunner.manager.findOne(CustomerCouponEntity, {
+          customer_code: customerCode,
+          issue_bill: orderNo,
+        })
+      : await this.myposConnection.manager.findOne(CustomerCouponEntity, {
+          customer_code: customerCode,
+          issue_bill: orderNo,
+        });
     if (!coupon) {
       return;
     }
@@ -496,13 +509,13 @@ export class OrderSalesService {
         .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
         .getRawOne();
 
-      const [orderSale, orderSaleDetails, product] = await Promise.all([
+      const [foundOrder, orderSaleDetails, product] = await Promise.all([
         queryHeader,
         queryDetails,
         queryProduct,
       ]);
 
-      if (!orderSale) {
+      if (!foundOrder) {
         throw new ForbiddenException('Order ' + orderNo + ' not found');
       }
 
@@ -510,7 +523,9 @@ export class OrderSalesService {
         throw new ForbiddenException('Product ' + barcode + ' not found');
       }
 
-      const { sono, sotowhs, cstcode } = orderSale;
+      await this.checkOrderCompleted(foundOrder.sono);
+
+      const { sono, sotowhs, cstcode } = foundOrder;
       const { untcode, ipunit3, iacst } = product;
 
       const price = ipunit3;
@@ -794,7 +809,7 @@ export class OrderSalesService {
   }
 
   async updateOrder(orderNo: string, body: UpdateSaleOrderDto) {
-    this.logger.log(`Starting Update Order ${orderNo} `);
+    this.logger.log(`--> Starting process <-- Update Order ${orderNo}`, { ...body });
     const queryRunner = this.myposConnection.createQueryRunner();
 
     try {
@@ -820,8 +835,6 @@ export class OrderSalesService {
         remark,
       } = body;
 
-      this.logger.log(`Order ${orderNo} has body`, body);
-
       // step 1: Update Header
       const paramsToUpdate: Partial<BlHeaderEntity> = {};
       if (username) paramsToUpdate.uname = username;
@@ -838,10 +851,11 @@ export class OrderSalesService {
         .set(paramsToUpdate)
         .where('sono = :order_no', { order_no: orderNo })
         .execute();
-      this.logger.log(`Update Order ${orderNo} successfully `);
+      // this.logger.log(`Update Order ${orderNo} successfully `);
 
       // FIXME: 2. After customer change checking discount for customer member
       if (customer_code) {
+        this.logger.log(`Update Order ${orderNo} has update customer ${customer_code}`);
         const queryHeader = queryRunner.manager.findOne(BlHeaderEntity, {
           where: { sono: orderNo },
         });
@@ -869,6 +883,7 @@ export class OrderSalesService {
             ]);
 
             const price = foundOrderItem.sopricunit;
+            const currentDiscount = foundOrderItem.sopricdisc;
             let lineType = foundOrderItem.solinetype;
 
             // Customer checking
@@ -890,17 +905,24 @@ export class OrderSalesService {
               discountPercent >= 1 &&
               this.calculateDiscountPercentToBath(parseFloat(price), discountPercent);
 
-            const priceDiscount =
+            const priceDiscountOnlyMember =
               (isCustomerMember &&
                 isProductForMember &&
                 NumberHelper.numberFormat2digit(discountAmount)) ||
               '0.00';
 
-            if (isCustomerMember && isProductForMember) {
-              lineType = 'H';
-            } else {
-              if (lineType === 'H') {
-                lineType = 'N';
+            const priceDiscount =
+              NumberHelper.numberFormat2digit(parseFloat(currentDiscount)) ||
+              priceDiscountOnlyMember ||
+              '0.00';
+
+            if (lineType !== 'C') {
+              if (isCustomerMember && isProductForMember) {
+                lineType = 'H';
+              } else {
+                if (lineType === 'H') {
+                  lineType = 'N';
+                }
               }
             }
 
@@ -936,33 +958,20 @@ export class OrderSalesService {
         // Last Score Available
         await this.updateLastScoreFromCustomerToOrder(orderNo, customer_code, queryRunner);
         // New Score For this order
-        await this.updateNewScoreToOrder(orderNo, queryRunner);
+        await this.customerScoresService.newCustomerScore(orderNo, customer_code, queryRunner);
 
         await this.updateTotalSummaryToOrder(orderNo, queryRunner);
 
-        const queryGetLastUpdate = queryRunner.manager.findOne(
-          BlHeaderEntity,
-          {
-            sono: orderNo,
-          },
-          { relations: ['items'] },
-        );
-        const resGetLastUpdate = await queryGetLastUpdate;
-        this.logger.log('After Update completed', resGetLastUpdate);
+        const responseSummaryOrder = await this.getOrderAndItems(orderNo, queryRunner);
         await queryRunner.commitTransaction();
-        return resGetLastUpdate;
+
+        return responseSummaryOrder;
       }
 
-      const queryGetLastUpdate = queryRunner.manager.findOne(
-        BlHeaderEntity,
-        {
-          sono: orderNo,
-        },
-        { relations: ['items'] },
-      );
-      const resGetLastUpdate = await queryGetLastUpdate;
+      const responseSummaryOrder = await this.getOrderAndItems(orderNo, queryRunner);
       await queryRunner.commitTransaction();
-      return resGetLastUpdate;
+
+      return responseSummaryOrder;
     } catch (error) {
       this.logger.error(error);
       if (error.status === 403) {
@@ -975,6 +984,7 @@ export class OrderSalesService {
 
       throw new InternalServerErrorException('Something wrong');
     } finally {
+      this.logger.log(`--> end process <-- Update Order ${orderNo}`);
       queryRunner.release();
     }
   }
@@ -1025,12 +1035,12 @@ export class OrderSalesService {
           bldstatus: 'C',
           solinetype: 'C',
           socanceltime: DateHelper.getTime(),
-
-          sopricdisc: NumberHelper.numberFormat2digit(parseFloat(initDiscount)) || initDiscount,
-          untconv: '1.00',
-          qty: '0.00',
-          solineamt: '0.00',
           soqty: '0.00',
+
+          // sopricdisc: NumberHelper.numberFormat2digit(parseFloat(initDiscount)) || initDiscount,
+          // untconv: '1.00',
+          // qty: '0.00',
+          // solineamt: '0.00',
         };
 
         // const seqNoToUpdates = [];
@@ -1214,7 +1224,7 @@ export class OrderSalesService {
   }
 
   async summaryOrder(orderNo: string) {
-    this.logger.log('--> start process<-- Summary order' + orderNo);
+    this.logger.log('--> start process <-- Summary order' + orderNo);
     const queryRunner = this.myposConnection.createQueryRunner();
 
     try {
@@ -1234,10 +1244,28 @@ export class OrderSalesService {
         throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
       }
 
-      await this.checkOrderCompleted(foundOrder.sono);
+      const [isOrderCouponUsed] = await Promise.all([
+        this.customerCouponsService.isOrderCouponUsed(orderNo, queryRunner),
+        this.checkOrderCompleted(foundOrder.sono),
+      ]);
+
+      if (isOrderCouponUsed) {
+        const [configMinBuy, checkCouponMinBuy] = await Promise.all([
+          this.customerCouponsService.getConfigMinBuy(),
+          this.customerCouponsService.checkCouponMinBuy(orderNo, queryRunner),
+        ]);
+
+        if (!checkCouponMinBuy) {
+          throw new ForbiddenException(
+            `Order ${orderNo} coupon used but net amount ${foundOrder.sonetamt} < ${configMinBuy}`,
+          );
+        }
+      }
+
+      const customerCode = foundOrder.cstcode;
 
       const orderItemsActive = foundOrderItems.filter((detail) => detail.bldstatus !== 'C');
-      const barcodes = orderItemsActive.map((item) => {
+      const barcodes = foundOrderItems.map((item) => {
         return item.iprod;
       });
       const duplicateBarcode = [...new Set(barcodes)];
@@ -1408,31 +1436,50 @@ export class OrderSalesService {
             const lineAmount =
               parseFloat(soqty.toString()) * (parseFloat(sopricunit) - parseFloat(sopricdisc));
 
-            nextSeqNo += 1;
+            if (type === 'C') {
+              const maxItemAdd = itemsSameTypes.length;
+              this.logger.log(`Order ${orderNo} Summary type [${type}] ${maxItemAdd} record`);
+              for (let i = 0; i < maxItemAdd; i++) {
+                nextSeqNo += 1;
 
-            const newItem = {
-              ...itemsSameTypes[0],
-              soserlno: NumberHelper.numberFormatPrefix000(nextSeqNo),
-              soqty: NumberHelper.numberFormat2digit(soqty),
-              qty: (type !== 'C' && NumberHelper.numberFormat2digit(totalQty)) || '0.00',
-              solineamt: (type !== 'C' && NumberHelper.numberFormat2digit(lineAmount)) || '0.00',
-            };
+                const newItem = {
+                  ...itemsSameTypes[i],
+                  soserlno: NumberHelper.numberFormatPrefix000(nextSeqNo),
+                };
 
-            // this.logger.log(`New Item`, { ...newItem });
+                // Add New Items
+                newItems.push(newItem);
+              }
 
-            // Add New Items
-            newItems.push(newItem);
+              const itemsToRemove = itemsSameTypes;
+              const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
 
-            // this.logger.log('items same type', { ...itemsSameTypes });
-            // this.logger.log('item sum soqty ' + soqty);
-            const itemsToRemove = itemsSameTypes;
-            // this.logger.log(`ItemsToRemove: `, { ...itemsToRemove });
-            const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
+              await queryRunner.manager.delete(BlDetailEntity, {
+                sono: orderNo,
+                soserlno: In(itemSeqNosToRemove),
+              });
+            } else {
+              nextSeqNo += 1;
 
-            await queryRunner.manager.delete(BlDetailEntity, {
-              sono: orderNo,
-              soserlno: In(itemSeqNosToRemove),
-            });
+              const newItem = {
+                ...itemsSameTypes[0],
+                soserlno: NumberHelper.numberFormatPrefix000(nextSeqNo),
+                soqty: NumberHelper.numberFormat2digit(soqty),
+                qty: (type !== 'C' && NumberHelper.numberFormat2digit(totalQty)) || '0.00',
+                solineamt: (type !== 'C' && NumberHelper.numberFormat2digit(lineAmount)) || '0.00',
+              };
+
+              // Add New Items
+              newItems.push(newItem);
+
+              const itemsToRemove = itemsSameTypes;
+              const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
+
+              await queryRunner.manager.delete(BlDetailEntity, {
+                sono: orderNo,
+                soserlno: In(itemSeqNosToRemove),
+              });
+            }
           }
         });
 
@@ -1459,20 +1506,15 @@ export class OrderSalesService {
       );
 
       await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
-
+      await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
       await this.updateTotalSummaryToOrder(orderNo, queryRunner);
       // this.logger.log('New total amount -> ' + nextTotalAmount);
 
-      const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
-        BlHeaderEntity,
-        {
-          sono: orderNo,
-        },
-        { relations: ['items'] },
-      );
+      const responseSummaryOrder = await this.getOrderAndItems(orderNo, queryRunner);
+
       await queryRunner.commitTransaction();
 
-      return getOrderSaleLastAfterUpdate;
+      return responseSummaryOrder;
     } catch (error) {
       this.logger.error(error);
       await queryRunner.rollbackTransaction();
@@ -1495,8 +1537,8 @@ export class OrderSalesService {
     }
   }
 
-  async prePaymentOrder(orderNo: string, paymentOrderDto: PaymentOrderDto) {
-    this.logger.log('--> start process <-- Pre Payment order ' + orderNo, { ...paymentOrderDto });
+  async paymentOrder(orderNo: string, paymentOrderDto: PaymentOrderDto) {
+    this.logger.log('--> start process <-- Payment order ' + orderNo, { ...paymentOrderDto });
 
     const queryRunner = this.myposConnection.createQueryRunner();
 
@@ -1504,134 +1546,9 @@ export class OrderSalesService {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
-      const [foundOrder] = await Promise.all([
-        queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { sono: orderNo },
-        }),
-      ]);
-
-      if (!foundOrder) {
-        throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
-      }
-
-      await this.checkOrderCompleted(foundOrder.sono);
-      const checkCustomer = await this.myposConnection.manager.findOne(CustomerEntity, {
-        where: { cstcode: foundOrder.cstcode },
-        select: ['cstcode'],
+      const foundOrder = await queryRunner.manager.findOne(BlHeaderEntity, {
+        where: { sono: orderNo },
       });
-      const guestCustomer = '0000' || '00000';
-      const isCustomerMember =
-        foundOrder?.cstcode !== guestCustomer && foundOrder?.cstcode === checkCustomer?.cstcode;
-
-      const scorePerExchange = 8.0;
-
-      const maxScore = foundOrder.score_blf;
-
-      const scoreDiscount = isCustomerMember
-        ? (paymentOrderDto.score_discount &&
-            parseFloat(paymentOrderDto.score_discount) >= 1 &&
-            parseFloat(paymentOrderDto?.score_discount)) ||
-          0.0
-        : 0.0;
-      const scoreUse =
-        (isCustomerMember &&
-          (scoreDiscount > 0 ? Math.ceil(scoreDiscount * scorePerExchange) : 0)) ||
-        0;
-      this.logger.log('score to bath =>' + scoreDiscount);
-      this.logger.log(`score use => ${scoreUse}, max score => ${maxScore}`);
-      if (scoreUse > maxScore) {
-        throw new ForbiddenException(`Score over ${scoreUse} max score ${maxScore}`);
-      }
-
-      const amountCredit =
-        (paymentOrderDto?.amount_credit && paymentOrderDto?.amount_credit) ||
-        foundOrder.sonetamt_credit;
-      const amountTransfer =
-        (paymentOrderDto?.amount_transfer && paymentOrderDto?.amount_transfer) ||
-        foundOrder.sonetamt_transfer;
-      const amountCash =
-        parseFloat(foundOrder.sonetamt) - parseFloat(amountCredit) - parseFloat(amountTransfer);
-      this.logger.log(
-        `Amount Credit ${amountCredit} Transfer ${amountTransfer} Cash ${amountCash}`,
-      );
-      const cashReceived =
-        (paymentOrderDto?.cash_received && paymentOrderDto?.cash_received) || foundOrder.socashrec;
-      const cashReturn: number =
-        parseFloat(cashReceived) - amountCash || parseFloat(foundOrder.socashret);
-      this.logger.log(`Cash Received ${cashReceived} Cash Return ${cashReturn}`);
-
-      const updateScoreOrderParam: Partial<BlHeaderEntity> = {
-        score_use: scoreUse,
-        sodisc_score:
-          (scoreDiscount > 0 && NumberHelper.numberFormat2digit(scoreDiscount)) || '0.00',
-      };
-
-      await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, updateScoreOrderParam);
-
-      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
-
-      await this.updateNewScoreToOrder(orderNo, queryRunner);
-
-      const updateCashOrderParam: Partial<BlHeaderEntity> = {
-        sonetamt_cash: NumberHelper.numberFormat2digit(amountCash) || '0.00',
-        sonetamt_credit: NumberHelper.numberFormat2digit(parseFloat(amountCredit)) || '0.00',
-        sonetamt_transfer: NumberHelper.numberFormat2digit(parseFloat(amountTransfer)) || '0.00',
-
-        socashrec: NumberHelper.numberFormat2digit(parseFloat(cashReceived)) || '0.00',
-        socashret: NumberHelper.numberFormat2digit(cashReturn) || '0.00',
-      };
-
-      await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, updateCashOrderParam);
-
-      const response = await queryRunner.manager.findOne(BlHeaderEntity, { sono: orderNo });
-      await queryRunner.commitTransaction();
-      return response;
-    } catch (error) {
-      this.logger.error(error);
-      await queryRunner.rollbackTransaction();
-      if (error.status === 400) {
-        throw new BadRequestException(error.message);
-      }
-
-      if (error.status === 404) {
-        throw new NotFoundException(error.message);
-      }
-
-      if (error.status === 403) {
-        throw new ForbiddenException(error.message);
-      }
-
-      throw new InternalServerErrorException('Something wrong');
-    } finally {
-      await queryRunner.release();
-      this.logger.log('--> end process <-- Pre Payment order ' + orderNo);
-    }
-  }
-
-  async paymentOrder(orderNo: string) {
-    this.logger.log('--> start process <-- Payment order ' + orderNo);
-
-    const updateOrderParam: Partial<BlHeaderEntity> = {
-      sostatus: 'U',
-      blh_link: 'U',
-      soclosetime: DateHelper.getTime(),
-      soduedate: DateHelper.getDateTimeFormat00(),
-    };
-    const updateOrderItemParam: Partial<BlDetailEntity> = {
-      bld_link: 'U',
-    };
-
-    const queryRunner = this.myposConnection.createQueryRunner();
-
-    try {
-      await queryRunner.connect();
-      await queryRunner.startTransaction();
-
-      const [foundOrder] = await Promise.all([
-        queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { sono: orderNo },
-        }),
-      ]);
 
       if (!foundOrder) {
         throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
@@ -1639,74 +1556,31 @@ export class OrderSalesService {
 
       await this.checkOrderCompleted(foundOrder.sono);
 
-      // calculate tax to save
-      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
-      // Order uplink U
-      await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, updateOrderParam);
-      // Order Item uplink U
-      await queryRunner.manager.update(BlDetailEntity, { sono: orderNo }, updateOrderItemParam);
+      const customerCode = foundOrder.cstcode;
 
-      // step 3 : re-balance member score
-      // ? New Feature: [2022-03-18] Create cuepon for member
-      const guestCustomer = '0000' || '00000';
-      const isCustomerMember = foundOrder.cstcode.trim() !== guestCustomer;
-
-      if (isCustomerMember) {
-        const order = await queryRunner.manager.findOne(BlHeaderEntity, { sono: orderNo });
-        this.logger.log(`is customer member ${foundOrder.cstcode}`);
-
-        const saleAmount = order.sonetamt;
-        this.logger.log(`customer score before ${foundOrder.score_blf}`);
-        const scoreExchange = foundOrder.score_bal === 0 ? 0 : foundOrder.score_bal;
-        this.logger.log(`customer score new balance ${scoreExchange}`);
-        await queryRunner.manager.update(
-          CustomerEntity,
-          { cstcode: foundOrder.cstcode },
-          { score_aval: scoreExchange },
-        );
-
-        this.logger.log('update score_aval on customer success');
-
-        await this.updateCloseCustomerCoupon(orderNo, order.cstcode);
-
-        // Create Coupon
-        const coupon = await this.createCustomerCoupon(orderNo, saleAmount, queryRunner);
-
-        if (coupon) {
-          const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
-            BlHeaderEntity,
-            {
-              sono: orderNo,
-            },
-            { relations: ['items'] },
-          );
-
-          const couponMemberResponse = {
-            customer_code: coupon.customer_code,
-            issue_bill: coupon.issue_bill,
-            begin_date: coupon.begin_date,
-            expire_date: coupon.expire_date,
-            discount: coupon.discount,
-            coupon_no: coupon.coupon_no,
-          };
-
-          await queryRunner.commitTransaction();
-
-          return { ...getOrderSaleLastAfterUpdate, coupon_member: couponMemberResponse };
-        }
-      }
-
-      const getOrderSaleLastAfterUpdate = await queryRunner.manager.findOne(
-        BlHeaderEntity,
-        {
-          sono: orderNo,
-        },
-        { relations: ['items'] },
+      await this.customerScoresService.useScoreDiscount(
+        orderNo,
+        customerCode,
+        paymentOrderDto.score_discount,
+        queryRunner,
       );
+      // re-balance sonetamt before payment
+      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
+      await this.paymentsService.payment(orderNo, paymentOrderDto, queryRunner);
+
+      // re-balance sonetamt_transfer before new score
+      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
+      await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+
+      // re-balance sonetamt before end process
+      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
+
+      await this.updateTotalSummaryToOrder(orderNo, queryRunner);
+      const responsePaymentOrder = await this.getOrderAndItems(orderNo, queryRunner);
 
       await queryRunner.commitTransaction();
 
-      return getOrderSaleLastAfterUpdate;
+      return responsePaymentOrder;
     } catch (error) {
       this.logger.error(error);
       await queryRunner.rollbackTransaction();
@@ -1714,18 +1588,99 @@ export class OrderSalesService {
         throw new BadRequestException(error.message);
       }
 
-      if (error.status === 403) {
-        throw new ForbiddenException(error.message);
-      }
-
       if (error.status === 404) {
         throw new NotFoundException(error.message);
+      }
+
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
       }
 
       throw new InternalServerErrorException('Something wrong');
     } finally {
       await queryRunner.release();
       this.logger.log('--> end process <-- Payment order ' + orderNo);
+    }
+  }
+
+  async completedOrder(orderNo: string) {
+    this.logger.log('--> start process <-- Completed order ' + orderNo);
+
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const foundOrder = await queryRunner.manager.findOne(BlHeaderEntity, {
+        where: { sono: orderNo },
+      });
+
+      if (!foundOrder) {
+        throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
+      }
+
+      const customerCode = foundOrder.cstcode;
+
+      await this.checkOrderCompleted(foundOrder.sono);
+
+      // calculate tax to save
+      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
+      // Order uplink U
+      const updateOrderParam: Partial<BlHeaderEntity> = {
+        sostatus: 'U',
+        blh_link: 'U',
+        soclosetime: DateHelper.getTime(),
+        soduedate: DateHelper.getDateTimeFormat00(),
+      };
+      await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, updateOrderParam);
+      // Order Item uplink U
+      const updateOrderItemParam: Partial<BlDetailEntity> = {
+        bld_link: 'U',
+      };
+
+      await queryRunner.manager.update(BlDetailEntity, { sono: orderNo }, updateOrderItemParam);
+
+      // step 3 : re-balance member score
+      // ? New Feature: [2022-03-18] Create cuepon for member
+      // ? Update Feature: [2022-05-16] Create cuepon for member, rebalace, close
+      // re-balance member score
+      await this.customerScoresService.rebalanceCustomerScore(orderNo, customerCode, queryRunner);
+
+      await this.customerCouponsService.closeCustomerCoupon(orderNo, customerCode, queryRunner);
+
+      // not have coupon used can create new coupon
+      const canCreateNewCounpon = this.customerCouponsService.canCreateNewCoupon(foundOrder);
+
+      if (canCreateNewCounpon) {
+        await this.customerCouponsService.newCustomerCoupon(orderNo, customerCode, queryRunner);
+      }
+
+      await this.updateTotalSummaryToOrder(orderNo, queryRunner);
+      const responseCompletedOrder = await this.getOrderAndItems(orderNo, queryRunner);
+
+      await queryRunner.commitTransaction();
+
+      return responseCompletedOrder;
+    } catch (error) {
+      this.logger.error(error);
+      await queryRunner.rollbackTransaction();
+      if (error.status === 400) {
+        throw new BadRequestException(error.message);
+      }
+
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
+      }
+
+      if (error.status === 404) {
+        throw new NotFoundException(error.message);
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      await queryRunner.release();
+      this.logger.log('--> end process <-- Completed order ' + orderNo);
     }
   }
 
@@ -1788,11 +1743,14 @@ export class OrderSalesService {
       // A
       // createRtHeaderDto.rtamount = 0.0; //  				-- รวมเงินค่าสินค้า (A)
       const rtamount = Math.round(
-        foundOrderItems.reduce((sum, saleOrder) => {
-          const soqty = 1.0;
-          const price = parseFloat(saleOrder.sopricunit) * soqty;
-          const amount = price;
-          return sum + amount;
+        foundOrderItems.reduce((sum, orderItem) => {
+          // rtlineamt = ((bl_detail.sopricunit - bl_detail.sopricdisc) / bl_detail.soqty)  * rtqty
+          const rtqty = 1.0;
+          const returnLineAmount = this.orderReturnService.sumReturnItemAmountFromOrderItem(
+            orderItem,
+            rtqty,
+          );
+          return sum + returnLineAmount;
         }, 0.0),
       );
       // B
@@ -1844,7 +1802,12 @@ export class OrderSalesService {
 
       const newOrderReturnLines = foundOrderItems.map((item, index) => {
         const rtserlno = NumberHelper.numberFormatPrefix000(index + 1);
-        const returnLineAmount = parseFloat(initialRtQty) * parseFloat(item.sopricunit);
+        // rtlineamt = ((bl_detail.sopricunit - bl_detail.sopricdisc) / bl_detail.soqty)  * rtqty
+        const rtqty = parseFloat(initialRtQty);
+        const returnLineAmount = this.orderReturnService.sumReturnItemAmountFromOrderItem(
+          item,
+          rtqty,
+        );
         const qty = parseFloat(initialRtQty) * parseFloat(item.untconv);
 
         const createOrderReturnLine: Partial<RtDetailEntity> = {
@@ -1902,7 +1865,7 @@ export class OrderSalesService {
   }
 
   async discountOrder(orderNo: string, discountOrderDto: DiscountOrderDto) {
-    this.logger.log(`--> Start Process use discount on ${orderNo}`, discountOrderDto);
+    this.logger.log(`--> Start Process use discount on ${orderNo}`, { ...discountOrderDto });
     // const { discount, discount_type, type, coupon } = discountOrderDto;
     // const typeOfDiscounts = ['event', 'manually', 'coupon'];
     const queryRunner = this.myposConnection.createQueryRunner();
@@ -1918,6 +1881,14 @@ export class OrderSalesService {
       }
 
       await this.checkOrderCompleted(order.sono);
+      const isDiscountBillUsed = await this.discountBillsService.isDiscountBillUsed(
+        orderNo,
+        queryRunner,
+      );
+
+      const customerCode = order.cstcode;
+
+      this.logger.log(`Discount order event_type ${discountOrderDto?.event_type}`);
       /**
        * type:
        *    event: กิจกรรมจับไข่
@@ -1934,9 +1905,9 @@ export class OrderSalesService {
         if (
           eventBillPeroid &&
           discountOrderDto?.discount_type === 'bath' &&
-          discountOrderDto?.discount
+          discountOrderDto?.discount >= 0
         ) {
-          const discountToOrder = discountOrderDto.discount;
+          const discountToOrder = discountOrderDto.discount || 0;
 
           const orderUpdated = await this.updateDiscountToOrder(
             orderNo,
@@ -1955,13 +1926,16 @@ export class OrderSalesService {
         if (
           eventBillPeroid &&
           discountOrderDto?.discount_type === 'percent' &&
-          discountOrderDto?.discount
+          discountOrderDto?.discount >= 0
         ) {
-          const discountPercent = discountOrderDto.discount;
-          if (discountPercent < 1) {
-            throw new ForbiddenException(`Discount percent more then 1 only`);
+          const discountPercent = discountOrderDto.discount || 0;
+          if (discountPercent < 0) {
+            throw new ForbiddenException(`Discount percent more then 0 only`);
           }
-          const discountToBath = Math.floor(parseFloat(order.soamount) * (discountPercent / 100));
+          const discountToBath =
+            discountPercent <= 0
+              ? 0.0
+              : Math.floor(parseFloat(order.soamount) * (discountPercent / 100));
           const discountToOrder = discountToBath;
 
           const orderUpdated = await this.updateDiscountToOrder(
@@ -1977,9 +1951,8 @@ export class OrderSalesService {
         }
       }
       if (discountOrderDto?.event_type === 'manually') {
-        this.logger.debug('discount order event_type manually');
-        if (discountOrderDto?.discount_type === 'bath' && discountOrderDto?.discount) {
-          const discountToOrder = discountOrderDto.discount;
+        if (discountOrderDto?.discount_type === 'bath' && discountOrderDto?.discount >= 0) {
+          const discountToOrder = discountOrderDto.discount || 0;
           const orderUpdated = await this.updateDiscountToOrder(
             orderNo,
             discountToOrder,
@@ -1994,12 +1967,15 @@ export class OrderSalesService {
           return discountOrderResponse;
         }
 
-        if (discountOrderDto?.discount_type === 'percent' && discountOrderDto?.discount) {
-          const discountPercent = discountOrderDto.discount;
-          if (discountPercent < 1) {
-            throw new ForbiddenException(`Discount percent more then 1 only`);
+        if (discountOrderDto?.discount_type === 'percent' && discountOrderDto?.discount >= 0) {
+          const discountPercent = discountOrderDto.discount || 0;
+          if (discountPercent < 0) {
+            throw new ForbiddenException(`Discount percent more then 0 only`);
           }
-          const discountToBath = Math.floor(parseFloat(order.soamount) * (discountPercent / 100));
+          const discountToBath =
+            discountPercent <= 0
+              ? 0.0
+              : Math.floor(parseFloat(order.soamount) * (discountPercent / 100));
           const discountToOrder = discountToBath;
 
           const orderUpdated = await this.updateDiscountToOrder(
@@ -2017,53 +1993,93 @@ export class OrderSalesService {
         }
       }
       if (discountOrderDto?.event_type === 'coupon') {
-        this.logger.debug('discount order event_type coupon');
-        if (discountOrderDto?.coupon) {
-          const stateCanUse = 'N';
+        // if (discountOrderDto?.coupon) {
 
-          const currentDate = DateHelper.getDateFormat();
-          this.logger.debug(currentDate);
-          const foundCustomerCoupon = await queryRunner.manager.findOne(CustomerCouponEntity, {
-            where: {
-              coupon_no: discountOrderDto.coupon,
-              customer_code: order.cstcode,
-              status: stateCanUse,
-              begin_date: LessThanOrEqual(currentDate),
-              expire_date: MoreThanOrEqual(currentDate),
-            },
-          });
-          this.logger.debug(foundCustomerCoupon);
-          const canUseCoupon = !!foundCustomerCoupon;
-          if (!canUseCoupon) {
-            throw new ForbiddenException(`Coupon Expire or useded`);
-          }
-
-          await this.canUseDiscountForBill(order.sono);
-
-          const discountToOrder = foundCustomerCoupon.discount;
-          const orderUpdated = await this.updateDiscountToOrder(
+        // cancel discount order coupon
+        if (isDiscountBillUsed) {
+          const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
             orderNo,
-            parseFloat(discountToOrder),
             queryRunner,
           );
 
-          await this.useCustomerCoupon(
-            order.sono,
-            order.cstcode,
-            discountOrderDto.coupon,
-            queryRunner,
-          );
+          if (couponUsed) {
+            const discountToOrder = '0.00';
+            const orderUpdated = await this.updateDiscountToOrder(
+              orderNo,
+              parseFloat(discountToOrder),
+              queryRunner,
+            );
 
-          await this.updateNewScoreToOrder(orderNo, queryRunner);
+            await this.customerCouponsService.clearCustomerCoupon(
+              orderNo,
+              couponUsed.coupon_no,
+              queryRunner,
+            );
 
-          const discountOrderResponse = {
-            ...orderUpdated,
-          };
+            await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
 
-          await queryRunner.commitTransaction();
+            // remark = 'COUPON'
+            await this.changeOrderRemark(orderNo, 'COUPON CANCEL', queryRunner);
+            const response = await this.getOrder(orderNo, queryRunner);
 
-          return discountOrderResponse;
+            const discountOrderResponse = response;
+
+            await queryRunner.commitTransaction();
+
+            return discountOrderResponse;
+          }
         }
+
+        const couponAvailable = await this.customerCouponsService.getCouponAvailable(
+          discountOrderDto.coupon,
+          order.cstcode,
+          queryRunner,
+        );
+
+        const canUseCoupon = !!couponAvailable;
+        if (!canUseCoupon) {
+          throw new ForbiddenException(`Coupon Expire or Coupon useded`);
+        }
+
+        const canUseDiscountForBill = await this.customerCouponsService.canUseDiscountForBill(
+          order.sono,
+          queryRunner,
+        );
+        if (!canUseDiscountForBill) {
+          const configMinBuy = await this.customerCouponsService.getConfigMinBuy();
+          const priceCondition = parseFloat(configMinBuy.toString()) || 150.0;
+          throw new ForbiddenException(
+            `Coupon not condition, current price ${order.sonetamt} < ${priceCondition}`,
+          );
+        }
+
+        const discountToOrder = couponAvailable.discount;
+        const orderUpdated = await this.updateDiscountToOrder(
+          orderNo,
+          parseFloat(discountToOrder),
+          queryRunner,
+        );
+
+        // remark = 'COUPON'
+        await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
+
+        await this.customerCouponsService.useCustomerCoupon(
+          order.sono,
+          order.cstcode,
+          discountOrderDto.coupon,
+          queryRunner,
+        );
+
+        await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+
+        const response = await this.getOrder(orderNo, queryRunner);
+
+        const discountOrderResponse = response;
+
+        await queryRunner.commitTransaction();
+
+        return discountOrderResponse;
+        // }
       }
     } catch (error) {
       this.logger.error(error);
@@ -2088,30 +2104,29 @@ export class OrderSalesService {
   }
 
   async updateDiscountToOrder(orderNo: string, discount: number, queryRunner?: QueryRunner) {
-    const order = queryRunner
-      ? await queryRunner.manager.findOne(BlHeaderEntity, { sono: orderNo })
-      : await this.myposConnection.manager.findOne(BlHeaderEntity, { sono: orderNo });
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const order = await queryBuilder.findOne(BlHeaderEntity, { sono: orderNo });
 
     const discountToOrder = discount;
     const totalDiscount = discountToOrder + parseFloat(order.sodisc_score);
     const afterDiscountToAmount = parseFloat(order.soamount) - totalDiscount;
-    const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
+    const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
     const netAmount = productAmount + taxAmount;
 
-    order.sodisc_bill = NumberHelper.numberFormat2digit(discountToOrder);
-    order.sodisc = NumberHelper.numberFormat2digit(totalDiscount);
-    order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount);
-    order.soprodamt = NumberHelper.numberFormat2digit(productAmount);
-    order.sotax = NumberHelper.numberFormat2digit(taxAmount);
-    order.sonetamt = NumberHelper.numberFormat2digit(netAmount);
+    order.sodisc_bill =
+      (discountToOrder && NumberHelper.numberFormat2digit(discountToOrder)) || '0.0';
+    order.sodisc = (totalDiscount && NumberHelper.numberFormat2digit(totalDiscount)) || '0.0';
+    order.soafterdisc =
+      (afterDiscountToAmount && NumberHelper.numberFormat2digit(afterDiscountToAmount)) || '0.0';
+    order.soprodamt = (productAmount && NumberHelper.numberFormat2digit(productAmount)) || '0.0';
+    order.sotax = (taxAmount && NumberHelper.numberFormat2digit(taxAmount)) || '0.0';
+    order.sonetamt = (netAmount && NumberHelper.numberFormat2digit(netAmount)) || '0.0';
 
     // เพิ่มส่วนลด
     const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
 
-    const orderUpdated = queryRunner
-      ? await queryRunner.manager.save(BlHeaderEntity, paramsToOrderUpdate)
-      : await this.myposConnection.manager.save(BlHeaderEntity, paramsToOrderUpdate);
+    const orderUpdated = await queryBuilder.save(BlHeaderEntity, paramsToOrderUpdate);
 
     return orderUpdated;
   }
@@ -2126,46 +2141,42 @@ export class OrderSalesService {
       ? await queryRunner.manager.findOne(BlHeaderEntity, { sono: orderNo })
       : await this.myposConnection.manager.findOne(BlHeaderEntity, { sono: orderNo });
 
-    const checkCustomer = await this.myposConnection.manager.findOne(CustomerEntity, {
-      cstcode: order.cstcode,
-    });
+    const [checkCustomer, canUseDiscountForBill] = await Promise.all([
+      this.myposConnection.manager.findOne(CustomerEntity, {
+        cstcode: order.cstcode,
+      }),
+      this.customerCouponsService.canUseDiscountForBill(order.sono, queryRunner),
+    ]);
     const guestCustomer = '0000' || '00000';
     const isCustomerMember =
       checkCustomer.cstcode === order.cstcode && order.cstcode !== guestCustomer;
 
     const totalAmount =
       ((amount !== null || amount !== undefined) && amount) || parseFloat(order.soamount);
-    this.logger.log(`Total amount ${amount} To Update ${totalAmount}`);
-    const priceForUseDiscount = 200.0;
-    const canUseDiscountForBill = totalAmount >= priceForUseDiscount;
 
-    const discountBill = parseFloat(order.sodisc_bill);
-    const totalDiscount =
-      (isCustomerMember &&
-        canUseDiscountForBill &&
-        discountBill + parseFloat(order.sodisc_score)) ||
-      0.0;
+    const discountBill = parseFloat(order.sodisc_bill) || 0.0;
+    const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
+    const totalDiscount = discountBill + discountScore;
 
     const afterDiscountToAmount = totalAmount - totalDiscount;
-    const taxAmount = this.vatService.calculateInsideTax(afterDiscountToAmount);
+    const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
     const netAmount = productAmount + taxAmount;
 
-    order.soamount = (totalAmount && NumberHelper.numberFormat2digit(totalAmount)) || '0.00';
-    order.sodisc_bill =
-      (isCustomerMember &&
-        canUseDiscountForBill &&
-        discountBill &&
-        discountBill > 0 &&
-        NumberHelper.numberFormat2digit(discountBill)) ||
-      '0.00';
+    if (isCustomerMember) {
+      order.sodisc_score = NumberHelper.numberFormat2digit(discountScore);
+
+      if (canUseDiscountForBill) {
+        order.sodisc_bill =
+          (discountBill > 0 && NumberHelper.numberFormat2digit(discountBill)) || '0.00';
+      }
+    }
+
     order.sodisc =
-      (isCustomerMember &&
-        canUseDiscountForBill &&
-        totalDiscount &&
-        totalDiscount > 0 &&
-        NumberHelper.numberFormat2digit(totalDiscount)) ||
+      (totalDiscount && totalDiscount > 0 && NumberHelper.numberFormat2digit(totalDiscount)) ||
       '0.00';
+    order.soamount = (totalAmount && NumberHelper.numberFormat2digit(totalAmount)) || '0.00';
+
     order.soafterdisc =
       (afterDiscountToAmount && NumberHelper.numberFormat2digit(afterDiscountToAmount)) || '0.00';
     order.soprodamt = (productAmount && NumberHelper.numberFormat2digit(productAmount)) || '0.00';
@@ -2209,96 +2220,59 @@ export class OrderSalesService {
     await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, lastScoreUpdateParams);
   }
 
-  async updateNewScoreToOrder(orderNo: string, queryRunner?: QueryRunner) {
-    const order = queryRunner
-      ? await queryRunner.manager.findOne(
-          BlHeaderEntity,
-          { sono: orderNo },
-          { select: ['sonetamt', 'score_blf', 'cstcode'] },
-        )
-      : await this.myposConnection.manager.findOne(
-          BlHeaderEntity,
-          { sono: orderNo },
-          { select: ['sonetamt', 'score_blf', 'cstcode'] },
-        );
-    const customerGuest = ['0000', '00000'];
-    const customerCode = order?.cstcode;
-
-    const isMember = !customerGuest.includes(customerCode);
-
-    const rateBathToNewScore = 25;
-
-    const newScoreOrder = isMember
-      ? Math.floor(parseFloat(order?.sonetamt) / rateBathToNewScore)
-      : 0;
-    const newScoreBalance = isMember ? order?.score_blf + newScoreOrder : 0;
-    // Update Score Available
-    const lastScoreUpdateParams: Partial<BlHeaderEntity> = {
-      score_rec: newScoreOrder,
-      score_bal: newScoreBalance,
-    };
-
-    queryRunner
-      ? await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, lastScoreUpdateParams)
-      : await this.myposConnection.manager.update(
-          BlHeaderEntity,
-          { sono: orderNo },
-          lastScoreUpdateParams,
-        );
-  }
-
   /**
       "sototsku": 0,  // จำนวน SKU
       "sototqty": 0, // จำนวน ชิ้น
       "sototcost": "0.00",  // ยอดต้นทุน
     */
   async updateTotalSummaryToOrder(orderNo: string, queryRunner?: QueryRunner) {
-    this.logger.log(`Update Total Summary to ${orderNo}`);
-    const countSkus = queryRunner
-      ? await queryRunner.manager
-          .createQueryBuilder(BlDetailEntity, 'item')
-          .select('item.iprod', 'sku')
-          .where({ sono: orderNo, solinetype: Not('C') })
-          .groupBy('item.iprod')
-          .getRawMany()
-      : await this.myposConnection.manager
-          .createQueryBuilder(BlDetailEntity, 'item')
-          .select('COUNT(item.sono)', 'count')
-          .where({ sono: orderNo, solinetype: Not('C') })
-          .getRawOne();
-    const countQty = queryRunner
-      ? await queryRunner.manager
-          .createQueryBuilder(BlDetailEntity, 'item')
-          .select('SUM(item.soqty)', 'sum')
-          .where({ sono: orderNo, solinetype: Not('C') })
-          .getRawOne()
-      : await this.myposConnection.manager
-          .createQueryBuilder(BlDetailEntity, 'item')
-          .select('SUM(item.soqty)', 'sum')
-          .where({ sono: orderNo, solinetype: Not('C') })
-          .getRawOne();
-    const sumCost = queryRunner
-      ? await queryRunner.manager
-          .createQueryBuilder(BlDetailEntity, 'item')
-          .select('SUM(item.socstunit)', 'sum')
-          .where({ sono: orderNo, solinetype: Not('C') })
-          .getRawOne()
-      : await this.myposConnection.manager
-          .createQueryBuilder(BlDetailEntity, 'item')
-          .select('SUM(item.socstunit)', 'sum')
-          .where({ sono: orderNo, solinetype: Not('C') })
-          .getRawOne();
+    const countSku = await this.countSku(orderNo, queryRunner);
+    const countQty = await this.countQty(orderNo, queryRunner);
+    const sumCost = await this.sumCost(orderNo, queryRunner);
 
+    this.logger.log(
+      `Update Total Summary ${orderNo} countSku ${countSku} countQty ${countQty} sumCost ${sumCost} `,
+    );
     // Update Score Available
     const totalUpdateParams: Partial<BlHeaderEntity> = {
-      sototsku: countSkus?.length || '0.00', // จำนวน SKU
-      sototqty: countQty?.sum || '0.00', // จำนวน ชิ้น
-      sototcost: sumCost?.sum || '0.00', // ยอดต้นทุน
+      sototsku: countSku, // จำนวน SKU
+      sototqty: countQty, // จำนวน ชิ้น
+      sototcost: NumberHelper.numberFormat2digit(sumCost), // ยอดต้นทุน
     };
 
-    this.logger.log({ ...totalUpdateParams });
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    await queryBuilder.update(BlHeaderEntity, { sono: orderNo }, totalUpdateParams);
+  }
 
-    await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, totalUpdateParams);
+  async sumCost(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const sumCost = await queryBuilder
+      .createQueryBuilder(BlDetailEntity, 'item')
+      .select('SUM(item.socstunit)', 'sum')
+      .where({ sono: orderNo, solinetype: Not('C') })
+      .getRawOne();
+    return parseFloat(sumCost?.sum) || 0.0;
+  }
+
+  async countQty(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const countQty = await queryBuilder
+      .createQueryBuilder(BlDetailEntity, 'item')
+      .select('SUM(item.soqty)', 'sum')
+      .where({ sono: orderNo, solinetype: Not('C') })
+      .getRawOne();
+    return parseFloat(countQty?.sum) || 0.0; // จำนวน ชิ้น
+  }
+
+  async countSku(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const countSkus = await queryBuilder
+      .createQueryBuilder(BlDetailEntity, 'item')
+      .select('item.iprod', 'sku')
+      .where({ sono: orderNo, solinetype: Not('C') })
+      .groupBy('item.iprod')
+      .getRawMany();
+    return countSkus?.length || 0; // จำนวน SKU
   }
 
   async rebalanceCreditPromation(
@@ -2341,62 +2315,6 @@ export class OrderSalesService {
     );
   }
 
-  async updateCloseCustomerCoupon(
-    orderNo: string,
-    customerCode: string,
-    queryRunner?: QueryRunner,
-  ) {
-    // use coupon
-    const customerCoupon = queryRunner
-      ? await queryRunner.manager.findOne(CustomerCouponEntity, {
-          customer_code: customerCode,
-          use_bill: orderNo,
-          status: 'N',
-        })
-      : await this.myposConnection.manager.findOne(CustomerCouponEntity, {
-          customer_code: customerCode,
-          use_bill: orderNo,
-          status: 'N',
-        });
-    // close coupon
-    if (!customerCoupon) {
-      return false;
-    }
-    customerCoupon.status = 'Y';
-    this.logger.log(`customer coupon close`, customerCoupon);
-    const coupon = queryRunner
-      ? await queryRunner.manager.save(CustomerCouponEntity, customerCoupon)
-      : await this.myposConnection.manager.save(CustomerCouponEntity, customerCoupon);
-    return coupon;
-  }
-
-  async useCustomerCoupon(
-    orderNo: string,
-    customerCode: string,
-    coupon: string,
-    queryRunner?: QueryRunner,
-  ) {
-    // use coupon
-    const customerCoupon = queryRunner
-      ? await queryRunner.manager.findOne(CustomerCouponEntity, {
-          customer_code: customerCode,
-          coupon_no: coupon,
-          status: 'N',
-        })
-      : await this.myposConnection.manager.findOne(CustomerCouponEntity, {
-          customer_code: customerCode,
-          coupon_no: coupon,
-          status: 'N',
-        });
-    // close coupon
-    customerCoupon.use_bill = orderNo;
-
-    const couponResult = queryRunner
-      ? await queryRunner.manager.save(CustomerCouponEntity, customerCoupon)
-      : await this.myposConnection.manager.save(CustomerCouponEntity, customerCoupon);
-    return couponResult;
-  }
-
   async checkOrderCompleted(orderNo: string) {
     const foundOrder = await this.myposConnection.manager.findOne(
       BlHeaderEntity,
@@ -2426,27 +2344,6 @@ export class OrderSalesService {
       throw new HttpException(
         'Order ' + orderNo + ' barcode ' + seqNo + " is completed can't update",
         HttpStatus.FORBIDDEN,
-      );
-    }
-  }
-
-  async canUseDiscountForBill(orderNo: string, queryRunner?: QueryRunner) {
-    const priceCondition = 200.0;
-
-    const order = queryRunner
-      ? await queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { sono: orderNo },
-          select: ['sonetamt'],
-        })
-      : await this.myposConnection.manager.findOne(BlHeaderEntity, {
-          where: { sono: orderNo },
-          select: ['sonetamt'],
-        });
-
-    const canUsePriceCondition = parseFloat(order.sonetamt) >= priceCondition;
-    if (!canUsePriceCondition) {
-      throw new ForbiddenException(
-        `Coupon not condition, current price ${order.sonetamt} < ${priceCondition}`,
       );
     }
   }
@@ -2576,62 +2473,6 @@ export class OrderSalesService {
     });
 
     return response;
-  }
-
-  async createCustomerCoupon(orderNo: string, saleAmount: string, queryRunner?: QueryRunner) {
-    const [foundCouponConfig, foundCouponRate, foundOrder] = await Promise.all([
-      queryRunner.manager.findOne(CouponConfigEntity, {
-        end_create_date: MoreThanOrEqual(DateHelper.getDateFormat()),
-      }),
-      // SELECT * FROM coupon WHERE  cpfamt <= '200.00' AND cptamt >= '200.00';
-      queryRunner.manager.findOne(CouponRateEntity, {
-        where: {
-          from: LessThanOrEqual(parseFloat(saleAmount)),
-          to: MoreThanOrEqual(parseFloat(saleAmount)),
-          active: 'Y',
-        },
-      }),
-      queryRunner.manager.findOne(BlHeaderEntity, {
-        where: {
-          sono: orderNo,
-        },
-        select: ['cstcode'],
-      }),
-    ]);
-
-    if (!foundCouponConfig) {
-      return;
-    }
-
-    if (foundCouponConfig && foundCouponRate) {
-      this.logger.log(
-        `Found coupon for member active ${foundCouponConfig.begin_date} - ${foundCouponConfig.expire_date}`,
-      );
-
-      const couponNo = DateHelper.generateCoupon(foundCouponRate.discount);
-      const customerCode = foundOrder.cstcode;
-      const createParams: CustomerCouponEntity = {
-        customer_code: customerCode,
-        issue_bill: orderNo,
-        begin_date: foundCouponConfig.begin_date,
-        expire_date: foundCouponConfig.expire_date,
-        discount: foundCouponRate.discount.toString(),
-        coupon_no: couponNo,
-        status: 'N',
-      };
-      const coupon = await queryRunner.manager.save(CustomerCouponEntity, createParams);
-
-      const couponMemberResponse = {
-        customer_code: coupon.customer_code,
-        issue_bill: coupon.issue_bill,
-        begin_date: coupon.begin_date,
-        expire_date: coupon.expire_date,
-        discount: coupon.discount,
-        coupon_no: coupon.coupon_no,
-      };
-
-      return couponMemberResponse;
-    }
   }
 
   async reSequenceLineItemProcess(orderNo: string) {
@@ -2817,5 +2658,17 @@ export class OrderSalesService {
     });
 
     return response;
+  }
+
+  async changeOrderRemark(orderNo: string, remark: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+
+    const updated = await queryBuilder
+      .createQueryBuilder(BlHeaderEntity, 'order')
+      .update({ soremark: remark })
+      .where({ sono: orderNo })
+      .execute();
+
+    this.logger.log(`Order ${orderNo} changed rework ${remark} ${updated.affected}`);
   }
 }

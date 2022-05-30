@@ -30,6 +30,7 @@ import { CashierShiftSurveyRepository } from './repositories/cashier-shift-surve
 import { CreateCashPullOutDto } from './dto/create-cash-pullout.dto';
 import { CreateShiftSurveyDto } from './dto/create-shift-survey.dto';
 import NumberUtils from 'src/utils/number';
+import { DateHelper } from 'src/helpers/date.helper';
 
 @Injectable()
 export class CashiersService {
@@ -77,16 +78,19 @@ export class CashiersService {
     return res;
   }
 
-  async getAllCashierHeaderByWHSCode(ccfhwhs: string, pos_no: string) {
-    return await this.cashierHeaderRepository
+  async getAllCashierHeaderByWHSCode(ccfhwhs: string, pos_no?: string) {
+    const queryBuilder = this.cashierHeaderRepository
       .createQueryBuilder('ch')
-      .where('ch.ccfhwhs = :ccfhwhs', { ccfhwhs: ccfhwhs })
-      .andWhere('ch.ccfhcashno like :pos_no', { pos_no: `${pos_no}%` })
+      .where('ch.ccfhwhs = :ccfhwhs', { ccfhwhs: ccfhwhs });
+
+    if (pos_no) queryBuilder.andWhere('ch.ccfhcashno like :pos_no', { pos_no: `${pos_no}%` });
+
+    queryBuilder
       .andWhere('ch.ccfhyyyy = :yyyy', { yyyy: getYear() })
       .andWhere('ch.ccfhmm = :mm', { mm: getMonth() })
       .andWhere('ch.ccfhdd = :dd', { dd: getDate() })
-      .orderBy('ch.ccfhdate', 'ASC')
-      .getMany();
+      .orderBy('ch.ccfhdate', 'ASC');
+    return queryBuilder.getMany();
   }
 
   async getAllCashierHeaderByWHSCodeAndDate(cashierHeaderDto: CashierHeaderDto): Promise<any> {
@@ -123,6 +127,53 @@ export class CashiersService {
       .orderBy('css.shsryshiftdt', 'ASC')
       .getMany();
     return res;
+  }
+
+  // Get cashier bill active by warehouse.
+  async getAllCashiersSold(warehouse: string, posNo?: string) {
+    const queryBuilder = this.myposConnection.manager
+      .createQueryBuilder<{ soposno: string; uname: string }>(BlHeaderEntity, 'blh')
+      .select(['blh.soposno', 'blh.uname'])
+      .where('blh.sotowhs = :whs', { whs: warehouse });
+
+    posNo && queryBuilder.andWhere('blh.soposno = :posNo', { posNo: posNo });
+    queryBuilder
+      .andWhere('DATE(blh.sodate) = DATE(:date)', {
+        date: DateHelper.getDateTimeFormat00(),
+      })
+      .groupBy('blh.uname')
+      .addGroupBy('blh.soposno');
+    return queryBuilder.getMany();
+  }
+
+  // Get cashier bill active by warehouse.
+  async getAllCashiersRegistered(warehouse: string, posNo?: string) {
+    const queryBuilder = this.cashierHeaderRepository
+      .createQueryBuilder('ch')
+      .select(['ch.ccfhuid'])
+      .where('ch.ccfhwhs = :warehouse', { warehouse: warehouse });
+
+    if (posNo) queryBuilder.andWhere('ch.ccfhcashno like :pos_no', { pos_no: `${posNo}%` });
+
+    queryBuilder
+      .andWhere('ch.ccfhyyyy = :yyyy', { yyyy: getYear() })
+      .andWhere('ch.ccfhmm = :mm', { mm: getMonth() })
+      .andWhere('ch.ccfhdd = :dd', { dd: getDate() })
+      .orderBy('ch.ccfhuid', 'ASC');
+    // .getMany()
+    // const queryBuilder = this.myposConnection.manager
+    //   .createQueryBuilder<{ soposno: string; uname: string }>(BlHeaderEntity, 'blh')
+    //   .select(['blh.soposno', 'blh.uname'])
+    //   .where('blh.sotowhs = :whs', { whs: warehouse });
+
+    // posNo && queryBuilder.andWhere('blh.soposno = :posNo', { posNo: posNo });
+    // queryBuilder
+    //   .andWhere('DATE(blh.sodate) = DATE(:date)', {
+    //     date: DateHelper.getDateTimeFormat00(),
+    //   })
+    //   .groupBy('blh.uname')
+    //   .addGroupBy('blh.soposno');
+    return queryBuilder.getMany();
   }
 
   // async getOneCashierHeader(ccfhwhs: string, ccfhuid: string) {
@@ -271,7 +322,7 @@ export class CashiersService {
     try {
       await queryRunner.connect();
       await queryRunner.startTransaction();
-      let sumCash = createShiftSurvey.shsryamt_com;
+      let sumCash = 0;
       let subCash = 0;
       if (createShiftSurvey.shsrystatus == 'U') {
         const queryBillToDate = queryRunner.manager.find(BlHeaderEntity, {
@@ -289,9 +340,10 @@ export class CashiersService {
             rttowhs: createShiftSurvey.shsrywhs,
             rtstatus: 'U',
             rtuname: uid,
-            rtsodate: getDateTimeTZAsiaBangkok0(),
+            rtdate: getDateTimeTZAsiaBangkok0(),
           },
         });
+
         const [resBillToDate, resRtBillToDate] = await Promise.all([
           queryBillToDate,
           queryRtBillToDate,
@@ -426,10 +478,10 @@ export class CashiersService {
       const sumRtCash = rtCashPosno.reduce((sum, d) => parseFloat(d.rtnetamt) + sum, 0.0);
 
       const createHeader = {
-        ccfhamtcom: sumCom,
+        ccfhamtcom: sumCom - sumNonCash, // only cash
+        ccfhamtcom_noncash: sumNonCash, // non cash
+        ccfhrtnetamt_com: sumRtCash, // return cash
         ccfhamtclose: cashierHeaderDto.ccfhamtclose,
-        ccfhamtcom_noncash: sumNonCash,
-        ccfhrtnetamt_com: sumRtCash,
         ccfhcloseby: cashierHeaderDto.ccfhcloseby,
         ccfhclosedt: getDateTimeNowFormat(),
         ccfhstatus: 'F',
@@ -587,7 +639,7 @@ export class CashiersService {
       });
 
       const createCashierReceive = {
-        whsddpact: whsddpact_cash + ccfhamtcom_noncash,
+        whsddpact: ccfhamtcom + ccfhamtcom_noncash - rtnetamt,
         whsddpact_cash: whsddpact_cash,
         whsddpamount: soamount,
         whsddpdisc: sodisc,
