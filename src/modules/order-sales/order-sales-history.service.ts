@@ -16,6 +16,7 @@ import { ItemsService } from '../items/items.service';
 import { BlHeaderHistoryEntity } from './entities/blh-acc.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BlDetailHistoryEntity } from './entities/bld-acc.entity';
+import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 
 @Injectable()
 export class OrderSalesHistoryService {
@@ -62,9 +63,10 @@ export class OrderSalesHistoryService {
     return this.blHeaderHistoryRepository.count({ where });
   }
 
-  async getOrder(orderNo: string) {
+  async getOrder(orderNo: string, queryRunner?: QueryRunner) {
     this.logger.log(`Get order ${orderNo}`);
-    const order = await this.blHeaderHistoryRepository.findOne({ where: { sono: orderNo } });
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const order = await queryBuilder.findOne(BlHeaderEntity, { where: { sono: orderNo } });
 
     if (!order) {
       throw new HttpException(`Not found order ${orderNo}`, HttpStatus.NOT_FOUND);
@@ -73,13 +75,8 @@ export class OrderSalesHistoryService {
     return order;
   }
 
-  async getOrderAndItems(orderNo: string) {
-    const [order, items] = await Promise.all([
-      this.blHeaderHistoryRepository.findOne({
-        where: { sono: orderNo },
-      }),
-      this.getOrderItems(orderNo),
-    ]);
+  async getOrderAndItems(orderNo: string, queryRunner?: QueryRunner) {
+    const [order, items] = await Promise.all([this.getOrder(orderNo), this.getOrderItems(orderNo)]);
 
     if (!order) {
       throw new HttpException(`Invalid order ${orderNo}`, HttpStatus.FORBIDDEN);
@@ -92,11 +89,9 @@ export class OrderSalesHistoryService {
     ]);
 
     this.logger.log('Get order and items ' + orderNo, { ...order });
-    // const couponMember = await this.getCouponCustomer(order?.cstcode, order?.sono);
-    if (couponMember) {
-      return { ...order, coupon_member: couponMember, items: items };
-    }
-    return { ...order, customer, customer_branch: customerBranch, items: items };
+    const coupon_member = couponMember;
+    const customer_branch = customerBranch;
+    return { ...order, customer, customer_branch, coupon_member, items: items };
   }
 
   async getOrderItems(orderNo: string) {

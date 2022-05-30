@@ -5,6 +5,7 @@ import {
   HttpException,
   HttpStatus,
   Logger,
+  NotFoundException,
   Param,
   Patch,
   Post,
@@ -13,8 +14,10 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { DateHelper } from 'src/helpers/date.helper';
+import { CustomerCouponsService } from '../customers/customer-coupons.service';
 import { CreateTaxInvoiceV1Dto } from '../invoices/dto';
 import { InvoicesService } from '../invoices/invoices.service';
+import { PaymentOrderDto } from '../payments/dto';
 import {
   UpdateSaleOrderDto,
   CreateSaleOrderDto,
@@ -22,7 +25,6 @@ import {
   UpdateOrderItemDto,
   CreateReturnDto,
   DiscountOrderDto,
-  PaymentOrderDto,
 } from './dto';
 
 import { OrderSalesService } from './order-sales.service';
@@ -33,6 +35,7 @@ export class OrderSalesController {
   constructor(
     private readonly orderSaleService: OrderSalesService,
     private readonly invoicesService: InvoicesService,
+    private readonly customerCouponsService: CustomerCouponsService,
   ) {}
 
   @Get('/')
@@ -121,6 +124,26 @@ export class OrderSalesController {
     };
   }
 
+  // GET /sales/orders/:order_no/coupon/:status   -> :order_no เลขรายการ -> :status [used|issued]  (ใช้แล้ว|สร้างแล้ว)
+  @Get('/:order_no/coupon/:status')
+  async getOrderCoupon(@Param('order_no') orderNo: string, @Param('status') status: string) {
+    if (status === 'used') {
+      const coupon = await this.customerCouponsService.getOrderCouponUsed(orderNo);
+      if (!coupon) throw new NotFoundException(`Order ${orderNo} coupon status used not found`);
+      return { data: coupon };
+    }
+
+    if (status === 'issued') {
+      const coupon = await this.customerCouponsService.getOrderCouponIssued(orderNo);
+      if (!coupon) throw new NotFoundException(`Order ${orderNo} coupon status issued not found`);
+      return { data: coupon };
+    }
+
+    throw new NotFoundException(
+      `Order ${orderNo} coupon status ${status} not found has status [used|issued]`,
+    );
+  }
+
   @Get('/:order_no')
   @UsePipes(new ValidationPipe({ transform: true }))
   async getOrder(@Param('order_no') orderNo: string) {
@@ -128,10 +151,15 @@ export class OrderSalesController {
     if (!foundOrder) {
       throw new HttpException(`Not found order ${orderNo}`, HttpStatus.NOT_FOUND);
     }
-    const order = await this.orderSaleService.getOrderAndItems(orderNo);
-    return {
-      data: order,
+    const [order, orderCouponUsed] = await Promise.all([
+      this.orderSaleService.getOrderAndItems(orderNo),
+      this.customerCouponsService.getOrderCouponUsed(orderNo),
+    ]);
+    const coupon_member_used = orderCouponUsed;
+    const response = {
+      data: { ...order, coupon_member_used },
     };
+    return response;
   }
 
   @Post('/')
@@ -162,10 +190,6 @@ export class OrderSalesController {
   async summaryOrder(@Param('order_no') orderNo: string) {
     const order = await this.orderSaleService.summaryOrder(orderNo);
 
-    if (order) {
-      // await this.orderSaleService.reSequenceLineItemProcess(orderNo);
-    }
-
     return {
       message: 'Summary order completed',
       data: order,
@@ -178,7 +202,7 @@ export class OrderSalesController {
     @Param('order_no') orderNo: string,
     @Body() paymentOrderDto: PaymentOrderDto,
   ) {
-    const order = await this.orderSaleService.prePaymentOrder(orderNo, paymentOrderDto);
+    const order = await this.orderSaleService.paymentOrder(orderNo, paymentOrderDto);
 
     return {
       message: 'Pre payment order completed',
@@ -189,10 +213,21 @@ export class OrderSalesController {
   @Post('/:order_no/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
   async paymentOrder(@Param('order_no') orderNo: string) {
-    const order = await this.orderSaleService.paymentOrder(orderNo);
+    const order = await this.orderSaleService.completedOrder(orderNo);
 
     return {
       message: 'Payment order completed',
+      data: order,
+    };
+  }
+
+  @Post('/:order_no/completed')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async completedOrder(@Param('order_no') orderNo: string) {
+    const order = await this.orderSaleService.completedOrder(orderNo);
+
+    return {
+      message: 'complete order completed',
       data: order,
     };
   }
