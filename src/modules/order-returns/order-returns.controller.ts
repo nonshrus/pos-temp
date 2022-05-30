@@ -96,14 +96,14 @@ export class OrderReturnsController {
     };
   }
 
-  @Put('/:return_no/items/:barcode')
+  @Put('/:return_no/items/:seq_no')
   @UsePipes(new ValidationPipe({ transform: true }))
   async updateReturnItem(
     @Param('return_no') returnNo: string,
-    @Param('barcode') barcode: string,
+    @Param('seq_no') seqNo: string,
     @Body() update: UpdateReturnItemDto,
   ) {
-    const returnItem = await this.orderReturnsService.updateReturnItem(returnNo, barcode, update);
+    const returnItem = await this.orderReturnsService.updateReturnItem(returnNo, seqNo, update);
 
     return {
       data: returnItem,
