@@ -166,6 +166,25 @@ export class OrderSalesService {
     return itemHasProduct;
   }
 
+  async getOrderCompleted(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    return queryBuilder.findOne(BlHeaderEntity, {
+      where: { sono: orderNo, sostatus: 'U', blh_link: 'U' },
+    });
+  }
+
+  async getOrderItemsCompleted(orderNo: string, noItems: string[], queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    return queryBuilder.find(BlDetailEntity, {
+      where: {
+        sono: orderNo,
+        solinetype: Not('C'),
+        bld_link: 'U',
+        soserlno: In(noItems),
+      },
+    });
+  }
+
   async getProduct(barcode: string) {
     return this.myposConnection.manager
       .createQueryBuilder(ItemEntity, 'item')
@@ -1686,7 +1705,7 @@ export class OrderSalesService {
 
   async returnOrder(orderNo: string, createReturnOrder: CreateReturnDto) {
     this.logger.log('--> start process <-- Return order' + orderNo);
-    // return createReturnOrder;
+
     const queryRunner = this.myposConnection.createQueryRunner();
 
     try {
@@ -1694,17 +1713,8 @@ export class OrderSalesService {
       await queryRunner.startTransaction();
 
       const [foundOrder, foundOrderItems] = await Promise.all([
-        queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { sono: orderNo, sostatus: Not('C'), blh_link: 'U' },
-        }),
-        queryRunner.manager.find(BlDetailEntity, {
-          where: {
-            sono: orderNo,
-            solinetype: Not('C'),
-            bld_link: 'U',
-            iprod: In(createReturnOrder.items),
-          },
-        }),
+        this.getOrderCompleted(orderNo, queryRunner),
+        this.getOrderItemsCompleted(orderNo, createReturnOrder.items, queryRunner),
       ]);
 
       if (!foundOrder) {
@@ -1746,7 +1756,7 @@ export class OrderSalesService {
         foundOrderItems.reduce((sum, orderItem) => {
           // rtlineamt = ((bl_detail.sopricunit - bl_detail.sopricdisc) / bl_detail.soqty)  * rtqty
           const rtqty = 1.0;
-          const returnLineAmount = this.orderReturnService.sumReturnItemAmountFromOrderItem(
+          const returnLineAmount = this.orderReturnService.sumReturnItemAmountByOrderItem(
             orderItem,
             rtqty,
           );
@@ -1756,9 +1766,7 @@ export class OrderSalesService {
       // B
       //-- มูลค่าส่วนลด (ต้องเทียบสัดส่วนจาก Invoice เดิม) (B)
       // ? FIXME: รอสูตรคำนวน จากส่วนลดท้ายบิล
-      const rtdisc = Math.round(
-        (parseFloat(foundOrder.sodisc) / parseFloat(foundOrder.soamount)) * rtamount,
-      );
+      const rtdisc = this.orderReturnService.sumReturnDiscountByOrder(foundOrder, rtamount);
       // C
       //-- ยอดหลังหักส่วนลด (C = A - B)
       const rtafterdisc = Math.round(rtamount - rtdisc);
@@ -1801,10 +1809,11 @@ export class OrderSalesService {
       const initialRtQty = '1.00';
 
       const newOrderReturnLines = foundOrderItems.map((item, index) => {
-        const rtserlno = NumberHelper.numberFormatPrefix000(index + 1);
-        // rtlineamt = ((bl_detail.sopricunit - bl_detail.sopricdisc) / bl_detail.soqty)  * rtqty
+        // rtserlno  <- soserlno
+        const rtserlno = item.soserlno;
+        // const rtserlno = NumberHelper.numberFormatPrefix000(index + 1);
         const rtqty = parseFloat(initialRtQty);
-        const returnLineAmount = this.orderReturnService.sumReturnItemAmountFromOrderItem(
+        const returnLineAmount = this.orderReturnService.sumReturnItemAmountByOrderItem(
           item,
           rtqty,
         );
@@ -1866,7 +1875,6 @@ export class OrderSalesService {
 
   async discountOrder(orderNo: string, discountOrderDto: DiscountOrderDto) {
     this.logger.log(`--> Start Process use discount on ${orderNo}`, { ...discountOrderDto });
-    // const { discount, discount_type, type, coupon } = discountOrderDto;
     // const typeOfDiscounts = ['event', 'manually', 'coupon'];
     const queryRunner = this.myposConnection.createQueryRunner();
     try {
@@ -1889,6 +1897,28 @@ export class OrderSalesService {
       const customerCode = order.cstcode;
 
       this.logger.log(`Discount order event_type ${discountOrderDto?.event_type}`);
+
+      if (isDiscountBillUsed) {
+        const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
+          orderNo,
+          queryRunner,
+        );
+
+        if (couponUsed) {
+          const discountToOrder = '0.00';
+          await this.updateDiscountToOrder(orderNo, parseFloat(discountToOrder), queryRunner);
+          await this.customerCouponsService.clearCustomerCoupon(
+            orderNo,
+            couponUsed.coupon_no,
+            queryRunner,
+          );
+          await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+
+          // remark = '-'
+          await this.changeOrderRemark(orderNo, '-', queryRunner);
+        }
+      }
+
       /**
        * type:
        *    event: กิจกรรมจับไข่

@@ -22,7 +22,8 @@ export class PromotionsService {
   async getItemByBarcode(barcode: string) {
     const currentItem = await this.itemsService.getItemByBarcode(barcode);
     if (currentItem) {
-      return currentItem.item;
+      const { item, barcode, parcode } = currentItem;
+      return { barcode, parcode, ...item };
     }
     return null;
   }

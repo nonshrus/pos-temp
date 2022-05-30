@@ -34,6 +34,7 @@ export class PromotionsController {
         const childs = await this.promotionService.getAllSet(item.setwhs, item.setid);
         const detailChilds = childs.map(async (item) => {
           const detailChild = await this.promotionService.getItemByBarcode(item.setprod);
+          // FIXME: remove return detailChild
           return { ...item, detailChild: detailChild, product: detailChild };
         });
 
@@ -61,7 +62,8 @@ export class PromotionsController {
 
     return {
       ...promotion,
-      promotion_date: promotionDate ?? {},
+      promotion_date: promotionDate ?? null,
+      // promotion_date: promotionDate ?? {},
       discounts,
       member_price,
       set: setChilds,
