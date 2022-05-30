@@ -1125,6 +1125,7 @@ export class OrderSalesService {
           const nextTotalAmount = oldTotalAmount + newSoLineAmount;
 
           await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
+          await this.updateTotalSummaryToOrder(orderNo, queryRunner);
         }
 
         const response = await queryRunner.manager.findOne(BlDetailEntity, {
@@ -1172,6 +1173,7 @@ export class OrderSalesService {
           updateParam,
           queryRunner,
         );
+
         const response = toUpdate;
 
         await queryRunner.commitTransaction();
@@ -1256,6 +1258,7 @@ export class OrderSalesService {
       const nextTotalAmount = oldTotalAmount + newSoLineAmount;
 
       await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
+      await this.updateTotalSummaryToOrder(orderNo, queryRunner);
 
       const response = await queryRunner.manager.findOne(BlDetailEntity, {
         sono: orderNo,
@@ -2323,12 +2326,16 @@ export class OrderSalesService {
 
   async sumCost(orderNo: string, queryRunner?: QueryRunner) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
-    const sumCost = await queryBuilder
+    const sumCosts = await queryBuilder
       .createQueryBuilder(BlDetailEntity, 'item')
-      .select('SUM(item.socstunit)', 'sum')
+      .select(['item.socstunit', 'item.soqty'])
       .where({ sono: orderNo, solinetype: Not('C') })
-      .getRawOne();
-    return parseFloat(sumCost?.sum) || 0.0;
+      .getMany();
+    const sumCost = sumCosts.reduce(
+      (sum, item) => parseFloat(item.soqty) * parseFloat(item.socstunit) + sum,
+      0.0,
+    );
+    return sumCost;
   }
 
   async countQty(orderNo: string, queryRunner?: QueryRunner) {
@@ -2728,6 +2735,7 @@ export class OrderSalesService {
       `Order ${orderNo} old Total Amount ${oldTotalAmount} next Total Amount ${nextTotalAmount}`,
     );
     await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
+    await this.updateTotalSummaryToOrder(orderNo, queryRunner);
 
     const response = await queryRunner.manager.find(BlDetailEntity, {
       sono: orderNo,
