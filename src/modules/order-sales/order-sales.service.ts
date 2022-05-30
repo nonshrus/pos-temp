@@ -1875,7 +1875,6 @@ export class OrderSalesService {
 
   async discountOrder(orderNo: string, discountOrderDto: DiscountOrderDto) {
     this.logger.log(`--> Start Process use discount on ${orderNo}`, { ...discountOrderDto });
-    // const { discount, discount_type, type, coupon } = discountOrderDto;
     // const typeOfDiscounts = ['event', 'manually', 'coupon'];
     const queryRunner = this.myposConnection.createQueryRunner();
     try {
@@ -1898,6 +1897,28 @@ export class OrderSalesService {
       const customerCode = order.cstcode;
 
       this.logger.log(`Discount order event_type ${discountOrderDto?.event_type}`);
+
+      if (isDiscountBillUsed) {
+        const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
+          orderNo,
+          queryRunner,
+        );
+
+        if (couponUsed) {
+          const discountToOrder = '0.00';
+          await this.updateDiscountToOrder(orderNo, parseFloat(discountToOrder), queryRunner);
+          await this.customerCouponsService.clearCustomerCoupon(
+            orderNo,
+            couponUsed.coupon_no,
+            queryRunner,
+          );
+          await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+
+          // remark = '-'
+          await this.changeOrderRemark(orderNo, '-', queryRunner);
+        }
+      }
+
       /**
        * type:
        *    event: กิจกรรมจับไข่
