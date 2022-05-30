@@ -1074,23 +1074,6 @@ export class OrderSalesService {
 
       const itemQtyNumber = saleQtyNumber * unitConversionNumber;
 
-      // calculate current line amount change sale qty
-      // const unitConversionValue = updateOrderItem?.unit_conversion
-      //   ? parseFloat(updateOrderItem.unit_conversion)
-      //   : parseFloat(foundOrderItem.untconv);
-
-      // const saleQtyValue = updateOrderItem?.sale_qty
-      //   ? parseFloat(updateOrderItem?.sale_qty)
-      //   : parseFloat(foundOrderItem.soqty);
-      // this.logger.log(`Sale qty value ${saleQtyValue}`);
-      // const lineAmountValue = parseFloat(foundOrderItem.sopricunit);
-      // this.logger.log(`Line Amount ${lineAmountValue}`);
-      // const lineDiscountValue = updateOrderItem?.price_discount
-      //   ? parseFloat(updateOrderItem?.price_discount)
-      //   : parseFloat(foundOrderItem.sopricdisc);
-
-      // const qty = saleQtyValue * unitConversionValue;
-
       // status cancel
       if (lineType === 'C') {
         const initDiscount = '0.00';
