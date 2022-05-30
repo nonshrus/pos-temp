@@ -1,4 +1,4 @@
-import { Body, Param, Post, Put, Delete } from '@nestjs/common';
+import { Body, Param, Post, Put, Delete, UsePipes, ValidationPipe } from '@nestjs/common';
 import { InternalServerErrorException } from '@nestjs/common';
 import { BadRequestException } from '@nestjs/common';
 import { Controller, Get, Logger, Query } from '@nestjs/common';
@@ -11,12 +11,13 @@ import {
 } from 'src/utils/date';
 import { UsersService } from '../users/users.service';
 import { CashiersService } from './cashiers.service';
-import { CashierHeaderDto } from './dto/cashier-header-request.dto';
+import { CashierHeaderDto, CashierRegisterDto } from './dto/cashier-header-request.dto';
 import { CreateCashPullOutDto } from './dto/create-cash-pullout.dto';
 import { CreateShiftSurveyDto } from './dto/create-shift-survey.dto';
 import { CashierReceiveDto } from './dto/cashier-receive.dto';
 import { OrderSalesService } from '../order-sales/order-sales.service';
 import { DateHelper } from 'src/helpers/date.helper';
+import { CashierHeaderEntity } from './entities/cashier-header.entity';
 
 @Controller('cashiers')
 export class CashiersController {
@@ -164,11 +165,63 @@ export class CashiersController {
   //   return { data: cashiers };
   // }
 
+  @Post('/register/:pos_no')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async registerCashier(
+    @Param('pos_no') pos_no: string,
+    @Body() cashierRegisterDto: CashierRegisterDto,
+  ) {
+    this.logger.log('register');
+    const [userCashier, allCashierToDay] = await Promise.all([
+      this.userService.getOneUser(cashierRegisterDto.ccfhuid),
+      this.cashiersService.getAllCashierHeaderByWHSCode(cashierRegisterDto.ccfhwhs, pos_no),
+    ]);
+    this.logger.debug(allCashierToDay.length);
+    const posNo = pos_no;
+    const seqNo: number = allCashierToDay.length + 1;
+    const cashNo = posNo + seqNo;
+
+    const newCashier: Partial<CashierHeaderEntity> = {};
+    newCashier.ccfhwhs = cashierRegisterDto.ccfhwhs;
+    newCashier.ccfhuid = cashierRegisterDto.ccfhuid;
+    newCashier.ccfhamtchng_resve = parseFloat(cashierRegisterDto.ccfhamtchng_resve);
+    newCashier.ccfhamtchng = parseFloat(cashierRegisterDto.ccfhamtchng);
+
+    newCashier.ccfhyyyy = getYear();
+    newCashier.ccfhmm = getMonth();
+    newCashier.ccfhdd = getDate();
+    newCashier.ccfhcashno = cashNo;
+    newCashier.ccfhdate = getDateTimeTZAsiaBangkok0();
+    newCashier.ccfhuname = userCashier.ufname;
+
+    try {
+      const result = await this.cashiersService.saveCashierHeader(newCashier);
+      return {
+        msg: 'new cashier created successfully',
+        data: result,
+      };
+    } catch (error) {
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new InternalServerErrorException(error.message);
+      }
+      throw new BadRequestException(error.message);
+    }
+  }
+
+  // TODO: remove -> saveCashierHeader usd -> registerCashier
   @Post('/:pos_no/cash')
   async saveCashierHeader(
     @Param('pos_no') pos_no: string,
     @Body() cashierHeaderDto: CashierHeaderDto,
   ) {
+    /**
+     *  "ccfhwhs": "${widget.userWarehouseCode}",
+        "ccfhuid": "$userCode",
+        "ccfhuname": "$userName",
+        "ccfhamtchng_resve": "$ccfhamtchngResve",
+        "ccfhamtchng": "$ccfhamtchng"
+
+     */
     /**
      // รหัสคลัง
     "ccfhwhs": "991",
@@ -271,13 +324,13 @@ export class CashiersController {
 
   @Put('/')
   async updateCashierHeader(@Body() cashierHeaderDto: CashierHeaderDto) {
-    this.logger.log(' updateCashierHeader ' + JSON.stringify(cashierHeaderDto));
+    this.logger.log(' updateCashierHeader ', { ...cashierHeaderDto });
     return this.cashiersService.updateCashierHeader(cashierHeaderDto);
   }
 
   @Delete('/')
   async deleteCashierHeader(@Body() cashierHeaderDto: CashierHeaderDto) {
-    this.logger.log(' deleteCashierHeader ' + JSON.stringify(cashierHeaderDto));
+    this.logger.log(' deleteCashierHeader ', { ...cashierHeaderDto });
     return this.cashiersService.deleteCashierHeader(cashierHeaderDto);
   }
 
