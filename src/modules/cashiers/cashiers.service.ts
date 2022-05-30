@@ -639,7 +639,7 @@ export class CashiersService {
       });
 
       const createCashierReceive = {
-        whsddpact: whsddpact_cash + ccfhamtcom_noncash,
+        whsddpact: ccfhamtcom + ccfhamtcom_noncash - rtnetamt,
         whsddpact_cash: whsddpact_cash,
         whsddpamount: soamount,
         whsddpdisc: sodisc,
