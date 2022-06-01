@@ -43,7 +43,6 @@ import { ItemsService } from '../items/items.service';
 import { OrderSalesHistoryService } from './order-sales-history.service';
 import { CustomerCouponsService } from '../customers/customer-coupons.service';
 import { DiscountBillsService } from './discount-bills.service';
-import { ConfigurationService } from '../configuration/configuration.service';
 import { CustomerScoresService } from '../customers/customer-scores.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PaymentOrderDto } from '../payments/dto';
@@ -67,7 +66,6 @@ export class OrderSalesService {
     private readonly customerCouponsService: CustomerCouponsService,
     private readonly paymentsService: PaymentsService,
     private readonly discountBillsService: DiscountBillsService,
-    private readonly configurationService: ConfigurationService,
   ) {}
 
   async getAllOrders(page = 1, pageSize = 20) {
@@ -600,10 +598,6 @@ export class OrderSalesService {
         solinetype: 'N',
       };
 
-      if (isCustomerMember && isProductForMember) {
-        paramsNewItem.solinetype = 'H';
-      }
-
       /**
        *
        *
@@ -612,12 +606,16 @@ export class OrderSalesService {
           -- "D"= สินค้าลดราคา
           -- "E"= สินค้าแลกซื้อ
           -- "S"= สินค้าชุด/จับคู่
+          -- "H"= สินค้าราคาสมาชิก
        **/
 
-      const allowedTypes = ['N', 'D', 'E', 'S'];
+      const allowedTypes = ['N', 'D', 'E', 'S', 'H'];
 
       if (allowedTypes.includes(line_type)) {
         paramsNewItem.solinetype = line_type.toUpperCase();
+        if (isCustomerMember && isProductForMember) {
+          paramsNewItem.solinetype = 'H';
+        }
       }
 
       const promotionAllowedLineTypes = ['B', 'M', 'P', 'X'];
@@ -1290,6 +1288,156 @@ export class OrderSalesService {
       this.logger.log('--> end process <-- Update order item');
       await queryRunner.release();
     }
+  }
+
+  async summaryOrderV2(orderNo: string) {
+    this.logger.log('--> start process <-- Summary order' + orderNo);
+    const queryRunner = this.myposConnection.createQueryRunner();
+
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const [foundOrder, foundOrderItems] = await Promise.all([
+        queryRunner.manager.findOne(BlHeaderEntity, {
+          where: { sono: orderNo },
+        }),
+        queryRunner.manager.find(BlDetailEntity, {
+          where: { sono: orderNo },
+        }),
+      ]);
+
+      if (!foundOrder || !foundOrderItems || foundOrderItems.length < 1) {
+        throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
+      }
+
+      const [isOrderCouponUsed] = await Promise.all([
+        this.customerCouponsService.isOrderCouponUsed(orderNo, queryRunner),
+        this.checkOrderCompleted(foundOrder.sono),
+      ]);
+
+      if (isOrderCouponUsed) {
+        const [configMinBuy, checkCouponMinBuy] = await Promise.all([
+          this.customerCouponsService.getConfigMinBuy(),
+          this.customerCouponsService.checkCouponMinBuy(orderNo, queryRunner),
+        ]);
+
+        if (!checkCouponMinBuy) {
+          throw new ForbiddenException(
+            `Order ${orderNo} coupon used but net amount ${foundOrder.sonetamt} < ${configMinBuy}`,
+          );
+        }
+      }
+
+      const customerCode = foundOrder.cstcode;
+      const newItems = this.combindItemType(foundOrderItems);
+
+      const itemSeqNosToRemove = foundOrderItems.map((item) => item.soserlno);
+
+      await this.deleteItemsBySeqNos(orderNo, itemSeqNosToRemove, queryRunner);
+
+      await queryRunner.manager.save(BlDetailEntity, newItems);
+
+      // update new total Amount
+      const itemsOnlyActive = await this.getItemsOnlyActive(orderNo, queryRunner);
+
+      const nextTotalAmount: number = itemsOnlyActive.reduce(
+        (sum, d) => parseFloat(d.solineamt) + sum,
+        0.0,
+      );
+
+      await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
+      await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+      await this.updateTotalSummaryToOrder(orderNo, queryRunner);
+
+      const responseSummaryOrder = await this.getOrderAndItems(orderNo, queryRunner);
+
+      await queryRunner.commitTransaction();
+
+      return responseSummaryOrder;
+    } catch (error) {
+      this.logger.error(error);
+      await queryRunner.rollbackTransaction();
+      if (error.status === 400) {
+        throw new BadRequestException(error.message);
+      }
+
+      if (error.status === 404) {
+        throw new NotFoundException(error.message);
+      }
+
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      await queryRunner.release();
+      this.logger.log('--> end process <-- Summary order ' + orderNo);
+    }
+  }
+
+  async getItemsOnlyActive(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const items = await queryBuilder.find(BlDetailEntity, {
+      where: { sono: orderNo, solinetype: Not('C') },
+    });
+
+    return items;
+  }
+
+  combindItemType(items: BlDetailEntity[]) {
+    const barcodeCompleted = [];
+    const newItems = [];
+
+    let nextSeqNo = 0;
+    items.forEach((oldItem) => {
+      if (barcodeCompleted.includes(oldItem.iprod)) return;
+
+      barcodeCompleted.push(oldItem.iprod);
+
+      const itemsFilterBarcode = items.filter((item) => oldItem.iprod === item.iprod);
+      const itemsFilterType = itemsFilterBarcode.map((item) => item.solinetype);
+      const allTypeOfBarcode = [...new Set(itemsFilterType)];
+
+      allTypeOfBarcode.forEach((type) => {
+        const itemsSameTypes = itemsFilterBarcode.filter((i) => i.solinetype === type);
+
+        nextSeqNo += 1;
+
+        const newItem = itemsSameTypes[0];
+        const barcode = oldItem.iprod;
+
+        const saleQty: number = itemsSameTypes.reduce((sum, i) => sum + parseFloat(i.soqty), 0.0);
+
+        const qty = saleQty * parseFloat(newItem.untconv);
+        const productPrice = parseFloat(newItem.sopricunit);
+        const productDiscount = parseFloat(newItem.sopricdisc);
+        const lineAmount = saleQty * productPrice - saleQty * productDiscount;
+
+        this.logger.log(`barcode ${barcode} type ${type} qty ${saleQty}`);
+
+        newItem.soserlno = NumberHelper.numberFormatPrefix000(nextSeqNo);
+        newItem.soqty = NumberHelper.numberFormat2digit(saleQty);
+        newItem.qty = NumberHelper.numberFormat2digit(qty);
+        newItem.solineamt = NumberHelper.numberFormat2digit(lineAmount);
+
+        // Add New Items
+        newItems.push(newItem);
+      });
+    });
+    return newItems;
+  }
+
+  async deleteItemsBySeqNos(orderNo: string, seqNos: string[], queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+
+    const deleted = await queryBuilder.delete(BlDetailEntity, {
+      sono: orderNo,
+      soserlno: In(seqNos),
+    });
+    // if(deleted.affected)
+    this.logger.log(`Order ${orderNo} Delete items ${deleted.affected} item`);
   }
 
   async summaryOrder(orderNo: string) {

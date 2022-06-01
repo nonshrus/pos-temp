@@ -188,7 +188,18 @@ export class OrderSalesController {
   @Post('/:order_no/summary')
   @UsePipes(new ValidationPipe({ transform: true }))
   async summaryOrder(@Param('order_no') orderNo: string) {
-    const order = await this.orderSaleService.summaryOrder(orderNo);
+    const order = await this.orderSaleService.summaryOrderV2(orderNo);
+
+    return {
+      message: 'Summary order completed',
+      data: order,
+    };
+  }
+
+  @Post('/:order_no/summary/v2')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async summaryOrderV2(@Param('order_no') orderNo: string) {
+    const order = await this.orderSaleService.summaryOrderV2(orderNo);
 
     return {
       message: 'Summary order completed',
