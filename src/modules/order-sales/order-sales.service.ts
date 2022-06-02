@@ -1194,12 +1194,12 @@ export class OrderSalesService {
 
         this.logger.log({ ...foundProductDiscountSequences });
         const newPriceDiscount = foundProductDiscountSequences.find(
-          (discount) => itemQtyNumber >= discount.idfqty && itemQtyNumber <= discount.idtqty,
+          (discount) => saleQtyNumber >= discount.idfqty && saleQtyNumber <= discount.idtqty,
         );
 
         if (!newPriceDiscount) {
           throw new ForbiddenException(
-            `Promotion Discount  for ${barcode} over limit ${itemQtyNumber}`,
+            `Promotion Discount  for ${barcode} over limit ${saleQtyNumber}`,
           );
         }
 
