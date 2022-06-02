@@ -1083,8 +1083,8 @@ export class OrderSalesService {
 
           // sopricdisc: NumberHelper.numberFormat2digit(parseFloat(initDiscount)) || initDiscount,
           // untconv: '1.00',
-          // qty: '0.00',
-          // solineamt: '0.00',
+          qty: '0.00',
+          solineamt: '0.00',
         };
 
         // const seqNoToUpdates = [];
@@ -2458,9 +2458,8 @@ export class OrderSalesService {
     queryRunner?: QueryRunner,
   ) {
     this.logger.log(`Update summary Amount To Order ${orderNo} amount to ${amount}`);
-    const order = queryRunner
-      ? await queryRunner.manager.findOne(BlHeaderEntity, { sono: orderNo })
-      : await this.myposConnection.manager.findOne(BlHeaderEntity, { sono: orderNo });
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const order = await queryBuilder.findOne(BlHeaderEntity, { sono: orderNo });
 
     const [checkCustomer, canUseDiscountForBill] = await Promise.all([
       this.myposConnection.manager.findOne(CustomerEntity, {
