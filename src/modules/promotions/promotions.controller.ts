@@ -24,7 +24,7 @@ export class PromotionsController {
         this.promotionService.getAllDiscount(barcode, warehouse_code),
         this.promotionService.getAllDiscountOnlyMemberByPromotion(warehouse_code, barcode),
         this.promotionService.getAllSet(warehouse_code, '', barcode),
-        this.promotionService.getDatePromotionInWarehouse(warehouse_code),
+        this.promotionService.getConfigPromotion(warehouse_code),
         this.promotionService.getAllExchangeByPromotion(warehouse_code, barcode),
         this.promotionService.getAllExchangeRateByPromotion(warehouse_code),
       ]);
@@ -60,10 +60,17 @@ export class PromotionsController {
       };
     }
 
+    if (promotionDate) {
+      const startDate = promotionDate.pdfdate;
+      const startTime = promotionDate.pdftime;
+      const endDate = promotionDate.pdtdate;
+      const endTime = promotionDate.pdttime;
+    }
+
     return {
       ...promotion,
-      promotion_date: promotionDate ?? null,
-      // promotion_date: promotionDate ?? {},
+      promotion_date: promotionDate || null,
+      promotion_active: true,
       discounts,
       member_price,
       set: setChilds,
@@ -81,7 +88,7 @@ export class PromotionsController {
     const [exchanges, exchangesRate, promotionDate] = await Promise.all([
       this.promotionService.getAllExchangeByPromotion(warehouse_code),
       this.promotionService.getAllExchangeRateByPromotion(warehouse_code),
-      this.promotionService.getDatePromotionInWarehouse(warehouse_code),
+      this.promotionService.getConfigPromotion(warehouse_code),
     ]);
     let exchangeChilds;
 
@@ -93,7 +100,7 @@ export class PromotionsController {
       exchangeChilds = await Promise.all(exchangeChilds);
     }
     return {
-      promotion_date: promotionDate ?? {},
+      promotion_date: promotionDate || null,
       exchanges_rate: exchangesRate,
       exchanges: exchangeChilds,
     };

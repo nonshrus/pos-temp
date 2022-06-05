@@ -52,7 +52,7 @@ export class PromotionsService {
   }
 
   async getDatePromotionInWarehouse(warehouseCode: string) {
-    return await this.promotionDateRepository
+    return this.promotionDateRepository
       .createQueryBuilder('item')
       .where('item.pdwhs = :pdwhs', { pdwhs: warehouseCode })
       .andWhere('DATE(item.pdfdate) <= DATE(:datenow)', {
@@ -67,6 +67,13 @@ export class PromotionsService {
       .andWhere('TIME(item.pdttime) >= TIME(:datenow)', {
         datenow: getDateTimeTZAsiaBangkok(),
       })
+      .getOne();
+  }
+
+  async getConfigPromotion(warehouseCode: string) {
+    return this.promotionDateRepository
+      .createQueryBuilder('item')
+      .where('item.pdwhs = :pdwhs', { pdwhs: warehouseCode })
       .getOne();
   }
 }
