@@ -627,32 +627,17 @@ export class OrderSalesService {
       // "D"= สินค้าลดราคา
       if (line_type === 'D') {
         this.logger.log(`Start Discount item ${barcode}`);
-        const foundProductDiscountSequences = await this.itemsService.getAllDiscountByPromotion(
+        const priceOfTypeD = await this.getPricePromotionTypeD(
           barcode,
           saleWarehouse,
+          parseFloat(saleQty),
         );
 
-        if (!foundProductDiscountSequences || foundProductDiscountSequences.length === 0) {
-          throw new ForbiddenException(`Promotion Discount  for ${barcode} not found`);
-        }
-
-        const itemQty = parseFloat(saleQty) * parseFloat(unitConversion.toString());
-
-        this.logger.log({ ...foundProductDiscountSequences });
-        const newPriceDiscount = foundProductDiscountSequences.find(
-          (discount) => itemQty >= discount.idfqty && itemQty <= discount.idtqty,
-        );
-
-        if (!newPriceDiscount) {
-          throw new ForbiddenException(`Promotion Discount  for ${barcode} over limit ${itemQty}`);
-        }
-
-        const price = newPriceDiscount.idprice;
+        const price = priceOfTypeD;
 
         const itemAmount =
           parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
 
-        paramsNewItem.iprod = newPriceDiscount.idprod;
         paramsNewItem.sopricunit = NumberHelper.numberFormat2digit(price);
         paramsNewItem.qty = NumberHelper.numberFormat2digit(itemQty);
         paramsNewItem.solineamt = NumberHelper.numberFormat2digit(itemAmount);
@@ -1183,38 +1168,13 @@ export class OrderSalesService {
       // TODO: this
       if (lineType === 'D') {
         this.logger.log(`Start Discount item ${barcode}`);
-        const foundProductDiscountSequences = await this.itemsService.getAllDiscountByPromotion(
+        const priceOfTypeD = await this.getPricePromotionTypeD(
           barcode,
           warehouseCode,
+          saleQtyNumber,
         );
 
-        if (!foundProductDiscountSequences || foundProductDiscountSequences.length === 0) {
-          throw new ForbiddenException(`Promotion Discount  for ${barcode} not found`);
-        }
-
-        this.logger.log({ ...foundProductDiscountSequences });
-        const newPriceDiscount = foundProductDiscountSequences.find(
-          (discount) => saleQtyNumber >= discount.idfqty && saleQtyNumber <= discount.idtqty,
-        );
-
-        if (!newPriceDiscount) {
-          throw new ForbiddenException(
-            `Promotion Discount  for ${barcode} over limit ${saleQtyNumber}`,
-          );
-        }
-
-        const price = newPriceDiscount.idprice;
-        const priceNumber = parseFloat(price.toString());
-        productPrice = priceNumber;
-
-        // const itemAmount = saleQtyNumber * priceNumber;
-
-        // lineNetAmount = itemAmount;
-
-        // updateParam.iprod = newPriceDiscount.idprod;
-        // updateParam.sopricunit = NumberHelper.numberFormat2digit(price);
-        // updateParam.qty = NumberHelper.numberFormat2digit(itemQtyNumber);
-        // updateParam.solineamt = NumberHelper.numberFormat2digit(lineNetAmount);
+        productPrice = priceOfTypeD;
         this.logger.log(`End Discount item ${barcode}`);
       }
 
@@ -1288,6 +1248,41 @@ export class OrderSalesService {
       this.logger.log('--> end process <-- Update order item');
       await queryRunner.release();
     }
+  }
+
+  async getPricePromotionTypeD(barcode: string, warehouseCode: string, saleQty: number) {
+    this.logger.log(`Start Discount item ${barcode}`);
+    const foundProductDiscountSequences = await this.itemsService.getAllDiscountByPromotion(
+      barcode,
+      warehouseCode,
+    );
+
+    if (!foundProductDiscountSequences || foundProductDiscountSequences.length === 0) {
+      throw new ForbiddenException(`Promotion Discount  for ${barcode} not found`);
+    }
+
+    this.logger.log({ ...foundProductDiscountSequences });
+    const maxPrice =
+      foundProductDiscountSequences[foundProductDiscountSequences.length - 1].idprice;
+
+    const newPriceDiscount = foundProductDiscountSequences.find(
+      (discount) => saleQty >= discount.idfqty && saleQty <= discount.idtqty,
+    );
+
+    if (!newPriceDiscount) {
+      // throw new ForbiddenException(
+      //   `Promotion Discount  for ${barcode} over limit ${saleQtyNumber}`,
+      // );
+      const price = maxPrice;
+      const priceNumber = parseFloat(price.toString());
+      this.logger.log(`Promotion Discount for ${barcode} sale qty ${saleQty} price ${priceNumber}`);
+      return priceNumber;
+    }
+
+    const price = newPriceDiscount.idprice;
+    const priceNumber = parseFloat(price.toString());
+    this.logger.log(`Promotion Discount for ${barcode} sale qty ${saleQty} price ${priceNumber}`);
+    return priceNumber;
   }
 
   async summaryOrderV2(orderNo: string) {
