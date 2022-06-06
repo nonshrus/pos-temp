@@ -542,6 +542,8 @@ export class OrderSalesService {
 
       await this.checkOrderCompleted(foundOrder.sono);
 
+      this.checkLimitQty(orderNo, parseFloat(sale_qty));
+
       const { sono, sotowhs, cstcode } = foundOrder;
       const { untcode, ipunit3, iacst } = product;
 
@@ -1026,6 +1028,10 @@ export class OrderSalesService {
       }
 
       await this.checkOrderItemCompleted(orderNo, seqNo);
+
+      if (updateOrderItem?.sale_qty) {
+        this.checkLimitQty(orderNo, parseFloat(updateOrderItem.sale_qty));
+      }
 
       const lineType = updateOrderItem?.line_type.toUpperCase();
       const warehouseCode = foundOrder.sotowhs;
@@ -2645,6 +2651,16 @@ export class OrderSalesService {
     if (foundOrder.blh_link === 'U') {
       throw new HttpException(
         'Order ' + orderNo + " is completed can't update",
+        HttpStatus.FORBIDDEN,
+      );
+    }
+  }
+
+  checkLimitQty(orderNo: string, saleQty: number) {
+    const maxSaleQtyLimit = 999;
+    if (saleQty > maxSaleQtyLimit) {
+      throw new HttpException(
+        `Order ${orderNo} change sale qty over limit ${saleQty} > ${maxSaleQtyLimit}`,
         HttpStatus.FORBIDDEN,
       );
     }
