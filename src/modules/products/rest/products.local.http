@@ -2,6 +2,8 @@
 
 ### Get All Products
 GET {{hostname}}/products
+### Get All Products
+GET {{hostname}}/products/1110005032
 ### Get All Products limit page
 GET {{hostname}}/products?limit=20&page=2
 ### Get Products Only member

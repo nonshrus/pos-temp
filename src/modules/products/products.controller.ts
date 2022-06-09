@@ -4,10 +4,12 @@ import {
   HttpException,
   HttpStatus,
   Logger,
+  Param,
   Query,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
+import { ProductResponse } from './dto';
 import { GetAllProducts } from './dto/get-all-products.dto';
 import { SearchProductsDto } from './dto/search-product.dto';
 import { ProductsService } from './products.service';
@@ -66,5 +68,41 @@ export class ProductsController {
     }
 
     throw new HttpException('Query [q] is required', HttpStatus.BAD_REQUEST);
+  }
+
+  @Get('/:barcode')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async getProduct(@Param('barcode') barcode: string) {
+    const product = await this.productsService.getProductByBarcode(barcode);
+
+    if (!product) throw new HttpException(`Product ${barcode} Not Found`, HttpStatus.NOT_FOUND);
+    const [unit, group, brand] = await Promise.all([
+      this.productsService.getProductUnit(product.unit_code),
+      this.productsService.getProductGroup(product.group_code),
+      this.productsService.getProductBrand(product.brand_code),
+    ]);
+
+    const type = await this.productsService.getProductType(group.itycode);
+    const isTypeMinimart = this.productsService.isTypeMinimart(group.itycode);
+
+    const response: ProductResponse = {
+      barcode: product.barcode,
+      parcode: product.parcode,
+      product_name: product.product_name,
+      price: product.price,
+      cost: product.cost,
+      unit_code: product.unit_code,
+      brand_code: product.brand_code,
+      group_code: product.group_code,
+      active: product.active,
+      status: product.status,
+      is_product_minimart: isTypeMinimart,
+      unit: { unit_code: unit.untcode, unit_name: unit.untdesc },
+      group: { group_code: group.igrcode, group_name: group.igrdesc, type_code: group.itycode },
+      brand: { brand_code: brand.brncode, brand_name: brand.brndesc },
+      type: { type_code: type.itycode, type_name: type.itydesc },
+    };
+
+    return { data: response };
   }
 }
