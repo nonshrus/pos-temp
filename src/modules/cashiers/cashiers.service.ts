@@ -187,8 +187,8 @@ export class CashiersService {
   //   return res;
   // }
 
-  async saveCashierHeader(cashierHeaderDto: CashierHeaderDto): Promise<any> {
-    return this.cashierHeaderRepository.insert(cashierHeaderDto);
+  async saveCashierHeader(cashierHeader: Partial<CashierHeaderEntity>): Promise<any> {
+    return this.cashierHeaderRepository.save(cashierHeader);
   }
 
   async updateCashierHeader(cashierHeaderDto: CashierHeaderDto): Promise<any> {
@@ -594,12 +594,14 @@ export class CashiersService {
 
       let ccfhamtcom = 0.0;
       let ccfhamtcom_noncash = 0.0;
+      let whsddpact = 0.0;
       let whsddpact_cash = 0.0;
       cashierHeader.forEach((e) => {
         if (e.ccfhstatus == 'F') {
           ccfhamtcom += Number(e.ccfhamtcom);
           ccfhamtcom_noncash += Number(e.ccfhamtcom_noncash);
           whsddpact_cash += Number(e.ccfhamtpick) + Number(e.ccfhamtclose) - Number(e.ccfhamtchng);
+          whsddpact += Number(whsddpact_cash) + Number(e.ccfhamtcom_noncash);
         }
       });
       let index = 0;
@@ -639,7 +641,7 @@ export class CashiersService {
       });
 
       const createCashierReceive = {
-        whsddpact: ccfhamtcom + ccfhamtcom_noncash - rtnetamt,
+        whsddpact: whsddpact,
         whsddpact_cash: whsddpact_cash,
         whsddpamount: soamount,
         whsddpdisc: sodisc,
