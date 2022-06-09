@@ -88,17 +88,12 @@ export class CustomerScoresService {
   }
 
   async newCustomerScore(orderNo: string, customerCode: string, queryRunner?: QueryRunner) {
-    const foundOrder = queryRunner
-      ? await queryRunner.manager.findOne(
-          BlHeaderEntity,
-          { sono: orderNo },
-          { select: ['sonetamt', 'score_use', 'score_blf'] },
-        )
-      : await this.myposConnection.manager.findOne(
-          BlHeaderEntity,
-          { sono: orderNo },
-          { select: ['sonetamt', 'score_use', 'score_blf'] },
-        );
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const foundOrder = await queryBuilder.findOne(
+      BlHeaderEntity,
+      { sono: orderNo },
+      { select: ['sonetamt', 'score_use', 'score_blf'] },
+    );
 
     const [isCustomerMember, isPaymentTransfer, configurationCurrent, isCustomerEmployee] =
       await Promise.all([
@@ -144,9 +139,21 @@ export class CustomerScoresService {
       score_bal: newScoreBalance,
     };
 
-    queryRunner
-      ? await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, scoreParams)
-      : await this.myposConnection.manager.update(BlHeaderEntity, { sono: orderNo }, scoreParams);
+    await queryBuilder.update(BlHeaderEntity, { sono: orderNo }, scoreParams);
+  }
+
+  async clearCustomerScore(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    // Update Score Available
+    const scoreParams: Partial<BlHeaderEntity> = {
+      score_blf: 0,
+      score_rec: 0,
+      score_bal: 0,
+      score_use: 0,
+      sodisc_score: '0.00',
+    };
+
+    await queryBuilder.update(BlHeaderEntity, { sono: orderNo }, scoreParams);
   }
 
   async rebalanceCustomerScore(
