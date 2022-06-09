@@ -165,6 +165,7 @@ export class ItemsService {
     const search = await this.itemBarcodeRepository
       .createQueryBuilder('item_barcode')
       .select('item_barcode.barcode')
+      .addSelect('item_barcode.parcode')
       .addSelect('item', 'item')
       .leftJoin('item_barcode.item', 'item', 'item_barcode.parcode = item.iprod')
       .leftJoinAndSelect('item.unit', 'unit')
