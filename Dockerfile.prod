@@ -19,7 +19,7 @@ COPY . .
 RUN yarn build
 
 # remove development dependencies
-RUN npm prune --production
+RUN npm prune --omit=dev
 
 # run node prune
 RUN /usr/local/bin/node-prune
