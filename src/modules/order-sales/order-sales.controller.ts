@@ -250,7 +250,7 @@ export class OrderSalesController {
     const order = await this.orderSaleService.returnOrder(orderNo, createReturnDto);
 
     return {
-      message: 'Return order completed',
+      message: 'create new return order successfully',
       data: order,
     };
   }

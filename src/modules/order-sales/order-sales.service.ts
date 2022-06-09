@@ -915,17 +915,17 @@ export class OrderSalesService {
                 NumberHelper.numberFormat2digit(discountAmount)) ||
               '0.00';
 
-            const priceDiscount =
-              NumberHelper.numberFormat2digit(parseFloat(currentDiscount)) ||
-              priceDiscountOnlyMember ||
-              '0.00';
+            let priceDiscount =
+              NumberHelper.numberFormat2digit(parseFloat(currentDiscount)) || '0.00';
 
             if (lineType !== 'C') {
               if (isCustomerMember && isProductForMember) {
                 lineType = 'H';
+                priceDiscount = priceDiscountOnlyMember;
               } else {
                 if (lineType === 'H') {
                   lineType = 'N';
+                  priceDiscount = '0.00';
                 }
               }
             }
@@ -959,10 +959,19 @@ export class OrderSalesService {
 
         // Update last soamount
         await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
-        // Last Score Available
-        await this.updateLastScoreFromCustomerToOrder(orderNo, customer_code, queryRunner);
-        // New Score For this order
-        await this.customerScoresService.newCustomerScore(orderNo, customer_code, queryRunner);
+
+        const isCustomerMember = await this.customersService.isCustomerMember(
+          customer_code,
+          queryRunner,
+        );
+        if (isCustomerMember) {
+          // Last Score Available
+          await this.updateLastScoreFromCustomerToOrder(orderNo, customer_code, queryRunner);
+          // New Score For this order
+          await this.customerScoresService.newCustomerScore(orderNo, customer_code, queryRunner);
+        } else {
+          await this.customerScoresService.clearCustomerScore(orderNo, queryRunner);
+        }
 
         await this.updateTotalSummaryToOrder(orderNo, queryRunner);
 

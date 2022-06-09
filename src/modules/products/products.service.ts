@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { NumberHelper } from 'src/helpers/number.helper';
 import { ItemGroupEntity } from 'src/modules/item-groups/entities/item-group.entity';
 import { ItemMember } from 'src/modules/item-members/entities/item-member.entity';
@@ -14,6 +14,7 @@ import { ItemSetRepository } from 'src/modules/items/repositories/item-set.repos
 import { ItemRepository } from 'src/modules/items/repositories/item.repository';
 import { UnitRepository } from 'src/modules/items/repositories/unit.repository';
 import { Connection } from 'typeorm';
+import { ItemTypeEntity } from '../item-types/entities/item-type.entity';
 import { ProductMemberResponseDto } from './dto/product-member-response.dto';
 import { ProductMemberDto } from './dto/product-member.dto';
 import { ProductDto } from './dto/product.dto';
@@ -21,6 +22,8 @@ import { ProductsResponseDto } from './dto/products-response.dto';
 
 @Injectable()
 export class ProductsService {
+  private logger = new Logger(ProductsService.name);
+
   constructor(
     private readonly myposConnection: Connection,
     private readonly itemRepository: ItemRepository,
@@ -59,6 +62,40 @@ export class ProductsService {
       .getRawOne();
   }
 
+  isTypeMinimart(typeCode: string) {
+    return typeCode === '02';
+  }
+
+  async getProductByBarcode(barcode: string): Promise<{
+    barcode: string;
+    parcode: string;
+    product_name: string;
+    price: string;
+    cost: string;
+    unit_code: string;
+    brand_code: string;
+    group_code: string;
+    active: string;
+    status: string;
+  }> {
+    this.logger.log(`Find Product ${barcode}`);
+    return this.myposConnection.manager
+      .createQueryBuilder(ItemEntity, 'item')
+      .select('item_barcode.barcode', 'barcode')
+      .addSelect('item_barcode.parcode', 'parcode')
+      .addSelect('item.idesc', 'product_name')
+      .addSelect('item.ipunit3', 'price')
+      .addSelect('item.iacst', 'cost')
+      .addSelect('item.untcode', 'unit_code')
+      .addSelect('item.brncode', 'brand_code')
+      .addSelect('item.igrcode', 'group_code')
+      .addSelect('item.iactive', 'active')
+      .addSelect('item.istatus', 'status')
+      .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
+      .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
+      .getRawOne();
+  }
+
   async getProductUnit(unitCode: string) {
     return this.myposConnection.manager
       .createQueryBuilder(ItemUnitEntity, 'unit')
@@ -70,6 +107,13 @@ export class ProductsService {
     return this.myposConnection.manager
       .createQueryBuilder(ItemGroupEntity, 'group')
       .where({ igrcode: groupCode })
+      .getOne();
+  }
+
+  async getProductType(typeCode: string) {
+    return this.myposConnection.manager
+      .createQueryBuilder(ItemTypeEntity, 'type')
+      .where({ itycode: typeCode })
       .getOne();
   }
 

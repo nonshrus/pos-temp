@@ -772,7 +772,7 @@ export class OrderReturnsService {
 
   sumReturnItemAmount(returnItem: RtDetailEntity, rtqty = 1.0) {
     // rtlineamt = (rtqty * rt_detail.rtpricdisc) - (rtqty * rt_detail.rtpricdisc)
-    const productPrice = parseFloat(returnItem.rtpricdisc);
+    const productPrice = parseFloat(returnItem.rtpricunit);
     const productDiscount = parseFloat(returnItem.rtpricdisc);
     const sumProductPrice = rtqty * productPrice;
     const sumProductDiscount = rtqty * productDiscount;
