@@ -187,8 +187,8 @@ export class CashiersService {
   //   return res;
   // }
 
-  async saveCashierHeader(cashierHeaderDto: CashierHeaderDto): Promise<any> {
-    return this.cashierHeaderRepository.insert(cashierHeaderDto);
+  async saveCashierHeader(cashierHeader: Partial<CashierHeaderEntity>): Promise<any> {
+    return this.cashierHeaderRepository.save(cashierHeader);
   }
 
   async updateCashierHeader(cashierHeaderDto: CashierHeaderDto): Promise<any> {
