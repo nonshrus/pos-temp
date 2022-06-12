@@ -8,7 +8,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   app.use(helmet());
-  app.enableCors({ origin: ['https://tjppos.com'] });
+  app.enableCors();
 
   const port = Number(process.env.PORT) || 3000;
 
