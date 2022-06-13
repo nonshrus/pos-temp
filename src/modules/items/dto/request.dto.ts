@@ -2,6 +2,8 @@ export interface QueryAllItems {
   limit?: string;
   offset?: string;
   order?: string;
+  page?: string;
+  page_size?: string;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-empty-interface

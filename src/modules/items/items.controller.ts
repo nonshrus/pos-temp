@@ -134,9 +134,17 @@ export class ItemsController {
    */
   @Get('/search')
   async searchItem(@Query() query: QuerySearchItem): Promise<any> {
+    const hasPageAndPageSize = parseInt(query?.page) > 0 && parseInt(query?.page_size) > 0;
+    const pagination = {
+      offset: hasPageAndPageSize
+        ? (parseInt(query.page) - 1) * parseInt(query.page_size)
+        : parseInt(query?.offset) || 0,
+      limit: parseInt(query?.page_size || query?.limit) || 50,
+    };
+
     const option: BaseOptionParam = {
-      take: +query.limit || 20,
-      skip: +query.offset || 0,
+      offset: pagination.offset,
+      limit: pagination.limit,
     };
 
     if (query?.q) {
