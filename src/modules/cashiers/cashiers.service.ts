@@ -42,7 +42,7 @@ export class CashiersService {
     private cashierHeaderRepository: CashierHeaderRepository,
     private cashierDetailRepository: CashierDetailRepository,
     private cashierShiftSurveyRepository: CashierShiftSurveyRepository,
-  ) {}
+  ) { }
 
   async getDateCashierReceiveByWHSCodeAndDate(
     cashierReceiveDto: Partial<CashierReceiveDto>,
@@ -601,9 +601,9 @@ export class CashiersService {
           ccfhamtcom += Number(e.ccfhamtcom);
           ccfhamtcom_noncash += Number(e.ccfhamtcom_noncash);
           whsddpact_cash += Number(e.ccfhamtpick) + Number(e.ccfhamtclose) - Number(e.ccfhamtchng);
-          whsddpact += Number(whsddpact_cash) + Number(e.ccfhamtcom_noncash);
         }
       });
+      whsddpact = Number(whsddpact_cash) + Number(ccfhamtcom_noncash);
       let index = 0;
       let soamount = 0.0;
       let sodisc = 0.0;
@@ -630,12 +630,12 @@ export class CashiersService {
         index++;
       });
 
-      let rtnetamt = 0.0;
+      let rtamount = 0.0;
       let rttotcost = 0.0;
 
       rtBillClose.forEach((e) => {
         if (e.rtstatus == 'U') {
-          rtnetamt += parseFloat(e.rtnetamt);
+          rtamount += parseFloat(e.rtamount);
           rttotcost += parseFloat(e.rttotcost);
         }
       });
@@ -654,9 +654,9 @@ export class CashiersService {
         whsddpnetamt_cash: sonetamt_cash,
         whsddpnetamt_credit: sonetamt_credit,
         whsddpnetamt_transfer: sonetamt_transfer,
-        whsddprct: rtnetamt,
+        whsddprct: rtamount,
         whsddprctcost: rttotcost,
-        whsddprctonline: rtnetamt,
+        whsddprctonline: rtamount,
         whsddtotdoc: index,
         whsddstatus: 'U',
         whsdd_link: 'N',
