@@ -1974,6 +1974,7 @@ export class OrderSalesService {
 
       if (canCreateNewCounpon) {
         await this.customerCouponsService.newCustomerCoupon(orderNo, customerCode, queryRunner);
+        await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
       }
 
       await this.updateTotalSummaryToOrder(orderNo, queryRunner);
