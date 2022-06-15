@@ -1340,7 +1340,7 @@ export class OrderSalesService {
       }
 
       const customerCode = foundOrder.cstcode;
-      const newItems = this.combindItemType(foundOrderItems);
+      const newItems = this.combindItemTypeV2(foundOrderItems);
 
       const itemSeqNosToRemove = foundOrderItems.map((item) => item.soserlno);
 
@@ -1351,7 +1351,7 @@ export class OrderSalesService {
       // update new total Amount
       const itemsOnlyActive = await this.getItemsOnlyActive(orderNo, queryRunner);
 
-      const nextTotalAmount: number = itemsOnlyActive.reduce(
+      const nextTotalAmount = itemsOnlyActive.reduce(
         (sum, d) => parseFloat(d.solineamt) + sum,
         0.0,
       );
@@ -1395,9 +1395,10 @@ export class OrderSalesService {
 
     return items;
   }
-
+  // ! delicated combindItemType use combindItemTypeV2
   combindItemType(items: BlDetailEntity[]) {
     const barcodeCompleted: string[] = [];
+    const barcodeCompletedV2 = { [items[0].iprod]: items[0].solinetype };
 
     const notCombindItems: BlDetailEntity[] = [];
     const combindItems: BlDetailEntity[] = [];
@@ -1482,6 +1483,147 @@ export class OrderSalesService {
         // Add New Items
         combindItems.push(newItem);
       });
+    });
+
+    nextSeqNo = 0;
+    const newItems = [];
+    this.logger.log('combindItems');
+    combindItems.forEach((combindItem) => {
+      nextSeqNo += 1;
+
+      const newItem = combindItem;
+      const barcode = newItem.iprod;
+      const type = newItem.solinetype;
+      const saleQty = newItem.soqty;
+
+      this.logger.log(`re seq no barcode ${barcode} type ${type} qty ${saleQty} seq ${nextSeqNo}`);
+
+      newItem.soserlno = NumberHelper.numberFormatPrefix000(nextSeqNo);
+      newItems.push(newItem);
+    });
+    this.logger.log('notCombindItems');
+    notCombindItems.forEach((combindItem) => {
+      nextSeqNo += 1;
+
+      const newItem = combindItem;
+      const barcode = newItem.iprod;
+      const type = newItem.solinetype;
+      const saleQty = newItem.soqty;
+
+      this.logger.log(`re seq no barcode ${barcode} type ${type} qty ${saleQty} seq ${nextSeqNo}`);
+
+      newItem.soserlno = NumberHelper.numberFormatPrefix000(nextSeqNo);
+      newItems.push(newItem);
+    });
+    this.logger.log('combind type set');
+    combindItemsTypeSet.forEach((combindItem) => {
+      nextSeqNo += 1;
+
+      const newItem = combindItem;
+      const barcode = newItem.iprod;
+      const type = newItem.solinetype;
+      const saleQty = newItem.soqty;
+
+      this.logger.log(`re seq no barcode ${barcode} type ${type} qty ${saleQty} seq ${nextSeqNo}`);
+
+      newItem.soserlno = NumberHelper.numberFormatPrefix000(nextSeqNo);
+      newItems.push(newItem);
+    });
+    this.logger.log('newItems');
+    return newItems;
+  }
+
+  combindItemTypeV2(items: BlDetailEntity[]) {
+    const barcodeCompleted: { barcode: string; type: string }[] = [];
+
+    const notCombindItems: BlDetailEntity[] = [];
+    const combindItems: BlDetailEntity[] = [];
+    const combindItemsTypeSet: BlDetailEntity[] = [];
+
+    let nextSeqNo = 0;
+
+    items.forEach((oldItem) => {
+      const itemsCheck = barcodeCompleted.filter((bc) => {
+        return bc.barcode === oldItem.iprod && bc.type === oldItem.solinetype;
+      });
+      if (itemsCheck.length > 0) return;
+
+      barcodeCompleted.push({
+        barcode: oldItem.iprod,
+        type: oldItem.solinetype,
+      });
+
+      const itemsFilterBarcode = items.filter((item) => oldItem.iprod === item.iprod);
+      const itemsFilterType = itemsFilterBarcode.map((item) => item.solinetype);
+      const allTypeOfBarcode = [...new Set(itemsFilterType)];
+      const type = oldItem.solinetype;
+
+      // N S H  รวม แต่  M B P D จะไม่เอาไปรวม
+      const typesAllowedCombind = ['N', 'S', 'H'];
+
+      const itemsSameTypes = itemsFilterBarcode.filter((i) => i.solinetype === type);
+
+      if (!typesAllowedCombind.includes(type)) {
+        nextSeqNo += 1;
+        const barcode = oldItem.iprod;
+
+        itemsSameTypes.forEach((itemSame) => {
+          const newItem = itemSame;
+          newItem.soserlno = NumberHelper.numberFormatPrefix000(nextSeqNo);
+          const saleQty = newItem.soqty;
+          this.logger.log(`barcode ${barcode} type ${type} qty ${saleQty} not combind items`);
+
+          notCombindItems.push(newItem);
+        });
+        return;
+      }
+
+      if (type === 'S') {
+        nextSeqNo += 1;
+
+        const newItem = itemsSameTypes[0];
+        const barcode = oldItem.iprod;
+
+        const saleQty: number = itemsSameTypes.reduce((sum, i) => sum + parseFloat(i.soqty), 0.0);
+
+        const qty = saleQty * parseFloat(newItem.untconv);
+        const productPrice = parseFloat(newItem.sopricunit);
+        const productDiscount = parseFloat(newItem.sopricdisc);
+        const lineAmount = saleQty * productPrice - saleQty * productDiscount;
+
+        this.logger.log(`barcode ${barcode} type ${type} qty ${saleQty} combind items type set`);
+
+        newItem.soserlno = NumberHelper.numberFormatPrefix000(nextSeqNo);
+        newItem.soqty = NumberHelper.numberFormat2digit(saleQty);
+        newItem.qty = NumberHelper.numberFormat2digit(qty);
+        newItem.solineamt = NumberHelper.numberFormat2digit(lineAmount);
+
+        // Add New Items
+        combindItemsTypeSet.push(newItem);
+        return;
+      }
+
+      nextSeqNo += 1;
+
+      const newItem = itemsSameTypes[0];
+      const barcode = oldItem.iprod;
+
+      const saleQty: number = itemsSameTypes.reduce((sum, i) => sum + parseFloat(i.soqty), 0.0);
+
+      const qty = saleQty * parseFloat(newItem.untconv);
+      const productPrice = parseFloat(newItem.sopricunit);
+      const productDiscount = parseFloat(newItem.sopricdisc);
+      const lineAmount = saleQty * productPrice - saleQty * productDiscount;
+
+      this.logger.log(`barcode ${barcode} type ${type} qty ${saleQty} combind items`);
+
+      newItem.soserlno = NumberHelper.numberFormatPrefix000(nextSeqNo);
+      newItem.soqty = NumberHelper.numberFormat2digit(saleQty);
+      newItem.qty = NumberHelper.numberFormat2digit(qty);
+      newItem.solineamt = NumberHelper.numberFormat2digit(lineAmount);
+
+      // Add New Items
+      combindItems.push(newItem);
     });
 
     nextSeqNo = 0;
@@ -1973,7 +2115,12 @@ export class OrderSalesService {
       const canCreateNewCounpon = this.customerCouponsService.canCreateNewCoupon(foundOrder);
 
       if (canCreateNewCounpon) {
-        await this.customerCouponsService.newCustomerCoupon(orderNo, customerCode, queryRunner);
+        const newCostomerCoupon = await this.customerCouponsService.newCustomerCoupon(
+          orderNo,
+          customerCode,
+          queryRunner,
+        );
+        if (newCostomerCoupon) await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
       }
 
       await this.updateTotalSummaryToOrder(orderNo, queryRunner);

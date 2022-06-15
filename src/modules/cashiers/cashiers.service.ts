@@ -601,9 +601,10 @@ export class CashiersService {
           ccfhamtcom += Number(e.ccfhamtcom);
           ccfhamtcom_noncash += Number(e.ccfhamtcom_noncash);
           whsddpact_cash += Number(e.ccfhamtpick) + Number(e.ccfhamtclose) - Number(e.ccfhamtchng);
-          whsddpact += Number(whsddpact_cash) + Number(e.ccfhamtcom_noncash);
+
         }
       });
+      whsddpact = Number(whsddpact_cash) + Number(ccfhamtcom_noncash);
       let index = 0;
       let soamount = 0.0;
       let sodisc = 0.0;
