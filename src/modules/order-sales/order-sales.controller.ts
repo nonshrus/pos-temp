@@ -129,14 +129,14 @@ export class OrderSalesController {
   async getOrderCoupon(@Param('order_no') orderNo: string, @Param('status') status: string) {
     if (status === 'used') {
       const coupon = await this.customerCouponsService.getOrderCouponUsed(orderNo);
-      if (!coupon) throw new NotFoundException(`Order ${orderNo} coupon status used not found`);
-      return { data: coupon };
+      // if (!coupon) throw new NotFoundException(`Order ${orderNo} coupon status used not found`);
+      return { data: coupon || null };
     }
 
     if (status === 'issued') {
       const coupon = await this.customerCouponsService.getOrderCouponIssued(orderNo);
-      if (!coupon) throw new NotFoundException(`Order ${orderNo} coupon status issued not found`);
-      return { data: coupon };
+      // if (!coupon) throw new NotFoundException(`Order ${orderNo} coupon status issued not found`);
+      return { data: coupon || null };
     }
 
     throw new NotFoundException(
@@ -157,7 +157,7 @@ export class OrderSalesController {
     ]);
     const coupon_member_used = orderCouponUsed;
     const response = {
-      data: { ...order, coupon_member_used },
+      data: { ...order, coupon_member_used: orderCouponUsed },
     };
     return response;
   }
