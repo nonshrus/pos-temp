@@ -330,7 +330,7 @@ export class CustomersService {
     const newCustomer = this.customerRepository.create(createCustomerDto);
     newCustomer.cstmemdate = dateDCFormat;
     newCustomer.cstupdate = dateDCFormat;
-    newCustomer.cstactive = 'Y';
+    newCustomer.cstactive = 'R'; // R = Register | Y = Active | N = NonActive
     newCustomer.cstcdlimit = 0.0;
     newCustomer.cstcdterm = 30;
     newCustomer.score_aval = configurationCurrent.score_start_mem || 160;
