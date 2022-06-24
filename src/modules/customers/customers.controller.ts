@@ -114,7 +114,7 @@ export class CustomersController {
       skip: +query.offset || 0,
       order: {
         ['customer.' + initQuerySortField]: initQuerySort,
-        cstmemdate: 'DESC',
+        ['customer.cstmemdate']: 'DESC',
       },
     };
 
