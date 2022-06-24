@@ -6,7 +6,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
-import { Connection, LessThanOrEqual, MoreThanOrEqual, QueryRunner, Repository } from 'typeorm';
+import {
+  Connection,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+  Not,
+  QueryRunner,
+  Repository,
+} from 'typeorm';
 import { CustomerAgeRepository } from './repositories/customer-age.repository';
 import { CustomerGenderRepository } from './repositories/customer-gender.repository';
 import { CustomerGroupRepository } from './repositories/customer-group.repository';
@@ -68,9 +75,9 @@ export class CustomersService {
   }
 
   async getOneCustomer(customerCode: string, queryRunner?: QueryRunner): Promise<CustomerEntity> {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     this.logger.log(`Get customer ${customerCode}`);
-    if (queryRunner) return queryRunner.manager.findOne(CustomerEntity, { cstcode: customerCode });
-    return this.customerRepository.findOne({ cstcode: customerCode });
+    return queryBuilder.findOne(CustomerEntity, { cstcode: customerCode, cstactive: Not('N') });
   }
 
   async getOneCustomerPublic(
@@ -145,11 +152,11 @@ export class CustomersService {
       .leftJoinAndSelect('customer.customer_religion', 'customer_religion')
       .leftJoinAndSelect('customer.customer_occupation', 'customer_occupation')
       .where(
-        'customer.cstcode LIKE :cstcode OR customer.cstname LIKE :cstname AND cstactive = :cstactive',
+        'customer.cstcode LIKE :cstcode OR customer.cstname LIKE :cstname AND customer.cstactive != :state',
         {
           cstcode: '%' + searchQuery + '%',
           cstname: '%' + searchQuery + '%',
-          cstactive: filter.active,
+          state: 'N',
         },
       )
       .take(option.take)
@@ -157,11 +164,7 @@ export class CustomersService {
     return search;
   }
 
-  async searchCustomersByCode(
-    searchQuery: string,
-    option: BaseOptionParam = { take: 10 },
-    filter: CustomerFilter = { active: 'Y' },
-  ) {
+  async searchCustomersByCode(searchQuery: string, option: BaseOptionParam = { take: 10 }) {
     // searchQuery: ใช้ค้นหาชื่อหรือเบอร์โทร
 
     this.logger.log('search ' + searchQuery);
@@ -173,20 +176,16 @@ export class CustomersService {
       .leftJoinAndSelect('customer.customer_gender', 'customer.customer_gender')
       .leftJoinAndSelect('customer.customer_religion', 'customer_religion')
       .leftJoinAndSelect('customer.customer_occupation', 'customer_occupation')
-      .where('customer.cstcode LIKE :cstcode AND cstactive = :cstactive', {
+      .where('customer.cstcode LIKE :cstcode AND customer.cstactive != :state', {
         cstcode: searchQuery,
-        cstactive: filter.active,
+        state: 'N',
       })
       .take(option.take)
       .getMany();
     return search;
   }
 
-  async searchCustomersByOwnerCode(
-    searchQuery: string,
-    option: BaseOptionParam = { take: 10 },
-    filter: CustomerFilter = { active: 'Y' },
-  ) {
+  async searchCustomersByOwnerCode(searchQuery: string, option: BaseOptionParam = { take: 10 }) {
     // searchQuery: ค้นหาสาขาที่สมัครสมาชิก
 
     this.logger.log('search ' + searchQuery);
@@ -198,9 +197,9 @@ export class CustomersService {
       .leftJoinAndSelect('customer.customer_gender', 'customer.customer_gender')
       .leftJoinAndSelect('customer.customer_religion', 'customer_religion')
       .leftJoinAndSelect('customer.customer_occupation', 'customer_occupation')
-      .where('customer.owner_code LIKE :owner_code AND cstactive = :cstactive', {
+      .where('customer.owner_code LIKE :owner_code AND customer.cstactive != :state', {
         owner_code: searchQuery,
-        cstactive: filter.active,
+        state: 'N',
       })
       .take(option.take)
       .skip(option.skip)
@@ -248,6 +247,7 @@ export class CustomersService {
       .leftJoinAndSelect('customer.customer_religion', 'customer_religion')
       .leftJoinAndSelect('customer.customer_occupation', 'customer_occupation')
       .where('customer.cstnationid LIKE :cstnationid', { cstnationid: personalId })
+      .andWhere('customer.cstactive != :state', { state: 'N' })
       .getMany();
     return customer;
   }
@@ -267,6 +267,7 @@ export class CustomersService {
       .leftJoinAndSelect('customer.customer_religion', 'customer_religion')
       .leftJoinAndSelect('customer.customer_occupation', 'customer_occupation')
       .where('customer.cstname LIKE :cstname', { cstname: `%${fullname}%` })
+      .andWhere('customer.cstactive != :state', { state: 'N' })
       .orderBy('customer.cstname')
       .skip(skip)
       .take(take)
@@ -330,7 +331,7 @@ export class CustomersService {
     const newCustomer = this.customerRepository.create(createCustomerDto);
     newCustomer.cstmemdate = dateDCFormat;
     newCustomer.cstupdate = dateDCFormat;
-    newCustomer.cstactive = 'Y';
+    newCustomer.cstactive = 'R'; // R = Register | Y = Active | N = NonActive
     newCustomer.cstcdlimit = 0.0;
     newCustomer.cstcdterm = 30;
     newCustomer.score_aval = configurationCurrent.score_start_mem || 160;
@@ -338,6 +339,7 @@ export class CustomersService {
   }
 
   async updateCustomer(updateCustomerDto: UpdateCustomerDto, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const dateDCFormat = DateHelper.getDateDC();
 
     const updateCustomerParams: CustomerEntity = {
@@ -345,10 +347,8 @@ export class CustomersService {
       // cstmemdate: dateDCFormat,
       cstupdate: dateDCFormat,
     };
-    if (queryRunner) {
-      return queryRunner.manager.save(CustomerEntity, updateCustomerParams);
-    }
-    return this.customerRepository.save(updateCustomerParams);
+
+    return queryBuilder.save(CustomerEntity, updateCustomerParams);
   }
 
   async updateCustomerWithTransaction(customerCode: string, updateCustomerDto: UpdateCustomerDto) {
