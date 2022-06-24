@@ -358,7 +358,7 @@ export class CustomersController {
         updateCustomerJson,
       );
       return {
-        message: 'update customer success',
+        message: 'update customer successfully',
         customer: updateCustomer,
       };
     } catch (error) {
@@ -373,7 +373,6 @@ export class CustomersController {
     @Body() updateCustomerBranchDto: UpdateCustomerBranchDto,
   ) {
     this.logger.log(`update customer ${customerCode}  branch ${customerBranchCode}`);
-    this.logger.log('request update customer');
     this.logger.log({ ...updateCustomerBranchDto });
 
     const [customer, customerBranch] = await Promise.all([
