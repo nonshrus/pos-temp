@@ -330,7 +330,7 @@ export class CustomersService {
     const newCustomer = this.customerRepository.create(createCustomerDto);
     newCustomer.cstmemdate = dateDCFormat;
     newCustomer.cstupdate = dateDCFormat;
-    newCustomer.cstactive = 'Y';
+    newCustomer.cstactive = 'R'; // R = Register | Y = Active | N = NonActive
     newCustomer.cstcdlimit = 0.0;
     newCustomer.cstcdterm = 30;
     newCustomer.score_aval = configurationCurrent.score_start_mem || 160;
@@ -338,6 +338,7 @@ export class CustomersService {
   }
 
   async updateCustomer(updateCustomerDto: UpdateCustomerDto, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const dateDCFormat = DateHelper.getDateDC();
 
     const updateCustomerParams: CustomerEntity = {
@@ -345,10 +346,8 @@ export class CustomersService {
       // cstmemdate: dateDCFormat,
       cstupdate: dateDCFormat,
     };
-    if (queryRunner) {
-      return queryRunner.manager.save(CustomerEntity, updateCustomerParams);
-    }
-    return this.customerRepository.save(updateCustomerParams);
+
+    return queryBuilder.save(CustomerEntity, updateCustomerParams);
   }
 
   async updateCustomerWithTransaction(customerCode: string, updateCustomerDto: UpdateCustomerDto) {
