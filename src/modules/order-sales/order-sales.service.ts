@@ -1342,16 +1342,14 @@ export class OrderSalesService {
       const customerCode = foundOrder.cstcode;
       const newItems = this.combindItemTypeV2(foundOrderItems);
 
-      const itemSeqNosToRemove = foundOrderItems.map((item) => item.soserlno);
-
-      await this.deleteItemsBySeqNos(orderNo, itemSeqNosToRemove, queryRunner);
+      await this.deleteItemsByOrderNo(orderNo, queryRunner);
 
       await queryRunner.manager.save(BlDetailEntity, newItems);
 
       // update new total Amount
       const itemsOnlyActive = await this.getItemsOnlyActive(orderNo, queryRunner);
-
-      const nextTotalAmount = itemsOnlyActive.reduce(
+      const itemsOnlyActiveToSumSoline = [...itemsOnlyActive];
+      const nextTotalAmount = itemsOnlyActiveToSumSoline.reduce(
         (sum, d) => parseFloat(d.solineamt) + sum,
         0.0,
       );
@@ -1533,7 +1531,7 @@ export class OrderSalesService {
     return newItems;
   }
 
-  combindItemTypeV2(items: BlDetailEntity[]) {
+  combindItemTypeV2(items: BlDetailEntity[]): BlDetailEntity[] {
     const barcodeCompleted: { barcode: string; type: string }[] = [];
 
     const notCombindItems: BlDetailEntity[] = [];
@@ -1547,7 +1545,7 @@ export class OrderSalesService {
         return bc.barcode === oldItem.iprod && bc.type === oldItem.solinetype;
       });
       if (itemsCheck.length > 0) return;
-
+      this.logger.debug('Checking', { itemsCheck });
       barcodeCompleted.push({
         barcode: oldItem.iprod,
         type: oldItem.solinetype,
@@ -1680,6 +1678,16 @@ export class OrderSalesService {
     const deleted = await queryBuilder.delete(BlDetailEntity, {
       sono: orderNo,
       soserlno: In(seqNos),
+    });
+    // if(deleted.affected)
+    this.logger.log(`Order ${orderNo} Delete items ${deleted.affected} item`);
+  }
+
+  async deleteItemsByOrderNo(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+
+    const deleted = await queryBuilder.delete(BlDetailEntity, {
+      sono: orderNo,
     });
     // if(deleted.affected)
     this.logger.log(`Order ${orderNo} Delete items ${deleted.affected} item`);
