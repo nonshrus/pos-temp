@@ -2112,7 +2112,7 @@ export class OrderSalesService {
       await this.customerCouponsService.closeCustomerCoupon(orderNo, customerCode, queryRunner);
 
       // not have coupon used can create new coupon
-      const canCreateNewCounpon = this.customerCouponsService.canCreateNewCoupon(foundOrder);
+      const canCreateNewCounpon = await this.customerCouponsService.canCreateNewCoupon(foundOrder);
 
       if (canCreateNewCounpon) {
         const newCostomerCoupon = await this.customerCouponsService.newCustomerCoupon(
