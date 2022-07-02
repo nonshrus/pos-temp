@@ -129,6 +129,7 @@ export class OrderSalesService {
 
     const [couponMember, customer, customerBranch] = await Promise.all([
       this.getCouponCustomer(customerCode, orderNo, queryRunner),
+      // TODO: connect queryRunner
       this.customersService.getOneCustomer(customerCode),
       this.customersService.getOneBranchesWithCustomer(customerCode, customerBranchCode),
     ]);
@@ -2096,24 +2097,10 @@ export class OrderSalesService {
 
       // calculate tax to save
       await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
-      // Order uplink U
-      const updateOrderParam: Partial<BlHeaderEntity> = {
-        sostatus: 'U',
-        blh_link: 'U',
-        soclosetime: DateHelper.getTime(),
-        soduedate: DateHelper.getDateTimeFormat00(),
-      };
-      await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, updateOrderParam);
-      // Order Item uplink U
-      const updateOrderItemParam: Partial<BlDetailEntity> = {
-        bld_link: 'U',
-      };
-
-      await queryRunner.manager.update(BlDetailEntity, { sono: orderNo }, updateOrderItemParam);
+      // calculate sum total qty, cost, count item
+      await this.updateTotalSummaryToOrder(orderNo, queryRunner);
 
       // step 3 : re-balance member score
-      // ? New Feature: [2022-03-18] Create cuepon for member
-      // ? Update Feature: [2022-05-16] Create cuepon for member, rebalace, close
       // re-balance member score
       await this.customerScoresService.rebalanceCustomerScore(orderNo, customerCode, queryRunner);
 
@@ -2131,7 +2118,21 @@ export class OrderSalesService {
         if (newCostomerCoupon) await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
       }
 
-      await this.updateTotalSummaryToOrder(orderNo, queryRunner);
+      // Order uplink U
+      const updateOrderParam: Partial<BlHeaderEntity> = {
+        sostatus: 'U',
+        blh_link: 'U',
+        soclosetime: DateHelper.getTime(),
+        soduedate: DateHelper.getDateTimeFormat00(),
+      };
+      await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, updateOrderParam);
+      // Order Item uplink U
+      const updateOrderItemParam: Partial<BlDetailEntity> = {
+        bld_link: 'U',
+      };
+
+      await queryRunner.manager.update(BlDetailEntity, { sono: orderNo }, updateOrderItemParam);
+
       const responseCompletedOrder = await this.getOrderAndItems(orderNo, queryRunner);
 
       await queryRunner.commitTransaction();
