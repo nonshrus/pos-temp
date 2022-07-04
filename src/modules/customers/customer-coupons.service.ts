@@ -283,11 +283,11 @@ export class CustomerCouponsService {
     const couponConfig = await this.getConfigActive();
 
     if (!couponConfig) {
-      this.logger.warn(`Coupon can't create new coupon `);
+      // this.logger.warn(`Coupon can't create new coupon `);
       return false;
     }
 
-    const canCreate = !hasDiscount;
+    const canCreate = !hasDiscountBill;
     return canCreate;
   }
 }
