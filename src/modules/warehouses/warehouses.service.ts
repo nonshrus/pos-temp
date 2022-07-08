@@ -79,4 +79,11 @@ export class WarehousesService {
   async countAllWarehouses(): Promise<number> {
     return this.warehousesRepository.count();
   }
+
+  publicWarehouseInfo(warehouse: WarehouseEntity) {
+    return {
+      code: warehouse.wmwhs,
+      name: warehouse.wmdesc,
+    };
+  }
 }
