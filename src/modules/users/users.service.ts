@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Connection, Not } from 'typeorm';
 import { UserXunRepository } from './repositories/user-xun.repository';
 import { EmployeeRepository } from './repositories/employee.repository';
+import { UserXunEntity } from './entities/user-xun.entity';
 
 @Injectable()
 export class UsersService {
@@ -37,6 +38,14 @@ export class UsersService {
     });
   }
 
+  async getOneUserBySignin(username: string, password: string) {
+    return this.userXunRepository.findOne({
+      uname: username,
+      upword: password,
+      uactive: 'Y',
+    });
+  }
+
   async getUsersByWarehouse(uwhs: string) {
     return this.userXunRepository.find({ uwhs: uwhs, uactive: 'Y' });
   }
@@ -58,5 +67,19 @@ export class UsersService {
       where: { zw_code: uwhs },
       select: ['ze_code', 'ze_name', 'ze_level'],
     });
+  }
+
+  publicUserInfo(user: UserXunEntity): {
+    username: string;
+    password: string;
+    name: string;
+    level: string;
+  } {
+    return {
+      username: user.uname,
+      password: user.upword,
+      name: user.ufname,
+      level: user.ulevel,
+    };
   }
 }

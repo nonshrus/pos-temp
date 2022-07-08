@@ -1,0 +1,10 @@
+@hostname=http://localhost:10117
+
+### Signin
+POST {{hostname}}/users/signin
+Content-Type:  application/json
+
+{
+  "username": "65130",
+  "password": "21012001"
+}
