@@ -71,13 +71,11 @@ export class UsersService {
 
   publicUserInfo(user: UserXunEntity): {
     username: string;
-    password: string;
     name: string;
     level: string;
   } {
     return {
       username: user.uname,
-      password: user.upword,
       name: user.ufname,
       level: user.ulevel,
     };
