@@ -51,6 +51,7 @@ export class UsersController {
 
     return {
       success: true,
+      expire_in: 60 * 60 * 24 * 5,
       warehouse: this.warehousesService.publicWarehouseInfo(warehouse),
       user: this.usersService.publicUserInfo(userActive),
     };
