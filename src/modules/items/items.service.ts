@@ -173,8 +173,9 @@ export class ItemsService {
       .leftJoinAndSelect('item.group', 'group')
       .where('item_barcode.barcode = :barcode', {
         barcode: barcode,
-        // barcode: '%' + barcode + '%',
       })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
+      .andWhere('item.iactive = :active', { active: 'Y' })
       .addOrderBy('item.idesc', 'ASC')
       .getOne();
     return search;
