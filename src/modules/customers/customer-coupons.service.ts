@@ -80,12 +80,13 @@ export class CustomerCouponsService {
     return result;
   }
 
-  async getOrderCouponUsed(orderNo: string, queryRunner?: QueryRunner) {
+  async getOrderCouponUsed(orderNo: string, customerCode: string, queryRunner?: QueryRunner) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const result = await queryBuilder
       .createQueryBuilder(CustomerCouponEntity, 'cus_coupon')
       .where({
         use_bill: orderNo,
+        customer_code: customerCode,
       })
       .getOne();
     if (!result) return undefined;
@@ -234,12 +235,18 @@ export class CustomerCouponsService {
     return couponResult;
   }
 
-  async clearCustomerCoupon(orderNo: string, coupon: string, queryRunner?: QueryRunner) {
+  async clearCustomerCoupon(
+    orderNo: string,
+    customerCode: string,
+    coupon: string,
+    queryRunner?: QueryRunner,
+  ) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     // use coupon
     const customerCoupon = await queryBuilder.findOne(CustomerCouponEntity, {
       use_bill: orderNo,
       coupon_no: coupon,
+      customer_code: customerCode,
       status: 'N',
     });
 
