@@ -127,16 +127,21 @@ export class OrderSalesController {
   // GET /sales/orders/:order_no/coupon/:status   -> :order_no เลขรายการ -> :status [used|issued]  (ใช้แล้ว|สร้างแล้ว)
   @Get('/:order_no/coupon/:status')
   async getOrderCoupon(@Param('order_no') orderNo: string, @Param('status') status: string) {
-    if (status === 'used') {
-      const coupon = await this.customerCouponsService.getOrderCouponUsed(orderNo);
-      // if (!coupon) throw new NotFoundException(`Order ${orderNo} coupon status used not found`);
-      return { data: coupon || null };
-    }
+    const order = await this.orderSaleService.getOrder(orderNo);
+    const customerCode = order?.cstcode || undefined;
 
-    if (status === 'issued') {
-      const coupon = await this.customerCouponsService.getOrderCouponIssued(orderNo);
-      // if (!coupon) throw new NotFoundException(`Order ${orderNo} coupon status issued not found`);
-      return { data: coupon || null };
+    if (customerCode) {
+      if (status === 'used') {
+        const coupon = await this.customerCouponsService.getOrderCouponUsed(orderNo, customerCode);
+        // if (!coupon) throw new NotFoundException(`Order ${orderNo} coupon status used not found`);
+        return { data: coupon || null };
+      }
+
+      if (status === 'issued') {
+        const coupon = await this.customerCouponsService.getOrderCouponIssued(orderNo);
+        // if (!coupon) throw new NotFoundException(`Order ${orderNo} coupon status issued not found`);
+        return { data: coupon || null };
+      }
     }
 
     throw new NotFoundException(
@@ -151,9 +156,12 @@ export class OrderSalesController {
     if (!foundOrder) {
       throw new HttpException(`Not found order ${orderNo}`, HttpStatus.NOT_FOUND);
     }
+
+    const customerCode = foundOrder.cstcode;
+
     const [order, orderCouponUsed] = await Promise.all([
       this.orderSaleService.getOrderAndItems(orderNo),
-      this.customerCouponsService.getOrderCouponUsed(orderNo),
+      this.customerCouponsService.getOrderCouponUsed(orderNo, customerCode),
     ]);
     const coupon_member_used = orderCouponUsed;
     const response = {
