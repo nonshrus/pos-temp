@@ -2358,6 +2358,7 @@ export class OrderSalesService {
       if (isDiscountBillUsed) {
         const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
           orderNo,
+          customerCode,
           queryRunner,
         );
 
@@ -2366,6 +2367,7 @@ export class OrderSalesService {
           await this.updateDiscountToOrder(orderNo, parseFloat(discountToOrder), queryRunner);
           await this.customerCouponsService.clearCustomerCoupon(
             orderNo,
+            customerCode,
             couponUsed.coupon_no,
             queryRunner,
           );
@@ -2480,12 +2482,11 @@ export class OrderSalesService {
         }
       }
       if (discountOrderDto?.event_type === 'coupon') {
-        // if (discountOrderDto?.coupon) {
-
         // cancel discount order coupon
         if (isDiscountBillUsed) {
           const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
             orderNo,
+            customerCode,
             queryRunner,
           );
 
@@ -2499,6 +2500,7 @@ export class OrderSalesService {
 
             await this.customerCouponsService.clearCustomerCoupon(
               orderNo,
+              customerCode,
               couponUsed.coupon_no,
               queryRunner,
             );
@@ -2525,7 +2527,7 @@ export class OrderSalesService {
 
         const canUseCoupon = !!couponAvailable;
         if (!canUseCoupon) {
-          throw new ForbiddenException(`Coupon Expire or Coupon useded`);
+          throw new ForbiddenException(`Coupon not correct`);
         }
 
         const canUseDiscountForBill = await this.customerCouponsService.canUseDiscountForBill(
