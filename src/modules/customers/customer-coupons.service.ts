@@ -264,12 +264,12 @@ export class CustomerCouponsService {
     const priceCondition = parseFloat(configMinBuy.toString()) || 150.0;
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const order = await queryBuilder
-      .createQueryBuilder<{ sonetamt: string }>(BlHeaderEntity, 'order')
-      .select(['order.sonetamt'])
+      .createQueryBuilder<{ soamount: string }>(BlHeaderEntity, 'order')
+      .select(['order.soamount'])
       .where({ sono: orderNo })
       .getOne();
 
-    const canUseDiscountForBill = parseFloat(order.sonetamt) >= priceCondition;
+    const canUseDiscountForBill = parseFloat(order.soamount) >= priceCondition;
     if (!canUseDiscountForBill) {
       this.logger.log(`Order ${orderNo} can't use discount for bill`);
     } else {

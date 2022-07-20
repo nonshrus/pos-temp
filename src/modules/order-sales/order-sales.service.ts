@@ -2538,7 +2538,7 @@ export class OrderSalesService {
           const configMinBuy = await this.customerCouponsService.getConfigMinBuy();
           const priceCondition = parseFloat(configMinBuy.toString()) || 150.0;
           throw new ForbiddenException(
-            `Coupon not condition, current price ${order.sonetamt} < ${priceCondition}`,
+            `Coupon not condition, current price ${order.soamount} < ${priceCondition}`,
           );
         }
 
