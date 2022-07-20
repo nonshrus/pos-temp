@@ -2346,37 +2346,37 @@ export class OrderSalesService {
       }
 
       await this.checkOrderCompleted(order.sono);
-      const isDiscountBillUsed = await this.discountBillsService.isDiscountBillUsed(
-        orderNo,
-        queryRunner,
-      );
+      // const isDiscountBillUsed = await this.discountBillsService.isDiscountBillUsed(
+      //   orderNo,
+      //   queryRunner,
+      // );
 
       const customerCode = order.cstcode;
 
       this.logger.log(`Discount order event_type ${discountOrderDto?.event_type}`);
 
-      if (isDiscountBillUsed) {
-        const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
-          orderNo,
-          customerCode,
-          queryRunner,
-        );
+      // if (isDiscountBillUsed) {
+      //   const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
+      //     orderNo,
+      //     customerCode,
+      //     queryRunner,
+      //   );
 
-        if (couponUsed) {
-          const discountToOrder = '0.00';
-          await this.updateDiscountToOrder(orderNo, parseFloat(discountToOrder), queryRunner);
-          await this.customerCouponsService.clearCustomerCoupon(
-            orderNo,
-            customerCode,
-            couponUsed.coupon_no,
-            queryRunner,
-          );
-          await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+      //   if (couponUsed) {
+      //     const discountToOrder = '0.00';
+      //     await this.updateDiscountToOrder(orderNo, parseFloat(discountToOrder), queryRunner);
+      //     await this.customerCouponsService.clearCustomerCoupon(
+      //       orderNo,
+      //       customerCode,
+      //       couponUsed.coupon_no,
+      //       queryRunner,
+      //     );
+      //     await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
 
-          // remark = '-'
-          await this.changeOrderRemark(orderNo, '-', queryRunner);
-        }
-      }
+      //     // remark = '-'
+      //     await this.changeOrderRemark(orderNo, '-', queryRunner);
+      //   }
+      // }
 
       /**
        * type:
@@ -2483,40 +2483,39 @@ export class OrderSalesService {
       }
       if (discountOrderDto?.event_type === 'coupon') {
         // cancel discount order coupon
-        if (isDiscountBillUsed) {
-          const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
+
+        const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
+          orderNo,
+          customerCode,
+          queryRunner,
+        );
+
+        if (couponUsed) {
+          const discountToOrder = '0.00';
+          const orderUpdated = await this.updateDiscountToOrder(
             orderNo,
-            customerCode,
+            parseFloat(discountToOrder),
             queryRunner,
           );
 
-          if (couponUsed) {
-            const discountToOrder = '0.00';
-            const orderUpdated = await this.updateDiscountToOrder(
-              orderNo,
-              parseFloat(discountToOrder),
-              queryRunner,
-            );
+          await this.customerCouponsService.clearCustomerCoupon(
+            orderNo,
+            customerCode,
+            couponUsed.coupon_no,
+            queryRunner,
+          );
 
-            await this.customerCouponsService.clearCustomerCoupon(
-              orderNo,
-              customerCode,
-              couponUsed.coupon_no,
-              queryRunner,
-            );
+          await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
 
-            await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+          // remark = 'COUPON'
+          await this.changeOrderRemark(orderNo, 'COUPON CANCEL', queryRunner);
+          const response = await this.getOrder(orderNo, queryRunner);
 
-            // remark = 'COUPON'
-            await this.changeOrderRemark(orderNo, 'COUPON CANCEL', queryRunner);
-            const response = await this.getOrder(orderNo, queryRunner);
+          const discountOrderResponse = response;
 
-            const discountOrderResponse = response;
+          await queryRunner.commitTransaction();
 
-            await queryRunner.commitTransaction();
-
-            return discountOrderResponse;
-          }
+          return discountOrderResponse;
         }
 
         const couponAvailable = await this.customerCouponsService.getCouponAvailable(
