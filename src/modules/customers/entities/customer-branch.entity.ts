@@ -1,6 +1,6 @@
-import { AmphurEntity } from 'src/modules/locations/entities/amphur.entity';
-import { ProvinceEntity } from 'src/modules/locations/entities/province.entity';
-import { TambonEntity } from 'src/modules/locations/entities/tambon.entity';
+import { AmphurEntity } from '../../locations/entities/amphur.entity';
+import { ProvinceEntity } from '../../locations/entities/province.entity';
+import { TambonEntity } from '../../locations/entities/tambon.entity';
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { CustomerEntity } from './customer.entity';
 

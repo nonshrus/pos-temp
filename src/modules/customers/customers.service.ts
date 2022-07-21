@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { BaseOptionParam } from 'src/common/query';
+import { BaseOptionParam } from '../../common/query';
 import {
   Connection,
   LessThanOrEqual,
@@ -26,7 +26,7 @@ import { CustomerBranchRepository } from './repositories/customer-branch.reposit
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { RtHeaderEntity } from '../order-returns/entities/rt-header.entity';
 import { BiHeaderEntity } from '../bills/entities/bi-header.entity';
-import { DateHelper } from 'src/helpers/date.helper';
+import { DateHelper } from '../../helpers/date.helper';
 import {
   UpdateCustomerBranchDto,
   UpdateCustomerDto,

@@ -1,14 +1,18 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { DateHelper } from 'src/helpers/date.helper';
-import { Connection, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
+import { DateHelper } from '../../helpers/date.helper';
+import { Connection, LessThanOrEqual, MoreThanOrEqual, QueryRunner } from 'typeorm';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { DiscountBillPeriodEntity } from '../coupons/entities/discount-bill-period.entity';
+import { CustomerCouponsService } from '../customers/customer-coupons.service';
 import { CustomerCouponEntity } from '../customers/entities';
 
 @Injectable()
 export class DiscountsService {
   private logger = new Logger(DiscountsService.name);
-  constructor(private readonly myposConnection: Connection) {}
+  constructor(
+    private readonly myposConnection: Connection,
+    private readonly customerCouponsService: CustomerCouponsService,
+  ) {}
 
   async getDiscountEvent() {
     const currentDate = DateHelper.getDateFormat();
@@ -46,4 +50,40 @@ export class DiscountsService {
       coupon_no: couponNo,
     });
   }
+
+  addDiscount() {}
+
+  clearDiscount() {}
+
+  processDiscountCoupon() {}
+  processDiscountManually() {}
+  processDiscountBillPeroid() {}
+
+  // async activeEvent(
+  //   eventType: string,
+  //   data: { customerCode: string; value: string } | undefined,
+  //   queryRunner: QueryRunner,
+  // ) {
+  //   const currentDate = DateHelper.getDateFormat();
+
+  //   switch (eventType) {
+  //     case 'bill_peroid':
+  //       const eventBillPeroid = await queryRunner.manager.findOne(DiscountBillPeriodEntity, {
+  //         begin_date: LessThanOrEqual(currentDate),
+  //         end_date: MoreThanOrEqual(currentDate),
+  //       });
+  //       if (!eventBillPeroid) return false;
+  //       return true;
+  //     case 'coupon':
+  //       const couponAvailable = await this.customerCouponsService.getCouponAvailable(
+  //         data?.value,
+  //         data?.customerCode,
+  //         queryRunner,
+  //       );
+  //       if (!couponAvailable) return false;
+  //       return true;
+  //     case 'manually':
+  //       return true;
+  //   }
+  // }
 }
