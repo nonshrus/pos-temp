@@ -1053,23 +1053,23 @@ export class OrderSalesService {
 
       let lineNetAmount = 0;
       let productPrice = parseFloat(foundOrderItem.sopricunit); // ราคาขาย/หน่วยขาย
-      this.logger.log(`Product Price ${productPrice}`);
+      // this.logger.log(`Product Price ${productPrice}`);
 
       const saleQtyNumber = updateOrderItem?.sale_qty
         ? parseFloat(updateOrderItem.sale_qty)
         : parseFloat(foundOrderItem.soqty);
-      this.logger.log(`Sale qty value ${saleQtyNumber}`);
+      // this.logger.log(`Sale qty value ${saleQtyNumber}`);
 
       const unitConversionNumber = updateOrderItem?.unit_conversion
         ? parseFloat(updateOrderItem.unit_conversion)
         : parseFloat(foundOrderItem.untconv);
 
-      this.logger.log(`Unit conversion value ${unitConversionNumber}`);
+      // this.logger.log(`Unit conversion value ${unitConversionNumber}`);
 
       const lineDiscountNumber = updateOrderItem?.price_discount
         ? parseFloat(updateOrderItem?.price_discount)
         : parseFloat(foundOrderItem.sopricdisc);
-      this.logger.log(`Item discount ${lineDiscountNumber}`);
+      // this.logger.log(`Item discount ${lineDiscountNumber}`);
 
       const itemQtyNumber = saleQtyNumber * unitConversionNumber;
 
@@ -1183,7 +1183,7 @@ export class OrderSalesService {
 
       // TODO: this
       if (lineType === 'D') {
-        this.logger.log(`Start Discount item ${barcode}`);
+        // this.logger.log(`Start Discount item ${barcode}`);
         const priceOfTypeD = await this.getPricePromotionTypeD(
           barcode,
           warehouseCode,
@@ -1191,7 +1191,7 @@ export class OrderSalesService {
         );
 
         productPrice = priceOfTypeD;
-        this.logger.log(`End Discount item ${barcode}`);
+        // this.logger.log(`End Discount item ${barcode}`);
       }
 
       lineNetAmount = (productPrice - lineDiscountNumber) * itemQtyNumber;
@@ -1209,14 +1209,14 @@ export class OrderSalesService {
         { sono: orderNo, iprod: foundOrderItem.iprod, soserlno: seqNo },
         updateParam,
       );
-      this.logger.log(`Update Order Item ${foundOrderItem.iprod}/${seqNo} completed`);
+      // this.logger.log(`Update Order Item ${foundOrderItem.iprod}/${seqNo} completed`);
       // state promotion
       const promotionAllowedLineTypes = ['B', 'M', 'P', 'X'];
       const isLinePromotion = promotionAllowedLineTypes.includes(lineType) && warehouseCode;
 
       if (isLinePromotion) {
-        this.logger.log(`Item  ${foundOrderItem.iprod}/${seqNo} discount promotion`);
-        this.logger.log(`rebalance credit promotion limit`);
+        // this.logger.log(`Item  ${foundOrderItem.iprod}/${seqNo} discount promotion`);
+        // this.logger.log(`rebalance credit promotion limit`);
         if (updateOrderItem?.price_discount) {
           await this.rebalanceCreditPromation(
             warehouseCode,
@@ -1546,7 +1546,7 @@ export class OrderSalesService {
         return bc.barcode === oldItem.iprod && bc.type === oldItem.solinetype;
       });
       if (itemsCheck.length > 0) return;
-      this.logger.debug('Checking', { itemsCheck });
+
       barcodeCompleted.push({
         barcode: oldItem.iprod,
         type: oldItem.solinetype,
@@ -1554,7 +1554,7 @@ export class OrderSalesService {
 
       const itemsFilterBarcode = items.filter((item) => oldItem.iprod === item.iprod);
       const itemsFilterType = itemsFilterBarcode.map((item) => item.solinetype);
-      const allTypeOfBarcode = [...new Set(itemsFilterType)];
+      // const allTypeOfBarcode = [...new Set(itemsFilterType)];
       const type = oldItem.solinetype;
 
       // N S H  รวม แต่  M B P D จะไม่เอาไปรวม
@@ -1570,7 +1570,7 @@ export class OrderSalesService {
           const newItem = itemSame;
           newItem.soserlno = NumberHelper.numberFormatPrefix000(nextSeqNo);
           const saleQty = newItem.soqty;
-          this.logger.log(`barcode ${barcode} type ${type} qty ${saleQty} not combind items`);
+          // this.logger.log(`barcode ${barcode} type ${type} qty ${saleQty} not combind items`);
 
           notCombindItems.push(newItem);
         });
@@ -1590,7 +1590,7 @@ export class OrderSalesService {
         const productDiscount = parseFloat(newItem.sopricdisc);
         const lineAmount = saleQty * productPrice - saleQty * productDiscount;
 
-        this.logger.log(`barcode ${barcode} type ${type} qty ${saleQty} combind items type set`);
+        // this.logger.log(`barcode ${barcode} type ${type} qty ${saleQty} combind items type set`);
 
         newItem.soserlno = NumberHelper.numberFormatPrefix000(nextSeqNo);
         newItem.soqty = NumberHelper.numberFormat2digit(saleQty);
@@ -1614,7 +1614,7 @@ export class OrderSalesService {
       const productDiscount = parseFloat(newItem.sopricdisc);
       const lineAmount = saleQty * productPrice - saleQty * productDiscount;
 
-      this.logger.log(`barcode ${barcode} type ${type} qty ${saleQty} combind items`);
+      // this.logger.log(`barcode ${barcode} type ${type} qty ${saleQty} combind items`);
 
       newItem.soserlno = NumberHelper.numberFormatPrefix000(nextSeqNo);
       newItem.soqty = NumberHelper.numberFormat2digit(saleQty);
@@ -1627,7 +1627,7 @@ export class OrderSalesService {
 
     nextSeqNo = 0;
     const newItems = [];
-    this.logger.log('combindItems');
+    // this.logger.log('combindItems');
     combindItems.forEach((combindItem) => {
       nextSeqNo += 1;
 
@@ -1636,12 +1636,12 @@ export class OrderSalesService {
       const type = newItem.solinetype;
       const saleQty = newItem.soqty;
 
-      this.logger.log(`re seq no barcode ${barcode} type ${type} qty ${saleQty} seq ${nextSeqNo}`);
+      // this.logger.log(`re seq no barcode ${barcode} type ${type} qty ${saleQty} seq ${nextSeqNo}`);
 
       newItem.soserlno = NumberHelper.numberFormatPrefix000(nextSeqNo);
       newItems.push(newItem);
     });
-    this.logger.log('notCombindItems');
+    // this.logger.log('notCombindItems');
     notCombindItems.forEach((combindItem) => {
       nextSeqNo += 1;
 
@@ -1650,12 +1650,12 @@ export class OrderSalesService {
       const type = newItem.solinetype;
       const saleQty = newItem.soqty;
 
-      this.logger.log(`re seq no barcode ${barcode} type ${type} qty ${saleQty} seq ${nextSeqNo}`);
+      // this.logger.log(`re seq no barcode ${barcode} type ${type} qty ${saleQty} seq ${nextSeqNo}`);
 
       newItem.soserlno = NumberHelper.numberFormatPrefix000(nextSeqNo);
       newItems.push(newItem);
     });
-    this.logger.log('combind type set');
+    // this.logger.log('combind type set');
     combindItemsTypeSet.forEach((combindItem) => {
       nextSeqNo += 1;
 
@@ -1664,12 +1664,12 @@ export class OrderSalesService {
       const type = newItem.solinetype;
       const saleQty = newItem.soqty;
 
-      this.logger.log(`re seq no barcode ${barcode} type ${type} qty ${saleQty} seq ${nextSeqNo}`);
+      // this.logger.log(`re seq no barcode ${barcode} type ${type} qty ${saleQty} seq ${nextSeqNo}`);
 
       newItem.soserlno = NumberHelper.numberFormatPrefix000(nextSeqNo);
       newItems.push(newItem);
     });
-    this.logger.log('newItems');
+    // this.logger.log('newItems');
     return newItems;
   }
 
@@ -1681,7 +1681,7 @@ export class OrderSalesService {
       soserlno: In(seqNos),
     });
     // if(deleted.affected)
-    this.logger.log(`Order ${orderNo} Delete items ${deleted.affected} item`);
+    // this.logger.log(`Order ${orderNo} Delete items ${deleted.affected} item`);
   }
 
   async deleteItemsByOrderNo(orderNo: string, queryRunner?: QueryRunner) {
