@@ -1,4 +1,4 @@
-import { ItemTypeEntity } from 'src/modules/item-types/entities/item-type.entity';
+import { ItemTypeEntity } from '../../item-types/entities/item-type.entity';
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 
 @Entity('item_group')

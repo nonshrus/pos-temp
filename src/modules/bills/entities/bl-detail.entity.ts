@@ -1,7 +1,7 @@
-import { ItemEntity } from 'src/modules/items/entities/item.entity';
+import { ItemEntity } from '../../items/entities/item.entity';
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { BlHeaderEntity } from './bl-header.entity';
-import { ItemUnitEntity } from 'src/modules/items/entities/item-unit.entity';
+import { ItemUnitEntity } from '../../items/entities/item-unit.entity';
 
 @Entity('bl_detail')
 export class BlDetailEntity {

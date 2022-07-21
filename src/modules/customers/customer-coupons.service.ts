@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DateHelper } from 'src/helpers/date.helper';
+import { DateHelper } from '../../helpers/date.helper';
 import { Connection, LessThanOrEqual, MoreThanOrEqual, QueryRunner, Repository } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { ConfigurationService } from '../configuration/configuration.service';
@@ -264,12 +264,12 @@ export class CustomerCouponsService {
     const priceCondition = parseFloat(configMinBuy.toString()) || 150.0;
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const order = await queryBuilder
-      .createQueryBuilder<{ sonetamt: string }>(BlHeaderEntity, 'order')
-      .select(['order.sonetamt'])
+      .createQueryBuilder<{ soamount: string }>(BlHeaderEntity, 'order')
+      .select(['order.soamount'])
       .where({ sono: orderNo })
       .getOne();
 
-    const canUseDiscountForBill = parseFloat(order.sonetamt) >= priceCondition;
+    const canUseDiscountForBill = parseFloat(order.soamount) >= priceCondition;
     if (!canUseDiscountForBill) {
       this.logger.log(`Order ${orderNo} can't use discount for bill`);
     } else {
