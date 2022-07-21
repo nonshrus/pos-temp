@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
-import { NumberHelper } from 'src/helpers/number.helper';
+import { NumberHelper } from '../../helpers/number.helper';
 import { Connection, QueryRunner } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { PaymentOrderDto } from './dto';

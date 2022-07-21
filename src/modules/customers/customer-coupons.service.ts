@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DateHelper } from 'src/helpers/date.helper';
+import { DateHelper } from '../../helpers/date.helper';
 import { Connection, LessThanOrEqual, MoreThanOrEqual, QueryRunner, Repository } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { ConfigurationService } from '../configuration/configuration.service';

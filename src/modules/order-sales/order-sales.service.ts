@@ -2378,9 +2378,301 @@ export class OrderSalesService {
       //   }
       // }
 
+      await this.changeOrderRemark(orderNo, '-', queryRunner);
+
+      const clearDiscountInOrder = async () => {
+        const discountToOrder = 0;
+        const orderUpdated = await this.updateDiscountToOrder(
+          orderNo,
+          discountToOrder,
+          queryRunner,
+        );
+
+        return orderUpdated;
+      };
+
       /**
        * type:
        *    event: กิจกรรมจับไข่
+       *    manually: ตัดยอดตามที่ระบุมา
+       *    coupon: รหัสคูปองสมาชิก
+       */
+      if (discountOrderDto?.event_type === 'bill_peroid') {
+        const currentDate = DateHelper.getDateFormat();
+        const eventBillPeroid = await queryRunner.manager.findOne(DiscountBillPeriodEntity, {
+          begin_date: LessThanOrEqual(currentDate),
+          end_date: MoreThanOrEqual(currentDate),
+        });
+
+        if (
+          eventBillPeroid &&
+          discountOrderDto?.discount_type === 'bath' &&
+          discountOrderDto?.discount >= 0
+        ) {
+          const discountToOrder = discountOrderDto.discount || 0;
+
+          const orderUpdated = await this.updateDiscountToOrder(
+            orderNo,
+            discountToOrder,
+            queryRunner,
+          );
+
+          const discountOrderResponse = {
+            ...orderUpdated,
+          };
+
+          await queryRunner.commitTransaction();
+
+          return discountOrderResponse;
+        }
+        if (
+          eventBillPeroid &&
+          discountOrderDto?.discount_type === 'percent' &&
+          discountOrderDto?.discount >= 0
+        ) {
+          const discountPercent = discountOrderDto.discount || 0;
+          if (discountPercent < 0) {
+            throw new ForbiddenException(`Discount percent more then 0 only`);
+          }
+          const discountToBath =
+            discountPercent <= 0
+              ? 0.0
+              : Math.floor(parseFloat(order.soamount) * (discountPercent / 100));
+          const discountToOrder = discountToBath;
+
+          const orderUpdated = await this.updateDiscountToOrder(
+            orderNo,
+            discountToOrder,
+            queryRunner,
+          );
+          const discountOrderResponse = {
+            ...orderUpdated,
+          };
+          await queryRunner.commitTransaction();
+          return discountOrderResponse;
+        }
+
+        const orderUpdated = await clearDiscountInOrder();
+
+        const discountOrderResponse = {
+          ...orderUpdated,
+        };
+
+        await queryRunner.commitTransaction();
+        return discountOrderResponse;
+      }
+      if (discountOrderDto?.event_type === 'manually') {
+        if (discountOrderDto?.discount_type === 'bath' && discountOrderDto?.discount >= 0) {
+          const discountToOrder = discountOrderDto.discount || 0;
+          const orderUpdated = await this.updateDiscountToOrder(
+            orderNo,
+            discountToOrder,
+            queryRunner,
+          );
+
+          const discountOrderResponse = {
+            ...orderUpdated,
+          };
+
+          await queryRunner.commitTransaction();
+          return discountOrderResponse;
+        }
+
+        if (discountOrderDto?.discount_type === 'percent' && discountOrderDto?.discount >= 0) {
+          const discountPercent = discountOrderDto.discount || 0;
+          if (discountPercent < 0) {
+            throw new ForbiddenException(`Discount percent more then 0 only`);
+          }
+          const discountToBath =
+            discountPercent <= 0
+              ? 0.0
+              : Math.floor(parseFloat(order.soamount) * (discountPercent / 100));
+          const discountToOrder = discountToBath;
+
+          const orderUpdated = await this.updateDiscountToOrder(
+            orderNo,
+            discountToOrder,
+            queryRunner,
+          );
+
+          const discountOrderResponse = {
+            ...orderUpdated,
+          };
+
+          await queryRunner.commitTransaction();
+          return discountOrderResponse;
+        }
+
+        const orderUpdated = await clearDiscountInOrder();
+
+        const discountOrderResponse = {
+          ...orderUpdated,
+        };
+
+        await queryRunner.commitTransaction();
+        return discountOrderResponse;
+      }
+      if (discountOrderDto?.event_type === 'coupon') {
+        // cancel discount order coupon
+
+        const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
+          orderNo,
+          customerCode,
+          queryRunner,
+        );
+
+        if (couponUsed) {
+          const discountToOrder = '0.00';
+          const orderUpdated = await this.updateDiscountToOrder(
+            orderNo,
+            parseFloat(discountToOrder),
+            queryRunner,
+          );
+
+          await this.customerCouponsService.clearCustomerCoupon(
+            orderNo,
+            customerCode,
+            couponUsed.coupon_no,
+            queryRunner,
+          );
+
+          await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+
+          // remark = 'COUPON'
+          await this.changeOrderRemark(orderNo, 'COUPON CANCEL', queryRunner);
+          const response = await this.getOrder(orderNo, queryRunner);
+
+          const discountOrderResponse = response;
+
+          await queryRunner.commitTransaction();
+
+          return discountOrderResponse;
+        }
+
+        const couponAvailable = await this.customerCouponsService.getCouponAvailable(
+          discountOrderDto.coupon,
+          order.cstcode,
+          queryRunner,
+        );
+
+        const canUseCoupon = !!couponAvailable;
+        if (!canUseCoupon) {
+          throw new ForbiddenException(`Coupon not correct`);
+        }
+
+        const canUseDiscountForBill = await this.customerCouponsService.canUseDiscountForBill(
+          order.sono,
+          queryRunner,
+        );
+        if (!canUseDiscountForBill) {
+          const configMinBuy = await this.customerCouponsService.getConfigMinBuy();
+          const priceCondition = parseFloat(configMinBuy.toString()) || 150.0;
+          throw new ForbiddenException(
+            `Coupon not condition, current price ${order.soamount} < ${priceCondition}`,
+          );
+        }
+
+        const discountToOrder = couponAvailable.discount;
+        const orderUpdated = await this.updateDiscountToOrder(
+          orderNo,
+          parseFloat(discountToOrder),
+          queryRunner,
+        );
+
+        // remark = 'COUPON'
+        await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
+
+        await this.customerCouponsService.useCustomerCoupon(
+          order.sono,
+          order.cstcode,
+          discountOrderDto.coupon,
+          queryRunner,
+        );
+
+        await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+
+        const response = await this.getOrder(orderNo, queryRunner);
+
+        const discountOrderResponse = response;
+
+        await queryRunner.commitTransaction();
+
+        return discountOrderResponse;
+        // }
+      }
+    } catch (error) {
+      this.logger.error(error);
+      await queryRunner.rollbackTransaction();
+      if (error.status === 400) {
+        throw new BadRequestException(error.message);
+      }
+
+      if (error.status === 403) {
+        throw new ForbiddenException(error.message);
+      }
+
+      if (error.status === 404) {
+        throw new NotFoundException(error.message);
+      }
+
+      throw new InternalServerErrorException('Something wrong');
+    } finally {
+      await queryRunner.release();
+      this.logger.log('--> end process <-- Discout on order ' + orderNo);
+    }
+  }
+
+  async discountOrderV2(orderNo: string, discountOrderDto: DiscountOrderDto) {
+    this.logger.log(`--> Start Process use discount on ${orderNo}`);
+    // const typeOfDiscounts = ['bill_peroid', 'manually', 'coupon'];
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+      const order = await queryRunner.manager.findOne(BlHeaderEntity, {
+        where: { sono: orderNo },
+      });
+
+      if (!order) {
+        throw new ForbiddenException(`Order ${orderNo} is wrong`);
+      }
+
+      await this.checkOrderCompleted(order.sono);
+      // const isDiscountBillUsed = await this.discountBillsService.isDiscountBillUsed(
+      //   orderNo,
+      //   queryRunner,
+      // );
+
+      const customerCode = order.cstcode;
+
+      this.logger.log(`Discount order event_type ${discountOrderDto?.event_type}`);
+
+      // if (isDiscountBillUsed) {
+      //   const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
+      //     orderNo,
+      //     customerCode,
+      //     queryRunner,
+      //   );
+
+      //   if (couponUsed) {
+      //     const discountToOrder = '0.00';
+      //     await this.updateDiscountToOrder(orderNo, parseFloat(discountToOrder), queryRunner);
+      //     await this.customerCouponsService.clearCustomerCoupon(
+      //       orderNo,
+      //       customerCode,
+      //       couponUsed.coupon_no,
+      //       queryRunner,
+      //     );
+      //     await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+
+      //     // remark = '-'
+      //     await this.changeOrderRemark(orderNo, '-', queryRunner);
+      //   }
+      // }
+      await this.changeOrderRemark(orderNo, '-', queryRunner);
+      /**
+       * type:
+       *    bill_peroid: กิจกรรมจับไข่
        *    manually: ตัดยอดตามที่ระบุมา
        *    coupon: รหัสคูปองสมาชิก
        */
