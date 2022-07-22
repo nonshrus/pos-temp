@@ -749,7 +749,7 @@ export class OrderSalesService {
         await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
         await this.updateTotalSummaryToOrder(orderNo, queryRunner);
 
-        this.logger.log('response item');
+        // this.logger.log('response item');
         const seqNos = newSets.map((s) => s.soserlno);
         const response = await queryRunner.manager.find(BlDetailEntity, {
           sono: orderNo,
@@ -781,7 +781,7 @@ export class OrderSalesService {
       await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
       await this.updateTotalSummaryToOrder(orderNo, queryRunner);
 
-      this.logger.log('response item');
+      // this.logger.log('response item');
 
       const response = await queryRunner.manager.findOne(BlDetailEntity, {
         sono: orderNo,
@@ -1107,24 +1107,7 @@ export class OrderSalesService {
 
           // end promotion S
         } else {
-          // Update Order item
-          // seqNoToCancels.push(seqNo);
-          await queryRunner.manager.update(
-            BlDetailEntity,
-            { sono: orderNo, iprod: foundOrderItem.iprod, soserlno: seqNo },
-            updateParam,
-          );
-          this.logger.log(`Cancel Order Item ${foundOrderItem.iprod}/${seqNo} completed`);
-
-          // Reset line amount
-          const initialLineAmount = '0.00';
-          const newSoLineAmount = parseFloat(initialLineAmount);
-          const oldTotalAmount =
-            parseFloat(foundOrder.soamount) - parseFloat(foundOrderItem.solineamt);
-          const nextTotalAmount = oldTotalAmount + newSoLineAmount;
-
-          await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
-          await this.updateTotalSummaryToOrder(orderNo, queryRunner);
+          await this.cancelOrderItem(orderNo, seqNo, queryRunner);
         }
 
         const response = await queryRunner.manager.findOne(BlDetailEntity, {
@@ -2926,18 +2909,22 @@ export class OrderSalesService {
       }),
       this.customerCouponsService.canUseDiscountForBill(order.sono, queryRunner),
     ]);
-    const guestCustomer = '0000' || '00000';
-    const isCustomerMember =
-      checkCustomer.cstcode === order.cstcode && order.cstcode !== guestCustomer;
 
-    const totalAmount =
-      ((amount !== null || amount !== undefined) && amount) || parseFloat(order.soamount);
+    const checkCustomerMember = (customerFromOrder: string, customerFromEntity: string) => {
+      const guestCustomer = '0000' || '00000';
+      return customerFromEntity === customerFromOrder && customerFromOrder !== guestCustomer;
+    };
+    const isCustomerMember = checkCustomerMember(order.cstcode, checkCustomer.cstcode);
 
+    const checkAmount = (amount = 0) => {
+      return Math.round(amount);
+    };
+    const totalAmount = checkAmount(amount);
     const discountBill = parseFloat(order.sodisc_bill) || 0.0;
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
     const totalDiscount = discountBill + discountScore;
 
-    const afterDiscountToAmount = totalAmount - totalDiscount;
+    const afterDiscountToAmount = Math.round(totalAmount - totalDiscount);
     const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
     const netAmount = productAmount + taxAmount;
@@ -2964,7 +2951,6 @@ export class OrderSalesService {
 
     // เพิ่มส่วนลด
     const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
-
     const orderUpdated = queryRunner
       ? await queryRunner.manager.save(BlHeaderEntity, paramsToOrderUpdate)
       : await this.myposConnection.manager.save(BlHeaderEntity, paramsToOrderUpdate);
@@ -3256,16 +3242,23 @@ export class OrderSalesService {
     const newSoLineAmount = parseFloat(initialLineAmount);
     const oldTotalAmount = parseFloat(foundOrder.soamount) - parseFloat(foundOrderItem.solineamt);
     const nextTotalAmount = oldTotalAmount + newSoLineAmount;
+    this.logger.debug(
+      `Pre update newSoLineAmount ${newSoLineAmount} oldTotalAmount ${oldTotalAmount} oldSoline ${foundOrderItem.solineamt} nextTotalAmount ${nextTotalAmount}`,
+    );
+    const orderUpdated = await this.updateSummaryAmountToOrder(
+      orderNo,
+      nextTotalAmount,
+      queryRunner,
+    );
 
-    await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
+    return orderUpdated;
+    // const response = await queryRunner.manager.findOne(BlDetailEntity, {
+    //   sono: orderNo,
+    //   iprod: foundOrderItem.iprod,
+    //   soserlno: seqNo,
+    // });
 
-    const response = await queryRunner.manager.findOne(BlDetailEntity, {
-      sono: orderNo,
-      iprod: foundOrderItem.iprod,
-      soserlno: seqNo,
-    });
-
-    return response;
+    // return response;
   }
 
   async reSequenceLineItemProcess(orderNo: string) {
