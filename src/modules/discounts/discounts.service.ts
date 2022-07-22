@@ -59,31 +59,31 @@ export class DiscountsService {
   processDiscountManually() {}
   processDiscountBillPeroid() {}
 
-  // async activeEvent(
-  //   eventType: string,
-  //   data: { customerCode: string; value: string } | undefined,
-  //   queryRunner: QueryRunner,
-  // ) {
-  //   const currentDate = DateHelper.getDateFormat();
+  async activeEvent(
+    eventType: string,
+    data: { customerCode: string; value: string } | undefined,
+    queryRunner: QueryRunner,
+  ) {
+    const currentDate = DateHelper.getDateFormat();
 
-  //   switch (eventType) {
-  //     case 'bill_peroid':
-  //       const eventBillPeroid = await queryRunner.manager.findOne(DiscountBillPeriodEntity, {
-  //         begin_date: LessThanOrEqual(currentDate),
-  //         end_date: MoreThanOrEqual(currentDate),
-  //       });
-  //       if (!eventBillPeroid) return false;
-  //       return true;
-  //     case 'coupon':
-  //       const couponAvailable = await this.customerCouponsService.getCouponAvailable(
-  //         data?.value,
-  //         data?.customerCode,
-  //         queryRunner,
-  //       );
-  //       if (!couponAvailable) return false;
-  //       return true;
-  //     case 'manually':
-  //       return true;
-  //   }
-  // }
+    switch (eventType) {
+      case 'bill_peroid':
+        const eventBillPeroid = await queryRunner.manager.findOne(DiscountBillPeriodEntity, {
+          begin_date: LessThanOrEqual(currentDate),
+          end_date: MoreThanOrEqual(currentDate),
+        });
+        if (!eventBillPeroid) return false;
+        return true;
+      case 'coupon':
+        const couponAvailable = await this.customerCouponsService.getCouponAvailable(
+          data?.value,
+          data?.customerCode,
+          queryRunner,
+        );
+        if (!couponAvailable) return false;
+        return true;
+      case 'manually':
+        return true;
+    }
+  }
 }
