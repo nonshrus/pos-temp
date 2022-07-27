@@ -2917,14 +2917,14 @@ export class OrderSalesService {
     const isCustomerMember = checkCustomerMember(order.cstcode, checkCustomer.cstcode);
 
     const checkAmount = (amount = 0) => {
-      return Math.round(amount);
+      return amount;
     };
     const totalAmount = checkAmount(amount);
     const discountBill = parseFloat(order.sodisc_bill) || 0.0;
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
     const totalDiscount = discountBill + discountScore;
 
-    const afterDiscountToAmount = Math.round(totalAmount - totalDiscount);
+    const afterDiscountToAmount = totalAmount - totalDiscount;
     const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
     const netAmount = productAmount + taxAmount;
