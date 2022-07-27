@@ -437,7 +437,7 @@ export class OrderSalesService {
   }
 
   async createOrder(createSaleOrderDto: CreateSaleOrderDto) {
-    this.logger.log('[service] Create sale order');
+    this.logger.log('Create sale order Process');
     const { username, warehouse_code, pos_no, flag, customer_code, customer_branch_code } =
       createSaleOrderDto;
 
@@ -471,10 +471,10 @@ export class OrderSalesService {
       order.sotowhs = warehouse_code;
       order.soposno = pos_no;
 
-      this.logger.log('new sono ' + order.sono, order);
-
       const createOrderSale = await this.blHeaderRepository.save(order);
-      this.logger.log(`createOrderSale`, { ...createOrderSale });
+
+      this.logger.log('New sono ' + createOrderSale.sono);
+      // this.logger.log(`createOrderSale`, { ...createOrderSale });
       return createOrderSale;
     } catch (error) {
       this.logger.error(error.response);
@@ -584,7 +584,6 @@ export class OrderSalesService {
       const itemAmount =
         parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
 
-      this.logger.log('Before create item of sale order');
       const paramsNewItem: Partial<BlDetailEntity> = {
         iprod: barcode,
         sono: sono,
@@ -769,10 +768,10 @@ export class OrderSalesService {
       );
       const nextTotalAmount = lastTotalAmount + newSoLineAmount;
 
-      this.logger.log(paramsNewItem);
+      // this.logger.log(paramsNewItem);
 
       const resCreateDetail = await queryRunner.manager.insert(BlDetailEntity, paramsNewItem);
-      this.logger.log('After create item of sale order');
+      // this.logger.log('After create item of sale order');
       if (resCreateDetail?.raw?.affectedRows < 1) {
         throw new InternalServerErrorException('something wrong create item detail');
       }
@@ -2917,14 +2916,14 @@ export class OrderSalesService {
     const isCustomerMember = checkCustomerMember(order.cstcode, checkCustomer.cstcode);
 
     const checkAmount = (amount = 0) => {
-      return Math.round(amount);
+      return amount;
     };
     const totalAmount = checkAmount(amount);
     const discountBill = parseFloat(order.sodisc_bill) || 0.0;
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
     const totalDiscount = discountBill + discountScore;
 
-    const afterDiscountToAmount = Math.round(totalAmount - totalDiscount);
+    const afterDiscountToAmount = totalAmount - totalDiscount;
     const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
     const netAmount = productAmount + taxAmount;
@@ -3432,8 +3431,8 @@ export class OrderSalesService {
 
     const oldTotalAmount = parseFloat(foundOrder.soamount) - oldTotalAmountItem;
     const nextTotalAmount = oldTotalAmount + newSoLineAmount;
-    this.logger.debug(`Order ${orderNo} new SoLine Amount ${newSoLineAmount}`);
-    this.logger.debug(
+    this.logger.log(`Order ${orderNo} new SoLine Amount ${newSoLineAmount}`);
+    this.logger.log(
       `Order ${orderNo} old Total Amount ${oldTotalAmount} next Total Amount ${nextTotalAmount}`,
     );
     await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
@@ -3456,6 +3455,10 @@ export class OrderSalesService {
       .where({ sono: orderNo })
       .execute();
 
-    this.logger.log(`Order ${orderNo} changed rework ${remark} ${updated.affected}`);
+    this.logger.log(
+      `Order ${orderNo} changed rework ${remark} ${
+        updated.affected > 0 ? 'Change' : ' Not Change'
+      }`,
+    );
   }
 }

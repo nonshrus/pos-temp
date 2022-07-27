@@ -141,8 +141,8 @@ export default class DateUtils {
     const today = dayjs.utc(dayjs().format('YYYY-MM-DD')).tz(tz);
     const currentDate = dayjs.utc(dayjs(date).format('YYYY-MM-DD')).tz(tz);
     // const fuDate = dayjs(futureDate);
-    Logger.debug(`today ${today}`);
-    Logger.debug(`Current date ${currentDate}`);
+    // Logger.debug(`today ${today}`);
+    // Logger.debug(`Current date ${currentDate}`);
     return today.isSame(currentDate);
   }
 }
