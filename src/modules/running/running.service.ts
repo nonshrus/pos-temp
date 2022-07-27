@@ -1,10 +1,5 @@
-import {
-  Injectable,
-  InternalServerErrorException,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
-import DateUtils from 'src/utils/date';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import DateUtils from '../../utils/date';
 import { Connection, QueryRunner } from 'typeorm';
 import { GetAllRunningQuery } from './dto/get-all-running-query.dto';
 import { GetOneRunningResponse } from './dto/get-one-running-response.dto';
@@ -74,13 +69,7 @@ export class RunningService {
     runningType: string,
     queryRunner?: QueryRunner,
   ): Promise<string> {
-    // if (!warehouseCode) throw new NotFoundException(`warehouse code ${warehouseCode} not found`);
-    // if (!posNo) throw new NotFoundException(`pos no ${posNo} not found`);
-
-    // try {
-    this.logger.log('get running online from db');
     const runningOnline = await this.getOneRunning(warehouseCode, posNo, runningType);
-    this.logger.debug({ ...runningOnline });
 
     if (!runningOnline) {
       const callRunning = await this.callProcedureRunning(warehouseCode, runningType, posNo);
@@ -89,12 +78,12 @@ export class RunningService {
 
     const todayDateTime = DateUtils.getDateTimeNowFormat();
     const lastDateTime = DateUtils.getDateTimeNowFormat(new Date(runningOnline.create_date));
-    this.logger.debug(`Running online todayDateTime ${todayDateTime}`);
-    this.logger.debug(`Running online lastDatetime ${lastDateTime}`);
+    // this.logger.debug(`Running online todayDateTime ${todayDateTime}`);
+    // this.logger.debug(`Running online lastDatetime ${lastDateTime}`);
     const isToday = DateUtils.isToday(runningOnline.create_date);
     // const isDateBefore = DateUtils.isBefore(lastDatetime, todayDateTime);
 
-    this.logger.debug(`Running online isToday ${isToday}`);
+    // this.logger.debug(`Running online isToday ${isToday}`);
 
     // check last datetime
     if (!isToday) {
@@ -104,16 +93,12 @@ export class RunningService {
 
     const callRunning = await this.callProcedureRunning(warehouseCode, runningType, posNo);
 
-    this.logger.log('next running no');
-    this.logger.debug({ ...callRunning[0][0] });
+    const nextSeqNo = callRunning[0][0]['@sdccurrun'];
+    this.logger.log(
+      `Next Run No.${nextSeqNo} Warehouse ${warehouseCode} Pos No. ${posNo} Type ${runningType} `,
+    );
 
-    return callRunning[0][0]['@sdccurrun'];
-    // } catch (error) {
-    //   this.logger.error(error);
-    //   this.logger.error(error.code);
-    //   this.logger.error(error.status);
-    //   throw new InternalServerErrorException(error);
-    // }
+    return nextSeqNo;
   }
 
   async callProcedureRunning(
