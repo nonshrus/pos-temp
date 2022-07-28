@@ -45,8 +45,14 @@ export class DiscountsService {
   }
 
   async getCustomerCouponByNo(couponNo: string) {
-    this.logger.log('getCustomerCouponByNo => ' + couponNo);
     return this.myposConnection.manager.findOne(CustomerCouponEntity, {
+      coupon_no: couponNo,
+    });
+  }
+
+  async getCouponWithCustomer(couponNo: string, customerCode: string) {
+    return this.myposConnection.manager.findOne(CustomerCouponEntity, {
+      customer_code: customerCode,
       coupon_no: couponNo,
     });
   }

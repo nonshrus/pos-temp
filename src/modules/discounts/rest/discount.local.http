@@ -2,3 +2,12 @@
 
 ################################
 GET {{hostname}}/discounts/events
+
+################################
+# Check coupon on customer
+GET {{hostname}}/discounts/coupon/220728155245060/customers/63071
+
+################################
+# Check coupon
+
+GET {{hostname}}/discounts/coupon/220728155245060
