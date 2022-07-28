@@ -1,4 +1,11 @@
-import { Controller, ForbiddenException, Get, Logger, Param } from '@nestjs/common';
+import {
+  Controller,
+  ForbiddenException,
+  Get,
+  Logger,
+  NotFoundException,
+  Param,
+} from '@nestjs/common';
 import { DiscountsService } from './discounts.service';
 
 @Controller('discounts')
@@ -11,7 +18,7 @@ export class DiscountsController {
     @Param('event_type') eventType: string,
     @Param('coupon_no') couponNo: string,
   ) {
-    this.logger.log('event => ' + eventType + ' coupon => ' + couponNo);
+    this.logger.log(`Event => ${eventType}`);
     if (eventType?.trim() === 'coupon') {
       if (couponNo) {
         const coupon = await this.discountsService.getCustomerCouponByNo(couponNo);
@@ -23,6 +30,21 @@ export class DiscountsController {
         };
       }
     }
+  }
+
+  @Get('/coupon/:coupon_no/customers/:customer_code')
+  async getCouponWithCustomer(
+    @Param('customer_code') customerCode: string,
+    @Param('coupon_no') couponNo: string,
+  ) {
+    this.logger.log(`Check coupon ${couponNo} on customer ${customerCode}`);
+    const coupon = await this.discountsService.getCouponWithCustomer(couponNo, customerCode);
+    if (!coupon)
+      throw new NotFoundException(`Not found coupon ${couponNo} on customer ${customerCode}`);
+
+    return {
+      data: coupon,
+    };
   }
 
   @Get('events')
