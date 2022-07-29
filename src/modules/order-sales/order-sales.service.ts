@@ -133,7 +133,7 @@ export class OrderSalesService {
       this.customersService.getOneCustomer(customerCode),
       this.customersService.getOneBranchesWithCustomer(customerCode, customerBranchCode),
     ]);
-    this.logger.log('Get order and items ' + orderNo, { ...order });
+    this.logger.log('Get order and items ' + orderNo);
     const coupon_member = couponMember;
     const customer_branch = customerBranch;
     return { ...order, customer, customer_branch, coupon_member, items: items };
@@ -675,7 +675,7 @@ export class OrderSalesService {
           foundSets[0].setid,
         );
         const barcodes = sets.map((s) => s.setprod);
-        this.logger.log(`barcodes`, { ...barcodes });
+        // this.logger.log(`barcodes`);
         const foundProducts = await queryRunner.manager
           .createQueryBuilder(ItemEntity, 'item')
           .select('item_barcode.parcode', 'parcode')
@@ -694,14 +694,14 @@ export class OrderSalesService {
             iacst: string;
           }>();
 
-        this.logger.log({ ...sets });
-        this.logger.log('products', { ...foundProducts });
+        // this.logger.log({ ...sets });
+        // this.logger.log('products', { ...foundProducts });
 
         const newSets = sets.map((s, nextIndex) => {
           const product = foundProducts.find((p) => p.barcode === s.setprod);
           if (!product) throw new ForbiddenException('Product not found');
-          this.logger.log('set', { ...s });
-          this.logger.log('product', { ...product });
+          // this.logger.log('set', { ...s });
+          // this.logger.log('product', { ...product });
           const price = s.setprice;
           const cost = product.iacst;
           const itemQty = s.setqty;
@@ -813,7 +813,7 @@ export class OrderSalesService {
   }
 
   async updateOrder(orderNo: string, body: UpdateSaleOrderDto) {
-    this.logger.log(`--> Starting process <-- Update Order ${orderNo}`, { ...body });
+    this.logger.log(`--> Starting process <-- Update Order ${orderNo}`);
     const queryRunner = this.myposConnection.createQueryRunner();
 
     try {
@@ -1259,7 +1259,7 @@ export class OrderSalesService {
       throw new ForbiddenException(`Promotion Discount  for ${barcode} not found`);
     }
 
-    this.logger.log({ ...foundProductDiscountSequences });
+    // this.logger.log({ ...foundProductDiscountSequences });
     const maxPrice =
       foundProductDiscountSequences[foundProductDiscountSequences.length - 1].idprice;
 
@@ -1788,7 +1788,7 @@ export class OrderSalesService {
               // this.logger.log(
               //   `Skip Check Only False ${!barcodesSkipTypeS.includes(itemsSameTypes[0].iprod)} `,
               // );
-              this.logger.log(`Skip Check `, { ...barcodesSkipTypeS });
+              // this.logger.log(`Skip Check `, { ...barcodesSkipTypeS });
               // ---> Find seq no  of set item
               let setIndex = 0;
 
@@ -1941,7 +1941,7 @@ export class OrderSalesService {
 
       await Promise.all(summaryQty);
 
-      this.logger.log('to save new item', { ...newItems });
+      // this.logger.log('to save new item', { ...newItems });
 
       await queryRunner.manager.save(BlDetailEntity, newItems);
 
@@ -1991,7 +1991,7 @@ export class OrderSalesService {
   }
 
   async paymentOrder(orderNo: string, paymentOrderDto: PaymentOrderDto) {
-    this.logger.log('--> start process <-- Payment order ' + orderNo, { ...paymentOrderDto });
+    this.logger.log('--> start process <-- Payment order ' + orderNo);
 
     const queryRunner = this.myposConnection.createQueryRunner();
 
@@ -2313,7 +2313,7 @@ export class OrderSalesService {
   }
 
   async discountOrder(orderNo: string, discountOrderDto: DiscountOrderDto) {
-    this.logger.log(`--> Start Process use discount on ${orderNo}`, { ...discountOrderDto });
+    this.logger.log(`--> Start Process use discount on ${orderNo}`);
     // const typeOfDiscounts = ['event', 'manually', 'coupon'];
     const queryRunner = this.myposConnection.createQueryRunner();
     try {
@@ -3341,7 +3341,7 @@ export class OrderSalesService {
       foundSets[0].setid,
     );
 
-    this.logger.log({ ...sets });
+    // this.logger.log({ ...sets });
     let setIndex = 0;
 
     sets.forEach((s, _index) => {
@@ -3412,7 +3412,7 @@ export class OrderSalesService {
         // updateParam.soqty = '0.00';
       }
 
-      this.logger.log(`Update order ${orderNo}/${seqNo}`, { ...updateParam });
+      this.logger.log(`Update order ${orderNo}/${seqNo}`);
 
       await queryRunner.manager.update(
         BlDetailEntity,
