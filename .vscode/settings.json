@@ -1,12 +1,5 @@
 {
-  "editor.tabSize": 2,
-  "eslint.validate": ["typescript", "typescriptreact"],
-  "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": true
-  },
-  "typscript.validate.enable": false,
-  "typscript.format.enable": false,
-  "editor.formatOnSave": true,
-  "debug.node.autoAttach": "on",
-  "debug.openDebug": "neverOpen"
+  // "editor.tabSize": 2,
+  // "editor.formatOnSave": true,
+  // "prettier.printWidth": 100
 }
