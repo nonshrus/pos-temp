@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import configuration from './config/configuration';
@@ -26,6 +26,7 @@ import { CouponsModule } from './modules/coupons/coupons.module';
 import { DiscountsModule } from './modules/discounts/discounts.module';
 import { PricesModule } from './modules/prices/prices.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { LoggerMiddleware } from './middleware/logger.middleware';
 
 @Module({
   imports: [
@@ -67,4 +68,8 @@ import { PaymentsModule } from './modules/payments/payments.module';
     PaymentsModule,
   ],
 })
-export class AppModule {}
+export class AppModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(LoggerMiddleware).forRoutes('*');
+  }
+}

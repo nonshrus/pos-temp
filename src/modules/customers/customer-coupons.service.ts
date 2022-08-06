@@ -270,11 +270,11 @@ export class CustomerCouponsService {
       .getOne();
 
     const canUseDiscountForBill = parseFloat(order.soamount) >= priceCondition;
-    if (!canUseDiscountForBill) {
-      this.logger.log(`Order ${orderNo} can't use discount for bill`);
-    } else {
-      this.logger.log(`Order ${orderNo} can use discount for bill`);
-    }
+    // if (!canUseDiscountForBill) {
+    //   this.logger.log(`Order ${orderNo} can't use discount for bill`);
+    // } else {
+    //   this.logger.log(`Order ${orderNo} can use discount for bill`);
+    // }
 
     return canUseDiscountForBill;
   }
