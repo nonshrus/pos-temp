@@ -2,7 +2,8 @@ stages:
   - build
   - testing
   - development
-  - deploy
+  - deploy_development
+  - deploy_production
 
 variables:
   IMAGE_TAG_TESTING: $CI_REGISTRY_IMAGE:1.0.4
@@ -41,7 +42,7 @@ build_testing:
     name: testing
 
 deploy_testing:
-  stage: deploy
+  stage: deploy_development
   only:
     - testing
   tags:
@@ -110,7 +111,7 @@ build:
 #     name: development
 
 deploy_production:
-  stage: deploy
+  stage: deploy_production
   only:
     - production
     - testing
