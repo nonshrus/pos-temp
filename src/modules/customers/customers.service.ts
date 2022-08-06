@@ -731,11 +731,11 @@ export class CustomersService {
     const guestCustomer = '0000' || '00000';
     const isGuestCustomer = customerCode === guestCustomer;
     if (isGuestCustomer) {
-      this.logger.log(`Customer ${customerCode} Is Guest`);
+      // this.logger.log(`Customer ${customerCode} Is Guest`);
       return false;
     }
     const isCustomerMember = !isGuestCustomer && customerCode === checkCustomer.cstcode.trim();
-    this.logger.log(`Customer ${customerCode} Is Member`);
+    // this.logger.log(`Customer ${customerCode} Is Member`);
     return isCustomerMember;
   }
   async isCustomerEmployee(customerCode: string, queryRunner?: QueryRunner): Promise<boolean> {
