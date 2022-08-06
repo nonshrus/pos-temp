@@ -33,14 +33,12 @@ lerna-debug.log*
 !.vscode/launch.json
 !.vscode/extensions.json
 
-
 # Environment
 
 .env
 .env.*
 !.env.production
 !.env.example
-
 
 # Init ignore
 src/*
@@ -50,5 +48,6 @@ src/*
 !src/utils
 !src/helpers
 !src/common
+!src/middleware
 
 restapi
