@@ -21,12 +21,12 @@ export class LoggerMiddleware implements NestMiddleware {
         return;
       }
 
-      if (statusCode >= 204 && statusCode < 400) {
-        this.logger.warn(
-          `${method} ${originalUrl} ${statusCode} ${contentLength} - ${userAgent} ${ip} ${payload}`,
-        );
-        return;
-      }
+      // if (statusCode >= 204 && statusCode < 400) {
+      //   this.logger.warn(
+      //     `${method} ${originalUrl} ${statusCode} ${contentLength} - ${userAgent} ${ip} ${payload}`,
+      //   );
+      //   return;
+      // }
 
       this.logger.log(
         `${method} ${originalUrl} ${statusCode} ${contentLength} - ${userAgent} ${ip}`,
