@@ -64,7 +64,7 @@ export class OrderSalesHistoryService {
   }
 
   async getOrder(orderNo: string, queryRunner?: QueryRunner) {
-    this.logger.log(`Get order ${orderNo}`);
+    // this.logger.log(`Get order ${orderNo}`);
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const order = await queryBuilder.findOne(BlHeaderEntity, { where: { sono: orderNo } });
 
@@ -88,7 +88,7 @@ export class OrderSalesHistoryService {
       this.customersService.getOneBranchesWithCustomer(order.cstcode, order.cstbcode),
     ]);
 
-    this.logger.log('Get order and items ' + orderNo, { ...order });
+    // this.logger.log('Get order and items ' + orderNo, { ...order });
     const coupon_member = couponMember;
     const customer_branch = customerBranch;
     return { ...order, customer, customer_branch, coupon_member, items: items };

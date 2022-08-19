@@ -131,7 +131,7 @@ export class OrderSalesService {
       this.customersService.getOneCustomer(customerCode),
       this.customersService.getOneBranchesWithCustomer(customerCode, customerBranchCode),
     ]);
-    this.logger.log('Get order and items ' + orderNo);
+    // this.logger.log('Get order and items ' + orderNo);
     const coupon_member = couponMember;
     const customer_branch = customerBranch;
     return { ...order, customer, customer_branch, coupon_member, items: items };
@@ -158,7 +158,7 @@ export class OrderSalesService {
       }),
     );
 
-    this.logger.log('Get order items ' + orderNo);
+    // this.logger.log('Get order items ' + orderNo);
 
     return itemHasProduct;
   }
@@ -261,36 +261,26 @@ export class OrderSalesService {
     warehouseCode: string,
     queryRunner?: QueryRunner,
   ) {
-    const isPromotionActive = queryRunner
-      ? await queryRunner.manager.findOne(PromotionDateEntityV2, {
-          where: { warehouse_code: warehouseCode },
-        })
-      : await this.myposConnection.manager.findOne(PromotionDateEntityV2, {
-          where: { warehouse_code: warehouseCode },
-        });
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const isPromotionActive = await queryBuilder.findOne(PromotionDateEntityV2, {
+      where: { warehouse_code: warehouseCode },
+    });
 
-    this.logger.log(
-      `Check Product ${barcode} is Promotion for member ${
-        isPromotionActive ? 'Promotion' : ' Not Promotion'
-      }`,
-    );
+    // this.logger.log(
+    //   `Check Product ${barcode} is Promotion for member ${
+    //     isPromotionActive ? 'Promotion' : ' Not Promotion'
+    //   }`,
+    // );
     if (!isPromotionActive) {
       return;
     }
 
-    const productOnlyMember = queryRunner
-      ? await queryRunner.manager.findOne(ItemMember, {
-          where: {
-            member_warehouse: warehouseCode,
-            member_barcode: barcode,
-          },
-        })
-      : await this.myposConnection.manager.findOne(ItemMember, {
-          where: {
-            member_warehouse: warehouseCode,
-            member_barcode: barcode,
-          },
-        });
+    const productOnlyMember = await queryBuilder.findOne(ItemMember, {
+      where: {
+        member_warehouse: warehouseCode,
+        member_barcode: barcode,
+      },
+    });
 
     return productOnlyMember;
   }
@@ -2000,15 +1990,16 @@ export class OrderSalesService {
         paymentOrderDto.score_discount,
         queryRunner,
       );
-      // re-balance sonetamt before payment
+
+      // ? re-balance sonetamt before payment
       await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
       await this.paymentsService.payment(orderNo, paymentOrderDto, queryRunner);
 
-      // re-balance sonetamt_transfer before new score
+      // ? re-balance sonetamt_transfer before new score
       await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
       await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
 
-      // re-balance sonetamt before end process
+      // ? re-balance sonetamt before end process
       await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
 
       await this.updateTotalSummaryToOrder(orderNo, queryRunner);
