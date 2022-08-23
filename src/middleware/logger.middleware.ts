@@ -9,7 +9,7 @@ export class LoggerMiddleware implements NestMiddleware {
   use(req: Request, res: Response, next: NextFunction): void {
     const { ip, method, originalUrl } = req;
     const userAgent = req.get('user-agent') || '';
-    const geoFromIp = geoip.lookup(ip.toString()) || '';
+    const geoFromIp = JSON.stringify(geoip.lookup(ip.toString())) || '';
     res.on('finish', () => {
       const { statusCode } = res;
       const contentLength = res.get('content-length') || 0;
@@ -22,12 +22,6 @@ export class LoggerMiddleware implements NestMiddleware {
         return;
       }
 
-      // if (statusCode >= 204 && statusCode < 400) {
-      //   this.logger.warn(
-      //     `${method} ${originalUrl} ${statusCode} ${contentLength} - ${userAgent} ${ip} ${payload}`,
-      //   );
-      //   return;
-      // }
       this.logger.log(
         `${method} ${originalUrl} ${statusCode} ${contentLength} - ${userAgent} ${ip} ${geoFromIp}`,
       );
