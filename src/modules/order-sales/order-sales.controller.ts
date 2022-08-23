@@ -196,6 +196,20 @@ export class OrderSalesController {
     };
   }
 
+  // TODO : next version createOrderItem to addOrderItem
+  // @Post('/:order_no/items')
+  // @UsePipes(new ValidationPipe({ transform: true }))
+  // async addOrderItem(
+  //   @Body() createSaleOrderItemDto: CreateSaleOrderItemDto,
+  //   @Param('order_no') orderNo: string,
+  // ) {
+  //   const item = await this.orderSaleService.createOrderItem(orderNo, createSaleOrderItemDto);
+  //   return {
+  //     message: 'Create item of sale order successfully',
+  //     data: item,
+  //   };
+  // }
+
   @Post('/:order_no/summary')
   @UsePipes(new ValidationPipe({ transform: true }))
   async summaryOrder(@Param('order_no') orderNo: string) {

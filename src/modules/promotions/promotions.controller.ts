@@ -1,6 +1,5 @@
-import { BadRequestException, Controller, Get, Logger, Param, Query } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Logger, Param } from '@nestjs/common';
 import { NumberHelper } from 'src/helpers/number.helper';
-import { LessThan } from 'typeorm';
 import { PromotionsService } from './promotions.service';
 
 @Controller('promotions')

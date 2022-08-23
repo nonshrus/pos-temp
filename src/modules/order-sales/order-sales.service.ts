@@ -507,11 +507,14 @@ export class OrderSalesService {
         where: { sono: orderNo },
       });
 
+      // TODO: create function
       const queryProduct = queryRunner.manager
         .createQueryBuilder(ItemEntity, 'item')
         .select(['iprod', 'untcode', 'ipunit3', 'iacst'])
         .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
         .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
+        .andWhere('item_barcode.baractive = :active', { active: 'Y' })
+        .andWhere('item.iactive = :active', { active: 'Y' })
         .getRawOne();
 
       const [foundOrder, orderSaleDetails, product] = await Promise.all([
