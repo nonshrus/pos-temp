@@ -252,7 +252,7 @@ export class OrderSalesController {
     const order = await this.orderSaleService.completedOrder(orderNo);
 
     return {
-      message: 'Payment order completed',
+      message: 'Complete order completed',
       data: order,
     };
   }
@@ -263,7 +263,7 @@ export class OrderSalesController {
     const order = await this.orderSaleService.completedOrder(orderNo);
 
     return {
-      message: 'complete order completed',
+      message: 'Complete order completed',
       data: order,
     };
   }

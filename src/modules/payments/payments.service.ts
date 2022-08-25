@@ -11,21 +11,15 @@ export class PaymentsService {
   constructor(private readonly myposConnection: Connection) {}
 
   async payment(orderNo: string, paymentOrderDto: PaymentOrderDto, queryRunner?: QueryRunner) {
-    const foundOrder = queryRunner
-      ? await queryRunner.manager.findOne(
-          BlHeaderEntity,
-          { sono: orderNo },
-          {
-            select: ['sonetamt', 'sonetamt_credit', 'sonetamt_transfer', 'socashrec', 'socashret'],
-          },
-        )
-      : await this.myposConnection.manager.findOne(
-          BlHeaderEntity,
-          { sono: orderNo },
-          {
-            select: ['sonetamt', 'sonetamt_credit', 'sonetamt_transfer', 'socashrec', 'socashret'],
-          },
-        );
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const foundOrder = await queryBuilder.findOne(
+      BlHeaderEntity,
+      { sono: orderNo },
+      {
+        select: ['sonetamt', 'sonetamt_credit', 'sonetamt_transfer', 'socashrec', 'socashret'],
+      },
+    );
+
     const { amount_credit, amount_transfer, cash_received } = paymentOrderDto;
     const { sonetamt, socashret, socashrec } = foundOrder;
 
@@ -37,9 +31,10 @@ export class PaymentsService {
     const isTransfer = parseFloat(amountTransfer) > 0;
     const isCashCredit = parseFloat(amountCredit) > 0;
 
-    if (parseFloat(amountTransfer) >= parseFloat(sonetamt) && isCashReceived) {
-      throw new ForbiddenException(`Order ${orderNo} cash can't received `);
-    }
+    // FIXME: not use
+    // if (parseFloat(amountTransfer) >= parseFloat(sonetamt) && isCashReceived) {
+    //   throw new ForbiddenException(`Order ${orderNo} cash can't received `);
+    // }
 
     const amountTotal =
       parseFloat(amountCredit) + parseFloat(amountTransfer) + parseFloat(cashReceived);
