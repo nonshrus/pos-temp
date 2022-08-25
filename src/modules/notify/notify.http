@@ -1,0 +1,7 @@
+@hostname=http://localhost:10117
+
+### send
+POST {{hostname}}/notify
+Content-Type:  application/json
+
+{}
