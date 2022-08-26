@@ -16,6 +16,8 @@ import { VatService } from './vat.service';
 import { DiscountBillsService } from './discount-bills.service';
 import { ConfigurationModule } from '../configuration/configuration.module';
 import { PaymentsModule } from '../payments/payments.module';
+import { NotifyModule } from '../notify/notify.module';
+import { SaleCheckingService } from './sale-checking.service';
 
 @Module({
   imports: [
@@ -29,9 +31,16 @@ import { PaymentsModule } from '../payments/payments.module';
     ItemsModule,
     ConfigurationModule,
     PaymentsModule,
+    NotifyModule,
   ],
   controllers: [OrderSalesController],
-  providers: [OrderSalesService, VatService, OrderSalesHistoryService, DiscountBillsService],
+  providers: [
+    OrderSalesService,
+    VatService,
+    OrderSalesHistoryService,
+    DiscountBillsService,
+    SaleCheckingService,
+  ],
   exports: [OrderSalesService, VatService],
 })
 export class OrderSalesModule {}

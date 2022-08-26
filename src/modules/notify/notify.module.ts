@@ -7,5 +7,6 @@ import { NotifyService } from './notify.service';
   imports: [HttpModule],
   controllers: [NotifyController],
   providers: [NotifyService],
+  exports: [NotifyService],
 })
 export class NotifyModule {}
