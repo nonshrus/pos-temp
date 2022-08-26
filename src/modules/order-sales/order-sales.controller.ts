@@ -246,6 +246,7 @@ export class OrderSalesController {
     };
   }
 
+  // TODO: not use paymentOrder should be completedOrder
   @Post('/:order_no/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
   async paymentOrder(@Param('order_no') orderNo: string) {

@@ -46,6 +46,7 @@ import { DiscountBillsService } from './discount-bills.service';
 import { CustomerScoresService } from '../customers/customer-scores.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PaymentOrderDto } from '../payments/dto';
+import { SaleCheckingService } from './sale-checking.service';
 
 @Injectable()
 export class OrderSalesService {
@@ -66,6 +67,7 @@ export class OrderSalesService {
     private readonly customerCouponsService: CustomerCouponsService,
     private readonly paymentsService: PaymentsService,
     private readonly discountBillsService: DiscountBillsService,
+    private readonly saleCheckingService: SaleCheckingService,
   ) {}
 
   async getAllOrders(page = 1, pageSize = 20) {
@@ -1984,6 +1986,8 @@ export class OrderSalesService {
       }
 
       await this.checkOrderCompleted(foundOrder.sono);
+
+      this.saleCheckingService.checkPaymentPayload(foundOrder, paymentOrderDto);
 
       const customerCode = foundOrder.cstcode;
 
