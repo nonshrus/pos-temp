@@ -31,7 +31,7 @@ export class SaleCheckingService {
     const credit = parseFloat(amount_credit);
     const scoreDiscount = parseFloat(score_discount);
 
-    const isZeroPay = cash === 0 || transfer === 0 || credit === 0;
+    const isZeroPay = cash === 0 && transfer === 0 && credit === 0;
 
     if (!isZeroPay) return false;
 
