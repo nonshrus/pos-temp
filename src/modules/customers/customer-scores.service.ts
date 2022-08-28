@@ -27,17 +27,12 @@ export class CustomerScoresService {
     scoreDiscount = '0.00',
     queryRunner?: QueryRunner,
   ): Promise<ResponseCustomerScores> {
-    const foundOrder = queryRunner
-      ? await queryRunner.manager.findOne(
-          BlHeaderEntity,
-          { sono: orderNo },
-          { select: ['score_blf'] },
-        )
-      : await this.myposConnection.manager.findOne(
-          BlHeaderEntity,
-          { sono: orderNo },
-          { select: ['score_blf'] },
-        );
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const foundOrder = await queryBuilder.findOne(
+      BlHeaderEntity,
+      { sono: orderNo },
+      { select: ['score_blf'] },
+    );
 
     if (foundOrder.score_blf == undefined) {
       this.logger.error(`Not found score balance`);
@@ -62,28 +57,24 @@ export class CustomerScoresService {
     this.logger.log(
       `score use => ${scoreUse}, max score => ${maxScore}, score per exchange => ${scorePerExchange}`,
     );
-    if (scoreUse > maxScore) {
-      throw new ForbiddenException(`Score over ${scoreUse} max score ${maxScore}`);
-    }
+    // ! Passing max score
+    // if (scoreUse > maxScore) {
+    //   throw new ForbiddenException(`Score over ${scoreUse} max score ${maxScore}`);
+    // }
 
     const updateScoreParam: Partial<BlHeaderEntity> = {
       score_use: scoreUse,
       sodisc_score: _scoreDiscount >= 0 ? NumberHelper.numberFormat2digit(_scoreDiscount) : '0.00',
     };
 
-    queryRunner
-      ? await queryRunner.manager.update(
-          BlHeaderEntity,
-          {
-            sono: orderNo,
-          },
-          updateScoreParam,
-        )
-      : await this.myposConnection.manager.update(
-          BlHeaderEntity,
-          { sono: orderNo },
-          updateScoreParam,
-        );
+    await queryBuilder.update(
+      BlHeaderEntity,
+      {
+        sono: orderNo,
+      },
+      updateScoreParam,
+    );
+
     return updateScoreParam;
   }
 

@@ -44,6 +44,8 @@ export class OrderSalesController {
     const _page = page || 1,
       _pageSize = pageSize || 10;
 
+    this.logger.log(`Get list orders page ${_page} page size ${_pageSize}`);
+
     const [order, count] = await Promise.all([
       this.orderSaleService.getAllOrders(_page || 1, _pageSize || 10),
       this.orderSaleService.countAllOrders(),
@@ -74,6 +76,7 @@ export class OrderSalesController {
   ) {
     const _page = page || 1,
       _pageSize = pageSize || 10;
+
     const filters = {
       warehouse_code: warehouseCode,
       username: username,
@@ -193,6 +196,20 @@ export class OrderSalesController {
     };
   }
 
+  // TODO : next version createOrderItem to addOrderItem
+  // @Post('/:order_no/items')
+  // @UsePipes(new ValidationPipe({ transform: true }))
+  // async addOrderItem(
+  //   @Body() createSaleOrderItemDto: CreateSaleOrderItemDto,
+  //   @Param('order_no') orderNo: string,
+  // ) {
+  //   const item = await this.orderSaleService.createOrderItem(orderNo, createSaleOrderItemDto);
+  //   return {
+  //     message: 'Create item of sale order successfully',
+  //     data: item,
+  //   };
+  // }
+
   @Post('/:order_no/summary')
   @UsePipes(new ValidationPipe({ transform: true }))
   async summaryOrder(@Param('order_no') orderNo: string) {
@@ -229,13 +246,14 @@ export class OrderSalesController {
     };
   }
 
+  // TODO: not use paymentOrder should be completedOrder
   @Post('/:order_no/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
   async paymentOrder(@Param('order_no') orderNo: string) {
     const order = await this.orderSaleService.completedOrder(orderNo);
 
     return {
-      message: 'Payment order completed',
+      message: 'Complete order completed',
       data: order,
     };
   }
@@ -246,7 +264,7 @@ export class OrderSalesController {
     const order = await this.orderSaleService.completedOrder(orderNo);
 
     return {
-      message: 'complete order completed',
+      message: 'Complete order completed',
       data: order,
     };
   }
