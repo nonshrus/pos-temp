@@ -765,7 +765,7 @@ export class OrderReturnsService {
     return Math.round(lineAmount);
   }
 
-  sumReturnDiscountByOrder(order: BlHeaderEntity, returnAmount: number) {
+  sumReturnDiscountByOrder(order: Partial<BlHeaderEntity>, returnAmount: number) {
     const discount = (parseFloat(order.sodisc) / parseFloat(order.soamount)) * returnAmount;
     return Math.round(discount);
   }

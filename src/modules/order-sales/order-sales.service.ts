@@ -2195,7 +2195,8 @@ export class OrderSalesService {
       const rtsoamount_org = parseFloat(foundOrder.soamount);
       // E
       //-- ภาษีมูลค่าเพิ่ม VAT (E = (7.00 * C)/107.00))
-      const rttax = NumberHelper.numberFormat2digit(Math.round((7.0 * rtafterdisc) / 107.0));
+      const rttax =
+        NumberHelper.numberFormat2digit(Math.round((7.0 * rtafterdisc) / 107.0)) || '0.0';
       // F
       //-- ผลต่าง (มูลค่าสินค้า) (F = C - E)
       const rtprodamt = Math.round(rtafterdisc - parseFloat(rttax));
@@ -2212,16 +2213,15 @@ export class OrderSalesService {
         return sum + cost;
       }, 0.0);
 
-      createOrderReturn.rtamount = NumberHelper.numberFormat2digit(rtamount);
-      createOrderReturn.rtdisc = NumberHelper.numberFormat2digit(rtdisc);
-      createOrderReturn.rtafterdisc = NumberHelper.numberFormat2digit(rtafterdisc);
-      createOrderReturn.rtsoamount_org = NumberHelper.numberFormat2digit(rtsoamount_org);
-      createOrderReturn.rtsoamount_act = NumberHelper.numberFormat2digit(rtsoamount_act);
-      createOrderReturn.rtprodamt = NumberHelper.numberFormat2digit(rtprodamt);
-      createOrderReturn.rttax = NumberHelper.numberFormat2digit(parseFloat(rttax));
-      createOrderReturn.rtnetamt = NumberHelper.numberFormat2digit(rtnetamt);
-      createOrderReturn.rttotcost = NumberHelper.numberFormat2digit(rttotcost);
-
+      createOrderReturn.rtamount = NumberHelper.numberFormat2digit(rtamount) || '0.0';
+      createOrderReturn.rtdisc = NumberHelper.numberFormat2digit(rtdisc) || '0.0';
+      createOrderReturn.rtafterdisc = NumberHelper.numberFormat2digit(rtafterdisc) || '0.0';
+      createOrderReturn.rtsoamount_org = NumberHelper.numberFormat2digit(rtsoamount_org) || '0.0';
+      createOrderReturn.rtsoamount_act = NumberHelper.numberFormat2digit(rtsoamount_act) || '0.0';
+      createOrderReturn.rtprodamt = NumberHelper.numberFormat2digit(rtprodamt) || '0.0';
+      createOrderReturn.rttax = NumberHelper.numberFormat2digit(parseFloat(rttax)) || '0.0';
+      createOrderReturn.rtnetamt = NumberHelper.numberFormat2digit(rtnetamt) || '0.0';
+      createOrderReturn.rttotcost = NumberHelper.numberFormat2digit(rttotcost) || '0.0';
       const newOrderReturn = await queryRunner.manager.save(RtHeaderEntity, createOrderReturn);
 
       // initial detail
