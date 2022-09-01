@@ -66,7 +66,7 @@ import { TrainingModule } from './modules/training/training.module';
     DiscountsModule,
     PricesModule,
     PaymentsModule,
-    TrainingModule
+    TrainingModule,
   ],
 })
-export class AppModule { }
+export class AppModule {}
