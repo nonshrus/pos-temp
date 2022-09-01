@@ -1059,3 +1059,23 @@ GET {{hostname}}/running/new?warehouse_code=013&pos_no=1&running_type=BL
 GET {{hostname}}/running/new?warehouse_code=013&pos_no=1&running_type=RT
 ### get running no bi
 GET {{hostname}}/running/new?warehouse_code=013&pos_no=1&running_type=BI
+
+#######################################################################################
+############################### Trining  Service   ################################
+#######################################################################################
+### restart by warehouse code
+DELETE  {{hostname}}/training/1130193
+Content-Type:  application/json
+
+{
+    // หมายเหตุ
+    "biremark": "หมายเหตุ",
+    // รหัสพนังานที่ทำรายการ
+    "biuname": "99101"
+    // รหัสสมาชิก
+    # "cstcode": "0000",
+    // รหัสสาขาสมาชิก
+    # "cstbcode": "000000",
+    // สถานะรายการ
+    # "bistatus": "C"
+}
