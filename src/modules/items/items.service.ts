@@ -165,6 +165,7 @@ export class ItemsService {
     const search = await this.itemBarcodeRepository
       .createQueryBuilder('item_barcode')
       .select('item_barcode.barcode')
+      .addSelect('item_barcode.parcode')
       .addSelect('item', 'item')
       .leftJoin('item_barcode.item', 'item', 'item_barcode.parcode = item.iprod')
       .leftJoinAndSelect('item.unit', 'unit')
@@ -242,7 +243,7 @@ export class ItemsService {
   async searchMultiItemByBarcodeOrName(
     barcode: string,
     productName: string,
-    option: BaseOptionParam = { take: 10 },
+    option: BaseOptionParam = { offset: 0, limit: 10 },
   ): Promise<any> {
     // this.logger.log('search name ' + barcode);
     const search = await this.itemBarcodeRepository
@@ -263,14 +264,15 @@ export class ItemsService {
         product_name: '%' + productName + '%',
       })
       .addOrderBy('item.idesc', 'ASC')
-      .take(option.take)
+      .limit(option.limit)
+      .offset(option.offset)
       .getMany();
     return search;
   }
 
   async searchMultiItemByBarcode(
     barcode: string,
-    option: BaseOptionParam = { take: 10 },
+    option: BaseOptionParam = { limit: 10, offset: 0 },
   ): Promise<any> {
     this.logger.log('search name ' + barcode);
     const search = await this.itemBarcodeRepository
@@ -290,14 +292,15 @@ export class ItemsService {
         barcode: '%' + barcode + '%',
       })
       .addOrderBy('item.idesc', 'ASC')
-      .take(option.take)
+      .limit(option.limit)
+      .offset(option.offset)
       .getMany();
     return search;
   }
 
   async searchMultiItemByProductName(
     productName: string,
-    option: BaseOptionParam = { take: 10 },
+    option: BaseOptionParam = { limit: 10, offset: 0 },
   ): Promise<any> {
     this.logger.log('search name ' + productName);
     const search = await this.itemBarcodeRepository
@@ -318,14 +321,15 @@ export class ItemsService {
       })
       .groupBy('item_barcode.parcode')
       .addOrderBy('item.idesc', 'ASC')
-      .take(option.take)
+      .limit(option.limit)
+      .offset(option.offset)
       .getMany();
     return search;
   }
 
   async searchItem(
     searchQuery: string,
-    option: BaseOptionParam = { take: 10, skip: 0 },
+    option: BaseOptionParam = { limit: 10, offset: 0 },
   ): Promise<any> {
     this.logger.log('search search query ' + searchQuery);
     const search = await this.itemRepository
@@ -339,8 +343,8 @@ export class ItemsService {
         iactive: 'Y',
       })
 
-      .take(option.take)
-      .skip(option.skip)
+      .limit(option.limit)
+      .offset(option.offset)
       .getMany();
     return search;
   }

@@ -22,7 +22,8 @@ export class PromotionsService {
   async getItemByBarcode(barcode: string) {
     const currentItem = await this.itemsService.getItemByBarcode(barcode);
     if (currentItem) {
-      return currentItem.item;
+      const { item, barcode, parcode } = currentItem;
+      return { barcode, parcode, ...item };
     }
     return null;
   }
@@ -51,7 +52,7 @@ export class PromotionsService {
   }
 
   async getDatePromotionInWarehouse(warehouseCode: string) {
-    return await this.promotionDateRepository
+    return this.promotionDateRepository
       .createQueryBuilder('item')
       .where('item.pdwhs = :pdwhs', { pdwhs: warehouseCode })
       .andWhere('DATE(item.pdfdate) <= DATE(:datenow)', {
@@ -66,6 +67,13 @@ export class PromotionsService {
       .andWhere('TIME(item.pdttime) >= TIME(:datenow)', {
         datenow: getDateTimeTZAsiaBangkok(),
       })
+      .getOne();
+  }
+
+  async getConfigPromotion(warehouseCode: string) {
+    return this.promotionDateRepository
+      .createQueryBuilder('item')
+      .where('item.pdwhs = :pdwhs', { pdwhs: warehouseCode })
       .getOne();
   }
 }

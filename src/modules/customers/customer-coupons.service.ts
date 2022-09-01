@@ -24,11 +24,15 @@ export class CustomerCouponsService {
     private readonly couponRateRepository: Repository<CouponRateEntity>,
     private readonly configurationService: ConfigurationService,
   ) {}
-  async getCountConfigActive() {
+
+  async getConfigActive() {
+    // 2022-07-02 = 2022-07-01
     return this.couponConfigRepository.findOne({
+      begin_date: LessThanOrEqual(DateHelper.getDateFormat()),
       end_create_date: MoreThanOrEqual(DateHelper.getDateFormat()),
     });
   }
+
   async getConfigMinBuy() {
     const minBuy = await this.myposConnection.manager
       .createQueryBuilder<{ min_buy: string }>(CouponConfigEntity, 'cc')
@@ -125,7 +129,7 @@ export class CustomerCouponsService {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const saleAmount = await this.getSaleAmountOrder(orderNo, queryRunner);
     const [couponConfig, couponRate, isCustomerMember] = await Promise.all([
-      this.getCountConfigActive(),
+      this.getConfigActive(),
       // SELECT * FROM coupon WHERE  cpfamt <= '200.00' AND cptamt >= '200.00';
       this.getDiscountRate(parseFloat(saleAmount)),
       this.customersService.isCustomerMember(customerCode, queryRunner),
@@ -272,10 +276,16 @@ export class CustomerCouponsService {
     return this.canUseDiscountForBill(orderNo, queryRunner);
   }
 
-  canCreateNewCoupon(order: BlHeaderEntity) {
+  async canCreateNewCoupon(order: BlHeaderEntity) {
     const hasDiscountBill = parseFloat(order.sodisc_bill) > 0;
     const hasDiscountScore = parseFloat(order.sodisc_score) > 0;
     const hasDiscount = parseFloat(order.sodisc) > 0;
+    const couponConfig = await this.getConfigActive();
+
+    if (!couponConfig) {
+      this.logger.warn(`Coupon can't create new coupon `);
+      return false;
+    }
 
     const canCreate = !hasDiscount;
     return canCreate;

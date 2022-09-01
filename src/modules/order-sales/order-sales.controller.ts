@@ -129,14 +129,14 @@ export class OrderSalesController {
   async getOrderCoupon(@Param('order_no') orderNo: string, @Param('status') status: string) {
     if (status === 'used') {
       const coupon = await this.customerCouponsService.getOrderCouponUsed(orderNo);
-      if (!coupon) throw new NotFoundException(`Order ${orderNo} coupon status used not found`);
-      return { data: coupon };
+      // if (!coupon) throw new NotFoundException(`Order ${orderNo} coupon status used not found`);
+      return { data: coupon || null };
     }
 
     if (status === 'issued') {
       const coupon = await this.customerCouponsService.getOrderCouponIssued(orderNo);
-      if (!coupon) throw new NotFoundException(`Order ${orderNo} coupon status issued not found`);
-      return { data: coupon };
+      // if (!coupon) throw new NotFoundException(`Order ${orderNo} coupon status issued not found`);
+      return { data: coupon || null };
     }
 
     throw new NotFoundException(
@@ -157,7 +157,7 @@ export class OrderSalesController {
     ]);
     const coupon_member_used = orderCouponUsed;
     const response = {
-      data: { ...order, coupon_member_used },
+      data: { ...order, coupon_member_used: orderCouponUsed },
     };
     return response;
   }
@@ -188,7 +188,18 @@ export class OrderSalesController {
   @Post('/:order_no/summary')
   @UsePipes(new ValidationPipe({ transform: true }))
   async summaryOrder(@Param('order_no') orderNo: string) {
-    const order = await this.orderSaleService.summaryOrder(orderNo);
+    const order = await this.orderSaleService.summaryOrderV2(orderNo);
+
+    return {
+      message: 'Summary order completed',
+      data: order,
+    };
+  }
+
+  @Post('/:order_no/summary/v2')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async summaryOrderV2(@Param('order_no') orderNo: string) {
+    const order = await this.orderSaleService.summaryOrderV2(orderNo);
 
     return {
       message: 'Summary order completed',
@@ -239,7 +250,7 @@ export class OrderSalesController {
     const order = await this.orderSaleService.returnOrder(orderNo, createReturnDto);
 
     return {
-      message: 'Return order completed',
+      message: 'create new return order successfully',
       data: order,
     };
   }

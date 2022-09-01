@@ -7,7 +7,7 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 @Entity('pro_date')
 export class PromotionDateEntity {
-  @PrimaryColumn()
+  @PrimaryColumn({ type: 'varchar', length: 4 })
   pdwhs: string; //		varchar (4)	not  null,		-- [PK] รหัสคลัง
   @Column({ type: 'date' })
   pdfdate: string; //		date		null,		-- วันที่เริ่มจัด Promotion
