@@ -28,6 +28,7 @@ import { PricesModule } from './modules/prices/prices.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { LoggerMiddleware } from './middleware/logger.middleware';
 import { NotifyModule } from './modules/notify/notify.module';
+import { TrainingModule } from './modules/training/training.module';
 
 @Module({
   imports: [
@@ -68,6 +69,7 @@ import { NotifyModule } from './modules/notify/notify.module';
     PricesModule,
     PaymentsModule,
     NotifyModule,
+    TrainingModule,
   ],
 })
 export class AppModule {
