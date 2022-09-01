@@ -5,7 +5,7 @@ import { TrainingService } from './training.service';
 export class TrainingController {
   private logger = new Logger(TrainingController.name);
 
-  constructor(private trainingService: TrainingService) {}
+  constructor(private trainingService: TrainingService) { }
 
   @Delete('/')
   async restartTrainingDataBywarehouseCode(@Body() body: { warehouse_code?: string }) {
@@ -25,6 +25,10 @@ export class TrainingController {
         this.trainingService.deleteBlByWarehousrCode(warehouseCode),
         this.trainingService.deleteRtByWarehousrCode(warehouseCode),
         this.trainingService.deleteBiByWarehousrCode(warehouseCode),
+        this.trainingService.deleteWhsddByWarehousrCode(warehouseCode),
+        this.trainingService.deleteWhsddccfdByWarehousrCode(warehouseCode),
+        this.trainingService.deleteWhsddccfhByWarehousrCode(warehouseCode),
+        this.trainingService.deleteWhsddshsryByWarehousrCode(warehouseCode),
         this.trainingService.deleteRunningOnlineByWarehousrCode(warehouseCode),
         this.trainingService.updateCreditByWarehouseCode(warehouseCode),
       ]);
