@@ -1,57 +1,31 @@
-import { Body, NotFoundException, Param, Patch, Post, Put } from '@nestjs/common';
+import { Body, ConflictException, NotFoundException, Param, Patch, Post, Put } from '@nestjs/common';
 import { BadRequestException } from '@nestjs/common';
-import { Controller, Get, Logger, Query } from '@nestjs/common';
-import { WarehousesService } from './warehouses.service';
+import { Controller, Get, Logger, Query, Delete } from '@nestjs/common';
+import { TrainingService } from './training.service';
 
-@Controller('warehouses')
-export class WarehousesController {
-  private logger = new Logger(WarehousesController.name);
+@Controller('training')
+export class TrainingController {
+  private logger = new Logger(TrainingController.name);
 
-  constructor(private warehousesService: WarehousesService) {}
+  constructor(private trainingService: TrainingService) { }
 
-  @Get('/')
-  async getAllWarehouses() {
-    this.logger.log('get all warehouse 100 item');
-    const countAllWarehouse = await this.warehousesService.countAllWarehouses();
-    const [allWarehouses] = await Promise.all([
-      this.warehousesService.getAllWarehouses({ take: countAllWarehouse }),
+  @Delete('/')
+  async restartTrainingDataBywarehouseCode(@Body() body: any) {
+    if (body.warehouseCode != '991' ||
+      body.warehouseCode != '992' ||
+      body.warehouseCode != '993' ||
+      body.warehouseCode != '994' ||
+      body.warehouseCode != '995') {
+      throw new ConflictException("can't restart other trining branch");
+    }
+    return await Promise.all([
+      this.trainingService.deleteBlByWarehousrCode(body.warehouseCode),
+      this.trainingService.deleteRtByWarehousrCode(body.warehouseCode),
+      this.trainingService.deleteBiByWarehousrCode(body.warehouseCode),
+      this.trainingService.deleteRunningOnlineByWarehousrCode(body.warehouseCode),
+      this.trainingService.updateCreditByWarehouseCode(body.warehouseCode),
     ]);
-    return { total: countAllWarehouse, data: allWarehouses };
   }
 
-  @Get('/search')
-  async searchWarehouses(@Query('q') q: string) {
-    this.logger.log('search query ' + q);
-    const warehouses = await this.warehousesService.searchWarehouseByCodeOrName(q);
-    return { data: warehouses };
-  }
-
-  @Get('/:warehouse_code')
-  async getOneWarehouses(@Param('warehouse_code') warehouse_code: string) {
-    this.logger.log('get warehouse code ' + warehouse_code);
-    if (warehouse_code.length !== 3) {
-      throw new BadRequestException('warehouse code wrong');
-    }
-    const warehouse = await this.warehousesService.getWarehouse(warehouse_code);
-
-    if (!warehouse) {
-      throw new NotFoundException(`${warehouse_code} not found`);
-    }
-    return { data: warehouse };
-  }
-
-  @Post('/')
-  async createWarehouse(@Body() body: any) {
-    this.logger.log('create warehouse ' + JSON.stringify(body));
-  }
-
-  @Put('/')
-  async updateWarehouse(@Body() body: any) {
-    this.logger.log('update warehouse ' + JSON.stringify(body));
-  }
-
-  @Patch('/active')
-  async updateActiveWarehouse(@Body() body: any) {
-    this.logger.log('update active warehouse ' + JSON.stringify(body));
-  }
 }
+

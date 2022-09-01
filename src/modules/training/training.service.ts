@@ -1,52 +1,72 @@
-// import { Injectable, Logger } from '@nestjs/common';
-// import { InjectRepository } from '@nestjs/typeorm';
-// import { BaseOptionParam } from 'src/common/query';
-// import { Connection, Repository } from 'typeorm';
-// import { WarehouseEntity } from './entities/warehouse.entity';
+import { Injectable, Logger } from '@nestjs/common';
+import { Connection, Repository } from 'typeorm';
+import { BlDetailRepository } from '../bills/repositories/bl-detail.repository';
+import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
+import { BiHeaderRepository } from '../invoices/repositories/bi-detail.repository';
+import { BiDetailRepository } from '../invoices/repositories/bi-header.repository';
+import { RtDetailRepository } from '../order-returns/repositories/rt-detail.repository';
+import { RtHeaderRepository } from '../order-returns/repositories/rt-header.repository';
 
-// @Injectable()
-// export class WarehousesService {
-//   private logger = new Logger(WarehousesService.name);
+@Injectable()
+export class TrainingService {
+  private logger = new Logger(TrainingService.name);
 
-//   constructor(
-//     private myposConnection: Connection,
-//     @InjectRepository(WarehouseEntity)
-//     private warehousesRepository: Repository<WarehouseEntity>,
-//   ) {}
+  constructor(
+    private myposConnection: Connection,
+    private blHeaderRepository: BlHeaderRepository,
+    private blDetailRepository: BlDetailRepository,
+    private rtHeaderRepository: RtHeaderRepository,
+    private rtDetailRepository: RtDetailRepository,
+    private readonly biHeaderRepository: BiHeaderRepository,
+    private readonly biDetailRepository: BiDetailRepository,
+  ) { }
 
-//   async deleteBlHeaderAndDetailByWarehousrCode(option: BaseOptionParam = { take: 100 }): Promise<WarehouseEntity[]> {
-//     return  this.cashierHeaderRepository
-//     .createQueryBuilder()
-//     .delete()
-//     .from(CashierHeaderEntity)
-//     .where('ccfhwhs = :ccfhwhs', { ccfhwhs: cashierHeaderDto.ccfhwhs })
-//     .andWhere('ccfhyyyy = :yyyy', { yyyy: getYear() })
-//     .andWhere('ccfhmm = :mm', { mm: getMonth() })
-//     .andWhere('ccfhdd = :dd', { dd: getDate() })
-//     .andWhere('ccfhuid = :ccfhuid', {
-//       ccfhuid: cashierHeaderDto.ccfhuid,
-//     })
-//     .andWhere('ccfhcashno = :ccfhcashno', {
-//       ccfhcashno: cashierHeaderDto.ccfhcashno,
-//     })
-//     .execute();
-//   }
+  async deleteBlByWarehousrCode(warehouseCode: string) {
+    const bill = await this.blHeaderRepository.findOne({
+      select: ['sono'],
+      where: { sotowhs: warehouseCode }
+    })
 
-//   async deleteBiHeaderAndDetailByWarehousrCode(warehouseCode: string): Promise<WarehouseEntity> {
-//     return this.warehousesRepository.findOne({ wmwhs: warehouseCode });
-//   }
+    this.blDetailRepository.delete({ sono: bill.sono });
+    this.blHeaderRepository.delete({ sotowhs: warehouseCode });
+    return true
+  }
 
-//   async deleteRtHeaderAndDetailByWarehousrCode(warehouseCode: string): Promise<WarehouseEntity> {
-//     return this.warehousesRepository.findOne({ wmwhs: warehouseCode });
-//   }
+  async deleteRtByWarehousrCode(warehouseCode: string) {
+    const rtBill = await this.rtHeaderRepository.findOne({
+      select: ['rtno'],
+      where: { rttowhs: warehouseCode }
+    })
 
-//   async deleteRunningOnlineByWarehousrCode(warehouseCode: string): Promise<WarehouseEntity> {
-//     return this.warehousesRepository.findOne({ wmwhs: warehouseCode });
-//   }
+    this.rtDetailRepository.delete({ rtno: rtBill.rtno });
+    this.rtHeaderRepository.delete({ rttowhs: warehouseCode });
+    return true
+  }
 
-//   async updateCreditByWarehousrCode(warehouseCode: string): Promise<WarehouseEntity> {
-//     return this.warehousesRepository.findOne({ wmwhs: warehouseCode });
-//   }
+  async deleteBiByWarehousrCode(warehouseCode: string) {
+    const biBill = await this.biHeaderRepository.findOne({
+      select: ['bino'],
+      where: { bitowhs: warehouseCode }
+    })
 
-  
-// }
+    this.biDetailRepository.delete({ bino: biBill.bino });
+    this.biHeaderRepository.delete({ bitowhs: warehouseCode });
+    return true
+  }
+
+  async deleteRunningOnlineByWarehousrCode(warehouseCode: string) {
+    return this.myposConnection.query(
+      `DELETE FROM  running_online WHERE dcwhs = ?`,
+      [warehouseCode],
+    );
+  }
+
+  async updateCreditByWarehouseCode(warehouseCode: string) {
+    return this.myposConnection.query(
+      `UPDATE item_line_discount SET ldcreditlimit = 10000 WHERE ldwhs = ?`,
+      [warehouseCode],
+    );
+  }
+
+
+}
