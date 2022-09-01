@@ -1,4 +1,4 @@
-import { Body, ConflictException, Controller, Logger, Delete } from '@nestjs/common';
+import { Body, ConflictException, Controller, Logger, Delete, HttpException } from '@nestjs/common';
 import { TrainingService } from './training.service';
 
 @Controller('training')
@@ -8,22 +8,34 @@ export class TrainingController {
   constructor(private trainingService: TrainingService) {}
 
   @Delete('/')
-  async restartTrainingDataBywarehouseCode(@Body() body: any) {
-    if (
-      body.warehouseCode != '991' ||
-      body.warehouseCode != '992' ||
-      body.warehouseCode != '993' ||
-      body.warehouseCode != '994' ||
-      body.warehouseCode != '995'
-    ) {
+  async restartTrainingDataBywarehouseCode(@Body() body: { warehouse_code?: string }) {
+    if (process.env.MODE !== 'DEV') {
+      throw new HttpException('Not Dev mode', 403);
+    }
+    const backlist = ['991', '992', '993', '994', '995'];
+    const warehouseCode = body['warehouse_code'];
+    const allowWarehouseCode = !backlist.includes(warehouseCode);
+
+    if (allowWarehouseCode) {
       throw new ConflictException("can't restart other trining branch");
     }
-    return await Promise.all([
-      this.trainingService.deleteBlByWarehousrCode(body.warehouseCode),
-      this.trainingService.deleteRtByWarehousrCode(body.warehouseCode),
-      this.trainingService.deleteBiByWarehousrCode(body.warehouseCode),
-      this.trainingService.deleteRunningOnlineByWarehousrCode(body.warehouseCode),
-      this.trainingService.updateCreditByWarehouseCode(body.warehouseCode),
-    ]);
+
+    try {
+      await Promise.all([
+        this.trainingService.deleteBlByWarehousrCode(warehouseCode),
+        this.trainingService.deleteRtByWarehousrCode(warehouseCode),
+        this.trainingService.deleteBiByWarehousrCode(warehouseCode),
+        this.trainingService.deleteRunningOnlineByWarehousrCode(warehouseCode),
+        this.trainingService.updateCreditByWarehouseCode(warehouseCode),
+      ]);
+
+      return {
+        message: `Clean warehouse ${warehouseCode} information Completed`,
+      };
+    } catch (error) {
+      const statusCode = error.code || error.status;
+
+      throw new HttpException(error.message, statusCode);
+    }
   }
 }

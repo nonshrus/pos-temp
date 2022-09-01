@@ -1,0 +1,10 @@
+@hostname=http://localhost:10117
+@contentType=application/json
+###
+
+DELETE  {{hostname}}/training
+Content-Type:  {{contentType}}
+
+{
+  "warehouse_code": "991"
+}
