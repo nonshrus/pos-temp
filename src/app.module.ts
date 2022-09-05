@@ -68,8 +68,8 @@ import { TrainingModule } from './modules/training/training.module';
     DiscountsModule,
     PricesModule,
     PaymentsModule,
-    NotifyModule,
     TrainingModule,
+    NotifyModule,
   ],
 })
 export class AppModule {
