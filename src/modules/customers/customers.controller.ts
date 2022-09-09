@@ -56,17 +56,17 @@ export class CustomersController {
         cstmemdate: 'DESC',
       },
     };
-    this.logger.log(option.order);
+    // this.logger.log(option.order);
 
-    this.logger.log(
-      'get all customer offset ' +
-        option.skip +
-        ' limit ' +
-        option.take +
-        ' item' +
-        option.order +
-        ' order',
-    );
+    // this.logger.log(
+    //   'get all customer offset ' +
+    //     option.skip +
+    //     ' limit ' +
+    //     option.take +
+    //     ' item' +
+    //     option.order +
+    //     ' order',
+    // );
     const [allCustomers] = await Promise.all([this.customersService.getAllCustomers(option)]);
     const countCustomers = allCustomers.length;
     return { total: countCustomers, customers: allCustomers };
@@ -77,9 +77,11 @@ export class CustomersController {
     const countOrderSale = await this.customersService.countOrderSaleByCustomer(customerCode);
     const countOrderReturn = await this.customersService.countOrderReturnByCustomer(customerCode);
     const countTaxInvioce = await this.customersService.countTaxInvoiceByCustomer(customerCode);
-    this.logger.log('count order sales ' + countOrderSale);
-    this.logger.log('count order return ' + countOrderReturn);
-    this.logger.log('count tax invoice ' + countTaxInvioce);
+
+    this.logger.log(
+      `count order sales ${countOrderSale}, count order return ${countOrderReturn}, count tax invoice ${countTaxInvioce}, `
+    );
+
     return {
       order_sale: countOrderSale,
       order_return: countOrderReturn,
@@ -98,7 +100,7 @@ export class CustomersController {
     @Query('employee_code') employee_code: string,
     @Query() query: QueryAllCustomers,
     @Query() queryOption: QueryOption,
-    @Query('filter') filter: string,
+    @Query('filter') filter: string
   ) {
     let initQuerySort = 'ASC';
     let initQuerySortField = 'cstname';
@@ -175,7 +177,7 @@ export class CustomersController {
     }
 
     throw new BadRequestException(
-      'query wrong or invalid. query has [q,name, personal_id,employee_code,phone_no]',
+      'query wrong or invalid. query has [q,name, personal_id,employee_code,phone_no]'
     );
   }
 
@@ -262,7 +264,7 @@ export class CustomersController {
   @Post('/')
   @UsePipes(new ValidationPipe({ transform: true }))
   async createCustomer(@Body() createCustomerDto: CreateCustomerDto) {
-    this.logger.log('---> New customer Starting <---', { createCustomerDto });
+    this.logger.log(`---> New customer Starting <--- ${JSON.stringify(createCustomerDto)}`);
 
     const dateDCFormat = DateHelper.getDateDC();
     const createCustomerBranchDto: CreateCustomerBranchDto = {
@@ -300,7 +302,7 @@ export class CustomersController {
   @Post('/:customer_code/branches')
   async createCustomerBranch(
     @Param('customer_code') customerCode: string,
-    @Body() createCustomerBranchDto: CreateCustomerBranchDto,
+    @Body() createCustomerBranchDto: CreateCustomerBranchDto
   ) {
     const customer = await this.customersService.getOneCustomer(customerCode);
     if (!customer) {
@@ -322,7 +324,7 @@ export class CustomersController {
 
     try {
       const customerCreate = await this.customersService.createCustomerBranch(
-        createCustomerBranchDto,
+        createCustomerBranchDto
       );
 
       this.logger.log({ ...customerCreate });
@@ -339,7 +341,7 @@ export class CustomersController {
   @Put('/:customer_code')
   async updateCustomer(
     @Param('customer_code') customer_code: string,
-    @Body() updateCustomerDto: UpdateCustomerDto,
+    @Body() updateCustomerDto: UpdateCustomerDto
   ) {
     this.logger.log('update customer by code ' + customer_code);
     this.logger.log({ ...updateCustomerDto });
@@ -355,7 +357,7 @@ export class CustomersController {
     try {
       const updateCustomer = await this.customersService.updateCustomerWithTransaction(
         customer_code,
-        updateCustomerJson,
+        updateCustomerJson
       );
       return {
         message: 'update customer successfully',
@@ -370,7 +372,7 @@ export class CustomersController {
   async updateCustomerBranch(
     @Param('customer_code') customerCode: string,
     @Param('customer_branch_code') customerBranchCode: string,
-    @Body() updateCustomerBranchDto: UpdateCustomerBranchDto,
+    @Body() updateCustomerBranchDto: UpdateCustomerBranchDto
   ) {
     this.logger.log(`update customer ${customerCode}  branch ${customerBranchCode}`);
     this.logger.log({ ...updateCustomerBranchDto });
@@ -400,7 +402,7 @@ export class CustomersController {
       const customerBranchUpdate = await this.customersService.updateCustomerBranch(
         customer.cstcode,
         customerBranchCode,
-        updateCustomerBranch,
+        updateCustomerBranch
       );
 
       return {
@@ -430,15 +432,15 @@ export class CustomersController {
   @Delete('/:customer_code/branches/:customer_branch_code')
   async removeOneCustomerBranch(
     @Param('customer_code') customerCode: string,
-    @Param('customer_branch_code') customerBranchCode: string,
+    @Param('customer_branch_code') customerBranchCode: string
   ) {
     this.logger.log(
-      `remove customer ${customerCode} and customer branch code ${customerBranchCode}`,
+      `remove customer ${customerCode} and customer branch code ${customerBranchCode}`
     );
     try {
       const removeCustomerBranch = await this.customersService.removeOneCustomerBranch(
         customerCode,
-        customerBranchCode,
+        customerBranchCode
       );
       this.logger.log('Customer branch removed successfully');
       this.logger.log({ ...removeCustomerBranch });

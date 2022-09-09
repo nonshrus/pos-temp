@@ -63,12 +63,12 @@ export class CustomersService {
     private couponConfigRepository: Repository<CouponConfigEntity>,
     @InjectRepository(CouponRateEntity)
     private couponRateRepository: Repository<CouponRateEntity>,
-    private readonly configurationService: ConfigurationService,
+    private readonly configurationService: ConfigurationService
   ) {}
 
   async getAllCustomers(
     option: BaseOptionParam = { take: 20 },
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ): Promise<CustomerEntity[]> {
     if (queryRunner) return queryRunner.manager.find(CustomerEntity, { ...option });
     return this.customerRepository.find({ ...option });
@@ -82,7 +82,7 @@ export class CustomersService {
 
   async getOneCustomerPublic(
     customerCode: string,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ): Promise<CustomerEntity> {
     if (queryRunner)
       return queryRunner.manager.findOne(
@@ -91,17 +91,17 @@ export class CustomersService {
         {
           select: ['cstcode', 'title_code', 'cstname', 'csttype', 'csttaxid'],
           relations: ['title'],
-        },
+        }
       );
     return this.customerRepository.findOne(
       { cstcode: customerCode },
-      { select: ['cstcode', 'title_code', 'cstname', 'csttype', 'csttaxid'], relations: ['title'] },
+      { select: ['cstcode', 'title_code', 'cstname', 'csttype', 'csttaxid'], relations: ['title'] }
     );
   }
 
   async getOneCustomerMore(
     customerCode: string,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ): Promise<CustomerEntity> {
     if (queryRunner)
       return queryRunner.manager.findOne(
@@ -117,7 +117,7 @@ export class CustomersService {
             'customer_religion',
             'customer_occupation',
           ],
-        },
+        }
       );
     return this.customerRepository.findOne(
       { cstcode: customerCode },
@@ -131,14 +131,14 @@ export class CustomersService {
           'customer_religion',
           'customer_occupation',
         ],
-      },
+      }
     );
   }
 
   async searchCustomers(
     searchQuery: string,
     option: BaseOptionParam = { take: 10 },
-    filter: CustomerFilter = { active: 'Y' },
+    filter: CustomerFilter = { active: 'Y' }
   ) {
     // searchQuery: ใช้ค้นหาชื่อหรือเบอร์โทร
 
@@ -157,7 +157,7 @@ export class CustomersService {
           cstcode: '%' + searchQuery + '%',
           cstname: '%' + searchQuery + '%',
           state: 'N',
-        },
+        }
       )
       .take(option.take)
       .getMany();
@@ -211,7 +211,7 @@ export class CustomersService {
   async searchCustomersByPhoneNo(
     phoneNo: string,
     option: BaseOptionParam = { take: 10 },
-    filter: CustomerFilter = { active: 'Y' },
+    filter: CustomerFilter = { active: 'Y' }
   ) {
     // phoneNo: เบอร์โทร
 
@@ -254,7 +254,7 @@ export class CustomersService {
 
   async searchCustomerByName(
     fullname: string,
-    { pageSize, page }: QueryOption = { page: 1, pageSize: 10 },
+    { pageSize, page }: QueryOption = { page: 1, pageSize: 10 }
   ) {
     const skip = (page - 1) * pageSize,
       take = pageSize;
@@ -335,6 +335,10 @@ export class CustomersService {
     newCustomer.cstcdlimit = 0.0;
     newCustomer.cstcdterm = 30;
     newCustomer.score_aval = configurationCurrent.score_start_mem || 160;
+
+    if (createCustomerDto.csttype === 'นิติบุคคล') {
+      newCustomer.cstbthd = null;
+    }
     return this.customerRepository.save(newCustomer);
   }
 
@@ -374,7 +378,7 @@ export class CustomersService {
         customerCode,
         customerBranchCode,
         customerAddressParams,
-        queryRunner,
+        queryRunner
       );
 
       await queryRunner.commitTransaction();
@@ -389,7 +393,7 @@ export class CustomersService {
   async updateAvailableScore(
     customerCode: string,
     availableScore: number,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ) {
     const result = queryRunner
       ? await queryRunner.manager
@@ -408,7 +412,7 @@ export class CustomersService {
 
   // ดึงข้อมูลสาขาของลูกค้าทั้งหมด
   async getAllCustomerBranches(
-    option: BaseOptionParam = { take: 20 },
+    option: BaseOptionParam = { take: 20 }
   ): Promise<CustomerBranchEntity[]> {
     this.logger.log('service get all customer branches');
     return this.customerBranchesRepository.find({ ...option });
@@ -418,7 +422,7 @@ export class CustomersService {
   async getOneBranchesWithCustomer(
     customerCode: string,
     customerBranchCode: string,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ): Promise<CustomerBranchEntity> {
     this.logger.log(`Get Branch of customer ${customerCode}/${customerBranchCode}`);
     if (queryRunner) {
@@ -436,7 +440,7 @@ export class CustomersService {
   async getOneBranchesWithCustomerPublic(
     customerCode: string,
     customerBranchCode: string,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ): Promise<CustomerBranchEntity> {
     if (queryRunner) {
       return queryRunner.manager
@@ -493,7 +497,7 @@ export class CustomersService {
   // ดึงข้อมูลสาขาของลูกค้ารายคน
   async getAllBranchesWithCustomer(
     customerCode: string,
-    option: BaseOptionParam = { take: 20 },
+    option: BaseOptionParam = { take: 20 }
   ): Promise<CustomerBranchEntity[]> {
     this.logger.log('service get all customer branches with customer');
     const filterBy = { customerCode: customerCode, active: 'Y' };
@@ -566,7 +570,7 @@ export class CustomersService {
     customerCode: string,
     customerBranchCode: string,
     updateCustomerBranchDto: UpdateCustomerBranchDto,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ) {
     const dateDCFormat = DateHelper.getDateDC();
     // updateCustomerBranchDto.cstbupdate = dateDCFormat;
@@ -575,7 +579,7 @@ export class CustomersService {
       const customerBranchUpdate = await queryRunner.manager.update(
         CustomerBranchEntity,
         { cstcode: customerCode, cstbcode: customerBranchCode },
-        customerBranchParams,
+        customerBranchParams
       );
 
       this.logger.log(`customer branch update ${customerBranchUpdate.affected} record`);
@@ -583,19 +587,19 @@ export class CustomersService {
       return this.getOneBranchesWithCustomer(
         customerBranchParams.cstcode,
         customerBranchParams.cstbcode,
-        queryRunner,
+        queryRunner
       );
     }
     const customerBranchUpdate = await this.customerBranchesRepository.update(
       { cstcode: customerCode, cstbcode: customerBranchCode },
-      customerBranchParams,
+      customerBranchParams
     );
 
     this.logger.log(`customer branch update ${customerBranchUpdate.affected} record`);
 
     return this.getOneBranchesWithCustomer(
       customerBranchParams.cstcode,
-      customerBranchParams.cstbcode,
+      customerBranchParams.cstbcode
     );
   }
 
@@ -614,7 +618,7 @@ export class CustomersService {
       this.logger.log(`can remove customer is ${canRemoveCustomer}`);
       if (!canRemoveCustomer) {
         throw new BadRequestException(
-          `Can't remove customer ${customerCode} because has bill or return or tax invoice`,
+          `Can't remove customer ${customerCode} because has bill or return or tax invoice`
         );
       }
       await queryRunner.manager.delete(CustomerBranchEntity, {
