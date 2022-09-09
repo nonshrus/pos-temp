@@ -29,6 +29,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
 import { LoggerMiddleware } from './middleware/logger.middleware';
 import { NotifyModule } from './modules/notify/notify.module';
 import { TrainingModule } from './modules/training/training.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -68,8 +69,9 @@ import { TrainingModule } from './modules/training/training.module';
     DiscountsModule,
     PricesModule,
     PaymentsModule,
-    NotifyModule,
     TrainingModule,
+    NotifyModule,
+    AdminModule,
   ],
 })
 export class AppModule {

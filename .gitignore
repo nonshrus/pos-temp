@@ -41,13 +41,13 @@ lerna-debug.log*
 !.env.example
 
 # Init ignore
-src/*
-!src/app.*
-!src/main.ts
-!src/modules
-!src/utils
-!src/helpers
-!src/common
-!src/middleware
+# src/*
+# !src/app.*
+# !src/main.ts
+# !src/modules
+# !src/utils
+# !src/helpers
+# !src/common
+# !src/middleware
 
 restapi

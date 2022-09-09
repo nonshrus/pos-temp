@@ -11,7 +11,7 @@ export class PricesService {
   constructor(
     @InjectRepository(ItemPriceChangeHistory)
     private readonly itemPriceRepo: Repository<ItemPriceChangeHistory>,
-    private readonly productsService: ProductsService,
+    private readonly productsService: ProductsService
   ) {}
 
   async getPriceByToday() {
@@ -33,7 +33,7 @@ export class PricesService {
           ...item,
           unit_code: product.untcode,
         };
-      }),
+      })
     );
 
     const productWithUnit = await Promise.all(
@@ -41,7 +41,7 @@ export class PricesService {
         const unit = await this.productsService.getProductUnit(product.unit_code);
 
         return { ...product, unit };
-      }),
+      })
     );
 
     return productWithUnit;
