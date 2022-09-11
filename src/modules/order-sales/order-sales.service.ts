@@ -67,7 +67,7 @@ export class OrderSalesService {
     private readonly customerCouponsService: CustomerCouponsService,
     private readonly paymentsService: PaymentsService,
     private readonly discountBillsService: DiscountBillsService,
-    private readonly saleCheckingService: SaleCheckingService,
+    private readonly saleCheckingService: SaleCheckingService
   ) {}
 
   async getAllOrders(page = 1, pageSize = 20) {
@@ -157,7 +157,7 @@ export class OrderSalesService {
         const barcode = item.iprod;
         const product = await this.getProduct(barcode);
         return { ...item, product: product };
-      }),
+      })
     );
 
     // this.logger.log('Get order items ' + orderNo);
@@ -261,7 +261,7 @@ export class OrderSalesService {
   async getProductForMemberActive(
     barcode: string,
     warehouseCode: string,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const isPromotionActive = await queryBuilder.findOne(PromotionDateEntityV2, {
@@ -289,7 +289,7 @@ export class OrderSalesService {
 
   async countOrder(
     filter: { warehouse_code?: string; username?: string; pos_no?: string; date?: string },
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ) {
     const query = queryRunner
       ? queryRunner.manager
@@ -321,7 +321,7 @@ export class OrderSalesService {
     filters: FilterOrderDto = {
       status: 'N',
       date: DateHelper.getDateFormat(),
-    },
+    }
   ) {
     const offset = (page - 1) * pageSize;
     const limit = pageSize;
@@ -365,7 +365,7 @@ export class OrderSalesService {
           customer_branch: customerBranch,
           items: items,
         };
-      }),
+      })
     );
 
     return results;
@@ -624,7 +624,7 @@ export class OrderSalesService {
         const priceOfTypeD = await this.getPricePromotionTypeD(
           barcode,
           saleWarehouse,
-          parseFloat(saleQty),
+          parseFloat(saleQty)
         );
 
         const price = priceOfTypeD;
@@ -657,12 +657,12 @@ export class OrderSalesService {
         const foundSets = await this.itemsService.getAllSetByPromotion(
           saleWarehouse,
           null,
-          barcode,
+          barcode
         );
 
         const sets = await this.itemsService.getAllSetByPromotion(
           foundSets[0]?.setwhs,
-          foundSets[0].setid,
+          foundSets[0].setid
         );
         const barcodes = sets.map((s) => s.setprod);
         const foundProducts = await queryRunner.manager
@@ -725,7 +725,7 @@ export class OrderSalesService {
 
         const lastTotalAmount = orderSaleDetails.reduce(
           (sum, d) => parseFloat(d.solineamt) + sum,
-          0.0,
+          0.0
         );
         const nextTotalAmount = lastTotalAmount + newSoLineAmount;
 
@@ -747,7 +747,7 @@ export class OrderSalesService {
       const newSoLineAmount = parseFloat(paramsNewItem.solineamt);
       const lastTotalAmount = orderSaleDetails.reduce(
         (sum, d) => parseFloat(d.solineamt) + sum,
-        0.0,
+        0.0
       );
       const nextTotalAmount = lastTotalAmount + newSoLineAmount;
 
@@ -927,11 +927,11 @@ export class OrderSalesService {
                 iprod: foundOrderItem.iprod,
                 soserlno: foundOrderItem.soserlno,
               },
-              paramsToUpdateItem,
+              paramsToUpdateItem
             );
 
             orderTotalAmount += itemAmount;
-          }),
+          })
         );
         const nextTotalAmount = orderTotalAmount;
 
@@ -940,7 +940,7 @@ export class OrderSalesService {
 
         const isCustomerMember = await this.customersService.isCustomerMember(
           customer_code,
-          queryRunner,
+          queryRunner
         );
         if (isCustomerMember) {
           // Last Score Available
@@ -1075,7 +1075,7 @@ export class OrderSalesService {
             orderNo,
             seqNo,
             updateParam,
-            queryRunner,
+            queryRunner
           );
           const response = cancelToUpdate;
 
@@ -1130,7 +1130,7 @@ export class OrderSalesService {
           orderNo,
           seqNo,
           updateParam,
-          queryRunner,
+          queryRunner
         );
 
         const response = toUpdate;
@@ -1147,7 +1147,7 @@ export class OrderSalesService {
         const priceOfTypeD = await this.getPricePromotionTypeD(
           barcode,
           warehouseCode,
-          saleQtyNumber,
+          saleQtyNumber
         );
 
         productPrice = priceOfTypeD;
@@ -1167,7 +1167,7 @@ export class OrderSalesService {
       await queryRunner.manager.update(
         BlDetailEntity,
         { sono: orderNo, iprod: foundOrderItem.iprod, soserlno: seqNo },
-        updateParam,
+        updateParam
       );
       // this.logger.log(`Update Order Item ${foundOrderItem.iprod}/${seqNo} completed`);
       // state promotion
@@ -1182,7 +1182,7 @@ export class OrderSalesService {
             warehouseCode,
             lineType,
             updateOrderItem?.price_discount,
-            queryRunner,
+            queryRunner
           );
         }
       }
@@ -1230,7 +1230,7 @@ export class OrderSalesService {
     this.logger.log(`Start Discount item ${barcode}`);
     const foundProductDiscountSequences = await this.itemsService.getAllDiscountByPromotion(
       barcode,
-      warehouseCode,
+      warehouseCode
     );
 
     if (!foundProductDiscountSequences || foundProductDiscountSequences.length === 0) {
@@ -1242,7 +1242,7 @@ export class OrderSalesService {
       foundProductDiscountSequences[foundProductDiscountSequences.length - 1].idprice;
 
     const newPriceDiscount = foundProductDiscountSequences.find(
-      (discount) => saleQty >= discount.idfqty && saleQty <= discount.idtqty,
+      (discount) => saleQty >= discount.idfqty && saleQty <= discount.idtqty
     );
 
     if (!newPriceDiscount) {
@@ -1295,7 +1295,7 @@ export class OrderSalesService {
 
         if (!checkCouponMinBuy) {
           throw new ForbiddenException(
-            `Order ${orderNo} coupon used but net amount ${foundOrder.sonetamt} < ${configMinBuy}`,
+            `Order ${orderNo} coupon used but net amount ${foundOrder.sonetamt} < ${configMinBuy}`
           );
         }
       }
@@ -1312,7 +1312,7 @@ export class OrderSalesService {
       const itemsOnlyActiveToSumSoline = [...itemsOnlyActive];
       const nextTotalAmount = itemsOnlyActiveToSumSoline.reduce(
         (sum, d) => parseFloat(d.solineamt) + sum,
-        0.0,
+        0.0
       );
 
       await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
@@ -1688,7 +1688,7 @@ export class OrderSalesService {
 
         if (!checkCouponMinBuy) {
           throw new ForbiddenException(
-            `Order ${orderNo} coupon used but net amount ${foundOrder.sonetamt} < ${configMinBuy}`,
+            `Order ${orderNo} coupon used but net amount ${foundOrder.sonetamt} < ${configMinBuy}`
           );
         }
       }
@@ -1733,7 +1733,7 @@ export class OrderSalesService {
           const itemsSameTypes = items.filter((i) => i.solinetype === type);
           const sumQtySameType: number = itemsSameTypes.reduce(
             (sum, i) => sum + parseFloat(i.soqty),
-            0.0,
+            0.0
           );
 
           if (type === 'S') {
@@ -1742,18 +1742,18 @@ export class OrderSalesService {
             const foundSets = await this.itemsService.getAllSetByPromotion(
               foundOrder.sotowhs,
               null,
-              itemsSameTypes[0].iprod,
+              itemsSameTypes[0].iprod
             );
 
             if (!foundSets || foundSets.length === 0) {
               throw new ForbiddenException(
-                `Type ${type} barcode ${itemsSameTypes[0].iprod} not found product set`,
+                `Type ${type} barcode ${itemsSameTypes[0].iprod} not found product set`
               );
             }
 
             const sets = await this.itemsService.getAllSetByPromotion(
               foundSets[0]?.setwhs,
-              foundSets[0].setid,
+              foundSets[0].setid
             );
 
             if (!barcodesSkipTypeS.includes(itemsSameTypes[0].iprod)) {
@@ -1814,7 +1814,7 @@ export class OrderSalesService {
                 if (itemsSameBarcode.length === 0) return;
                 const sumQtySameType: number = itemsSameBarcode.reduce(
                   (sum, i) => sum + parseFloat(i.soqty),
-                  0.0,
+                  0.0
                 );
 
                 // this.logger.log(`Items Set ${set.setprod} Sum qty ${sumQtySameType}`);
@@ -1853,7 +1853,7 @@ export class OrderSalesService {
               });
             } else {
               this.logger.log(
-                `type of barcode is ${type} special check ${itemsSameTypes[0].iprod} skip`,
+                `type of barcode is ${type} special check ${itemsSameTypes[0].iprod} skip`
               );
             }
           } else {
@@ -1933,7 +1933,7 @@ export class OrderSalesService {
 
       const nextTotalAmount: number = orderItemsAfterSummaryQty.reduce(
         (sum, d) => parseFloat(d.solineamt) + sum,
-        0.0,
+        0.0
       );
 
       await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
@@ -1995,7 +1995,7 @@ export class OrderSalesService {
         orderNo,
         customerCode,
         paymentOrderDto.score_discount,
-        queryRunner,
+        queryRunner
       );
 
       // ? re-balance sonetamt before payment
@@ -2076,7 +2076,7 @@ export class OrderSalesService {
         const newCostomerCoupon = await this.customerCouponsService.newCustomerCoupon(
           orderNo,
           customerCode,
-          queryRunner,
+          queryRunner
         );
         if (newCostomerCoupon) await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
       }
@@ -2086,7 +2086,7 @@ export class OrderSalesService {
         sostatus: 'U',
         blh_link: 'U',
         soclosetime: DateHelper.getTime(),
-        soduedate: DateHelper.getDateTimeFormat00(),
+        soduedate: DateHelper.getDateTimeFormat(),
       };
       await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, updateOrderParam);
       // Order Item uplink U
@@ -2178,10 +2178,10 @@ export class OrderSalesService {
           const rtqty = 1.0;
           const returnLineAmount = this.orderReturnService.sumReturnItemAmountByOrderItem(
             orderItem,
-            rtqty,
+            rtqty
           );
           return sum + returnLineAmount;
-        }, 0.0),
+        }, 0.0)
       );
       // B
       //-- มูลค่าส่วนลด (ต้องเทียบสัดส่วนจาก Invoice เดิม) (B)
@@ -2235,7 +2235,7 @@ export class OrderSalesService {
         const rtqty = parseFloat(initialRtQty);
         const returnLineAmount = this.orderReturnService.sumReturnItemAmountByOrderItem(
           item,
-          rtqty,
+          rtqty
         );
         const qty = parseFloat(initialRtQty) * parseFloat(item.untconv);
 
@@ -2264,7 +2264,7 @@ export class OrderSalesService {
 
       const returnList = await this.orderReturnService.getReturnWithItems(
         newOrderReturn.rtno,
-        queryRunner,
+        queryRunner
       );
 
       const response = returnList;
@@ -2348,7 +2348,7 @@ export class OrderSalesService {
         const orderUpdated = await this.updateDiscountToOrder(
           orderNo,
           discountToOrder,
-          queryRunner,
+          queryRunner
         );
 
         return orderUpdated;
@@ -2377,7 +2377,7 @@ export class OrderSalesService {
           const orderUpdated = await this.updateDiscountToOrder(
             orderNo,
             discountToOrder,
-            queryRunner,
+            queryRunner
           );
 
           const discountOrderResponse = {
@@ -2406,7 +2406,7 @@ export class OrderSalesService {
           const orderUpdated = await this.updateDiscountToOrder(
             orderNo,
             discountToOrder,
-            queryRunner,
+            queryRunner
           );
           const discountOrderResponse = {
             ...orderUpdated,
@@ -2430,7 +2430,7 @@ export class OrderSalesService {
           const orderUpdated = await this.updateDiscountToOrder(
             orderNo,
             discountToOrder,
-            queryRunner,
+            queryRunner
           );
 
           const discountOrderResponse = {
@@ -2455,7 +2455,7 @@ export class OrderSalesService {
           const orderUpdated = await this.updateDiscountToOrder(
             orderNo,
             discountToOrder,
-            queryRunner,
+            queryRunner
           );
 
           const discountOrderResponse = {
@@ -2481,7 +2481,7 @@ export class OrderSalesService {
         const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
           orderNo,
           customerCode,
-          queryRunner,
+          queryRunner
         );
 
         if (couponUsed) {
@@ -2489,14 +2489,14 @@ export class OrderSalesService {
           const orderUpdated = await this.updateDiscountToOrder(
             orderNo,
             parseFloat(discountToOrder),
-            queryRunner,
+            queryRunner
           );
 
           await this.customerCouponsService.clearCustomerCoupon(
             orderNo,
             customerCode,
             couponUsed.coupon_no,
-            queryRunner,
+            queryRunner
           );
 
           await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
@@ -2515,7 +2515,7 @@ export class OrderSalesService {
         const couponAvailable = await this.customerCouponsService.getCouponAvailable(
           discountOrderDto.coupon,
           order.cstcode,
-          queryRunner,
+          queryRunner
         );
 
         const canUseCoupon = !!couponAvailable;
@@ -2525,13 +2525,13 @@ export class OrderSalesService {
 
         const canUseDiscountForBill = await this.customerCouponsService.canUseDiscountForBill(
           order.sono,
-          queryRunner,
+          queryRunner
         );
         if (!canUseDiscountForBill) {
           const configMinBuy = await this.customerCouponsService.getConfigMinBuy();
           const priceCondition = parseFloat(configMinBuy.toString()) || 150.0;
           throw new ForbiddenException(
-            `Coupon not condition, current price ${order.soamount} < ${priceCondition}`,
+            `Coupon not condition, current price ${order.soamount} < ${priceCondition}`
           );
         }
 
@@ -2539,7 +2539,7 @@ export class OrderSalesService {
         const orderUpdated = await this.updateDiscountToOrder(
           orderNo,
           parseFloat(discountToOrder),
-          queryRunner,
+          queryRunner
         );
 
         // remark = 'COUPON'
@@ -2549,7 +2549,7 @@ export class OrderSalesService {
           order.sono,
           order.cstcode,
           discountOrderDto.coupon,
-          queryRunner,
+          queryRunner
         );
 
         await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
@@ -2656,7 +2656,7 @@ export class OrderSalesService {
           const orderUpdated = await this.updateDiscountToOrder(
             orderNo,
             discountToOrder,
-            queryRunner,
+            queryRunner
           );
 
           const discountOrderResponse = {
@@ -2685,7 +2685,7 @@ export class OrderSalesService {
           const orderUpdated = await this.updateDiscountToOrder(
             orderNo,
             discountToOrder,
-            queryRunner,
+            queryRunner
           );
           const discountOrderResponse = {
             ...orderUpdated,
@@ -2700,7 +2700,7 @@ export class OrderSalesService {
           const orderUpdated = await this.updateDiscountToOrder(
             orderNo,
             discountToOrder,
-            queryRunner,
+            queryRunner
           );
 
           const discountOrderResponse = {
@@ -2725,7 +2725,7 @@ export class OrderSalesService {
           const orderUpdated = await this.updateDiscountToOrder(
             orderNo,
             discountToOrder,
-            queryRunner,
+            queryRunner
           );
 
           const discountOrderResponse = {
@@ -2742,7 +2742,7 @@ export class OrderSalesService {
         const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
           orderNo,
           customerCode,
-          queryRunner,
+          queryRunner
         );
 
         if (couponUsed) {
@@ -2750,14 +2750,14 @@ export class OrderSalesService {
           const orderUpdated = await this.updateDiscountToOrder(
             orderNo,
             parseFloat(discountToOrder),
-            queryRunner,
+            queryRunner
           );
 
           await this.customerCouponsService.clearCustomerCoupon(
             orderNo,
             customerCode,
             couponUsed.coupon_no,
-            queryRunner,
+            queryRunner
           );
 
           await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
@@ -2776,7 +2776,7 @@ export class OrderSalesService {
         const couponAvailable = await this.customerCouponsService.getCouponAvailable(
           discountOrderDto.coupon,
           order.cstcode,
-          queryRunner,
+          queryRunner
         );
 
         const canUseCoupon = !!couponAvailable;
@@ -2786,13 +2786,13 @@ export class OrderSalesService {
 
         const canUseDiscountForBill = await this.customerCouponsService.canUseDiscountForBill(
           order.sono,
-          queryRunner,
+          queryRunner
         );
         if (!canUseDiscountForBill) {
           const configMinBuy = await this.customerCouponsService.getConfigMinBuy();
           const priceCondition = parseFloat(configMinBuy.toString()) || 150.0;
           throw new ForbiddenException(
-            `Coupon not condition, current price ${order.soamount} < ${priceCondition}`,
+            `Coupon not condition, current price ${order.soamount} < ${priceCondition}`
           );
         }
 
@@ -2800,7 +2800,7 @@ export class OrderSalesService {
         const orderUpdated = await this.updateDiscountToOrder(
           orderNo,
           parseFloat(discountToOrder),
-          queryRunner,
+          queryRunner
         );
 
         // remark = 'COUPON'
@@ -2810,7 +2810,7 @@ export class OrderSalesService {
           order.sono,
           order.cstcode,
           discountOrderDto.coupon,
-          queryRunner,
+          queryRunner
         );
 
         await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
@@ -2877,7 +2877,7 @@ export class OrderSalesService {
   async updateSummaryAmountToOrder(
     orderNo: string,
     amount: number | null | undefined,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ) {
     this.logger.log(`Summary Amount To Order ${orderNo} amount to ${amount}`);
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
@@ -2941,18 +2941,18 @@ export class OrderSalesService {
   async updateLastScoreFromCustomerToOrder(
     orderNo: string,
     customerCode: string,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ) {
     const customer = queryRunner
       ? await queryRunner.manager.findOne(
           CustomerEntity,
           { cstcode: customerCode },
-          { select: ['score_aval'] },
+          { select: ['score_aval'] }
         )
       : await this.myposConnection.manager.findOne(
           CustomerEntity,
           { cstcode: customerCode },
-          { select: ['score_aval'] },
+          { select: ['score_aval'] }
         );
 
     const customerScoreAvailable = customer?.score_aval || 0;
@@ -2976,7 +2976,7 @@ export class OrderSalesService {
     const sumCost = await this.sumCost(orderNo, queryRunner);
 
     this.logger.log(
-      `Summary ${orderNo} countSku ${countSku} countQty ${countQty} sumCost ${sumCost} `,
+      `Summary ${orderNo} countSku ${countSku} countQty ${countQty} sumCost ${sumCost} `
     );
     // Update Score Available
     const totalUpdateParams: Partial<BlHeaderEntity> = {
@@ -2998,7 +2998,7 @@ export class OrderSalesService {
       .getMany();
     const sumCost = sumCosts.reduce(
       (sum, item) => parseFloat(item.soqty) * parseFloat(item.socstunit) + sum,
-      0.0,
+      0.0
     );
     return sumCost;
   }
@@ -3028,7 +3028,7 @@ export class OrderSalesService {
     warehouseCode: string,
     lineType: string,
     discount: string,
-    queryRunner: QueryRunner,
+    queryRunner: QueryRunner
   ) {
     this.logger.log(`Item discount promotion`);
     const promotionLineDiscount = await queryRunner.manager.findOne(ItemLineDiscountEntity, {
@@ -3060,7 +3060,7 @@ export class OrderSalesService {
     await queryRunner.manager.update(
       ItemLineDiscountEntity,
       { ldwhs: warehouseCode, ldgroup: lineType },
-      lineDiscountParams,
+      lineDiscountParams
     );
   }
 
@@ -3070,12 +3070,12 @@ export class OrderSalesService {
       {
         sono: orderNo,
       },
-      { select: ['blh_link'] },
+      { select: ['blh_link'] }
     );
     if (foundOrder.blh_link === 'U') {
       throw new HttpException(
         'Order ' + orderNo + " is completed can't update",
-        HttpStatus.FORBIDDEN,
+        HttpStatus.FORBIDDEN
       );
     }
   }
@@ -3085,7 +3085,7 @@ export class OrderSalesService {
     if (saleQty > maxSaleQtyLimit) {
       throw new HttpException(
         `Order ${orderNo} change sale qty over limit ${saleQty} > ${maxSaleQtyLimit}`,
-        HttpStatus.FORBIDDEN,
+        HttpStatus.FORBIDDEN
       );
     }
   }
@@ -3097,12 +3097,12 @@ export class OrderSalesService {
         sono: orderNo,
         soserlno: seqNo,
       },
-      { select: ['bld_link'] },
+      { select: ['bld_link'] }
     );
     if (foundOrderItem.bld_link === 'U') {
       throw new HttpException(
         'Order ' + orderNo + ' barcode ' + seqNo + " is completed can't update",
-        HttpStatus.FORBIDDEN,
+        HttpStatus.FORBIDDEN
       );
     }
   }
@@ -3139,7 +3139,7 @@ export class OrderSalesService {
       await Promise.all(
         foundOrderItems.map(async (item) => {
           await this.cancelOrderItem(orderNo, item.soserlno, queryRunner);
-        }),
+        })
       );
 
       const updateParam: Partial<BlHeaderEntity> = {
@@ -3161,7 +3161,7 @@ export class OrderSalesService {
         {
           sono: orderNo,
         },
-        { relations: ['items'] },
+        { relations: ['items'] }
       );
 
       await queryRunner.commitTransaction();
@@ -3213,7 +3213,7 @@ export class OrderSalesService {
     await queryRunner.manager.update(
       BlDetailEntity,
       { sono: orderNo, iprod: foundOrderItem.iprod, soserlno: seqNo },
-      updateParam,
+      updateParam
     );
     this.logger.log(`Cancel Order Item ${foundOrderItem.iprod}/${seqNo} completed`);
 
@@ -3223,12 +3223,12 @@ export class OrderSalesService {
     const oldTotalAmount = parseFloat(foundOrder.soamount) - parseFloat(foundOrderItem.solineamt);
     const nextTotalAmount = oldTotalAmount + newSoLineAmount;
     this.logger.debug(
-      `Pre update newSoLineAmount ${newSoLineAmount} oldTotalAmount ${oldTotalAmount} oldSoline ${foundOrderItem.solineamt} nextTotalAmount ${nextTotalAmount}`,
+      `Pre update newSoLineAmount ${newSoLineAmount} oldTotalAmount ${oldTotalAmount} oldSoline ${foundOrderItem.solineamt} nextTotalAmount ${nextTotalAmount}`
     );
     const orderUpdated = await this.updateSummaryAmountToOrder(
       orderNo,
       nextTotalAmount,
-      queryRunner,
+      queryRunner
     );
 
     return orderUpdated;
@@ -3288,9 +3288,9 @@ export class OrderSalesService {
         await queryRunner.manager.update(
           BlDetailEntity,
           { sono: orderNo, iprod: item.iprod },
-          params,
+          params
         );
-      }),
+      })
     );
   }
 
@@ -3298,7 +3298,7 @@ export class OrderSalesService {
     orderNo: string,
     seqNo: string,
     updateItem: Partial<BlDetailEntity>,
-    queryRunner: QueryRunner,
+    queryRunner: QueryRunner
   ) {
     const seqNoToUpdates = [];
 
@@ -3314,12 +3314,12 @@ export class OrderSalesService {
     const foundSets = await this.itemsService.getAllSetByPromotion(
       foundOrder.sotowhs,
       null,
-      foundOrderItem.iprod,
+      foundOrderItem.iprod
     );
 
     const sets = await this.itemsService.getAllSetByPromotion(
       foundSets[0]?.setwhs,
-      foundSets[0].setid,
+      foundSets[0].setid
     );
 
     // this.logger.log({ ...sets });
@@ -3351,7 +3351,7 @@ export class OrderSalesService {
 
     const oldTotalAmountItem = orderItemsToUpdate.reduce(
       (totalAmount, item) => totalAmount + parseFloat(item.solineamt),
-      0.0,
+      0.0
     );
 
     const initialLineAmount = '0.00';
@@ -3398,13 +3398,13 @@ export class OrderSalesService {
       await queryRunner.manager.update(
         BlDetailEntity,
         { sono: orderNo, soserlno: itemToUpdate.soserlno },
-        updateParam,
+        updateParam
       );
 
       newSoLineAmount += parseFloat(updateParam.solineamt);
 
       this.logger.log(
-        `Update Order Item ${foundOrderItem.iprod}/${itemToUpdate.soserlno} completed`,
+        `Update Order Item ${foundOrderItem.iprod}/${itemToUpdate.soserlno} completed`
       );
     });
 
@@ -3414,7 +3414,7 @@ export class OrderSalesService {
     const nextTotalAmount = oldTotalAmount + newSoLineAmount;
     this.logger.log(`Order ${orderNo} new SoLine Amount ${newSoLineAmount}`);
     this.logger.log(
-      `Order ${orderNo} old Total Amount ${oldTotalAmount} next Total Amount ${nextTotalAmount}`,
+      `Order ${orderNo} old Total Amount ${oldTotalAmount} next Total Amount ${nextTotalAmount}`
     );
     await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
     await this.updateTotalSummaryToOrder(orderNo, queryRunner);
@@ -3437,9 +3437,7 @@ export class OrderSalesService {
       .execute();
 
     this.logger.log(
-      `Order ${orderNo} changed rework ${remark} ${
-        updated.affected > 0 ? 'Change' : ' Not Change'
-      }`,
+      `Order ${orderNo} changed rework ${remark} ${updated.affected > 0 ? 'Change' : ' Not Change'}`
     );
   }
 }

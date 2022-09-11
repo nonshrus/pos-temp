@@ -344,12 +344,16 @@ export class CustomersController {
     @Body() updateCustomerDto: UpdateCustomerDto
   ) {
     this.logger.log('update customer by code ' + customer_code);
-    this.logger.log({ ...updateCustomerDto });
+    // this.logger.log({ ...updateCustomerDto });
 
     const customer = await this.customersService.getOneCustomer(customer_code);
 
     if (!customer) {
       throw new NotFoundException(`not found customer by ${customer_code} please re-check`);
+    }
+
+    if (updateCustomerDto.csttype === 'นิติบุคคล') {
+      updateCustomerDto.cstbthd = null;
     }
 
     const updateCustomerJson: CustomerEntity = { ...customer, ...updateCustomerDto };
