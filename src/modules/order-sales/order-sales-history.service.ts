@@ -30,7 +30,7 @@ export class OrderSalesHistoryService {
     private readonly warehousesService: WarehousesService,
     private readonly usersService: UsersService,
     @InjectRepository(BlHeaderHistoryEntity)
-    private readonly blHeaderHistoryRepository: Repository<BlHeaderHistoryEntity>,
+    private readonly blHeaderHistoryRepository: Repository<BlHeaderHistoryEntity>
   ) {}
 
   async getAllOrders(page = 1, pageSize = 20) {
@@ -64,9 +64,8 @@ export class OrderSalesHistoryService {
   }
 
   async getOrder(orderNo: string, queryRunner?: QueryRunner) {
-    // this.logger.log(`Get order ${orderNo}`);
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
-    const order = await queryBuilder.findOne(BlHeaderEntity, { where: { sono: orderNo } });
+    const order = await queryBuilder.findOne(BlHeaderHistoryEntity, { where: { sono: orderNo } });
 
     if (!order) {
       throw new HttpException(`Not found order ${orderNo}`, HttpStatus.NOT_FOUND);
@@ -105,7 +104,7 @@ export class OrderSalesHistoryService {
         const barcode = item.iprod;
         const product = await this.getProduct(barcode);
         return { ...item, product: product };
-      }),
+      })
     );
 
     this.logger.log('Get order items ' + orderNo);
@@ -185,7 +184,7 @@ export class OrderSalesHistoryService {
   async getProductForMemberActive(
     barcode: string,
     warehouseCode: string,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ) {
     const isPromotionActive = queryRunner
       ? await queryRunner.manager.findOne(PromotionDateEntityV2, {
@@ -218,7 +217,7 @@ export class OrderSalesHistoryService {
 
   async countOrder(
     filter: { warehouse_code?: string; username?: string; pos_no?: string; date?: string },
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ) {
     const query = queryRunner
       ? queryRunner.manager
@@ -252,7 +251,7 @@ export class OrderSalesHistoryService {
     filters: FilterOrderDto = {
       status: 'N',
       date: DateHelper.getDateFormat(),
-    },
+    }
   ) {
     const offset = (page - 1) * pageSize;
     const limit = pageSize;
@@ -296,7 +295,7 @@ export class OrderSalesHistoryService {
           customer_branch: customerBranch,
           items: items,
         };
-      }),
+      })
     );
 
     return results;

@@ -104,7 +104,7 @@ export class OrderSalesService {
     this.logger.log(`Get order ${orderNo}`);
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const order = await queryBuilder.findOne(BlHeaderEntity, { where: { sono: orderNo } });
-
+    console.warn(order);
     if (!order) {
       const order = await this.orderSalesHistoryService.getOrder(orderNo, queryRunner);
       return order;
