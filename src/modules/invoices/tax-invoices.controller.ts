@@ -65,9 +65,10 @@ export class TaxInvoicesController {
   @UsePipes(new ValidationPipe({ transform: true }))
   async updateTaxInvoices(
     @Param('tax_invoice_no') taxInvoiceNo: string,
-    @Body() updateTaxInvoice: UpdateTaxInvoiceDto,
+    @Body() updateTaxInvoice: UpdateTaxInvoiceDto
   ) {
-    this.logger.log(`update tax invoice ${taxInvoiceNo} success`);
+    this.logger.log(`Update tax invoice ${taxInvoiceNo}`);
+    // this.logger.debug({ updateTaxInvoice });
 
     const taxInvoice = await this.invoicesService.updateTaxInvoice(taxInvoiceNo, updateTaxInvoice);
     return {
