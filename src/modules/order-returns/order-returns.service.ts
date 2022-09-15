@@ -42,7 +42,7 @@ export class OrderReturnsService {
     private rtReasonRepository: RtReasonRepository,
     private readonly productsService: ProductsService,
     private readonly customerScoresService: CustomerScoresService,
-    private readonly runningService: RunningService,
+    private readonly runningService: RunningService
   ) {}
 
   async getAllOrderReturn(option: GetAllOrderReturnQuery = { limit: 100, offset: 0 }) {
@@ -161,7 +161,7 @@ export class OrderReturnsService {
         ]);
         const productWithUnit = { iprod: product.iprod, idesc: product.idesc, unit };
         return { ...returnItem, product: productWithUnit, bill };
-      }),
+      })
     );
 
     const result = {
@@ -203,7 +203,7 @@ export class OrderReturnsService {
         ]);
         const productWithUnit = { iprod: product.iprod, idesc: product.idesc, unit };
         return { ...returnItem, product: productWithUnit };
-      }),
+      })
     );
 
     const result = itemsWithProduct;
@@ -265,7 +265,7 @@ export class OrderReturnsService {
     sono: string,
     barcode: string,
     seqNo: string,
-    queryRunner: QueryRunner,
+    queryRunner: QueryRunner
   ) {
     const sumQtyInOrder = await queryRunner.manager
       .createQueryBuilder(RtDetailEntity, 'rtd')
@@ -278,8 +278,8 @@ export class OrderReturnsService {
       .andWhere('rtd.rtd_link = :status_link', { status_link: 'U' })
       .getRawOne();
 
-    this.logger.log('sum_qty');
-    this.logger.log({ ...sumQtyInOrder });
+    // this.logger.log('sum_qty');
+    // this.logger.log({ ...sumQtyInOrder });
 
     return sumQtyInOrder?.sum_qty || 0;
   }
@@ -339,7 +339,7 @@ export class OrderReturnsService {
   async updateReturnItem(
     returnNo: string,
     seqNo: string,
-    updateReturnItemDto: UpdateReturnItemDto,
+    updateReturnItemDto: UpdateReturnItemDto
   ) {
     this.logger.log('--> start process <-- Update Return order ' + returnNo + ' seq no ' + seqNo, {
       ...updateReturnItemDto,
@@ -365,7 +365,7 @@ export class OrderReturnsService {
           returnNo,
           seqNo,
           updateReturnItemDto?.return_qty,
-          queryRunner,
+          queryRunner
         );
       }
 
@@ -374,7 +374,7 @@ export class OrderReturnsService {
           returnNo,
           seqNo,
           updateReturnItemDto?.reason_code,
-          queryRunner,
+          queryRunner
         );
       }
 
@@ -504,7 +504,7 @@ export class OrderReturnsService {
       await queryRunner.manager.update(
         RtDetailEntity,
         { rtno: returnNo },
-        paramsOrderReturnItemLine,
+        paramsOrderReturnItemLine
       );
 
       await this.customerScoresService.returnCustomerScore(returnNo, customerCode, queryRunner);
@@ -543,7 +543,7 @@ export class OrderReturnsService {
 
   private calculateQtyAndAmount(
     orderReturnDetail: RtDetailEntity,
-    updateRtDetailDto: RtDetailEntity,
+    updateRtDetailDto: RtDetailEntity
   ) {
     const { rtqty } = updateRtDetailDto;
 
@@ -588,7 +588,7 @@ export class OrderReturnsService {
       items.reduce((sum, returnItem) => {
         const lineAmount = parseFloat(returnItem.rtlineamt); // rtlineamt
         return sum + lineAmount;
-      }, 0.0),
+      }, 0.0)
     );
     params.rtamount = NumberHelper.numberFormat2digit(returnAmount);
 
@@ -615,7 +615,7 @@ export class OrderReturnsService {
 
     // -- มูลค่าสินค้าที่ถูกต้อง (G = D - F)
     params.rtsoamount_act = NumberHelper.numberFormat2digit(
-      Math.round(parseFloat(order.rtsoamount_org) - productAmount),
+      Math.round(parseFloat(order.rtsoamount_org) - productAmount)
     );
 
     // 	-- จำนวนเงินรวมทั้งสิ้น (H = E + F)
@@ -637,7 +637,7 @@ export class OrderReturnsService {
     returnNo: string,
     seqNo: string,
     returnQty: string,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const params: Partial<RtDetailEntity> = {};
@@ -702,7 +702,7 @@ export class OrderReturnsService {
             orderReturn.rtsono,
             item.iprod,
             item.rtserlno,
-            queryRunner,
+            queryRunner
           ),
         ]);
 
@@ -720,9 +720,9 @@ export class OrderReturnsService {
           {
             retqty: returnQty,
             soretflag: 'Y',
-          },
+          }
         );
-      }),
+      })
     );
   }
 
@@ -730,7 +730,7 @@ export class OrderReturnsService {
     returnNo: string,
     seqNo: string,
     reason: string,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const params: Partial<RtDetailEntity> = {};
