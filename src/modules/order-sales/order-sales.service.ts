@@ -47,6 +47,8 @@ import { CustomerScoresService } from '../customers/customer-scores.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PaymentOrderDto } from '../payments/dto';
 import { SaleCheckingService } from './sale-checking.service';
+import { BlHeaderHistoryEntity } from './entities/blh-acc.entity';
+import { BlDetailHistoryEntity } from './entities/bld-acc.entity';
 
 @Injectable()
 export class OrderSalesService {
@@ -166,21 +168,43 @@ export class OrderSalesService {
 
   async getOrderCompleted(orderNo: string, queryRunner?: QueryRunner) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
-    return queryBuilder.findOne(BlHeaderEntity, {
+    const order = await queryBuilder.findOne(BlHeaderEntity, {
       where: { sono: orderNo, sostatus: 'U', blh_link: 'U' },
     });
+
+    if (!order) {
+      const orderHistory = await queryBuilder.findOne(BlHeaderHistoryEntity, {
+        where: { sono: orderNo, sostatus: 'U', blh_link: 'U' },
+      });
+
+      return orderHistory;
+    }
+
+    return order;
   }
 
   async getOrderItemsCompleted(orderNo: string, noItems: string[], queryRunner?: QueryRunner) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
-    return queryBuilder.find(BlDetailEntity, {
-      where: {
-        sono: orderNo,
-        solinetype: Not('C'),
-        bld_link: 'U',
-        soserlno: In(noItems),
-      },
+    const where = {
+      sono: orderNo,
+      solinetype: Not('C'),
+      bld_link: 'U',
+      soserlno: In(noItems),
+    };
+
+    const items = await queryBuilder.find(BlDetailEntity, {
+      where: where,
     });
+
+    if (items.length < 1) {
+      const items = await queryBuilder.find(BlDetailHistoryEntity, {
+        where: where,
+      });
+
+      return items;
+    }
+
+    return items;
   }
 
   async getProduct(barcode: string) {
