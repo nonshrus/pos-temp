@@ -2190,6 +2190,7 @@ export class OrderSalesService {
         rttime: DateHelper.getTime(),
         rtstatus: 'N',
         rth_link: 'N',
+        // rtremark: '',
         rtuname: createReturnOrder.username,
       };
 

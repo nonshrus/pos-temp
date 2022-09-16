@@ -30,6 +30,7 @@ import { CustomerBranchEntity, CustomerEntity } from '../customers/entities';
 import { CustomerScoresService } from '../customers/customer-scores.service';
 import { CreateReturnDto } from '../order-sales/dto';
 import { RunningService } from '../running/running.service';
+import { BlDetailHistoryEntity } from '../order-sales/entities/bld-acc.entity';
 
 @Injectable()
 export class OrderReturnsService {
@@ -147,7 +148,7 @@ export class OrderReturnsService {
 
     const itemsWithProduct = await Promise.all(
       returnItems.map(async (returnItem) => {
-        const [product, unit, bill] = await Promise.all([
+        const [product, unit, bill, historyBill] = await Promise.all([
           this.productsService.getProductWithBarcode(returnItem.iprod),
           this.productsService.getProductUnit(returnItem.untcode),
           queryBuilder.findOne(BlDetailEntity, {
@@ -158,9 +159,17 @@ export class OrderReturnsService {
             },
             select: ['sono', 'soqty', 'retqty'],
           }),
+          queryBuilder.findOne(BlDetailHistoryEntity, {
+            where: {
+              sono: returnResponse?.rtsono,
+              soserlno: returnItem.rtserlno,
+              solinetype: Not('C'),
+            },
+            select: ['sono', 'soqty', 'retqty'],
+          }),
         ]);
         const productWithUnit = { iprod: product.iprod, idesc: product.idesc, unit };
-        return { ...returnItem, product: productWithUnit, bill };
+        return { ...returnItem, product: productWithUnit, bill: bill ?? historyBill };
       })
     );
 
