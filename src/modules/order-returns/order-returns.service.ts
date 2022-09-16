@@ -31,6 +31,8 @@ import { CustomerScoresService } from '../customers/customer-scores.service';
 import { CreateReturnDto } from '../order-sales/dto';
 import { RunningService } from '../running/running.service';
 import { BlDetailHistoryEntity } from '../order-sales/entities/bld-acc.entity';
+import { BlHeaderHistoryEntity } from '../order-sales/entities/blh-acc.entity';
+import { RtDetailHistoryEntity } from './entities/rtd-acc.entity';
 
 @Injectable()
 export class OrderReturnsService {
@@ -253,6 +255,26 @@ export class OrderReturnsService {
     });
   }
 
+  async getAmountAndDiscountFromBill(orderNo: string, queryRunner: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const orderSale = await queryBuilder.findOne(BlHeaderEntity, {
+      where: { sono: orderNo },
+      select: ['soamount', 'sodisc'],
+    });
+
+    if (!orderSale) {
+      const orderSale = await queryBuilder.findOne(BlHeaderHistoryEntity, {
+        where: { sono: orderNo },
+        select: ['soamount', 'sodisc'],
+      });
+
+      if (!orderSale) return null;
+      return orderSale;
+    }
+
+    return orderSale;
+  }
+
   async getCurrentRtQty(sono: string, barcode: string) {
     const sumQtyInOrder = await this.rtDetailRepository
       .createQueryBuilder('rtd')
@@ -270,27 +292,56 @@ export class OrderReturnsService {
     return sumQtyInOrder.sum_qty;
   }
 
-  async getCurrentRtQtyWithQueryRunner(
+  async getBeforeRtQtyWithQueryRunner(
     sono: string,
     barcode: string,
     seqNo: string,
+    returnNo: string,
     queryRunner: QueryRunner
   ) {
-    const sumQtyInOrder = await queryRunner.manager
-      .createQueryBuilder(RtDetailEntity, 'rtd')
+    const sumQtyInOrderHistory = await queryRunner.manager
+      .createQueryBuilder(RtDetailHistoryEntity, 'rtd')
       .select('SUM(rtd.rtqty)', 'sum_qty')
-      .leftJoin('rt_header', 'rth', 'rth.rtno = rtd.rtno')
-      .where('rth.rtsono = :rtsono', { rtsono: sono })
+      .leftJoin('rth_acc', 'rth', 'rth.rtno = rtd.rtno')
+      .where('rth.rtno != :rtno', { rtno: returnNo })
+      .andWhere('rth.rtsono = :rtsono', { rtsono: sono })
       .andWhere('rtd.iprod = :barcode', { barcode: barcode })
       .andWhere('rtd.rtserlno = :seqNo', { seqNo: seqNo })
       // .andWhere('rtd.rtlinetype = :line_type', { line_type: 'R' })
       .andWhere('rtd.rtd_link = :status_link', { status_link: 'U' })
       .getRawOne();
 
-    // this.logger.log('sum_qty');
-    // this.logger.log({ ...sumQtyInOrder });
+    let sumQty = sumQtyInOrderHistory?.sum_qty || 0;
+    this.logger.log('sum_qty sumQtyInOrderHistory');
+    this.logger.log({ ...sumQtyInOrderHistory });
+    if (sumQty > 0) {
+      return sumQty;
+    }
 
-    return sumQtyInOrder?.sum_qty || 0;
+    const sumQtyInOrder = await queryRunner.manager
+      .createQueryBuilder(RtDetailEntity, 'rtd')
+      .select('SUM(rtd.rtqty)', 'sum_qty')
+      .leftJoin('rt_header', 'rth', 'rth.rtno = rtd.rtno')
+      .where('rth.rtno != :rtno', { rtno: returnNo })
+      .andWhere('rth.rtsono = :rtsono', { rtsono: sono })
+      .andWhere('rtd.iprod = :barcode', { barcode: barcode })
+      .andWhere('rtd.rtserlno = :seqNo', { seqNo: seqNo })
+      // .andWhere('rtd.rtlinetype = :line_type', { line_type: 'R' })
+      .andWhere('rtd.rtd_link = :status_link', { status_link: 'U' })
+      .getRawOne();
+
+    sumQty = sumQtyInOrder?.sum_qty || 0;
+
+    this.logger.log('sum_qty');
+    this.logger.log({ ...sumQtyInOrder });
+
+    if (sumQty > 0) {
+      return sumQty;
+    }
+
+    return sumQty;
+
+    // return sumQtyInOrderHistory?.sum_qty || 0;
   }
 
   async updateReturn(returnNo: string, updateReturnDto: UpdateReturnDto) {
@@ -350,7 +401,7 @@ export class OrderReturnsService {
     seqNo: string,
     updateReturnItemDto: UpdateReturnItemDto
   ) {
-    this.logger.log('--> start process <-- Update Return order ' + returnNo + ' seq no ' + seqNo, {
+    this.logger.log('--> Start process <-- Update Return order ' + returnNo + ' seq no ' + seqNo, {
       ...updateReturnItemDto,
     });
 
@@ -587,10 +638,8 @@ export class OrderReturnsService {
       }),
     ]);
 
-    const orderSale = await queryBuilder.findOne(BlHeaderEntity, {
-      where: { sono: order.rtsono },
-      select: ['soamount', 'sodisc'],
-    });
+    const saleNo = order.rtsono;
+    const orderSale = await this.getAmountAndDiscountFromBill(saleNo, queryRunner);
 
     // -- รวมเงินค่าสินค้า (A)
     const returnAmount = Math.round(
@@ -689,7 +738,7 @@ export class OrderReturnsService {
       }),
       queryRunner.manager.find(RtDetailEntity, {
         where: { rtno: returnNo },
-        select: ['rtno', 'iprod', 'rtserlno', 'rtlinetype', 'untcode', 'untconv'],
+        select: ['rtno', 'iprod', 'rtserlno', 'rtlinetype', 'untcode', 'untconv', 'rtqty'],
       }),
     ]);
 
@@ -707,17 +756,17 @@ export class OrderReturnsService {
             },
             select: ['sono', 'iprod', 'soserlno', 'solinetype', 'untcode'],
           }),
-          this.getCurrentRtQtyWithQueryRunner(
+          this.getBeforeRtQtyWithQueryRunner(
             orderReturn.rtsono,
             item.iprod,
             item.rtserlno,
+            returnNo,
             queryRunner
           ),
         ]);
-
-        const returnQty = sumReturnQty;
+        const returnQty = parseFloat(sumReturnQty) + parseFloat(item.rtqty);
         this.logger.log(`Update ${orderReturn.rtsono} item ${item.iprod} return qty ${returnQty}`);
-        await queryRunner.manager.update(
+        const orderUpdated = await queryRunner.manager.update(
           BlDetailEntity,
           {
             iprod: item.iprod,
@@ -727,10 +776,27 @@ export class OrderReturnsService {
             solinetype: item.rtlinetype,
           },
           {
-            retqty: returnQty,
+            retqty: NumberHelper.numberFormat2digit(returnQty) || '0.00',
             soretflag: 'Y',
           }
         );
+
+        if (orderUpdated.affected < 1) {
+          await queryRunner.manager.update(
+            BlDetailHistoryEntity,
+            {
+              iprod: item.iprod,
+              soserlno: item.rtserlno,
+              sono: orderReturn.rtsono,
+              untcode: item.untcode,
+              solinetype: item.rtlinetype,
+            },
+            {
+              retqty: NumberHelper.numberFormat2digit(returnQty) || '0.00',
+              soretflag: 'Y',
+            }
+          );
+        }
       })
     );
   }
