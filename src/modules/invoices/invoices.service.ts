@@ -400,11 +400,26 @@ export class InvoicesService {
       }
       this.logger.log('update bino tax invoice to bl header');
       // อัพเดค bino ไปยัง bill
-      await queryRunner.manager.update(
+      const updated = DateHelper.getDateTimeNowFormat();
+      const billUpdateParam: Partial<BlHeaderEntity> = {
+        sobino: headerAfterUpdate.bino,
+        soduedate: updated,
+      };
+      const billUpdateFilter = { sono: headerAfterUpdate.bisono };
+
+      let billUpdated = await queryRunner.manager.update(
         BlHeaderEntity,
-        { sono: headerAfterUpdate.bisono },
-        { sobino: headerAfterUpdate.bino }
+        billUpdateFilter,
+        billUpdateParam
       );
+
+      if (billUpdated.affected < 1) {
+        billUpdated = await queryRunner.manager.update(
+          BlHeaderHistoryEntity,
+          billUpdateFilter,
+          billUpdateParam
+        );
+      }
       this.logger.log('after update bino tax invoice to bl header');
 
       await queryRunner.commitTransaction();
