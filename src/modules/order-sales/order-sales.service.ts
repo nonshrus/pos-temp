@@ -111,6 +111,10 @@ export class OrderSalesService {
       return order;
     }
 
+    if (!order?.sobino?.startsWith('BI')) {
+      order.sobino = null;
+    }
+
     return order;
   }
 
@@ -484,10 +488,10 @@ export class OrderSalesService {
       order.sotowhs = warehouse_code;
       order.soposno = pos_no;
 
-      const createOrderSale = await this.blHeaderRepository.save(order);
-
-      this.logger.log('New sono ' + createOrderSale.sono);
-      return createOrderSale;
+      const createdOrder = await this.blHeaderRepository.insert(order);
+      const response = await this.blHeaderRepository.findOne({ sono: order.sono });
+      this.logger.log('New sono ' + response.sono);
+      return response;
     } catch (error) {
       this.logger.error(error.response);
       this.logger.error(error);
