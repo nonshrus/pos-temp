@@ -71,6 +71,10 @@ export class OrderSalesHistoryService {
       throw new HttpException(`Not found order ${orderNo}`, HttpStatus.NOT_FOUND);
     }
 
+    if (!order?.sobino?.startsWith('BI')) {
+      order.sobino = null;
+    }
+
     return order;
   }
 
