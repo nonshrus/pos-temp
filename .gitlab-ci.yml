@@ -3,6 +3,8 @@ stages:
   - testing
   - development
   - deploy_staging
+  - push_release
+  - push_latest
   - deploy_production
 
 variables:
@@ -26,7 +28,7 @@ build_testing:
     DOCKER_TLS_CERTDIR: "/certs"
   # image: docker:20.10.14
   services:
-    - docker:20.10.17-dind
+    - docker:dind
   before_script:
     - echo "login docker gitlab registry"
     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
@@ -89,6 +91,22 @@ deploy_staging:
     - docker image prune -f
   environment:
     name: staging
+
+push_release:
+  stage: push_release
+  only:
+    - testing
+    - staging
+  before_script:
+    - echo "login docker gitlab registry"
+    - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
+  script:
+    - docker pull $IMAGE_TAG_COMMIT_SHA || true
+    - docker tag $IMAGE_TAG_COMMIT_SHA $IMAGE_TAG_RELEASE
+    - docker push $IMAGE_TAG_RELEASE
+  environment:
+    name: production
+  when: manual
 
 deploy_production:
   stage: deploy_production

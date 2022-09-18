@@ -5,6 +5,7 @@ import { GetAllRunningQuery } from './dto/get-all-running-query.dto';
 import { GetOneRunningResponse } from './dto/get-one-running-response.dto';
 import { GetRunningNoResponse } from './dto/get-running-no.dto';
 import { RunningOnlineRepository } from './repositories/running-online.repository';
+import { DateHelper } from 'src/helpers/date.helper';
 
 @Injectable()
 export class RunningService {
@@ -12,14 +13,14 @@ export class RunningService {
 
   constructor(
     private myposConnection: Connection,
-    private runningOnlineRepository: RunningOnlineRepository,
+    private runningOnlineRepository: RunningOnlineRepository
   ) {}
 
   async getOneRunning(
     warehouseCode: string,
     posNo: string,
     runningType: string,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ): Promise<GetOneRunningResponse> {
     if (!warehouseCode) throw new NotFoundException(`warehouse code ${warehouseCode} not found`);
     if (!posNo) throw new NotFoundException(`pos no ${posNo} not found`);
@@ -40,7 +41,7 @@ export class RunningService {
 
   async getAllRunning(
     filter?: GetAllRunningQuery,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ): Promise<GetOneRunningResponse[]> {
     const runnings = this.runningOnlineRepository
       .createQueryBuilder('running', queryRunner)
@@ -67,7 +68,7 @@ export class RunningService {
     warehouseCode: string,
     posNo: string,
     runningType: string,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ): Promise<string> {
     const runningOnline = await this.getOneRunning(warehouseCode, posNo, runningType);
 
@@ -76,14 +77,16 @@ export class RunningService {
       return callRunning[0][0]['@sdccurrun'];
     }
 
-    const todayDateTime = DateUtils.getDateTimeNowFormat();
-    const lastDateTime = DateUtils.getDateTimeNowFormat(new Date(runningOnline.create_date));
-    // this.logger.debug(`Running online todayDateTime ${todayDateTime}`);
-    // this.logger.debug(`Running online lastDatetime ${lastDateTime}`);
-    const isToday = DateUtils.isToday(runningOnline.create_date);
+    // FIXME: remove date
+    const todayDateTime = DateHelper.getDateTimeNowFormat();
+    const lastDateTime = DateHelper.getDateTimeNowFormat(new Date(runningOnline.create_date));
+    this.logger.debug(`Running online todayDateTime ${todayDateTime}`);
+    this.logger.debug(`Running online lastDatetime ${lastDateTime}`);
+    const isToday = DateHelper.isToday(runningOnline.create_date);
     // const isDateBefore = DateUtils.isBefore(lastDatetime, todayDateTime);
 
-    // this.logger.debug(`Running online isToday ${isToday}`);
+    this.logger.debug(`Running online isToday ${isToday}`);
+    this.logger.debug(`Running online compare ${runningOnline.create_date} | ${todayDateTime}`);
 
     // check last datetime
     if (!isToday) {
@@ -95,7 +98,7 @@ export class RunningService {
 
     const nextSeqNo = callRunning[0][0]['@sdccurrun'];
     this.logger.log(
-      `Next Run No.${nextSeqNo} Warehouse ${warehouseCode} Pos No. ${posNo} Type ${runningType} `,
+      `Next Run No.${nextSeqNo} Warehouse ${warehouseCode} Pos No. ${posNo} Type ${runningType} `
     );
 
     return nextSeqNo;
@@ -105,12 +108,12 @@ export class RunningService {
     warehouseCode: string,
     runningType: string,
     posNo: string,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ): Promise<GetRunningNoResponse> {
     return this.myposConnection.query(
       'CALL usp_document_running_online(?, ?, ?)',
       [warehouseCode, runningType, posNo],
-      queryRunner,
+      queryRunner
     );
   }
 
@@ -118,11 +121,11 @@ export class RunningService {
     todayDateTime: string,
     warehouseCode: string,
     runningType: string,
-    posNo: string,
+    posNo: string
   ) {
     return this.myposConnection.query(
       `UPDATE running_online SET dccurrun = ?, dcresetdte = ? WHERE dcwhs = ? AND dccode = ? AND dcposno = ?`,
-      ['0', todayDateTime, warehouseCode, runningType, posNo],
+      ['0', todayDateTime, warehouseCode, runningType, posNo]
     );
   }
 }

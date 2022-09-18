@@ -63,7 +63,7 @@ export function getDateTimeNow(date = new Date(), tz = 'Asia/Bangkok') {
   return dayjs.utc(date).tz(tz).toDate();
 }
 
-export function getDateTimeNowFormat(date = new Date(), tz = 'Asia/Bangkok') {
+export function getDateTimeNowFormat(date = new Date() || '', tz = 'Asia/Bangkok') {
   return dayjs.utc(date).tz(tz).format('YYYY-MM-DD HH:mm:ss');
 }
 
@@ -99,6 +99,10 @@ export class DateHelper {
 
   static getDateFormat(date = new Date(), tz = 'Asia/Bangkok') {
     return dayjs.utc(date).tz(tz).format('YYYY-MM-DD');
+  }
+
+  static getDateTimeNowFormat(date?: Date | string, tz?: string) {
+    return getDateTimeNowFormat(date, tz);
   }
 
   static getDateFormatYYMMDD(date = new Date(), tz = 'Asia/Bangkok') {
@@ -152,8 +156,8 @@ export class DateHelper {
   }
 
   static isToday(date: string, tz = 'Asia/Bangkok') {
-    const today = dayjs.utc(dayjs().format('YYYY-MM-DD')).tz(tz);
-    const currentDate = dayjs.utc(dayjs(date).format('YYYY-MM-DD')).tz(tz);
+    const today = dayjs.utc(dayjs().tz(tz).format('YYYY-MM-DD'));
+    const currentDate = dayjs.utc(dayjs(date).tz(tz).format('YYYY-MM-DD'));
     // const fuDate = dayjs(futureDate);
     Logger.debug(`today ${today}`);
     Logger.debug(`Current date ${currentDate}`);

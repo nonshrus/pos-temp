@@ -16,6 +16,8 @@ import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { CustomersService } from '../customers/customers.service';
 import { CustomerBranchEntity, CustomerEntity } from '../customers/entities';
+import { BlDetailHistoryEntity } from '../order-sales/entities/bld-acc.entity';
+import { BlHeaderHistoryEntity } from '../order-sales/entities/blh-acc.entity';
 import { ProductsService } from '../products/products.service';
 import { RunningService } from '../running/running.service';
 import { WarehouseEntity } from '../warehouses/entities/warehouse.entity';
@@ -106,9 +108,8 @@ export class InvoicesService {
 
   async getTaxInvoiceWithItems(taxInvoiceNo: string, queryRunner?: QueryRunner) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
-    let invoiceOrder = null;
-    let invoiceOrderItems = null;
-    const [invoiceResponse, invoiceItems] = await Promise.all([
+
+    let [invoiceOrder, invoiceOrderItems] = await Promise.all([
       queryBuilder.findOne(BiHeaderEntity, {
         where: { bino: taxInvoiceNo },
       }),
@@ -117,11 +118,8 @@ export class InvoicesService {
       }),
     ]);
 
-    invoiceOrder = invoiceResponse;
-    invoiceOrderItems = invoiceItems;
-
     if (!invoiceOrder) {
-      const [invoiceResponse, invoiceItems] = await Promise.all([
+      const [invoiceHistory, invoiceItemsHistory] = await Promise.all([
         queryBuilder.findOne(BiHeaderHistoryEntity, {
           where: { bino: taxInvoiceNo },
         }),
@@ -130,12 +128,12 @@ export class InvoicesService {
         }),
       ]);
 
-      invoiceOrder = invoiceResponse;
-      invoiceOrderItems = invoiceItems;
+      invoiceOrder = invoiceHistory;
+      invoiceOrderItems = invoiceItemsHistory;
+    }
 
-      if (!invoiceOrder) {
-        throw new ForbiddenException(`Return Not found ${taxInvoiceNo}`);
-      }
+    if (!invoiceOrder) {
+      throw new ForbiddenException(`Tax Invoice ${taxInvoiceNo} Not found`);
     }
 
     const [warehouse, customer, customerBranch] = await Promise.all([
@@ -226,19 +224,12 @@ export class InvoicesService {
         params
       );
 
-      // this.logger.debug('after update tax invoice');
-      // this.logger.debug({ ...resUpdateHeader });
-
       if (resUpdateHeader.affected < 1) {
         const resUpdateHeader = await queryRunner.manager.update(
           BiHeaderHistoryEntity,
           { bino: taxInvoiceNo },
           params
         );
-
-        // this.logger.debug('after update tax invoice BiHeaderHistoryEntity');
-        // this.logger.debug({ ...resUpdateHeader });
-
         const headerAfterUpdate = await queryRunner.manager.findOne(
           BiHeaderHistoryEntity,
           {
@@ -286,28 +277,31 @@ export class InvoicesService {
     try {
       await queryRunner.connect();
       await queryRunner.startTransaction();
-      let taxInvoice = null;
 
-      const [taxInvoiceRes, taxInvoiceHistoryRes] = await Promise.all([
+      let [taxInvoice] = await Promise.all([
         queryRunner.manager.findOne(BiHeaderEntity, {
           bino: taxInvoiceNo,
         }),
-        queryRunner.manager.findOne(BiHeaderHistoryEntity, {
-          bino: taxInvoiceNo,
-        }),
       ]);
-      taxInvoice = taxInvoiceRes;
 
       if (!taxInvoice) {
-        if (!taxInvoiceHistoryRes)
-          throw new BadRequestException('Not Key to check tax invoice ' + taxInvoiceNo);
-        taxInvoice = taxInvoiceHistoryRes;
+        const [taxInvoiceHistory] = await Promise.all([
+          queryRunner.manager.findOne(BiHeaderHistoryEntity, {
+            bino: taxInvoiceNo,
+          }),
+        ]);
+
+        taxInvoice = taxInvoiceHistory;
+      }
+
+      if (!taxInvoice) {
+        throw new BadRequestException('Not Key to check tax invoice ' + taxInvoiceNo);
       }
 
       if (taxInvoice.bistatus === 'C') {
         this.logger.log('not process because tax invoice cancel');
-        let headerAfterUpdate = null;
-        const [daily, history] = await Promise.all([
+        // let headerAfterUpdate = null;
+        let [invoice] = await Promise.all([
           queryRunner.manager.findOne(
             BiHeaderEntity,
             {
@@ -315,20 +309,25 @@ export class InvoicesService {
             },
             { relations: ['items'] }
           ),
-          queryRunner.manager.findOne(
+        ]);
+
+        if (!invoice) {
+          const history = await queryRunner.manager.findOne(
             BiHeaderHistoryEntity,
             {
               bino: taxInvoiceNo,
             },
             { relations: ['items'] }
-          ),
-        ]);
+          );
 
-        headerAfterUpdate = daily;
+          invoice = history;
+        }
 
-        if (!headerAfterUpdate) headerAfterUpdate = history;
+        // headerAfterUpdate = daily;
 
-        return headerAfterUpdate;
+        // if (!headerAfterUpdate) headerAfterUpdate = history;
+
+        return invoice;
       }
 
       this.logger.log('update tax invoice to link U');
@@ -356,8 +355,29 @@ export class InvoicesService {
         prepareParamsDetail
       );
 
-      let headerAfterUpdate = null;
-      const [daily, history] = await Promise.all([
+      // let headerAfterUpdate = null;
+      // const [daily, history] = await Promise.all([
+      //   queryRunner.manager.findOne(
+      //     BiHeaderEntity,
+      //     {
+      //       bino: taxInvoiceNo,
+      //     },
+      //     { relations: ['items'] }
+      //   ),
+      //   queryRunner.manager.findOne(
+      //     BiHeaderHistoryEntity,
+      //     {
+      //       bino: taxInvoiceNo,
+      //     },
+      //     { relations: ['items'] }
+      //   ),
+      // ]);
+
+      // headerAfterUpdate = daily;
+
+      // if (!headerAfterUpdate) headerAfterUpdate = history;
+
+      let [headerAfterUpdate] = await Promise.all([
         queryRunner.manager.findOne(
           BiHeaderEntity,
           {
@@ -365,18 +385,19 @@ export class InvoicesService {
           },
           { relations: ['items'] }
         ),
-        queryRunner.manager.findOne(
+      ]);
+
+      if (!headerAfterUpdate) {
+        const history = await queryRunner.manager.findOne(
           BiHeaderHistoryEntity,
           {
             bino: taxInvoiceNo,
           },
           { relations: ['items'] }
-        ),
-      ]);
+        );
 
-      headerAfterUpdate = daily;
-
-      if (!headerAfterUpdate) headerAfterUpdate = history;
+        headerAfterUpdate = history;
+      }
       this.logger.log('update bino tax invoice to bl header');
       // อัพเดค bino ไปยัง bill
       await queryRunner.manager.update(
@@ -426,7 +447,7 @@ export class InvoicesService {
   }
 
   async createTaxInvoice(orderNo: string, createTaxInvoice: CreateTaxInvoiceV1Dto) {
-    this.logger.log('create tax invoice service');
+    this.logger.log(`Order ${orderNo} ----> Create tax invoice <------`);
     const username = createTaxInvoice.username;
     const posNo = createTaxInvoice.pos_no || '1';
     const warehouseCode = createTaxInvoice.warehouse_code;
@@ -436,14 +457,30 @@ export class InvoicesService {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
-      const [order, orderItems] = await Promise.all([
+      let [order, orderItems] = await Promise.all([
         queryRunner.manager.findOne(BlHeaderEntity, { sono: orderNo }),
         queryRunner.manager.find(BlDetailEntity, {
           sono: orderNo,
           solinetype: Not('C'),
         }),
       ]);
-      this.logger.log({ ...orderItems });
+
+      if (!order) {
+        const [orderHistory, orderItemsHistory] = await Promise.all([
+          queryRunner.manager.findOne(BlHeaderHistoryEntity, { sono: orderNo }),
+          queryRunner.manager.find(BlDetailHistoryEntity, {
+            sono: orderNo,
+            solinetype: Not('C'),
+          }),
+        ]);
+        order = orderHistory;
+        orderItems = orderItemsHistory;
+      }
+
+      if (!order) {
+        throw new BadRequestException(`Order ${order} Not Found`);
+      }
+      // this.logger.log({ ...orderItems });
       const fromBillWarehouseCode = order.sotowhs;
 
       const dateFormat = DateHelper.getDateFormatYYMMDD();
@@ -498,7 +535,7 @@ export class InvoicesService {
         BiHeaderEntity,
         prepareParamsHeader
       );
-      this.logger.log('after insert tax invoice');
+      // this.logger.log('after insert tax invoice');
       // const headerInsertId = resBiHeaderInsert.raw.insertId;
 
       // เตรียมข้อมูลรายงานไว้สร้าง
@@ -528,7 +565,7 @@ export class InvoicesService {
         BiDetailEntity,
         prepareParamsItems
       );
-      this.logger.log('after insert items tax invoice');
+      // this.logger.log('after insert items tax invoice');
       // const itemIds = resBiDetailInsert.generatedMaps.map((itemId) => {
       //   return itemId.bid_pid;
       // });
@@ -542,7 +579,7 @@ export class InvoicesService {
         },
         { relations: ['items'] }
       );
-
+      this.logger.log(`Order ${orderNo} ----> New Tax invoice ${nextBiNo} <------`);
       await queryRunner.commitTransaction();
       return newTaxInvoice;
     } catch (error) {
@@ -556,7 +593,8 @@ export class InvoicesService {
 
       throw new InternalServerErrorException('something wrong');
     } finally {
-      this.logger.log('end process create new tax invoice from bill');
+      // this.logger.log('end process create new tax invoice from bill');
+      this.logger.log(`Order ${orderNo} ----> Completed Create tax invoice <------`);
       await queryRunner.release();
     }
   }
@@ -567,7 +605,7 @@ export class InvoicesService {
     try {
       await queryRunner.connect();
       await queryRunner.startTransaction();
-      const [taxOrder, taxItems] = await Promise.all([
+      let [invoice, invoiceItems] = await Promise.all([
         queryRunner.manager.findOne(BiHeaderEntity, { bino: taxInvoiceNo }),
         queryRunner.manager.find(BiDetailEntity, {
           bino: taxInvoiceNo,
@@ -575,7 +613,20 @@ export class InvoicesService {
         }),
       ]);
 
-      if (!taxOrder) {
+      if (!invoice) {
+        const [invoiceHistory, invoiceItemsHistory] = await Promise.all([
+          queryRunner.manager.findOne(BiHeaderHistoryEntity, { bino: taxInvoiceNo }),
+          queryRunner.manager.find(BiDetailHistoryEntity, {
+            bino: taxInvoiceNo,
+            bilinetype: Not('C'),
+          }),
+        ]);
+
+        invoice = invoiceHistory;
+        invoiceItems = invoiceItemsHistory;
+      }
+
+      if (!invoice) {
         throw new ForbiddenException(`tax invoice ${taxInvoiceNo} is wrong`);
       }
 
@@ -584,13 +635,25 @@ export class InvoicesService {
 
       await queryRunner.manager.update(BiHeaderEntity, { bino: taxInvoiceNo }, params);
 
-      const response = await queryRunner.manager.findOne(
+      let response = await queryRunner.manager.findOne(
         BiHeaderEntity,
         {
           bino: taxInvoiceNo,
         },
         { relations: ['items'] }
       );
+
+      if (response) {
+        const responseFromHistory = await queryRunner.manager.findOne(
+          BiHeaderHistoryEntity,
+          {
+            bino: taxInvoiceNo,
+          },
+          { relations: ['items'] }
+        );
+
+        response = responseFromHistory;
+      }
       await queryRunner.commitTransaction();
       return response;
     } catch (error) {
