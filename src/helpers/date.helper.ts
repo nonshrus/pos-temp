@@ -118,7 +118,7 @@ export class DateHelper {
     return dayjs.utc(new Date()).tz('Asia/Bangkok').format(`YYMMDDHHmmss${amt}`);
   }
 
-  static getDateTimeFormat00(date = new Date(), tz = 'Asia/Bangkok') {
+  static getDateTimeFormat00(date = new Date() || '', tz = 'Asia/Bangkok') {
     return dayjs.utc(date).tz(tz).format('YYYY-MM-DD 00:00:00');
   }
 
