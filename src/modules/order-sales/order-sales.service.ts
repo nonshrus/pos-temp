@@ -221,15 +221,12 @@ export class OrderSalesService {
   }
 
   async getCouponCustomer(customerCode: string, orderNo: string, queryRunner?: QueryRunner) {
-    const coupon = queryRunner
-      ? await queryRunner.manager.findOne(CustomerCouponEntity, {
-          customer_code: customerCode,
-          issue_bill: orderNo,
-        })
-      : await this.myposConnection.manager.findOne(CustomerCouponEntity, {
-          customer_code: customerCode,
-          issue_bill: orderNo,
-        });
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const coupon = await queryBuilder.findOne(CustomerCouponEntity, {
+      customer_code: customerCode,
+      issue_bill: orderNo,
+    });
+
     if (!coupon) {
       return;
     }
@@ -357,7 +354,10 @@ export class OrderSalesService {
       query.where({ sostatus: filters?.status });
     }
     if (filters?.date) {
-      query.andWhere({ sodate: DateHelper.getDateTimeFormat00(new Date(filters?.date)) });
+      console.debug('Date Filter', filters?.date);
+      const date = DateHelper.getDateTimeFormat00(new Date(filters?.date));
+      console.debug('Date', date);
+      query.andWhere({ sodate: date });
     }
     if (filters?.warehouse_code) {
       query.andWhere({ sotowhs: filters?.warehouse_code });
@@ -2083,7 +2083,7 @@ export class OrderSalesService {
 
       const customerCode = foundOrder.cstcode;
 
-      await this.checkOrderCompleted(foundOrder.sono);
+      await this.checkOrderCompleted(foundOrder.sono, queryRunner);
 
       // calculate tax to save
       await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
@@ -2959,9 +2959,7 @@ export class OrderSalesService {
 
     // เพิ่มส่วนลด
     const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
-    const orderUpdated = queryRunner
-      ? await queryRunner.manager.save(BlHeaderEntity, paramsToOrderUpdate)
-      : await this.myposConnection.manager.save(BlHeaderEntity, paramsToOrderUpdate);
+    const orderUpdated = await queryBuilder.save(BlHeaderEntity, paramsToOrderUpdate);
 
     return orderUpdated;
   }
@@ -3092,8 +3090,9 @@ export class OrderSalesService {
     );
   }
 
-  async checkOrderCompleted(orderNo: string) {
-    const foundOrder = await this.myposConnection.manager.findOne(
+  async checkOrderCompleted(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const foundOrder = await queryBuilder.findOne(
       BlHeaderEntity,
       {
         sono: orderNo,

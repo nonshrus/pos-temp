@@ -12,4 +12,5 @@ export class UpdateConfigurationDto {
   'bill_can_use_score': number;
   'emp_get_multi_score': number;
   'mem_reset_interval_day': number;
+  'mem_recommend_score': number;
 }

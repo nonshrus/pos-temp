@@ -17,14 +17,12 @@ export class LoggerMiddleware implements NestMiddleware {
 
       if (statusCode > 400) {
         this.logger.error(
-          `${method} ${originalUrl} ${statusCode} ${contentLength} - ${userAgent} ${ip} ${geoFromIp} ${payload}`,
+          `${method} ${originalUrl} ${statusCode} ${contentLength} - ${ip} ${payload}`
         );
         return;
       }
 
-      this.logger.log(
-        `${method} ${originalUrl} ${statusCode} ${contentLength} - ${userAgent} ${ip} ${geoFromIp}`,
-      );
+      this.logger.log(`${method} ${originalUrl} ${statusCode} ${contentLength} - ${ip}`);
     });
 
     next();

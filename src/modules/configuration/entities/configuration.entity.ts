@@ -30,4 +30,6 @@ export class ConfigurationEntity {
   emp_get_multi_score: number; // int(11) DEFAULT '2',
   @Column()
   mem_reset_interval_day: number; // int(11) DEFAULT '365',
+  @Column()
+  mem_recommend_score: number; // int(11) DEFAULT '160',
 }

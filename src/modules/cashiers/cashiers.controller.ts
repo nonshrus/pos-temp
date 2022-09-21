@@ -8,7 +8,7 @@ import {
   getDateTimeTZAsiaBangkok0,
   getMonth,
   getYear,
-} from 'src/utils/date';
+} from '../../utils/date';
 import { UsersService } from '../users/users.service';
 import { CashiersService } from './cashiers.service';
 import { CashierHeaderDto, CashierRegisterDto } from './dto/cashier-header-request.dto';
@@ -16,7 +16,7 @@ import { CreateCashPullOutDto } from './dto/create-cash-pullout.dto';
 import { CreateShiftSurveyDto } from './dto/create-shift-survey.dto';
 import { CashierReceiveDto } from './dto/cashier-receive.dto';
 import { OrderSalesService } from '../order-sales/order-sales.service';
-import { DateHelper } from 'src/helpers/date.helper';
+import { DateHelper } from '../../helpers/date.helper';
 import { CashierHeaderEntity } from './entities/cashier-header.entity';
 
 @Controller('cashiers')
@@ -26,7 +26,7 @@ export class CashiersController {
   constructor(
     private cashiersService: CashiersService,
     private userService: UsersService,
-    private orderSalesService: OrderSalesService,
+    private orderSalesService: OrderSalesService
   ) {}
 
   @Get('/:cashier_no/orders/count')
@@ -34,7 +34,7 @@ export class CashiersController {
     @Param('cashier_no') cashierNo: string,
     @Query('warehouse_code') warehouseCode: string,
     @Query('pos_no') posNo: string,
-    @Query('date') date: string,
+    @Query('date') date: string
   ) {
     const filter = {
       warehouse_code: warehouseCode,
@@ -54,7 +54,7 @@ export class CashiersController {
   async getCashierHeaderByWHSCodeAndDate(
     @Param('whs') ccfhwhs: string,
     @Query('date') ccfhdate: string,
-    @Query('pos_no') pos_no: string,
+    @Query('pos_no') pos_no: string
   ) {
     const date = ccfhdate.split('-');
     const cashierHeaderDto: any = {
@@ -65,7 +65,7 @@ export class CashiersController {
     };
 
     let cashierHeader = await this.cashiersService.getAllCashierHeaderByWHSCodeAndDate(
-      cashierHeaderDto,
+      cashierHeaderDto
     );
 
     if (pos_no) {
@@ -81,7 +81,7 @@ export class CashiersController {
   @Get('/registers/:warehouse/:status')
   async getAllCashiersRegisterStatus(
     @Param('warehouse') warehouse: string,
-    @Param('status') status: string,
+    @Param('status') status: string
   ) {
     const RegisterStatus = {
       available: 'available',
@@ -109,7 +109,7 @@ export class CashiersController {
   @Get('/:warehouse/all/:pos_no')
   async getAllCashierHeaderByWHSCode(
     @Param('warehouse') warehouse: string,
-    @Param('pos_no') pos_no: string,
+    @Param('pos_no') pos_no: string
   ) {
     const cashiers = await this.cashiersService.getAllCashierHeaderByWHSCode(warehouse, pos_no);
     const result = cashiers;
@@ -123,11 +123,11 @@ export class CashiersController {
   @Get('/:ccf_header_whs/details/:ccfdcashno')
   async getAllCashPullOutByWHSCode(
     @Param('ccf_header_whs') ccf_header_whs: string,
-    @Param('ccfdcashno') ccfdcashno: string,
+    @Param('ccfdcashno') ccfdcashno: string
   ) {
     const details = await this.cashiersService.getAllCashierDetailByWHSCodeUid(
       ccf_header_whs,
-      ccfdcashno,
+      ccfdcashno
     );
     return {
       ccf_details: details,
@@ -169,7 +169,7 @@ export class CashiersController {
   @UsePipes(new ValidationPipe({ transform: true }))
   async registerCashier(
     @Param('pos_no') pos_no: string,
-    @Body() cashierRegisterDto: CashierRegisterDto,
+    @Body() cashierRegisterDto: CashierRegisterDto
   ) {
     this.logger.log('register');
     const [userCashier, allCashierToDay] = await Promise.all([
@@ -212,7 +212,7 @@ export class CashiersController {
   @Post('/:pos_no/cash')
   async saveCashierHeader(
     @Param('pos_no') pos_no: string,
-    @Body() cashierHeaderDto: CashierHeaderDto,
+    @Body() cashierHeaderDto: CashierHeaderDto
   ) {
     /**
      *  "ccfhwhs": "${widget.userWarehouseCode}",
@@ -395,7 +395,7 @@ export class CashiersController {
   @Put('/shift_survey/:uid')
   async updateShiftSurvey(
     @Body() createShiftSurvey: CreateShiftSurveyDto,
-    @Param('uid') uid: string,
+    @Param('uid') uid: string
   ) {
     this.logger.log(' updateShiftSurvey ' + JSON.stringify(createShiftSurvey));
     return this.cashiersService.updateShiftSurveyTransaction(createShiftSurvey, uid);
@@ -421,7 +421,7 @@ export class CashiersController {
   async getDateCashReceiveByWHSCodeAndDate(
     @Param('whs') whs: string,
     @Query('whsddyyyy') whsddyyyy: string,
-    @Query('whsddmm') whsddmm: string,
+    @Query('whsddmm') whsddmm: string
   ) {
     const cashReceive: Partial<CashierReceiveDto> = {
       whsddno: whs,
@@ -438,7 +438,7 @@ export class CashiersController {
   @Get('/:whs/ccf')
   async getAllDateCashReceiveByWHSCodeAndDate(
     @Param('whs') whs: string,
-    @Query('date') date: string,
+    @Query('date') date: string
   ) {
     const details = await this.cashiersService.getAllDateCashierReceiveByWHSCodeAndDate(whs, date);
     return {
@@ -466,7 +466,7 @@ export class CashiersController {
     try {
       await this.cashiersService.updateCashCloseWithTransaction(
         receiveData['whscode'],
-        receiveData['whsdate'],
+        receiveData['whsdate']
       );
       return {
         msg: 'update cash close receive success',
@@ -485,7 +485,7 @@ export class CashiersController {
       await this.cashiersService.updateCashDepositeWithTransaction(
         receiveData['whscode'],
         receiveData['whsdate'],
-        receiveData['whsddtrnbank'],
+        receiveData['whsddtrnbank']
       );
       return {
         msg: 'update cash deposite success',
