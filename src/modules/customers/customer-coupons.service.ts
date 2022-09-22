@@ -22,7 +22,7 @@ export class CustomerCouponsService {
     private readonly couponConfigRepository: Repository<CouponConfigEntity>,
     @InjectRepository(CouponRateEntity)
     private readonly couponRateRepository: Repository<CouponRateEntity>,
-    private readonly configurationService: ConfigurationService,
+    private readonly configurationService: ConfigurationService
   ) {}
 
   async getConfigActive() {
@@ -119,7 +119,7 @@ export class CustomerCouponsService {
     const order = await queryRunner.manager.findOne(
       BlHeaderEntity,
       { sono: orderNo },
-      { select: ['sonetamt'] },
+      { select: ['sonetamt'] }
     );
     const saleAmount = order.sonetamt;
 
@@ -149,7 +149,7 @@ export class CustomerCouponsService {
     }
 
     this.logger.log(
-      `Order ${orderNo} can create new Coupon for ${customerCode} ${couponConfig.begin_date} - ${couponConfig.expire_date}`,
+      `Order ${orderNo} can create new Coupon for ${customerCode} ${couponConfig.begin_date} - ${couponConfig.expire_date}`
     );
 
     const couponNo = DateHelper.generateCoupon(couponRate.discount);
@@ -207,7 +207,7 @@ export class CustomerCouponsService {
       .getCount();
 
     this.logger.log(
-      `Order ${orderNo} coupon ${coupon} ${match ? 'coupon used' : 'coupon not used'}`,
+      `Order ${orderNo} coupon ${coupon} ${match ? 'coupon used' : 'coupon not used'}`
     );
     return match > 0;
   }
@@ -216,7 +216,7 @@ export class CustomerCouponsService {
     orderNo: string,
     customerCode: string,
     coupon: string,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     // use coupon
@@ -239,7 +239,7 @@ export class CustomerCouponsService {
     orderNo: string,
     customerCode: string,
     coupon: string,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     // use coupon
