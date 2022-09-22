@@ -1309,25 +1309,45 @@ export class OrderSalesService {
         throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
       }
 
+      const customerCode = foundOrder.cstcode;
+
       const [isOrderCouponUsed] = await Promise.all([
         this.customerCouponsService.isOrderCouponUsed(orderNo, queryRunner),
         this.checkOrderCompleted(foundOrder.sono),
       ]);
 
       if (isOrderCouponUsed) {
-        const [configMinBuy, checkCouponMinBuy] = await Promise.all([
-          this.customerCouponsService.getConfigMinBuy(),
+        const [checkCouponMinBuy, couponUsed] = await Promise.all([
           this.customerCouponsService.checkCouponMinBuy(orderNo, queryRunner),
+          this.customerCouponsService.getOrderCouponUsed(orderNo, customerCode, queryRunner),
         ]);
 
         if (!checkCouponMinBuy) {
-          throw new ForbiddenException(
-            `Order ${orderNo} coupon used but net amount ${foundOrder.sonetamt} < ${configMinBuy}`
+          const discountToOrder = '0.00';
+          const orderUpdated = await this.updateDiscountToOrder(
+            orderNo,
+            parseFloat(discountToOrder),
+            queryRunner
           );
+
+          await this.customerCouponsService.clearCustomerCoupon(
+            orderNo,
+            customerCode,
+            couponUsed.coupon_no,
+            queryRunner
+          );
+
+          await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+
+          // remark = 'COUPON'
+          // await this.changeOrderRemark(orderNo, 'COUPON CANCEL', queryRunner);
+
+          // throw new ForbiddenException(
+          //   `Order ${orderNo} coupon used but net amount ${foundOrder.sonetamt} < ${configMinBuy}`
+          // );
         }
       }
 
-      const customerCode = foundOrder.cstcode;
       const newItems = this.combindItemTypeV2(foundOrderItems);
 
       await this.deleteItemsByOrderNo(orderNo, queryRunner);
