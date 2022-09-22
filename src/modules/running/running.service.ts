@@ -87,6 +87,7 @@ export class RunningService {
 
     this.logger.debug(`Running online isToday ${isToday}`);
     this.logger.debug(`Running online compare ${runningOnline.create_date} | ${todayDateTime}`);
+    // throw new Error('test');
 
     // check last datetime
     if (!isToday) {
