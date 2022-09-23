@@ -1183,8 +1183,13 @@ export class OrderSalesService {
 
       // TODO 1 : Change (productPrice - lineDiscountNumber) * itemQtyNumber
       // TODO 2 : To Use (productPrice * itemQtyNumber) - lineDiscountNumber;
-      const amount = productPrice * itemQtyNumber;
-      lineNetAmount = amount - lineDiscountNumber;
+      // this.logger.log(
+      //   `Product Price ${productPrice} Discout ${lineDiscountNumber} Sale Qty ${saleQtyNumber} `
+      // );
+      lineNetAmount = productPrice * itemQtyNumber - lineDiscountNumber;
+      // this.logger.log(
+      //   `After Product Price ${productPrice} Discout ${lineDiscountNumber} Sale Qty ${saleQtyNumber} `
+      // );
 
       updateParam.soqty = NumberHelper.numberFormat2digit(saleQtyNumber);
       updateParam.sopricunit = NumberHelper.numberFormat2digit(productPrice);
