@@ -1181,7 +1181,10 @@ export class OrderSalesService {
         // this.logger.log(`End Discount item ${barcode}`);
       }
 
-      lineNetAmount = (productPrice - lineDiscountNumber) * itemQtyNumber;
+      // TODO 1 : Change (productPrice - lineDiscountNumber) * itemQtyNumber
+      // TODO 2 : To Use (productPrice * itemQtyNumber) - lineDiscountNumber;
+      const amount = productPrice * itemQtyNumber;
+      lineNetAmount = amount - lineDiscountNumber;
 
       updateParam.soqty = NumberHelper.numberFormat2digit(saleQtyNumber);
       updateParam.sopricunit = NumberHelper.numberFormat2digit(productPrice);
@@ -1317,34 +1320,35 @@ export class OrderSalesService {
       ]);
 
       if (isOrderCouponUsed) {
-        const [checkCouponMinBuy, couponUsed] = await Promise.all([
+        const [configMinBuy, checkCouponMinBuy, couponUsed] = await Promise.all([
+          this.customerCouponsService.getConfigMinBuy(),
           this.customerCouponsService.checkCouponMinBuy(orderNo, queryRunner),
           this.customerCouponsService.getOrderCouponUsed(orderNo, customerCode, queryRunner),
         ]);
 
         if (!checkCouponMinBuy) {
-          const discountToOrder = '0.00';
-          const orderUpdated = await this.updateDiscountToOrder(
-            orderNo,
-            parseFloat(discountToOrder),
-            queryRunner
-          );
+          // const discountToOrder = '0.00';
+          // const orderUpdated = await this.updateDiscountToOrder(
+          //   orderNo,
+          //   parseFloat(discountToOrder),
+          //   queryRunner
+          // );
 
-          await this.customerCouponsService.clearCustomerCoupon(
-            orderNo,
-            customerCode,
-            couponUsed.coupon_no,
-            queryRunner
-          );
+          // await this.customerCouponsService.clearCustomerCoupon(
+          //   orderNo,
+          //   customerCode,
+          //   couponUsed.coupon_no,
+          //   queryRunner
+          // );
 
-          await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+          // await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
 
           // remark = 'COUPON'
           // await this.changeOrderRemark(orderNo, 'COUPON CANCEL', queryRunner);
 
-          // throw new ForbiddenException(
-          //   `Order ${orderNo} coupon used but net amount ${foundOrder.sonetamt} < ${configMinBuy}`
-          // );
+          throw new ForbiddenException(
+            `Order ${orderNo} coupon used but net amount ${foundOrder.sonetamt} < ${configMinBuy}`
+          );
         }
       }
 
