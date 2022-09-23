@@ -1186,7 +1186,7 @@ export class OrderSalesService {
       // this.logger.log(
       //   `Product Price ${productPrice} Discout ${lineDiscountNumber} Sale Qty ${saleQtyNumber} `
       // );
-      lineNetAmount = productPrice * itemQtyNumber - lineDiscountNumber;
+      lineNetAmount = (productPrice - lineDiscountNumber) * itemQtyNumber;
       // this.logger.log(
       //   `After Product Price ${productPrice} Discout ${lineDiscountNumber} Sale Qty ${saleQtyNumber} `
       // );
