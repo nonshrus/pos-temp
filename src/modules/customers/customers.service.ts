@@ -152,9 +152,9 @@ export class CustomersService {
       .leftJoinAndSelect('customer.customer_religion', 'customer_religion')
       .leftJoinAndSelect('customer.customer_occupation', 'customer_occupation')
       .where(
-        'customer.cstcode LIKE :cstcode OR customer.cstname LIKE :cstname AND customer.cstactive != :state',
+        'customer.cstcode LIKE :customer_code OR customer.cstname LIKE :cstname AND customer.cstactive != :state',
         {
-          cstcode: '%' + searchQuery + '%',
+          customer_code: '%' + searchQuery + '%',
           cstname: '%' + searchQuery + '%',
           state: 'N',
         }

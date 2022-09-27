@@ -56,17 +56,7 @@ export class CustomersController {
         cstmemdate: 'DESC',
       },
     };
-    // this.logger.log(option.order);
 
-    // this.logger.log(
-    //   'get all customer offset ' +
-    //     option.skip +
-    //     ' limit ' +
-    //     option.take +
-    //     ' item' +
-    //     option.order +
-    //     ' order',
-    // );
     const [allCustomers] = await Promise.all([this.customersService.getAllCustomers(option)]);
     const countCustomers = allCustomers.length;
     return { total: countCustomers, customers: allCustomers };
