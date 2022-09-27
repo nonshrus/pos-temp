@@ -1,0 +1,4 @@
+@hostname=http://localhost:10117
+
+### get all items
+GET {{hostname}}/promotions/items/frees
