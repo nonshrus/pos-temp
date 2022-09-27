@@ -4,6 +4,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpException,
+  HttpStatus,
   Logger,
   NotFoundException,
   Param,
@@ -255,6 +257,13 @@ export class CustomersController {
   @UsePipes(new ValidationPipe({ transform: true }))
   async createCustomer(@Body() createCustomerDto: CreateCustomerDto) {
     this.logger.log(`---> New customer Starting <--- ${JSON.stringify(createCustomerDto)}`);
+    const customerCode = createCustomerDto.cstcode;
+    const isCustomerNumber = this.customersService.isCustomerNumber(customerCode);
+    const isPhoneNumber = this.customersService.isPhoneNumber(customerCode);
+
+    if (!isCustomerNumber || !isPhoneNumber) {
+      throw new HttpException(`Customer ${customerCode} Is not phone`, HttpStatus.BAD_REQUEST);
+    }
 
     const dateDCFormat = DateHelper.getDateDC();
     const createCustomerBranchDto: CreateCustomerBranchDto = {
