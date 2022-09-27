@@ -777,4 +777,13 @@ export class CustomersService {
     this.logger.log(`Customer ${customerCode} Is Member And Employee`);
     return isCustomerEmployee;
   }
+
+  isCustomerNumber(customerCode: string) {
+    const numbersOnly = /^[0-9]+$/;
+    return customerCode.match(numbersOnly);
+  }
+
+  isPhoneNumber(customerCode: string) {
+    return customerCode.length === 9 || customerCode.length === 10;
+  }
 }
