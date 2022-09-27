@@ -28,6 +28,7 @@ import {
 } from './dto';
 
 import { OrderSalesService } from './order-sales.service';
+import { OrdersItemsService } from './services/orders-items.service';
 
 @Controller('sales/orders')
 export class OrderSalesController {
@@ -36,6 +37,7 @@ export class OrderSalesController {
     private readonly orderSaleService: OrderSalesService,
     private readonly invoicesService: InvoicesService,
     private readonly customerCouponsService: CustomerCouponsService,
+    private readonly ordersItemsService: OrdersItemsService
   ) {}
 
   @Get('/')
@@ -72,7 +74,7 @@ export class OrderSalesController {
     @Query('username') username: string,
     @Query('warehouse_code') warehouseCode: string,
     @Query('pos_no') posNo: string,
-    @Query('date') date: string,
+    @Query('date') date: string
   ) {
     const _page = page || 1,
       _pageSize = pageSize || 10;
@@ -148,7 +150,7 @@ export class OrderSalesController {
     }
 
     throw new NotFoundException(
-      `Order ${orderNo} coupon status ${status} not found has status [used|issued]`,
+      `Order ${orderNo} coupon status ${status} not found has status [used|issued]`
     );
   }
 
@@ -187,9 +189,10 @@ export class OrderSalesController {
   @UsePipes(new ValidationPipe({ transform: true }))
   async createOrderItem(
     @Body() createSaleOrderItemDto: CreateSaleOrderItemDto,
-    @Param('order_no') orderNo: string,
+    @Param('order_no') orderNo: string
   ) {
-    const item = await this.orderSaleService.createOrderItem(orderNo, createSaleOrderItemDto);
+    const item = await this.ordersItemsService.addOrderItem(orderNo, createSaleOrderItemDto);
+    // const item = await this.orderSaleService.createOrderItem(orderNo, createSaleOrderItemDto);
     return {
       message: 'Create item of sale order successfully',
       data: item,
@@ -236,7 +239,7 @@ export class OrderSalesController {
   @UsePipes(new ValidationPipe({ transform: true }))
   async prePaymentOrder(
     @Param('order_no') orderNo: string,
-    @Body() paymentOrderDto: PaymentOrderDto,
+    @Body() paymentOrderDto: PaymentOrderDto
   ) {
     const order = await this.orderSaleService.paymentOrder(orderNo, paymentOrderDto);
 
@@ -290,7 +293,7 @@ export class OrderSalesController {
   @UsePipes(new ValidationPipe({ transform: true }))
   async discountOrder(
     @Param('order_no') orderNo: string,
-    @Body() discountOrderDto: DiscountOrderDto,
+    @Body() discountOrderDto: DiscountOrderDto
   ) {
     const order = await this.orderSaleService.discountOrder(orderNo, discountOrderDto);
 
@@ -309,7 +312,7 @@ export class OrderSalesController {
   @UsePipes(new ValidationPipe({ transform: true }))
   async createTaxOrder(
     @Param('order_no') orderNo: string,
-    @Body() createTaxInvoiceDto: CreateTaxInvoiceV1Dto,
+    @Body() createTaxInvoiceDto: CreateTaxInvoiceV1Dto
   ) {
     const order = await this.invoicesService.createTaxInvoice(orderNo, createTaxInvoiceDto);
 
@@ -356,12 +359,12 @@ export class OrderSalesController {
   async updateOrderItem(
     @Param('order_no') orderNo: string,
     @Param('seq_no') seqNo: string,
-    @Body() updateBody: UpdateOrderItemDto,
+    @Body() updateBody: UpdateOrderItemDto
   ) {
     if (!Object.keys(updateBody).length) {
       throw new HttpException(
         'Not found field To update ' + orderNo + ' item  Seq no ' + seqNo,
-        HttpStatus.BAD_REQUEST,
+        HttpStatus.BAD_REQUEST
       );
     }
 
