@@ -97,8 +97,9 @@ export class OrderSalesHistoryService {
     return { ...order, customer, customer_branch, coupon_member, items: items };
   }
 
-  async getOrderItems(orderNo: string) {
-    const items = await this.myposConnection.manager.find(BlDetailHistoryEntity, {
+  async getOrderItems(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const items = await queryBuilder.find(BlDetailHistoryEntity, {
       relations: ['unit'],
       where: { sono: orderNo },
     });
@@ -111,7 +112,7 @@ export class OrderSalesHistoryService {
       })
     );
 
-    this.logger.log('Get order items ' + orderNo);
+    // this.logger.log('Get order items ' + orderNo);
 
     return itemHasProduct;
   }

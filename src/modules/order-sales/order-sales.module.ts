@@ -18,6 +18,9 @@ import { ConfigurationModule } from '../configuration/configuration.module';
 import { PaymentsModule } from '../payments/payments.module';
 import { NotifyModule } from '../notify/notify.module';
 import { SaleCheckingService } from './sale-checking.service';
+import { PromotionsModule } from '../promotions/promotions.module';
+import { OrdersItemsService } from './services/orders-items.service';
+import { ProductsModule } from '../products/products.module';
 
 @Module({
   imports: [
@@ -32,6 +35,8 @@ import { SaleCheckingService } from './sale-checking.service';
     ConfigurationModule,
     PaymentsModule,
     NotifyModule,
+    PromotionsModule,
+    ProductsModule,
   ],
   controllers: [OrderSalesController],
   providers: [
@@ -40,6 +45,7 @@ import { SaleCheckingService } from './sale-checking.service';
     OrderSalesHistoryService,
     DiscountBillsService,
     SaleCheckingService,
+    OrdersItemsService,
   ],
   exports: [OrderSalesService, VatService],
 })

@@ -4,6 +4,7 @@ import { ItemUnitEntity } from '../items/entities/item-unit.entity';
 import { ItemBarcodeRepository } from '../items/repositories/item-barcode.repository';
 import { ItemDiscountRepository } from '../items/repositories/item-discount.repository';
 import { ItemExchangeRepository } from '../items/repositories/item-exchange.repository';
+import { ItemFreebiesEntityRepository } from '../items/repositories/item-freebies.repository';
 import { ItemLineDiscountRepository } from '../items/repositories/item-line-discount.repository';
 import { ItemSetRepository } from '../items/repositories/item-set.repository';
 import { ItemRepository } from '../items/repositories/item.repository';
@@ -22,6 +23,7 @@ import { ProductsService } from './products.service';
       ItemSetRepository,
       ItemExchangeRepository,
       UnitRepository,
+      ItemFreebiesEntityRepository,
     ]),
   ],
   controllers: [ProductsController],

@@ -152,9 +152,9 @@ export class CustomersService {
       .leftJoinAndSelect('customer.customer_religion', 'customer_religion')
       .leftJoinAndSelect('customer.customer_occupation', 'customer_occupation')
       .where(
-        'customer.cstcode LIKE :cstcode OR customer.cstname LIKE :cstname AND customer.cstactive != :state',
+        'customer.cstcode LIKE :customer_code OR customer.cstname LIKE :cstname AND customer.cstactive != :state',
         {
-          cstcode: '%' + searchQuery + '%',
+          customer_code: '%' + searchQuery + '%',
           cstname: '%' + searchQuery + '%',
           state: 'N',
         }
@@ -339,7 +339,10 @@ export class CustomersService {
     if (createCustomerDto.csttype === 'นิติบุคคล') {
       newCustomer.cstbthd = null;
     }
-    return this.customerRepository.save(newCustomer);
+    const customerCreated = await this.customerRepository.insert(newCustomer);
+
+    const result = await this.customerRepository.findOne({ cstcode: newCustomer.cstcode });
+    return result;
   }
 
   async updateCustomer(updateCustomerDto: UpdateCustomerDto, queryRunner?: QueryRunner) {
@@ -773,5 +776,14 @@ export class CustomersService {
     }
     this.logger.log(`Customer ${customerCode} Is Member And Employee`);
     return isCustomerEmployee;
+  }
+
+  isCustomerNumber(customerCode: string) {
+    const numbersOnly = /^[0-9]+$/;
+    return customerCode.match(numbersOnly);
+  }
+
+  isPhoneNumber(customerCode: string) {
+    return customerCode.length === 9 || customerCode.length === 10;
   }
 }

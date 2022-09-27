@@ -208,6 +208,7 @@ export class InvoicesService {
       await queryRunner.startTransaction();
 
       const params: Partial<BiHeaderEntity> = {};
+
       if (updateTaxInvoiceDto.username) params.biuname = updateTaxInvoiceDto.username;
       if (updateTaxInvoiceDto.term) params.bicdterm = updateTaxInvoiceDto.term;
       if (updateTaxInvoiceDto.remark) params.biremark = updateTaxInvoiceDto.remark;
