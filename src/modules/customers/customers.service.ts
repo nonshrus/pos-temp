@@ -339,7 +339,10 @@ export class CustomersService {
     if (createCustomerDto.csttype === 'นิติบุคคล') {
       newCustomer.cstbthd = null;
     }
-    return this.customerRepository.save(newCustomer);
+    const customerCreated = await this.customerRepository.insert(newCustomer);
+
+    const result = await this.customerRepository.findOne({ cstcode: newCustomer.cstcode });
+    return result;
   }
 
   async updateCustomer(updateCustomerDto: UpdateCustomerDto, queryRunner?: QueryRunner) {

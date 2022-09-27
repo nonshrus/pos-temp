@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class CreateCustomerDto {
   @IsNotEmpty()
@@ -82,6 +82,10 @@ export class CreateCustomerDto {
   @IsNotEmpty()
   @IsString()
   'owner_code': string;
+
+  @IsString()
+  @IsOptional()
+  'ref_mem_code': string;
 
   // @IsNotEmpty()
   // @IsString()
