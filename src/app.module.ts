@@ -30,9 +30,23 @@ import { LoggerMiddleware } from './middleware/logger.middleware';
 import { NotifyModule } from './modules/notify/notify.module';
 import { TrainingModule } from './modules/training/training.module';
 import { AdminModule } from './admin/admin.module';
+import { LoggerModule } from 'nestjs-pino';
 
 @Module({
   imports: [
+    LoggerModule.forRoot({
+      pinoHttp: {
+        customProps: (req, res) => ({
+          context: 'HTTP',
+        }),
+        transport: {
+          target: 'pino-pretty',
+          options: {
+            singleLine: true,
+          },
+        },
+      },
+    }),
     ConfigModule.forRoot({
       isGlobal: true,
       load: [configuration],
@@ -76,6 +90,6 @@ import { AdminModule } from './admin/admin.module';
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(LoggerMiddleware).forRoutes('*');
+    // consumer.apply(LoggerMiddleware).forRoutes('*');
   }
 }
