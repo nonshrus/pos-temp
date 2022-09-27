@@ -13,7 +13,7 @@ import { ItemLineDiscountRepository } from 'src/modules/items/repositories/item-
 import { ItemSetRepository } from 'src/modules/items/repositories/item-set.repository';
 import { ItemRepository } from 'src/modules/items/repositories/item.repository';
 import { UnitRepository } from 'src/modules/items/repositories/unit.repository';
-import { Connection, QueryRunner } from 'typeorm';
+import { Connection, In, QueryRunner } from 'typeorm';
 import { ItemTypeEntity } from '../item-types/entities/item-type.entity';
 import { ProductMemberResponseDto } from './dto/product-member-response.dto';
 import { ProductMemberDto } from './dto/product-member.dto';
@@ -92,6 +92,41 @@ export class ProductsService {
       ])
       .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
       .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
+      .andWhere('item.iactive = :active', { active: 'Y' })
+      .getRawOne();
+  }
+
+  async getProductWithListBarcodeOnlyActive(
+    barcodes: string,
+    queryRunner?: QueryRunner
+  ): Promise<{
+    iprod: string;
+    idesc: string;
+    ipunit3: string;
+    iacst: string;
+    untcode: string;
+    brncode: string;
+    igrcode: string;
+    iactive: string;
+    istatus: string;
+  }> {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    return queryBuilder
+      .createQueryBuilder(ItemEntity, 'item')
+      .select([
+        'iprod',
+        'idesc',
+        'ipunit3',
+        'iacst',
+        'untcode',
+        'brncode',
+        'igrcode',
+        'iactive',
+        'istatus',
+      ])
+      .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
+      .andWhere('item_barcode.barcode IN (:barcodes)', { barcodes: barcodes })
       .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .andWhere('item.iactive = :active', { active: 'Y' })
       .getRawOne();

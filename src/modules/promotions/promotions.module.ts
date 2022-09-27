@@ -5,6 +5,7 @@ import { ItemsModule } from '../items/items.module';
 import { ItemDiscountRepository } from '../items/repositories/item-discount.repository';
 import { ItemExchangeRepository } from '../items/repositories/item-exchange.repository';
 import { ItemFreebiesEntityRepository } from '../items/repositories/item-freebies.repository';
+import { ItemSetRepository } from '../items/repositories/item-set.repository';
 import { ProductsModule } from '../products/products.module';
 import { PromotionsItemFreeController } from './controllers/promotions-item-free.controller';
 import { PromotionsController } from './promotions.controller';
@@ -13,6 +14,7 @@ import { PromotionDateRepository } from './repositories/promotion-date.repositor
 import { PromotionRateRepository } from './repositories/promotion-rate.repository';
 import { PromotionsItemExchangeService } from './services/promotions-item-exchange.service';
 import { PromotionsItemFreeService } from './services/promotions-item-free.service';
+import { PromotionsItemSetService } from './services/promotions-item-set.service';
 import { PromotionsItemStepDiscountService } from './services/promotions-item-step-discount.service';
 import { PromotionsItemMemberService } from './services/promotions-item.member.service';
 
@@ -24,6 +26,7 @@ import { PromotionsItemMemberService } from './services/promotions-item.member.s
       ItemFreebiesEntityRepository,
       ItemDiscountRepository,
       ItemExchangeRepository,
+      ItemSetRepository,
     ]),
     ItemsModule,
     ProductsModule,
@@ -35,6 +38,7 @@ import { PromotionsItemMemberService } from './services/promotions-item.member.s
     PromotionsItemMemberService,
     PromotionsItemStepDiscountService,
     PromotionsItemExchangeService,
+    PromotionsItemSetService,
   ],
   exports: [
     PromotionsService,
@@ -42,6 +46,7 @@ import { PromotionsItemMemberService } from './services/promotions-item.member.s
     PromotionsItemMemberService,
     PromotionsItemStepDiscountService,
     PromotionsItemExchangeService,
+    PromotionsItemSetService,
   ],
 })
 export class PromotionsModule {}

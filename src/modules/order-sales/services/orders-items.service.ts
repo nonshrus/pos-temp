@@ -7,13 +7,14 @@ import { ItemEntity } from '../../../modules/items/entities/item.entity';
 import { ProductsService } from '../../../modules/products/products.service';
 import { PromotionsItemFreeService } from '../../../modules/promotions/services/promotions-item-free.service';
 import { PromotionsItemMemberService } from '../../../modules/promotions/services/promotions-item.member.service';
-import { Connection, QueryRunner } from 'typeorm';
+import { Connection, In, QueryRunner } from 'typeorm';
 import { CreateSaleOrderItemDto } from '../dto';
 import { BlDetailHistoryEntity } from '../entities/bld-acc.entity';
 import { OrderSalesService } from '../order-sales.service';
 import { DateHelper } from '../../../helpers/date.helper';
 import { PromotionsItemStepDiscountService } from 'src/modules/promotions/services/promotions-item-step-discount.service';
 import { PromotionsItemExchangeService } from 'src/modules/promotions/services/promotions-item-exchange.service';
+import { PromotionsItemSetService } from 'src/modules/promotions/services/promotions-item-set.service';
 
 @Injectable()
 export class OrdersItemsService {
@@ -26,7 +27,8 @@ export class OrdersItemsService {
     private readonly orderSalesService: OrderSalesService,
     private readonly promotionsItemMemberService: PromotionsItemMemberService,
     private readonly promotionsItemStepDiscountService: PromotionsItemStepDiscountService,
-    private readonly promotionsItemExchangeService: PromotionsItemExchangeService
+    private readonly promotionsItemExchangeService: PromotionsItemExchangeService,
+    private readonly promotionsItemSetService: PromotionsItemSetService
   ) {}
 
   async addOrderItem(orderNo: string, createSaleOrderItemDto: CreateSaleOrderItemDto) {
@@ -42,6 +44,7 @@ export class OrdersItemsService {
         this.orderSalesService.getOrderNew(orderNo, queryRunner),
         this.orderSalesService.getOrderItemsNew(orderNo, queryRunner),
         this.productsService.getProductWithBarcodeOnlyActive(barcode),
+        this.orderSalesService.checkOrderCompleted(orderNo),
       ]);
 
       if (!foundOrder) {
@@ -52,7 +55,7 @@ export class OrdersItemsService {
         throw new ForbiddenException('Product ' + barcode + ' not found');
       }
 
-      await this.orderSalesService.checkOrderCompleted(foundOrder.sono);
+      // await this.orderSalesService.checkOrderCompleted(foundOrder.sono);
 
       this.orderSalesService.checkLimitQty(orderNo, parseFloat(sale_qty));
 
@@ -68,27 +71,9 @@ export class OrdersItemsService {
       const customerCode = cstcode;
 
       const countSeqNo = await this.countItems(orderNo, queryRunner);
-      // const guestCustomer = '0000' || '00000';
-      // const isCustomerMember = customerCode !== guestCustomer;
-      // const isProductForMember = productOnlyMember?.member_barcode === barcode ? true : false;
-      // const discountPercent = parseFloat(productOnlyMember?.member_discount) || 0.0;
-
-      // const discountAmount =
-      //   discountPercent >= 1 &&
-      //   this.orderSalesService.calculateDiscountPercentToBath(price, discountPercent);
-
-      // const priceDiscount =
-      //   (isCustomerMember &&
-      //     isProductForMember &&
-      //     NumberHelper.numberFormat2digit(discountAmount)) ||
-      //   '0.00';
-
       const nextSeqNo = NumberHelper.numberFormatPrefix000(countSeqNo + 1);
-      // const itemQty = parseFloat(saleQty) * parseFloat(unitConversion.toString());
-      // const itemAmount =
-      //   parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
 
-      let paramsNewItem: Partial<BlDetailEntity> = {
+      const paramsNewItem: Partial<BlDetailEntity> = {
         iprod: barcode,
         sono: sono,
         soserlno: nextSeqNo,
@@ -98,10 +83,8 @@ export class OrdersItemsService {
         untcode: unitCode,
         untconv: NumberHelper.numberFormat2digit(unitConversion),
         qty: '0.00',
-        // qty: NumberHelper.numberFormat2digit(itemQty),
         soqty: NumberHelper.numberFormat2digit(parseFloat(saleQty)),
         solineamt: '0.00',
-        // solineamt: NumberHelper.numberFormat2digit(itemAmount),
         soinserttime: DateHelper.getTime(),
         solinetype: 'N',
       };
@@ -124,59 +107,6 @@ export class OrdersItemsService {
           -- "P"= สินค้าลดพิเศษ
           -- "Z"= สินค้าแจก
        **/
-
-      // const allowedTypes = ['N', 'D', 'E', 'S', 'H'];
-
-      // if (allowedTypes.includes(line_type)) {
-      //   paramsNewItem.solinetype = line_type.toUpperCase();
-      //   if (isCustomerMember && isProductForMember) {
-      //     paramsNewItem.solinetype = 'H';
-      //   }
-      // }
-
-      // const promotionAllowedLineTypes = ['B', 'M', 'P', 'X'];
-      // const isLinePromotion = promotionAllowedLineTypes.includes(line_type) && saleWarehouse;
-      // if (isLinePromotion) {
-      //   paramsNewItem.solinetype = line_type.toUpperCase();
-      // }
-
-      // "D"= สินค้าลดราคา
-      // if (line_type === 'D') {
-      //   this.logger.log(`Product Discount ${barcode}`);
-      //   const priceOfTypeD = await this.promotionsItemStepDiscountService.getPricePromotionTypeD(
-      //     barcode,
-      //     price,
-      //     saleWarehouse,
-      //     parseFloat(saleQty),
-      //     queryRunner
-      //   );
-
-      //   price = priceOfTypeD;
-
-      //   const itemAmount =
-      //     parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
-
-      //   paramsNewItem.sopricunit = NumberHelper.numberFormat2digit(price);
-      //   paramsNewItem.qty = NumberHelper.numberFormat2digit(itemQty);
-      //   paramsNewItem.solineamt = NumberHelper.numberFormat2digit(itemAmount);
-      // }
-
-      // if (line_type === 'E') {
-      //   this.logger.log(`Product Exchange ${barcode}`);
-      //   const exchange = await this.promotionsItemExchangeService.getAllItemExchanges(
-      //     saleWarehouse,
-      //     barcode
-      //   );
-      //   if (!exchange || exchange.length === 0)
-      //     throw new ForbiddenException(`Promotion exchange ${barcode} not found`);
-
-      //   const price = exchange[0].iepricunit;
-      //   const itemAmount =
-      //     parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
-
-      //   paramsNewItem.sopricunit = NumberHelper.numberFormat2digit(price);
-      //   paramsNewItem.solineamt = NumberHelper.numberFormat2digit(itemAmount);
-      // }
 
       // "S"= สินค้าชุด/จับคู่
       // if (line_type === 'S') {
@@ -240,58 +170,67 @@ export class OrdersItemsService {
       //     return paramsNewItem;
       //   });
 
-      //   // const resCreateDetail = await queryRunner.manager.insert(BlDetailEntity, newSets);
+      // const resCreateDetail = await queryRunner.manager.insert(BlDetailEntity, newSets);
 
-      //   // if (resCreateDetail?.raw?.affectedRows < 1) {
-      //   //   throw new InternalServerErrorException('something wrong create item detail');
-      //   // }
+      // if (resCreateDetail?.raw?.affectedRows < 1) {
+      //   throw new InternalServerErrorException('something wrong create item detail');
+      // }
 
-      //   // const newSoLineAmount = newSets.reduce((sum, line) => {
-      //   //   return sum + parseFloat(line.solineamt);
-      //   // }, 0.0);
+      // const newSoLineAmount = newSets.reduce((sum, line) => {
+      //   return sum + parseFloat(line.solineamt);
+      // }, 0.0);
 
-      //   // const lastTotalAmount = orderSaleDetails.reduce(
-      //   //   (sum, d) => parseFloat(d.solineamt) + sum,
-      //   //   0.0
-      //   // );
-      //   // const nextTotalAmount = lastTotalAmount + newSoLineAmount;
+      // const lastTotalAmount = orderSaleDetails.reduce(
+      //   (sum, d) => parseFloat(d.solineamt) + sum,
+      //   0.0
+      // );
+      // const nextTotalAmount = lastTotalAmount + newSoLineAmount;
 
-      //   // this.logger.log(`Order ${orderNo} new total amount ${newSoLineAmount}`);
-      //   // await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
-      //   // await this.updateTotalSummaryToOrder(orderNo, queryRunner);
+      // this.logger.log(`Order ${orderNo} new total amount ${newSoLineAmount}`);
+      // await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
+      // await this.updateTotalSummaryToOrder(orderNo, queryRunner);
 
-      //   // const seqNos = newSets.map((s) => s.soserlno);
-      //   // const response = await queryRunner.manager.find(BlDetailEntity, {
-      //   //   sono: orderNo,
-      //   //   soserlno: In(seqNos),
-      //   // });
+      // const seqNos = newSets.map((s) => s.soserlno);
+      // const response = await queryRunner.manager.find(BlDetailEntity, {
+      //   sono: orderNo,
+      //   soserlno: In(seqNos),
+      // });
 
       //   await queryRunner.commitTransaction();
 
       //   // return response;
       // }
 
-      paramsNewItem = await this.promotionRetail(foundOrder, paramsNewItem, line_type, queryRunner);
+      const paramsNewItems = await this.promotionRetail(
+        foundOrder,
+        paramsNewItem,
+        line_type,
+        queryRunner
+      );
 
-      // re sum
-      paramsNewItem.solineamt = NumberHelper.numberFormat2digit(this.sumItemAmount(paramsNewItem));
-      paramsNewItem.qty = NumberHelper.numberFormat2digit(this.sumItemQty(paramsNewItem));
-      paramsNewItem.soinserttime = DateHelper.getTime();
+      paramsNewItems.map((item) => {
+        // re sum
+        item.solineamt = NumberHelper.numberFormat2digit(this.sumItemAmount(item));
+        item.qty = NumberHelper.numberFormat2digit(this.sumItemQty(item));
+        item.soinserttime = DateHelper.getTime();
+      });
 
       this.logger.debug(`After check Promotion`, paramsNewItem);
 
-      const newSoLineAmount = parseFloat(paramsNewItem.solineamt);
+      const newSoLineAmount = paramsNewItems.reduce((sum, line) => {
+        return sum + parseFloat(line.solineamt);
+      }, 0.0);
+
       const lastTotalAmount = orderSaleDetails.reduce(
         (sum, d) => parseFloat(d.solineamt) + sum,
         0.0
       );
       const nextTotalAmount = lastTotalAmount + newSoLineAmount;
+      const toInsert: Partial<BlDetailEntity>[] = [...paramsNewItems];
 
-      const toInsert: Partial<BlDetailEntity>[] = [];
-      toInsert.push(paramsNewItem);
-      const resCreateDetail = await queryRunner.manager.insert(BlDetailEntity, toInsert);
-      // const resCreateDetail = await queryRunner.manager.insert(BlDetailEntity, paramsNewItem);
-      if (resCreateDetail?.raw?.affectedRows < 1) {
+      const created = await queryRunner.manager.insert(BlDetailEntity, toInsert);
+      // const created = await queryRunner.manager.insert(BlDetailEntity, paramsNewItem);
+      if (created?.raw?.affectedRows < 1) {
         // throw new InternalServerErrorException('something wrong create item detail');
       }
 
@@ -303,11 +242,20 @@ export class OrdersItemsService {
       );
       await this.orderSalesService.updateTotalSummaryToOrder(orderNo, queryRunner);
 
-      const response = await queryRunner.manager.findOne(BlDetailEntity, {
-        sono: orderNo,
-        iprod: barcode,
-        soserlno: nextSeqNo,
-      });
+      let response = null;
+
+      if (toInsert.length < 2) {
+        response = await queryRunner.manager.findOne(BlDetailEntity, {
+          sono: orderNo,
+          iprod: barcode,
+          soserlno: nextSeqNo,
+        });
+      } else {
+        response = await queryRunner.manager.find(BlDetailEntity, {
+          sono: orderNo,
+          soserlno: In(toInsert.map((param) => param.soserlno)),
+        });
+      }
 
       await queryRunner.commitTransaction();
 
@@ -375,6 +323,7 @@ export class OrdersItemsService {
 
     const allowedTypes = ['N', 'D', 'E', 'S', 'H'];
     const _newOrderItem = { ...newOrderItem };
+    const _newOrderItems = [];
     const warehouseCode = order.sotowhs;
     const barcode = _newOrderItem.iprod;
     const customerCode = order.cstcode;
@@ -393,8 +342,6 @@ export class OrdersItemsService {
     const guestCustomer = '0000' || '00000';
     const isCustomerMember = customerCode !== guestCustomer;
     const isProductForMember = productOnlyMember?.member_barcode === barcode ? true : false;
-
-    _newOrderItem.solinetype = lineType.toUpperCase();
 
     if (isCustomerMember && isProductForMember) {
       _newOrderItem.solinetype = 'H';
@@ -421,10 +368,10 @@ export class OrdersItemsService {
         saleQty,
         queryRunner
       );
-
+      _newOrderItem.solinetype = 'D';
       _newOrderItem.sopricunit = NumberHelper.numberFormat2digit(_price);
       // newOrderItem.qty = NumberHelper.numberFormat2digit(itemQty);
-      _newOrderItem.solineamt = NumberHelper.numberFormat2digit(this.sumItemAmount(_newOrderItem));
+      // _newOrderItem.solineamt = NumberHelper.numberFormat2digit(this.sumItemAmount(_newOrderItem));
     }
 
     if (lineType === 'E') {
@@ -438,18 +385,94 @@ export class OrdersItemsService {
 
       const _price = exchange[0].iepricunit;
 
+      _newOrderItem.solinetype = 'E';
       _newOrderItem.sopricunit = NumberHelper.numberFormat2digit(_price) || '0.00';
-      _newOrderItem.solineamt = NumberHelper.numberFormat2digit(this.sumItemAmount(_newOrderItem));
+      // _newOrderItem.solineamt = NumberHelper.numberFormat2digit(this.sumItemAmount(_newOrderItem));
     }
-    return _newOrderItem;
+
+    // "S"= สินค้าชุด/จับคู่
+    if (lineType === 'S') {
+      this.logger.log(`Product Set ${barcode}`);
+      const foundSets = await this.promotionsItemSetService.getAllSet(warehouseCode, barcode);
+      if (foundSets.length > 0) {
+        const sets = await this.promotionsItemSetService.getAllSetBySetId(foundSets[0].setid);
+        const lastSeqNo = +_newOrderItem.soserlno;
+
+        const barcodes = sets.map((s) => s.setprod);
+        const foundProducts = await queryRunner.manager
+          .createQueryBuilder(ItemEntity, 'item')
+          .select('item_barcode.parcode', 'parcode')
+          .addSelect('item_barcode.barcode', 'barcode')
+          .addSelect('item.untcode', 'untcode')
+          .addSelect('item.ipunit3', 'ipunit3')
+          .addSelect('item.iacst', 'iacst')
+          // .select(['iprod', 'untcode', 'ipunit3', 'iacst'])
+          .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
+          .andWhere('item_barcode.barcode IN (:barcodes)', { barcodes: barcodes })
+          .getRawMany<{
+            parcode: string;
+            barcode: string;
+            untcode: string;
+            ipunit3: string;
+            iacst: string;
+          }>();
+
+        const newParamSets = sets.map((s, nextIndex) => {
+          const product = foundProducts.find((p) => p.barcode === s.setprod);
+          if (!product) throw new ForbiddenException('Product not found');
+
+          const barcode = s.setprod;
+          const price = s.setprice;
+          const cost = product.iacst;
+          const saleQty = s.setqty;
+          const unitOfMeasure = product.untcode;
+          // const itemQty = parseFloat(saleQty) * parseFloat(unitConversion.toString());
+          // const itemAmount =
+          //   parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
+          const nextSeqNo = NumberHelper.numberFormatPrefix000(lastSeqNo + 1 + nextIndex);
+          const params: Partial<BlDetailEntity> = {
+            ..._newOrderItem,
+            iprod: barcode,
+            solinetype: 'S',
+            // sono: sono,
+            soserlno: nextSeqNo,
+            sopricunit: NumberHelper.numberFormat2digit(price),
+            // sopricdisc: priceDiscount,
+            socstunit: NumberHelper.numberFormat2digit(parseFloat(cost)),
+            untcode: unitOfMeasure,
+            // untconv: NumberHelper.numberFormat2digit(unitConversion), // TODO: use conversion from product unitconv
+            // qty: NumberHelper.numberFormat2digit(itemQty),
+            soqty: NumberHelper.numberFormat2digit(saleQty),
+            // solineamt: NumberHelper.numberFormat2digit(itemAmount),
+            soinserttime: DateHelper.getTime(),
+            // solinetype: line_type.toUpperCase(), // S
+          };
+
+          _newOrderItems.push(params);
+
+          return params;
+        });
+      }
+
+      this.logger.warn(`Promotion set with product ${barcode} not found`);
+      return _newOrderItems;
+    }
+
+    _newOrderItems.push(_newOrderItem);
+    return _newOrderItems;
   }
 
+  // TODO: to helpers function
   sumItemAmount(orderItem: Partial<BlDetailEntity>): number {
-    const price = +orderItem.sopricunit;
+    const price = +orderItem.sopricunit,
+      saleQty = +orderItem.soqty,
+      discount = +orderItem.sopricdisc;
     this.logger.debug(`sumItemAmount ${price}`, orderItem);
-    return parseFloat(orderItem.soqty) * price - parseFloat(orderItem.sopricdisc);
+    // item price per unit
+    return (price - discount) * saleQty;
   }
 
+  // TODO: to helpers function
   sumItemQty(orderItem: Partial<BlDetailEntity>) {
     return parseFloat(orderItem.soqty) * parseFloat(orderItem.untconv);
   }
