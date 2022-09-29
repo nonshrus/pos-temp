@@ -12,9 +12,9 @@ import { CreateSaleOrderItemDto } from '../dto';
 import { BlDetailHistoryEntity } from '../entities/bld-acc.entity';
 import { OrderSalesService } from '../order-sales.service';
 import { DateHelper } from '../../../helpers/date.helper';
-import { PromotionsItemStepDiscountService } from 'src/modules/promotions/services/promotions-item-step-discount.service';
-import { PromotionsItemExchangeService } from 'src/modules/promotions/services/promotions-item-exchange.service';
-import { PromotionsItemSetService } from 'src/modules/promotions/services/promotions-item-set.service';
+import { PromotionsItemStepDiscountService } from '../../../modules/promotions/services/promotions-item-step-discount.service';
+import { PromotionsItemExchangeService } from '../../../modules/promotions/services/promotions-item-exchange.service';
+import { PromotionsItemSetService } from '../../../modules/promotions/services/promotions-item-set.service';
 
 @Injectable()
 export class OrdersItemsService {
@@ -395,7 +395,10 @@ export class OrdersItemsService {
       this.logger.log(`Product Set ${barcode}`);
       const foundSets = await this.promotionsItemSetService.getAllSet(warehouseCode, barcode);
       if (foundSets.length > 0) {
-        const sets = await this.promotionsItemSetService.getAllSetBySetId(foundSets[0].setid);
+        const sets = await this.promotionsItemSetService.getAllSetBySetId(
+          warehouseCode,
+          foundSets[0].setid
+        );
         const lastSeqNo = +_newOrderItem.soserlno;
 
         const barcodes = sets.map((s) => s.setprod);
