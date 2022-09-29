@@ -1,32 +1,45 @@
 import { BadRequestException, Controller, Get, Logger, Param } from '@nestjs/common';
 import { NumberHelper } from 'src/helpers/number.helper';
 import { PromotionsService } from './promotions.service';
+import { PromotionsItemFreeService } from './services/promotions-item-free.service';
 
 @Controller('promotions')
 export class PromotionsController {
   private logger = new Logger(PromotionsController.name);
 
-  constructor(private promotionService: PromotionsService) {}
+  constructor(
+    private promotionService: PromotionsService,
+    private readonly promotionsItemFreeService: PromotionsItemFreeService
+  ) {}
 
   @Get('/product/:barcode/warehouse/:warehouse_code')
   async searchOnePromotion(
     @Param('barcode') barcode: string,
-    @Param('warehouse_code') warehouse_code: string,
+    @Param('warehouse_code') warehouse_code: string
   ) {
     if (!barcode || !warehouse_code) {
       throw new BadRequestException('Invalid wrong');
     }
 
-    const [promotion, discounts, discountsMember, sets, promotionDate, exchanges, exchangesRate] =
-      await Promise.all([
-        this.promotionService.getItemByBarcode(barcode),
-        this.promotionService.getAllDiscount(barcode, warehouse_code),
-        this.promotionService.getAllDiscountOnlyMemberByPromotion(warehouse_code, barcode),
-        this.promotionService.getAllSet(warehouse_code, '', barcode),
-        this.promotionService.getConfigPromotion(warehouse_code),
-        this.promotionService.getAllExchangeByPromotion(warehouse_code, barcode),
-        this.promotionService.getAllExchangeRateByPromotion(warehouse_code),
-      ]);
+    const [
+      promotion,
+      discounts,
+      discountsMember,
+      sets,
+      promotionDate,
+      exchanges,
+      exchangesRate,
+      itemFrees,
+    ] = await Promise.all([
+      this.promotionService.getItemByBarcode(barcode),
+      this.promotionService.getAllDiscount(barcode, warehouse_code),
+      this.promotionService.getAllDiscountOnlyMemberByPromotion(warehouse_code, barcode),
+      this.promotionService.getAllSet(warehouse_code, '', barcode),
+      this.promotionService.getConfigPromotion(warehouse_code),
+      this.promotionService.getAllExchangeByPromotion(warehouse_code, barcode),
+      this.promotionService.getAllExchangeRateByPromotion(warehouse_code),
+      this.promotionsItemFreeService.getItemsBySaleSku(barcode, warehouse_code),
+    ]);
     let setChilds;
     if (sets.length > 0 && promotion) {
       setChilds = sets.map(async (item) => {
@@ -46,7 +59,7 @@ export class PromotionsController {
     if (discountsMember) {
       const productPrice = parseFloat(promotion.ipunit3);
       const discountPrice = Math.round(
-        productPrice * (parseFloat(discountsMember.member_discount) / 100),
+        productPrice * (parseFloat(discountsMember.member_discount) / 100)
       );
       const priceOnlyMember = productPrice - discountPrice;
       const discountPercent = parseFloat(discountsMember.member_discount);
@@ -75,6 +88,7 @@ export class PromotionsController {
       set: setChilds,
       exchanges,
       exchanges_rate: exchangesRate,
+      item_frees: itemFrees,
     };
   }
 

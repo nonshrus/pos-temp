@@ -466,6 +466,19 @@ export class OrdersItemsService {
       return _newOrderItems;
     }
 
+    // "Z" = item free
+    if (lineType === 'Z') {
+      this.logger.log(`Product Free ${barcode}`);
+      const itemFrees = await this.promotionsItemFreeService.getItemsBySaleSku(
+        barcode,
+        warehouseCode
+      );
+
+      if (itemFrees.length > 0) {
+        console.table(itemFrees);
+      }
+    }
+
     _newOrderItems.push(_newOrderItem);
     return _newOrderItems;
   }
