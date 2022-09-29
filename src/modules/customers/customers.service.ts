@@ -304,25 +304,33 @@ export class CustomersService {
   }
 
   async getAvailableScore(customerCode: string, queryRunner?: QueryRunner): Promise<number> {
-    const [availableScore] = await Promise.all([
-      queryRunner
-        ? queryRunner.manager
-            .createQueryBuilder<{ score_aval: string }>(CustomerEntity, 'c')
-            .select(['c.score_aval'])
-            .where({
-              cstcode: customerCode,
-            })
-            .getOne()
-        : this.myposConnection.manager
-            .createQueryBuilder<{ score_aval: string }>(CustomerEntity, 'c')
-            .select(['c.score_aval'])
-            .where({
-              cstcode: customerCode,
-            })
-            .getOne(),
-    ]);
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const availableScore = await queryBuilder
+      .createQueryBuilder(CustomerEntity, 'member')
+      .select(['member.score_aval'])
+      .where({
+        cstcode: customerCode,
+      })
+      .getOne();
 
-    return parseFloat(availableScore.score_aval) || 0.0;
+    return availableScore?.score_aval || 0.0;
+  }
+
+  async canMemberRefToScore(customerCode: string, queryRunner?: QueryRunner): Promise<boolean> {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const query = await queryBuilder
+      .createQueryBuilder<{ ref_mem_status: string }>(CustomerEntity, 'member')
+      .select(['member.ref_mem_status'])
+      .where({
+        cstcode: customerCode,
+        ref_mem_status: 'N',
+      })
+      .andWhere("(member.ref_mem_code IS NOT NULL OR member.ref_mem_code != '')")
+      // .andWhere("member.ref_mem_code IS NOT NULL OR member.ref_mem_code != ''")
+      .getOne();
+
+    // this.logger.debug(`customerCode: ${customerCode} canMemberRefToScore`, { query });
+    return query?.ref_mem_status === 'N' || false;
   }
 
   async createCustomer(createCustomerDto: CreateCustomerDto) {
@@ -720,15 +728,11 @@ export class CustomersService {
   }
 
   async isCustomerMember(customerCode: string, queryRunner?: QueryRunner): Promise<boolean> {
-    const checkCustomer = queryRunner
-      ? await queryRunner.manager.findOne(CustomerEntity, {
-          where: { cstcode: customerCode },
-          select: ['cstcode'],
-        })
-      : await this.myposConnection.manager.findOne(CustomerEntity, {
-          where: { cstcode: customerCode },
-          select: ['cstcode'],
-        });
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const checkCustomer = await queryBuilder.findOne(CustomerEntity, {
+      where: { cstcode: customerCode },
+      select: ['cstcode'],
+    });
 
     if (!checkCustomer?.cstcode.trim()) {
       this.logger.error(`Customer ${customerCode} Is Not found`);
@@ -746,15 +750,11 @@ export class CustomersService {
     return isCustomerMember;
   }
   async isCustomerEmployee(customerCode: string, queryRunner?: QueryRunner): Promise<boolean> {
-    const checkCustomer = queryRunner
-      ? await queryRunner.manager.findOne(CustomerEntity, {
-          where: { cstcode: customerCode },
-          select: ['cstcode', 'ctycode'],
-        })
-      : await this.myposConnection.manager.findOne(CustomerEntity, {
-          where: { cstcode: customerCode },
-          select: ['cstcode', 'ctycode'],
-        });
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const checkCustomer = await queryBuilder.findOne(CustomerEntity, {
+      where: { cstcode: customerCode },
+      select: ['cstcode', 'ctycode'],
+    });
 
     if (!checkCustomer?.cstcode.trim()) {
       this.logger.error(`Customer ${customerCode} Is Not found`);

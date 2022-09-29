@@ -7,6 +7,7 @@ import { CustomersService } from '../customers/customers.service';
 import { CustomerEntity } from '../customers/entities';
 import { RtHeaderEntity } from '../order-returns/entities';
 import { PaymentsService } from '../payments/payments.service';
+import { MembersReferenceService } from './services/member-reference.service';
 
 export class ResponseCustomerScores {}
 
@@ -19,19 +20,20 @@ export class CustomerScoresService {
     private readonly customersService: CustomersService,
     private readonly paymentsService: PaymentsService,
     private readonly configurationService: ConfigurationService,
+    private readonly membersReferenceService: MembersReferenceService
   ) {}
 
   async useScoreDiscount(
     orderNo: string,
     customerCode: string,
     scoreDiscount = '0.00',
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ): Promise<ResponseCustomerScores> {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const foundOrder = await queryBuilder.findOne(
       BlHeaderEntity,
       { sono: orderNo },
-      { select: ['score_blf'] },
+      { select: ['score_blf'] }
     );
 
     if (foundOrder.score_blf == undefined) {
@@ -55,7 +57,7 @@ export class CustomerScoresService {
 
     this.logger.log('score to bath =>' + _scoreDiscount);
     this.logger.log(
-      `score use => ${scoreUse}, max score => ${maxScore}, score per exchange => ${scorePerExchange}`,
+      `score use => ${scoreUse}, max score => ${maxScore}, score per exchange => ${scorePerExchange}`
     );
     // ! Passing max score
     // if (scoreUse > maxScore) {
@@ -72,7 +74,7 @@ export class CustomerScoresService {
       {
         sono: orderNo,
       },
-      updateScoreParam,
+      updateScoreParam
     );
 
     return updateScoreParam;
@@ -83,7 +85,7 @@ export class CustomerScoresService {
     const foundOrder = await queryBuilder.findOne(
       BlHeaderEntity,
       { sono: orderNo },
-      { select: ['sonetamt', 'score_use', 'score_blf'] },
+      { select: ['sonetamt', 'score_use', 'score_blf'] }
     );
 
     const [isCustomerMember, isPaymentTransfer, configurationCurrent, isCustomerEmployee] =
@@ -115,13 +117,13 @@ export class CustomerScoresService {
       const oldNewScoreOrder = newScoreOrder;
       newScoreOrder = oldNewScoreOrder * extraMultipleScoreEmployee;
       this.logger.log(
-        `Order ${orderNo} Employee Used  New Score ${newScoreOrder} From ${oldNewScoreOrder}`,
+        `Order ${orderNo} Employee Used  New Score ${newScoreOrder} From ${oldNewScoreOrder}`
       );
     }
 
     const newScoreBalance = score_blf - score_use + newScoreOrder + extraScore;
     this.logger.log(
-      `Order ${orderNo} New Score ${newScoreOrder} New Balance ${newScoreBalance} Extra ${extraScore} rate bath per score ${rateBathToNewScore}`,
+      `Order ${orderNo} New Score ${newScoreOrder} New Balance ${newScoreBalance} Extra ${extraScore} rate bath per score ${rateBathToNewScore}`
     );
 
     // Update Score Available
@@ -150,23 +152,23 @@ export class CustomerScoresService {
   async rebalanceCustomerScore(
     orderNo: string,
     customerCode: string,
-    queryRunner?: QueryRunner,
+    queryRunner?: QueryRunner
   ): Promise<void> {
     const foundOrder = queryRunner
       ? await queryRunner.manager.findOne(
           BlHeaderEntity,
           { sono: orderNo },
-          { select: ['score_blf', 'score_bal'] },
+          { select: ['score_blf', 'score_bal'] }
         )
       : await this.myposConnection.manager.findOne(
           BlHeaderEntity,
           { sono: orderNo },
-          { select: ['score_blf', 'score_bal'] },
+          { select: ['score_blf', 'score_bal'] }
         );
 
     const isCustomerMember = await this.customersService.isCustomerMember(
       customerCode,
-      queryRunner,
+      queryRunner
     );
 
     if (!isCustomerMember) return undefined;
@@ -182,7 +184,7 @@ export class CustomerScoresService {
     await queryRunner.manager.update(
       CustomerEntity,
       { cstcode: customerCode },
-      { score_aval: scoreExchange },
+      { score_aval: scoreExchange }
     );
 
     this.logger.log('update score_aval on customer success');
@@ -232,16 +234,50 @@ export class CustomerScoresService {
       const oldReturnScoreOrder = returnScoreOrder;
       returnScoreOrder = returnScoreOrder * extraMultipleScoreEmployee;
       this.logger.log(
-        `Return ${returnNo} Employee Used  Return Score ${returnScoreOrder} From ${oldReturnScoreOrder}`,
+        `Return ${returnNo} Employee Used  Return Score ${returnScoreOrder} From ${oldReturnScoreOrder}`
       );
     }
 
     const newScoreBalance = availableScore - returnScoreOrder;
 
     this.logger.log(
-      `Return ${returnNo} Return Score ${returnScoreOrder} New Balance ${newScoreBalance} Extra ${extraScore} rate bath per score ${rateBathToNewScore}`,
+      `Return ${returnNo} Return Score ${returnScoreOrder} New Balance ${newScoreBalance} Extra ${extraScore} rate bath per score ${rateBathToNewScore}`
     );
 
     await this.customersService.updateAvailableScore(customerCode, newScoreBalance, queryRunner);
+  }
+
+  async changeScoreOnMember(
+    score: number,
+    customer: Partial<CustomerEntity>,
+    queryRunner?: QueryRunner
+  ) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    await queryBuilder.update(CustomerEntity, { cstcode: customer.cstcode }, { score_aval: score });
+  }
+
+  async addScoreToRefMember(memberCode: string, refMemberCode: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+
+    const [config, refMemberExistScoreAvailable, canMemberRefToScore] = await Promise.all([
+      this.configurationService.getLastConfiguration(),
+      this.customersService.getAvailableScore(refMemberCode, queryRunner),
+      this.customersService.canMemberRefToScore(memberCode, queryRunner),
+    ]);
+
+    if (!canMemberRefToScore) return;
+
+    await queryBuilder.update(CustomerEntity, { cstcode: memberCode }, { ref_mem_status: 'Y' });
+
+    const scoreTo = config.mem_recommend_score || 160;
+    const rebalanceScore = refMemberExistScoreAvailable + scoreTo;
+
+    await queryBuilder.update(
+      CustomerEntity,
+      { cstcode: refMemberCode },
+      { score_aval: rebalanceScore }
+    );
+
+    this.logger.log(`Add Score To ref member: ${refMemberCode}, score: ${rebalanceScore}`);
   }
 }
