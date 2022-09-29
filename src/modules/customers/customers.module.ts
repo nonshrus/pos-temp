@@ -18,6 +18,7 @@ import { CustomerReligionRepository } from './repositories/customer-religion.ent
 import { CustomerTitleRepository } from './repositories/customer-title.repository';
 import { CustomerTypeRepository } from './repositories/customer-type.repository';
 import { CustomerRepository } from './repositories/customer.repository';
+import { MembersReferenceService } from './services/member-reference.service';
 
 @Module({
   imports: [
@@ -39,7 +40,17 @@ import { CustomerRepository } from './repositories/customer.repository';
     PaymentsModule,
   ],
   controllers: [CustomersController],
-  providers: [CustomersService, CustomerCouponsService, CustomerScoresService],
-  exports: [CustomersService, CustomerCouponsService, CustomerScoresService],
+  providers: [
+    CustomersService,
+    CustomerCouponsService,
+    CustomerScoresService,
+    MembersReferenceService,
+  ],
+  exports: [
+    CustomersService,
+    CustomerCouponsService,
+    CustomerScoresService,
+    MembersReferenceService,
+  ],
 })
 export class CustomersModule {}
