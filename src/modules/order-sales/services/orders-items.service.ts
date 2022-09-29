@@ -1,4 +1,11 @@
-import { ForbiddenException, HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
+import {
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { NumberHelper } from 'src/helpers/number.helper';
 import { BlDetailEntity } from '../../../modules/bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../../../modules/bills/entities/bl-header.entity';
@@ -409,7 +416,7 @@ export class OrdersItemsService {
           .addSelect('item.untcode', 'untcode')
           .addSelect('item.ipunit3', 'ipunit3')
           .addSelect('item.iacst', 'iacst')
-          // .select(['iprod', 'untcode', 'ipunit3', 'iacst'])
+          .addSelect('item.untconv', 'untconv')
           .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
           .andWhere('item_barcode.barcode IN (:barcodes)', { barcodes: barcodes })
           .getRawMany<{
@@ -418,37 +425,35 @@ export class OrdersItemsService {
             untcode: string;
             ipunit3: string;
             iacst: string;
+            untconv: string;
           }>();
 
-        const newParamSets = sets.map((s, nextIndex) => {
+        sets.forEach((s, nextIndex) => {
           const product = foundProducts.find((p) => p.barcode === s.setprod);
-          if (!product) throw new ForbiddenException('Product not found');
+          if (!product) throw new NotFoundException(`Product ${s.setprod} not found`);
 
           const barcode = s.setprod;
-          const price = s.setprice;
+
           const cost = product.iacst;
           const saleQty = s.setqty;
+
+          const price = s.setprice / saleQty; // set price / set qty
+
           const unitOfMeasure = product.untcode;
-          // const itemQty = parseFloat(saleQty) * parseFloat(unitConversion.toString());
-          // const itemAmount =
-          //   parseFloat(saleQty) * (parseFloat(price.toString()) - parseFloat(priceDiscount));
+          const unitOfConvention = +product.untconv;
+
           const nextSeqNo = NumberHelper.numberFormatPrefix000(lastSeqNo + 1 + nextIndex);
           const params: Partial<BlDetailEntity> = {
             ..._newOrderItem,
             iprod: barcode,
             solinetype: 'S',
-            // sono: sono,
             soserlno: nextSeqNo,
             sopricunit: NumberHelper.numberFormat2digit(price),
-            // sopricdisc: priceDiscount,
             socstunit: NumberHelper.numberFormat2digit(parseFloat(cost)),
             untcode: unitOfMeasure,
-            // untconv: NumberHelper.numberFormat2digit(unitConversion), // TODO: use conversion from product unitconv
-            // qty: NumberHelper.numberFormat2digit(itemQty),
+            untconv: NumberHelper.numberFormat2digit(unitOfConvention),
             soqty: NumberHelper.numberFormat2digit(saleQty),
-            // solineamt: NumberHelper.numberFormat2digit(itemAmount),
             soinserttime: DateHelper.getTime(),
-            // solinetype: line_type.toUpperCase(), // S
           };
 
           _newOrderItems.push(params);
