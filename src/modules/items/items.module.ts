@@ -10,6 +10,7 @@ import { ItemExchangeRepository } from './repositories/item-exchange.repository'
 import { ItemSetRepository } from './repositories/item-set.repository';
 import { ItemRepository } from './repositories/item.repository';
 import { UnitRepository } from './repositories/unit.repository';
+import { ItemFreebiesEntityRepository } from './repositories/item-freebies.repository';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { UnitRepository } from './repositories/unit.repository';
       ItemSetRepository,
       ItemExchangeRepository,
       UnitRepository,
+      ItemFreebiesEntityRepository,
     ]),
   ],
   controllers: [ItemsController],

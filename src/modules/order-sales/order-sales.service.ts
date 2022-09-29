@@ -103,7 +103,7 @@ export class OrderSalesService {
   }
 
   async getOrder(orderNo: string, queryRunner?: QueryRunner) {
-    this.logger.log(`Get order ${orderNo}`);
+    // this.logger.log(`Get order ${orderNo}`);
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const order = await queryBuilder.findOne(BlHeaderEntity, { where: { sono: orderNo } });
     if (!order) {
@@ -134,9 +134,12 @@ export class OrderSalesService {
 
     const [couponMember, customer, customerBranch] = await Promise.all([
       this.getCouponCustomer(customerCode, orderNo, queryRunner),
-      // TODO: connect queryRunner
-      this.customersService.getOneCustomer(customerCode),
-      this.customersService.getOneBranchesWithCustomer(customerCode, customerBranchCode),
+      this.customersService.getOneCustomer(customerCode, queryRunner),
+      this.customersService.getOneBranchesWithCustomer(
+        customerCode,
+        customerBranchCode,
+        queryRunner
+      ),
     ]);
     // this.logger.log('Get order and items ' + orderNo);
     const coupon_member = couponMember;
@@ -152,8 +155,7 @@ export class OrderSalesService {
     });
 
     if (items.length === 0) {
-      // TODO: this
-      const history = await this.orderSalesHistoryService.getOrderItems(orderNo);
+      const history = await this.orderSalesHistoryService.getOrderItems(orderNo, queryRunner);
       return history;
     }
 
@@ -168,6 +170,45 @@ export class OrderSalesService {
     // this.logger.log('Get order items ' + orderNo);
 
     return itemHasProduct;
+  }
+
+  async getOrderNew(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+
+    let order = await queryBuilder.findOne(BlHeaderEntity, { sono: orderNo });
+    if (!order) {
+      order = await queryBuilder.findOne(BlHeaderHistoryEntity, { sono: orderNo });
+    }
+
+    if (!order) {
+      throw new HttpException(`Order ${orderNo} Not found`, HttpStatus.NOT_FOUND);
+    }
+
+    if (!order?.sobino?.startsWith('BI')) {
+      order.sobino = null;
+    }
+
+    return order;
+  }
+
+  async getOrderItemsNew(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const where = {
+      sono: orderNo,
+      bld_link: 'N',
+    };
+
+    let items = await queryBuilder.find(BlDetailEntity, {
+      where: where,
+    });
+
+    if (items.length < 1) {
+      items = await queryBuilder.find(BlDetailHistoryEntity, {
+        where: where,
+      });
+    }
+
+    return items;
   }
 
   async getOrderCompleted(orderNo: string, queryRunner?: QueryRunner) {
@@ -2124,6 +2165,15 @@ export class OrderSalesService {
       await this.customerScoresService.rebalanceCustomerScore(orderNo, customerCode, queryRunner);
 
       await this.customerCouponsService.closeCustomerCoupon(orderNo, customerCode, queryRunner);
+
+      // step 4: add score for member reference
+      const memberExists = await this.customersService.getOneCustomer(customerCode, queryRunner);
+
+      await this.customerScoresService.addScoreToRefMember(
+        memberExists.cstcode,
+        memberExists.ref_mem_code,
+        queryRunner
+      );
 
       // not have coupon used can create new coupon
       const canCreateNewCounpon = await this.customerCouponsService.canCreateNewCoupon(foundOrder);

@@ -113,6 +113,12 @@ export class CustomerEntity {
   @Column()
   cstmemdate?: string; //	date		null,			-- วันที่เป็นสมาชิก (Member Date)  (พ.ศ.)
 
+  @Column({ name: 'ref_mem_code' })
+  ref_mem_code?: string; //	date		null,			-- รหัสอ้างอิงสมาชิก
+
+  @Column({ name: 'ref_mem_status' })
+  ref_mem_status?: string; //	date		null,			-- สถานะการให้แต้มอ้างอิงสมาชิก
+
   @ManyToOne((type) => CustomerTitleEntity)
   @JoinColumn({ name: 'title_code' })
   title?: CustomerTitleEntity;

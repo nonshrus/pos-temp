@@ -36,4 +36,5 @@ export class UpdateCustomerDto {
   crgcode?: string; //  [FK] รหัสศาสนาลูกค้า
   copcode?: string; //   [FK] รหัสอาชีพลูกค้า
   score_aval?: number; //	คะแนนสะสมคงเหลือ
+  ref_mem_code?: string; // รหัสอ้างอิน
 }

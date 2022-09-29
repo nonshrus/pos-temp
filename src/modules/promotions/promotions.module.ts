@@ -1,20 +1,47 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ItemMemberRepository } from '../item-members/repositories/item-member.repository';
 import { ItemsModule } from '../items/items.module';
+import { ItemDiscountRepository } from '../items/repositories/item-discount.repository';
+import { ItemExchangeRepository } from '../items/repositories/item-exchange.repository';
+import { ItemFreebiesEntityRepository } from '../items/repositories/item-freebies.repository';
 import { ProductsModule } from '../products/products.module';
+import { PromotionsItemFreeController } from './controllers/promotions-item-free.controller';
 import { PromotionsController } from './promotions.controller';
 import { PromotionsService } from './promotions.service';
 import { PromotionDateRepository } from './repositories/promotion-date.repository';
 import { PromotionRateRepository } from './repositories/promotion-rate.repository';
+import { PromotionsItemExchangeService } from './services/promotions-item-exchange.service';
+import { PromotionsItemFreeService } from './services/promotions-item-free.service';
+import { PromotionsItemStepDiscountService } from './services/promotions-item-step-discount.service';
+import { PromotionsItemMemberService } from './services/promotions-item.member.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([PromotionRateRepository, PromotionDateRepository]),
+    TypeOrmModule.forFeature([
+      PromotionRateRepository,
+      PromotionDateRepository,
+      ItemFreebiesEntityRepository,
+      ItemDiscountRepository,
+      ItemExchangeRepository,
+    ]),
     ItemsModule,
     ProductsModule,
   ],
-  controllers: [PromotionsController],
-  providers: [PromotionsService],
-  exports: [PromotionsService],
+  controllers: [PromotionsController, PromotionsItemFreeController],
+  providers: [
+    PromotionsService,
+    PromotionsItemFreeService,
+    PromotionsItemMemberService,
+    PromotionsItemStepDiscountService,
+    PromotionsItemExchangeService,
+  ],
+  exports: [
+    PromotionsService,
+    PromotionsItemFreeService,
+    PromotionsItemMemberService,
+    PromotionsItemStepDiscountService,
+    PromotionsItemExchangeService,
+  ],
 })
 export class PromotionsModule {}
