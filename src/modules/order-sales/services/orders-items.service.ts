@@ -409,24 +409,10 @@ export class OrdersItemsService {
         const lastSeqNo = +_newOrderItem.soserlno;
 
         const barcodes = sets.map((s) => s.setprod);
-        const foundProducts = await queryRunner.manager
-          .createQueryBuilder(ItemEntity, 'item')
-          .select('item_barcode.parcode', 'parcode')
-          .addSelect('item_barcode.barcode', 'barcode')
-          .addSelect('item.untcode', 'untcode')
-          .addSelect('item.ipunit3', 'ipunit3')
-          .addSelect('item.iacst', 'iacst')
-          .addSelect('item.untconv', 'untconv')
-          .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
-          .andWhere('item_barcode.barcode IN (:barcodes)', { barcodes: barcodes })
-          .getRawMany<{
-            parcode: string;
-            barcode: string;
-            untcode: string;
-            ipunit3: string;
-            iacst: string;
-            untconv: string;
-          }>();
+        const foundProducts = await this.productsService.getProductWithListBarcodeOnlyActive(
+          barcodes,
+          queryRunner
+        );
 
         sets.forEach((s, nextIndex) => {
           const product = foundProducts.find((p) => p.barcode === s.setprod);
@@ -440,7 +426,7 @@ export class OrdersItemsService {
           const price = s.setprice / saleQty; // set price / set qty
 
           const unitOfMeasure = product.untcode;
-          const unitOfConvention = +product.untconv;
+          // const unitOfConvention = +product.untconv || 1.0;
 
           const nextSeqNo = NumberHelper.numberFormatPrefix000(lastSeqNo + 1 + nextIndex);
           const params: Partial<BlDetailEntity> = {
@@ -451,19 +437,20 @@ export class OrdersItemsService {
             sopricunit: NumberHelper.numberFormat2digit(price),
             socstunit: NumberHelper.numberFormat2digit(parseFloat(cost)),
             untcode: unitOfMeasure,
-            untconv: NumberHelper.numberFormat2digit(unitOfConvention),
+            // untconv: NumberHelper.numberFormat2digit(unitOfConvention),
             soqty: NumberHelper.numberFormat2digit(saleQty),
             soinserttime: DateHelper.getTime(),
           };
 
           _newOrderItems.push(params);
 
-          return params;
+          // return params;
         });
+
+        return _newOrderItems;
       }
 
       this.logger.warn(`Promotion set with product ${barcode} not found`);
-      return _newOrderItems;
     }
 
     // "Z" = item free
@@ -476,7 +463,67 @@ export class OrdersItemsService {
 
       if (itemFrees.length > 0) {
         console.table(itemFrees);
+
+        const lastSeqNo = +_newOrderItem.soserlno;
+
+        const freeBarcodes = itemFrees.map((item) => item.free_sku);
+
+        const productsFound = await this.productsService.getProductWithListBarcodeOnlyActive(
+          freeBarcodes,
+          queryRunner
+        );
+
+        // const nextSeqNo = NumberHelper.numberFormatPrefix000(lastSeqNo + 1);
+
+        const params: Partial<BlDetailEntity> = {
+          ..._newOrderItem,
+          iprod: barcode,
+          solinetype: 'Z',
+          // soserlno: nextSeqNo,
+          // sopricunit: NumberHelper.numberFormat2digit(price),
+          // socstunit: NumberHelper.numberFormat2digit(parseFloat(cost)),
+          // untcode: unitOfMeasure,
+          // untconv: NumberHelper.numberFormat2digit(unitOfConvention),
+          // soqty: NumberHelper.numberFormat2digit(saleQty),
+          soinserttime: DateHelper.getTime(),
+        };
+
+        _newOrderItems.push(params);
+
+        itemFrees.forEach((item, nextIndex) => {
+          const product = productsFound.find((p) => p.barcode === item.free_sku);
+          if (!product) throw new NotFoundException(`Product ${item.free_sku} not found`);
+          const nextSeqNo = NumberHelper.numberFormatPrefix000(lastSeqNo + 1 + nextIndex);
+
+          const barcode = product.barcode;
+
+          const cost = product.iacst;
+          const saleQty = item.free_qty;
+
+          const price = 0; // price = 0
+
+          const unitOfMeasure = product.untcode;
+
+          const params: Partial<BlDetailEntity> = {
+            ..._newOrderItem,
+            iprod: barcode,
+            solinetype: 'Z',
+            soserlno: nextSeqNo,
+            sopricunit: NumberHelper.numberFormat2digit(price),
+            socstunit: NumberHelper.numberFormat2digit(parseFloat(cost)),
+            untcode: unitOfMeasure,
+            // untconv: NumberHelper.numberFormat2digit(unitOfConvention),
+            soqty: NumberHelper.numberFormat2digit(saleQty),
+            soinserttime: DateHelper.getTime(),
+          };
+
+          _newOrderItems.push(params);
+        });
+
+        return _newOrderItems;
       }
+
+      this.logger.warn(`Promotion free with product ${barcode} not found`);
     }
 
     _newOrderItems.push(_newOrderItem);
@@ -489,6 +536,10 @@ export class OrdersItemsService {
       saleQty = +orderItem.soqty,
       discount = +orderItem.sopricdisc;
     this.logger.debug(`sumItemAmount ${price}`, orderItem);
+
+    if (orderItem.solinetype === 'S') {
+      return Math.round((price - discount) * saleQty);
+    }
     // item price per unit
     return (price - discount) * saleQty;
   }
