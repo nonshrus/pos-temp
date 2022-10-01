@@ -395,9 +395,9 @@ export class OrderSalesService {
       query.where({ sostatus: filters?.status });
     }
     if (filters?.date) {
-      console.debug('Date Filter', filters?.date);
+      // console.debug('Date Filter', filters?.date);
       const date = DateHelper.getDateTimeFormat00(new Date(filters?.date));
-      console.debug('Date', date);
+      // console.debug('Date', date);
       query.andWhere({ sodate: date });
     }
     if (filters?.warehouse_code) {

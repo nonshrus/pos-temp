@@ -30,7 +30,7 @@ export class PromotionsItemFreeController {
     // this.logger.debug(`Filter`, filters);
 
     try {
-      const items = await this.promotionsItemFreeService.getItems(filters, options);
+      const items = await this.promotionsItemFreeService.getAllItems(filters, options);
       return {
         data: items,
       };

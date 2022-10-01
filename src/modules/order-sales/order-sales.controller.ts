@@ -369,7 +369,8 @@ export class OrderSalesController {
     }
 
     // Update item
-    const item = await this.orderSaleService.updateOrderItem(orderNo, seqNo, updateBody);
+    const item = await this.ordersItemsService.updateOrderItem(orderNo, seqNo, updateBody);
+    // const item = await this.orderSaleService.updateOrderItem(orderNo, seqNo, updateBody);
 
     return {
       message: 'Update successfully',

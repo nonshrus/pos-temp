@@ -156,7 +156,7 @@ export class DateHelper {
   }
 
   static isToday(date: string, tz = 'Asia/Bangkok') {
-    Logger.debug(`date param ${date}`);
+    // Logger.debug(`date param ${date}`);
 
     // const testToday = dayjs(dayjs('2022-09-23 05:00:00').format('YYYY-MM-DD')).utc().tz(tz);
     // Logger.debug(testToday);
@@ -167,8 +167,8 @@ export class DateHelper {
     const today = dayjs(dayjs().format('YYYY-MM-DD')).utc().tz(tz);
     const currentDate = dayjs(dayjs(date).format('YYYY-MM-DD')).utc().tz(tz);
 
-    Logger.debug(`today ${today}`);
-    Logger.debug(`Current date ${currentDate}`);
+    // Logger.debug(`today ${today}`);
+    // Logger.debug(`Current date ${currentDate}`);
     return today.isSame(currentDate);
   }
 
