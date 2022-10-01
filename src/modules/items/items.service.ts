@@ -23,7 +23,7 @@ export class ItemsService {
     private itemExchangeRepository: ItemExchangeRepository,
     private itemBarcodeRepository: ItemBarcodeRepository,
     private unitRepository: UnitRepository,
-    private itemLineDiscountRepository: ItemLineDiscountRepository,
+    private itemLineDiscountRepository: ItemLineDiscountRepository
   ) {}
 
   async getAllItems(option: BaseOptionParam): Promise<ItemEntity[]> {
@@ -161,7 +161,7 @@ export class ItemsService {
   }
 
   async getItemByBarcode(barcode: string): Promise<any> {
-    this.logger.log('search barcode ' + barcode);
+    // this.logger.log('search barcode ' + barcode);
     const search = await this.itemBarcodeRepository
       .createQueryBuilder('item_barcode')
       .select('item_barcode.barcode')
@@ -182,7 +182,7 @@ export class ItemsService {
   }
 
   async searchItemByBarcode(barcode: string, option: BaseOptionParam = { take: 10 }): Promise<any> {
-    this.logger.log('search barcode ' + barcode);
+    // this.logger.log('search barcode ' + barcode);
     const search = await this.itemRepository
       .createQueryBuilder('item')
       .leftJoinAndSelect('item.unit', 'unit')
@@ -195,10 +195,10 @@ export class ItemsService {
   }
 
   async getParcodeItemByBarcode(
-    barcode: string,
+    barcode: string
     // option: BaseOptionParam = { take: 10 },
   ): Promise<any> {
-    this.logger.log('get parcode item by barcode ' + barcode);
+    // this.logger.log('get parcode item by barcode ' + barcode);
     const search = await this.itemBarcodeRepository
       .createQueryBuilder('item_barcode')
       .select('item_barcode.parcode')
@@ -221,7 +221,7 @@ export class ItemsService {
 
   async searchItemByProductName(
     productName: string,
-    option: BaseOptionParam = { take: 10 },
+    option: BaseOptionParam = { take: 10 }
   ): Promise<any> {
     this.logger.log('search name ' + productName);
     const search = await this.itemRepository
@@ -244,7 +244,7 @@ export class ItemsService {
   async searchMultiItemByBarcodeOrName(
     barcode: string,
     productName: string,
-    option: BaseOptionParam = { offset: 0, limit: 10 },
+    option: BaseOptionParam = { offset: 0, limit: 10 }
   ): Promise<any> {
     // this.logger.log('search name ' + barcode);
     const search = await this.itemBarcodeRepository
@@ -273,7 +273,7 @@ export class ItemsService {
 
   async searchMultiItemByBarcode(
     barcode: string,
-    option: BaseOptionParam = { limit: 10, offset: 0 },
+    option: BaseOptionParam = { limit: 10, offset: 0 }
   ): Promise<any> {
     this.logger.log('search name ' + barcode);
     const search = await this.itemBarcodeRepository
@@ -301,7 +301,7 @@ export class ItemsService {
 
   async searchMultiItemByProductName(
     productName: string,
-    option: BaseOptionParam = { limit: 10, offset: 0 },
+    option: BaseOptionParam = { limit: 10, offset: 0 }
   ): Promise<any> {
     this.logger.log('search name ' + productName);
     const search = await this.itemBarcodeRepository
@@ -330,7 +330,7 @@ export class ItemsService {
 
   async searchItem(
     searchQuery: string,
-    option: BaseOptionParam = { limit: 10, offset: 0 },
+    option: BaseOptionParam = { limit: 10, offset: 0 }
   ): Promise<any> {
     this.logger.log('search search query ' + searchQuery);
     const search = await this.itemRepository
@@ -352,7 +352,7 @@ export class ItemsService {
 
   async searchItemInfo(
     searchQuery: string,
-    option: BaseOptionParam = { take: 10, skip: 0 },
+    option: BaseOptionParam = { take: 10, skip: 0 }
   ): Promise<any> {
     this.logger.log('search search query ' + searchQuery);
     const search = await this.itemRepository
@@ -435,10 +435,10 @@ export class ItemsService {
   }
 
   async getMultiBarcodeByParcode(
-    parcode: string,
+    parcode: string
     // option: BaseOptionParam = {},
   ) {
-    this.logger.log('find parcode ' + parcode);
+    // this.logger.log('find parcode ' + parcode);
     return (
       this.itemBarcodeRepository
         .createQueryBuilder('item_barcode')

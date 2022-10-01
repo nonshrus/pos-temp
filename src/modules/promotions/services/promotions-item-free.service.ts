@@ -36,7 +36,11 @@ export class PromotionsItemFreeService {
     return this.itemFreebiesEntityRepository.findOne({ sale_sku: sku, warehouse: warehouse });
   }
 
-  async getItems(
+  async getItemsBySaleSku(sku: string, warehouse: string) {
+    return this.itemFreebiesEntityRepository.find({ sale_sku: sku, warehouse: warehouse });
+  }
+
+  async getAllItems(
     filter: { sale_sku?: string; free_sku?: string; warehouse?: string } = {},
     options: { limit?: number; offset?: number } = {}
   ) {
