@@ -134,9 +134,12 @@ export class OrderSalesService {
 
     const [couponMember, customer, customerBranch] = await Promise.all([
       this.getCouponCustomer(customerCode, orderNo, queryRunner),
-      // TODO: connect queryRunner
-      this.customersService.getOneCustomer(customerCode),
-      this.customersService.getOneBranchesWithCustomer(customerCode, customerBranchCode),
+      this.customersService.getOneCustomer(customerCode, queryRunner),
+      this.customersService.getOneBranchesWithCustomer(
+        customerCode,
+        customerBranchCode,
+        queryRunner
+      ),
     ]);
     // this.logger.log('Get order and items ' + orderNo);
     const coupon_member = couponMember;
@@ -2162,6 +2165,15 @@ export class OrderSalesService {
       await this.customerScoresService.rebalanceCustomerScore(orderNo, customerCode, queryRunner);
 
       await this.customerCouponsService.closeCustomerCoupon(orderNo, customerCode, queryRunner);
+
+      // step 4: add score for member reference
+      const memberExists = await this.customersService.getOneCustomer(customerCode, queryRunner);
+
+      await this.customerScoresService.addScoreToRefMember(
+        memberExists.cstcode,
+        memberExists.ref_mem_code,
+        queryRunner
+      );
 
       // not have coupon used can create new coupon
       const canCreateNewCounpon = await this.customerCouponsService.canCreateNewCoupon(foundOrder);
