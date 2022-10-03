@@ -393,4 +393,65 @@ export class ProductsService {
 
     return withProduct;
   }
+
+  async getProductInfo(barcode: string) {
+    const product: ProductDto = await this.myposConnection.manager
+      .createQueryBuilder(ItemEntity, 'item')
+      .select('item.iprod', 'parcode')
+      .addSelect('item_barcode.barcode', 'barcode')
+      .addSelect('item.idesc', 'product_name')
+      .addSelect('item.ipunit3', 'price')
+      .addSelect('item.iacst', 'cost')
+      .addSelect('item.untcode', 'unit_code')
+      .addSelect('item.brncode', 'brand_code')
+      .addSelect('item.igrcode', 'group_code')
+      .addSelect('item.iactive', 'active')
+      .addSelect('item.istatus', 'status')
+      .innerJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
+      .where('item_barcode.barcode = :barcode', { barcode: barcode })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
+      .andWhere('item.iactive = :active', { active: 'Y' })
+      .getRawOne();
+
+    const unit = await this.getProductUnit(product.unit_code);
+    // const [unit, group, brand] = await Promise.all([
+    //   this.getProductUnit(product.unit_code),
+    //   this.getProductGroup(product.group_code),
+    //   this.getProductBrand(product.brand_code),
+    // ]);
+    const response: any = {
+      parcode: product.parcode,
+      barcode: product.barcode,
+      product_name: product.product_name,
+      price: product.price,
+      cost: product.cost,
+      unit_code: product.unit_code,
+      // brand_code: product.brand_code,
+      // group_code: product.group_code,
+      // active: product.active,
+      // status: product.status,
+      unit: { unit_code: unit.untcode, unit_name: unit.untdesc },
+      // group: { group_code: group.igrcode, group_name: group.igrdesc, type_code: group.itycode },
+      // brand: { brand_code: brand.brncode, brand_name: brand.brndesc },
+    };
+
+    return response;
+  }
+
+  // const search = await this.itemBarcodeRepository
+  //     .createQueryBuilder('item_barcode')
+  //     .select('item_barcode.barcode')
+  //     .addSelect('item_barcode.parcode')
+  //     .addSelect('item', 'item')
+  //     .leftJoin('item_barcode.item', 'item', 'item_barcode.parcode = item.iprod')
+  //     .leftJoinAndSelect('item.unit', 'unit')
+  //     .leftJoinAndSelect('item.brand', 'brand')
+  //     .leftJoinAndSelect('item.group', 'group')
+  //     .where('item_barcode.barcode = :barcode', {
+  //       barcode: barcode,
+  //     })
+  //     .andWhere('item_barcode.baractive = :active', { active: 'Y' })
+  //     .andWhere('item.iactive = :active', { active: 'Y' })
+  //     .addOrderBy('item.idesc', 'ASC')
+  //     .getOne();
 }

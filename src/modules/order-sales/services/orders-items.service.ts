@@ -39,6 +39,11 @@ export class OrdersItemsService {
   ) {}
 
   async addOrderItem(orderNo: string, createSaleOrderItemDto: CreateSaleOrderItemDto) {
+    this.logger.log(
+      `Order [${orderNo}] --> start process <-- add new order item ${JSON.stringify(
+        createSaleOrderItemDto
+      )}`
+    );
     const { sale_qty, unit_conversion, barcode, line_type } = createSaleOrderItemDto;
 
     const queryRunner = this.myposConnection.createQueryRunner();
@@ -179,13 +184,17 @@ export class OrdersItemsService {
         )
       );
     } finally {
+      this.logger.log(`Order [${orderNo}] --> end process <-- add new order item`);
       await queryRunner.release();
     }
   }
 
   async updateOrderItem(orderNo: string, seqNo: string, updateOrderItemDto: UpdateOrderItemDto) {
-    this.logger.log('--> start process <-- Update order item');
-    this.logger.log(`Update item ${seqNo} on order ${orderNo}`);
+    this.logger.log(
+      `Order [${orderNo}] Seq [${seqNo}] --> start process <-- Update order item ${JSON.stringify(
+        updateOrderItemDto
+      )}`
+    );
 
     const { sale_qty, line_type, unit_conversion, price_discount } = updateOrderItemDto;
 
@@ -233,14 +242,17 @@ export class OrdersItemsService {
           NumberHelper.numberFormat2digit(+unitOfConversion ?? +foundOrderItem.untconv) || '1.00',
       };
 
-      this.logger.debug(`After set default`, updateParam);
+      if (process.env.NODE_ENV !== 'production') {
+        this.logger.debug(`After set default`, updateParam);
+      }
       // default
       updateParam.solineamt =
         NumberHelper.numberFormat2digit(this.sumItemAmount(updateParam)) || '0.00';
       updateParam.qty = NumberHelper.numberFormat2digit(this.sumItemQty(updateParam)) || '0.00';
 
-      this.logger.debug(`Before check Promotion`, updateParam);
-
+      if (process.env.NODE_ENV !== 'production') {
+        this.logger.debug(`Before check Promotion`, updateParam);
+      }
       const updateItemsParam: Partial<BlDetailEntity>[] = await this.promotionRetail(
         foundOrder,
         foundOrderItems,
@@ -249,11 +261,25 @@ export class OrdersItemsService {
         queryRunner
       );
 
+      if (updateItemsParam.length === 0) {
+        let response = null;
+
+        response = await queryRunner.manager.findOne(BlDetailEntity, {
+          sono: orderNo,
+          soserlno: foundOrderItem.soserlno,
+        });
+
+        await queryRunner.commitTransaction();
+        return response;
+      }
+
       updateItemsParam.forEach((item) => {
         // re sum
         item.solineamt = NumberHelper.numberFormat2digit(this.sumItemAmount(item)) || '0.00';
         item.qty = NumberHelper.numberFormat2digit(this.sumItemQty(item)) || '0.00';
-        this.logger.debug(`After check Promotion`, item);
+        if (process.env.NODE_ENV !== 'production') {
+          this.logger.debug(`After check Promotion`, item);
+        }
       });
 
       const newSoLineAmount = updateItemsParam.reduce((sum, line) => {
@@ -267,24 +293,26 @@ export class OrdersItemsService {
 
       const seqNosToUpdate = updateItemsParam.map((newItem) => newItem.soserlno);
       const oldAmountOfItem = foundOrderItems
-        .filter((oldItem) => seqNosToUpdate.includes(oldItem.soserlno))
+        .filter((oldItem) => seqNosToUpdate.includes(oldItem?.soserlno))
         .reduce((sum, d) => parseFloat(d.solineamt) + sum, 0.0);
       const oldTotalAmount = lastTotalAmount - oldAmountOfItem;
 
-      this.logger.debug(
+      this.logger.log(
         `After sum new total new: ${newSoLineAmount} last: ${newSoLineAmount} old: ${oldTotalAmount}`
       );
 
       const nextTotalAmount = oldTotalAmount + newSoLineAmount;
       const toUpdate: Partial<BlDetailEntity>[] = [...updateItemsParam];
 
-      this.logger.debug(`To Update`, { toUpdate });
+      if (process.env.NODE_ENV !== 'production') {
+        this.logger.debug(`To Update`, { toUpdate });
+      }
 
       await Promise.all(
         toUpdate.map(async (item: BlDetailEntity) => {
           const updated = await queryRunner.manager.update(
             BlDetailEntity,
-            { sono: orderNo, soserlno: item.soserlno },
+            { sono: orderNo, soserlno: item?.soserlno },
             item
           );
           if (updated?.raw?.affectedRows < 1) {
@@ -293,7 +321,7 @@ export class OrdersItemsService {
         })
       );
 
-      this.logger.log(`Order ${orderNo} new total amount ${newSoLineAmount}`);
+      // this.logger.log(`Order ${orderNo} new total amount ${newSoLineAmount}`);
       await this.orderSalesService.updateSummaryAmountToOrder(
         orderNo,
         nextTotalAmount,
@@ -332,6 +360,7 @@ export class OrdersItemsService {
         )
       );
     } finally {
+      this.logger.log(`Order [${orderNo}] Seq [${seqNo}] --> end process <-- Update order item`);
       await queryRunner.release();
     }
   }
@@ -437,6 +466,14 @@ export class OrdersItemsService {
           queryRunner
         );
         return _newOrderItems;
+      }
+
+      if (
+        oldOrderItem &&
+        oldOrderItem.solinetype === 'Z' &&
+        parseFloat(oldOrderItem.sopricunit) === 0
+      ) {
+        return [];
       }
 
       if (oldOrderItem && oldOrderItem.solinetype === 'Z') {
@@ -564,6 +601,14 @@ export class OrdersItemsService {
           queryRunner
         );
         return _newOrderItems;
+      }
+
+      if (
+        oldOrderItem &&
+        oldOrderItem.solinetype === 'Z' &&
+        parseFloat(oldOrderItem.sopricunit) === 0
+      ) {
+        return [];
       }
 
       // to create
