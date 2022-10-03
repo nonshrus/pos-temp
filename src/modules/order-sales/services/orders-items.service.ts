@@ -1034,30 +1034,12 @@ export class OrdersItemsService {
     );
 
     if (itemFrees.length > 0) {
-      // const oldOrderItem = orderItems.find((i) => i.soserlno === _newOrderItem.soserlno);
-      // const params: Partial<BlDetailEntity> = {
-      //   ...oldOrderItem,
-      //   iprod: barcode,
-      // };
-
-      // _newOrderItems.push(params);
-      // const newSets: string[] = [];
-      // newSets.push(itemFrees[0].sale_sku);
-      // itemFrees.forEach((i) => newSets.push(i.free_sku));
-
-      // let setIndex = 0;
-      // newSets.forEach((s, _index) => {
-      //   if (s === _newOrderItem.iprod) {
-      //     setIndex = _index;
-      //   }
+      const setIndex = 0;
+      // itemFrees.forEach((s, _index) => {
+      //   // if (s.free_sku === _newOrderItem.iprod) {
+      //   setIndex = _index;
+      //   // }
       // });
-
-      let setIndex = 0;
-      itemFrees.forEach((s, _index) => {
-        // if (s.free_sku === _newOrderItem.iprod) {
-        setIndex = _index;
-        // }
-      });
 
       const startOffset = -setIndex;
       this.logger.debug(`Start Point ${startOffset}`);
