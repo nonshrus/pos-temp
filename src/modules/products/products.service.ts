@@ -412,7 +412,8 @@ export class ProductsService {
       .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .andWhere('item.iactive = :active', { active: 'Y' })
       .getRawOne();
-
+    // console.debug(barcode);
+    // console.table(product);
     const unit = await this.getProductUnit(product.unit_code);
     // const [unit, group, brand] = await Promise.all([
     //   this.getProductUnit(product.unit_code),
