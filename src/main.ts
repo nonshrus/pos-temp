@@ -9,9 +9,9 @@ import { ConfigService } from '@nestjs/config';
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
+  app.useLogger(app.get(PinoLogger));
+  app.useGlobalInterceptors(new LoggerErrorInterceptor());
   if (process.env.NODE_ENV === 'production') {
-    app.useLogger(app.get(PinoLogger));
-    app.useGlobalInterceptors(new LoggerErrorInterceptor());
     app.set('trust proxy', 1);
     app.use(helmet());
   }
