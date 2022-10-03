@@ -38,7 +38,8 @@ export class PromotionsController {
       this.promotionService.getConfigPromotion(warehouse_code),
       this.promotionService.getAllExchangeByPromotion(warehouse_code, barcode),
       this.promotionService.getAllExchangeRateByPromotion(warehouse_code),
-      this.promotionsItemFreeService.getItemsBySaleSku(barcode, warehouse_code),
+      // this.promotionsItemFreeService.getItemsBySaleSku(barcode, warehouse_code),
+      this.promotionsItemFreeService.getItemsBySaleSkuWithProduct(barcode, warehouse_code),
     ]);
     let setChilds;
     if (sets.length > 0 && promotion) {
@@ -55,6 +56,7 @@ export class PromotionsController {
       setChilds = await Promise.all(setChilds);
       setChilds = setChilds.shift();
     }
+
     let member_price = null;
     if (discountsMember) {
       const productPrice = parseFloat(promotion.ipunit3);
