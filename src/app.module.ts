@@ -32,6 +32,13 @@ import { TrainingModule } from './modules/training/training.module';
 import { AdminModule } from './admin/admin.module';
 import { LoggerModule } from 'nestjs-pino';
 
+const transport = {
+  target: 'pino-pretty',
+  options: {
+    singleLine: true,
+  },
+};
+
 @Module({
   imports: [
     LoggerModule.forRoot({
@@ -39,7 +46,8 @@ import { LoggerModule } from 'nestjs-pino';
         customProps: (req, res) => ({
           context: 'HTTP',
         }),
-        // transport: {
+        transport: !process.env.NODE_ENV && transport,
+        // process.env.NODE_ENV && { transport: {
         //   target: 'pino-pretty',
         //   options: {
         //     singleLine: true,

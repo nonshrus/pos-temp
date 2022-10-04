@@ -8,9 +8,12 @@ import { ConfigService } from '@nestjs/config';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
+
   app.useLogger(app.get(PinoLogger));
   app.useGlobalInterceptors(new LoggerErrorInterceptor());
+
   if (process.env.NODE_ENV === 'production') {
     app.set('trust proxy', 1);
     app.use(helmet());
@@ -23,5 +26,6 @@ async function bootstrap() {
   await app.listen(port);
 
   logger.log(`listening on port ${await app.getUrl()}`);
+  logger.log(`NODE ENV: ${process.env.NODE_ENV}`);
 }
 bootstrap();
