@@ -39,12 +39,12 @@ import { LoggerModule } from 'nestjs-pino';
         customProps: (req, res) => ({
           context: 'HTTP',
         }),
-        transport: {
-          target: 'pino-pretty',
-          options: {
-            singleLine: true,
-          },
-        },
+        // transport: {
+        //   target: 'pino-pretty',
+        //   options: {
+        //     singleLine: true,
+        //   },
+        // },
       },
     }),
     ConfigModule.forRoot({
