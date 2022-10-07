@@ -138,8 +138,11 @@ export default class DateUtils {
 
   static isToday(date: string, tz = 'Asia/Bangkok') {
     // dayjs.utc(date).tz(tz).format('YYYY-MM-DD HH:mm:ss')
-    const today = dayjs.utc(dayjs().format('YYYY-MM-DD')).tz(tz);
-    const currentDate = dayjs.utc(dayjs(date).format('YYYY-MM-DD')).tz(tz);
+    // const today = dayjs.utc(dayjs().format('YYYY-MM-DD')).tz(tz);
+    // const currentDate = dayjs.utc(dayjs(date).format('YYYY-MM-DD')).tz(tz);
+    const today = dayjs(dayjs().format('YYYY-MM-DD')).utc().tz(tz);
+    const currentDate = dayjs(dayjs(date).format('YYYY-MM-DD')).utc().tz(tz);
+
     // const fuDate = dayjs(futureDate);
     // Logger.debug(`today ${today}`);
     // Logger.debug(`Current date ${currentDate}`);
