@@ -22,6 +22,7 @@ import { DateHelper } from '../../../helpers/date.helper';
 import { PromotionsItemStepDiscountService } from '../../../modules/promotions/services/promotions-item-step-discount.service';
 import { PromotionsItemExchangeService } from '../../../modules/promotions/services/promotions-item-exchange.service';
 import { PromotionsItemSetService } from '../../../modules/promotions/services/promotions-item-set.service';
+import { OrdersItemsFreeService } from './orders-items-free.service';
 
 @Injectable()
 export class OrdersItemsService {
@@ -35,7 +36,8 @@ export class OrdersItemsService {
     private readonly promotionsItemMemberService: PromotionsItemMemberService,
     private readonly promotionsItemStepDiscountService: PromotionsItemStepDiscountService,
     private readonly promotionsItemExchangeService: PromotionsItemExchangeService,
-    private readonly promotionsItemSetService: PromotionsItemSetService
+    private readonly promotionsItemSetService: PromotionsItemSetService,
+    private readonly ordersItemsFreeService: OrdersItemsFreeService
   ) {}
 
   async addOrderItem(orderNo: string, createSaleOrderItemDto: CreateSaleOrderItemDto) {
@@ -44,7 +46,7 @@ export class OrdersItemsService {
         createSaleOrderItemDto
       )}`
     );
-    const { sale_qty, unit_conversion, barcode, line_type } = createSaleOrderItemDto;
+    const { sale_qty, unit_conversion, barcode } = createSaleOrderItemDto;
 
     const queryRunner = this.myposConnection.createQueryRunner();
 
@@ -79,7 +81,7 @@ export class OrdersItemsService {
       const unitCode = untcode;
       const saleQty = sale_qty;
       const unitConversion = unit_conversion || 1.0;
-      const saleWarehouse = sotowhs;
+      const warehouse = sotowhs;
       const customerCode = cstcode;
 
       const countSeqNo = await this.countItems(orderNo, queryRunner);
@@ -409,7 +411,7 @@ export class OrdersItemsService {
 
           -- "C"= ยกเลิกสินค้า
     **/
-    const { sale_qty, unit_conversion, line_type } = orderItemDto;
+    const { sale_qty, unit_conversion, line_type, items } = orderItemDto;
     // const allowedTypes = ['N', 'D', 'E', 'S', 'H'];
     const _newOrderItem = { ...newOrderItem };
     const _newOrderItems = [];
@@ -477,11 +479,16 @@ export class OrdersItemsService {
       }
 
       if (oldOrderItem && oldOrderItem.solinetype === 'Z') {
-        const _newOrderItems = await this.cancelPromotionItemFree(
+        const itemFrees = await this.promotionsItemFreeService.getItemsBySaleSku(
+          barcode,
+          warehouseCode
+        );
+        const _newOrderItems = await this.ordersItemsFreeService.cancelItem(
           order,
           orderItems,
           newOrderItem,
           orderItemDto,
+          itemFrees,
           queryRunner
         );
         return _newOrderItems;
@@ -591,13 +598,19 @@ export class OrdersItemsService {
     if (lineType === 'Z') {
       this.logger.log(`Product Free ${barcode}`);
       const oldOrderItem = orderItems.find((i) => i.soserlno === _newOrderItem.soserlno);
+      // to create
+      const itemFrees = await this.promotionsItemFreeService.getItemsBySaleSku(
+        barcode,
+        warehouseCode
+      );
       // to update
       if (oldOrderItem && oldOrderItem.solinetype === 'Z') {
-        const _newOrderItems = await this.updatePromotionItemFree(
+        const _newOrderItems = await this.ordersItemsFreeService.updateItem(
           order,
           orderItems,
           newOrderItem,
           orderItemDto,
+          itemFrees,
           queryRunner
         );
         return _newOrderItems;
@@ -611,66 +624,15 @@ export class OrdersItemsService {
         return [];
       }
 
-      // to create
-      const itemFrees = await this.promotionsItemFreeService.getItemsBySaleSku(
-        barcode,
-        warehouseCode
-      );
-
       if (itemFrees.length > 0) {
-        console.table(itemFrees);
-
-        const quota = Math.floor(+orderItemDto.sale_qty / +itemFrees[0].sale_qty);
-        this.logger.debug(`quota ${quota}`);
-        if (quota === 0) {
-          _newOrderItems.push(_newOrderItem);
-          return _newOrderItems;
-        }
-
-        const lastSeqNo = +_newOrderItem.soserlno;
-
-        const freeBarcodes = itemFrees.map((item) => item.free_sku);
-
-        const productsFound = await this.productsService.getProductWithListBarcodeOnlyActive(
-          freeBarcodes,
+        const _newOrderItems = await this.ordersItemsFreeService.createItems(
+          order,
+          orderItems,
+          _newOrderItem,
+          orderItemDto,
+          itemFrees,
           queryRunner
         );
-
-        const params: Partial<BlDetailEntity> = {
-          ..._newOrderItem,
-          iprod: barcode,
-          solinetype: 'Z',
-        };
-
-        _newOrderItems.push(params);
-
-        itemFrees.forEach((item, nextIndex) => {
-          const product = productsFound.find((p) => p.barcode === item.free_sku);
-          if (!product) throw new NotFoundException(`Product ${item.free_sku} not found`);
-          const nextSeqNo = NumberHelper.numberFormatPrefix000(lastSeqNo + 1 + nextIndex);
-
-          const barcode = product.barcode;
-
-          const cost = product.iacst;
-
-          const freeQty = quota * +item.free_qty;
-
-          const unitOfMeasure = product.untcode;
-
-          const params: Partial<BlDetailEntity> = {
-            ..._newOrderItem,
-            iprod: barcode,
-            solinetype: 'Z',
-            soserlno: nextSeqNo,
-            sopricunit: '0.00',
-            socstunit: NumberHelper.numberFormat2digit(parseFloat(cost)) || '0.00',
-            untcode: unitOfMeasure,
-            // untconv: NumberHelper.numberFormat2digit(unitOfConvention),
-            soqty: NumberHelper.numberFormat2digit(freeQty) || '0.00',
-          };
-
-          _newOrderItems.push(params);
-        });
 
         return _newOrderItems;
       }

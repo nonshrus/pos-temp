@@ -15,4 +15,9 @@ export class UpdateOrderItemDto {
   @IsString()
   @IsOptional()
   price_discount: '0.00';
+
+  @IsOptional()
+  barcode?: string;
+  @IsOptional()
+  items?: string[];
 }

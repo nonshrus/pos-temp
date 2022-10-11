@@ -199,6 +199,19 @@ export class OrderSalesController {
     };
   }
 
+  @Post('/:order_no/items/v1')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async createOrderItemV1(
+    @Body() createSaleOrderItemDto: CreateSaleOrderItemDto,
+    @Param('order_no') orderNo: string
+  ) {
+    const item = await this.ordersItemsService.addOrderItem(orderNo, createSaleOrderItemDto);
+    return {
+      message: 'Create item of sale order successfully',
+      data: item,
+    };
+  }
+
   // TODO : next version createOrderItem to addOrderItem
   // @Post('/:order_no/items')
   // @UsePipes(new ValidationPipe({ transform: true }))

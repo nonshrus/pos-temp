@@ -1,4 +1,4 @@
-import { IsInt, IsNotEmpty } from 'class-validator';
+import { IsInt, IsNotEmpty, IsOptional } from 'class-validator';
 
 export class CreateSaleOrderItemDto {
   @IsNotEmpty()
@@ -7,10 +7,12 @@ export class CreateSaleOrderItemDto {
   sale_qty: string;
   @IsNotEmpty()
   line_type: string;
+  @IsOptional()
+  items?: string[];
   // @IsNotEmpty()
   // customer_code: string;
   // unit_code: string;
-  unit_conversion: number;
+  unit_conversion?: number;
   // sopricunit;
   // socstunit;
 }
