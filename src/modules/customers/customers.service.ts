@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  HttpException,
+  HttpStatus,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -41,6 +43,8 @@ import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryOption } from 'src/common/query-option';
 import { ConfigurationService } from '../configuration/configuration.service';
+import { isPhoneNumber } from 'src/helpers';
+// import { CustomersBranchesService } from './services/customers-branches.service';
 
 @Injectable()
 export class CustomersService {
@@ -333,9 +337,30 @@ export class CustomersService {
     return query?.ref_mem_status === 'N' || false;
   }
 
-  async createCustomer(createCustomerDto: CreateCustomerDto) {
+  async createCustomer(createCustomerDto: CreateCustomerDto, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const dateDCFormat = DateHelper.getDateDC();
-    const configurationCurrent = await this.configurationService.getLastConfiguration();
+    const [configurationCurrent, memberRef] = await Promise.all([
+      this.configurationService.getLastConfiguration(),
+      this.getOneCustomerPublic(createCustomerDto.ref_mem_code),
+    ]);
+
+    if (
+      createCustomerDto?.ref_mem_code &&
+      createCustomerDto?.ref_mem_code.length > 0 &&
+      isPhoneNumber(createCustomerDto?.ref_mem_code) &&
+      !memberRef
+    ) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.NOT_FOUND,
+          errorCode: 'not_found_ref_member',
+          message: `Member reference ${createCustomerDto?.ref_mem_code} is not found`,
+        },
+        HttpStatus.NOT_FOUND
+      );
+    }
+
     const newCustomer = this.customerRepository.create(createCustomerDto);
     newCustomer.cstmemdate = dateDCFormat;
     newCustomer.cstupdate = dateDCFormat;
@@ -347,9 +372,25 @@ export class CustomersService {
     if (createCustomerDto.csttype === 'นิติบุคคล') {
       newCustomer.cstbthd = null;
     }
-    const customerCreated = await this.customerRepository.insert(newCustomer);
 
-    const result = await this.customerRepository.findOne({ cstcode: newCustomer.cstcode });
+    const customerBranch = this.customerBranchesRepository.createFromCustomer(createCustomerDto);
+
+    const customerCreated = await queryBuilder
+      .createQueryBuilder()
+      .insert()
+      .into(CustomerEntity)
+      .values(newCustomer)
+      .execute();
+
+    const customerBranchCreated = await queryBuilder
+      .createQueryBuilder()
+      .insert()
+      .into(CustomerBranchEntity)
+      .values(customerBranch)
+      .execute();
+
+    const result = await this.getOneCustomerMore(newCustomer.cstcode);
+    // const result = await queryBuilder.findOne(CustomerEntity, { cstcode: newCustomer.cstcode });
     return result;
   }
 
