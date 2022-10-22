@@ -8,16 +8,15 @@ stages:
   - deploy_production
 
 variables:
-  IMAGE_TAG_TESTING: $CI_REGISTRY_IMAGE:1.0.4
-  IMAGE_TAG_DEVELOPMENT: $CI_REGISTRY_IMAGE:1.0.5
-  IMAGE_TAG_STAGING: $CI_REGISTRY_IMAGE:1.0.4
+  IMAGE_TAG_DEVELOPMENT: $CI_REGISTRY_IMAGE:1.0.6
+  IMAGE_TAG_STAGING: $CI_REGISTRY_IMAGE:1.0.5
   IMAGE_TAG_RELEASE: $CI_REGISTRY_IMAGE:latest
   IMAGE_TAG_COMMIT_REF_NAME: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_NAME
   IMAGE_TAG_COMMIT_REF_SLUG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
   IMAGE_TAG_COMMIT_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
   IMAGE_TAG_COMMIT_SHA: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
   SERVICE_NAME_DEV: service_pos_dev_api
-  SERVICE_NAME_STAG: service_pos_stag_api
+  SERVICE_NAME_STAG: service_stag_pos-svc
   SERVICE_NAME: service_pos_api
 
 build:
@@ -40,11 +39,7 @@ build:
     # - docker build --cache-from $IMAGE_TAG -t $IMAGE_TAG .
     - docker pull $IMAGE_TAG_DEVELOPMENT || true
     - docker build --cache-from $IMAGE_TAG_DEVELOPMENT -t $IMAGE_TAG_DEVELOPMENT -f Dockerfile.prod .
-    # - docker push $IMAGE_TAG_COMMIT_SHA
-    # - docker tag $IMAGE_TAG_COMMIT_SHA $IMAGE_TAG_TESTING
     - docker push $IMAGE_TAG_DEVELOPMENT
-    # - docker tag $IMAGE_TAG_COMMIT_SHA $IMAGE_TAG_COMMIT_REF_NAME
-    # - docker push $IMAGE_TAG_COMMIT_REF_NAME
   environment:
     name: development
 
@@ -52,7 +47,6 @@ deploy_development:
   stage: deploy_development
   only:
     - dev
-    # - testing
     - staging
     - production
   tags:
@@ -73,33 +67,6 @@ deploy_development:
     - docker image prune -f
   environment:
     name: development
-
-# build_testing:
-#   stage: build
-#   only:
-#     - testing
-#     - staging
-#   tags:
-#     - docker
-#   variables:
-#     DOCKER_TLS_CERTDIR: "/certs"
-#   # image: docker:20.10.14
-#   services:
-#     - docker:dind
-#   before_script:
-#     - echo "login docker gitlab registry"
-#     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
-#   script:
-#     # - docker build --cache-from $IMAGE_TAG -t $IMAGE_TAG .
-#     # - docker pull $IMAGE_TAG_TESTING || true
-#     - docker build --cache-from $IMAGE_TAG_TESTING -t $IMAGE_TAG_COMMIT_SHA -f Dockerfile.prod .
-#     - docker push $IMAGE_TAG_COMMIT_SHA
-#     - docker tag $IMAGE_TAG_COMMIT_SHA $IMAGE_TAG_TESTING
-#     - docker push $IMAGE_TAG_TESTING
-#     # - docker tag $IMAGE_TAG_COMMIT_SHA $IMAGE_TAG_COMMIT_REF_NAME
-#     # - docker push $IMAGE_TAG_COMMIT_REF_NAME
-#   environment:
-#     name: testing
 
 build_production:
   stage: build
@@ -146,7 +113,6 @@ deploy_staging:
   stage: deploy_staging
   only:
     - dev
-    # - testing
     - staging
     - production
   tags:
