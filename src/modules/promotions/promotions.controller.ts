@@ -80,7 +80,14 @@ export class PromotionsController {
     let currentPromotionDate = null;
     if (promotionDate) {
       currentPromotionDate = this.preparePromotionDate(promotionDate);
-      if (this.canPromotion(currentPromotionDate.begin, currentPromotionDate.end)) {
+      if (
+        this.canPromotion(
+          currentPromotionDate.pdfdate,
+          currentPromotionDate.pdtdate,
+          currentPromotionDate.pdftime,
+          currentPromotionDate.pdttime
+        )
+      ) {
         promotionActive = true;
       }
     }
@@ -130,7 +137,14 @@ export class PromotionsController {
     let currentPromotionDate = null;
     if (promotionDate) {
       currentPromotionDate = this.preparePromotionDate(promotionDate);
-      if (this.canPromotion(currentPromotionDate.begin, currentPromotionDate.end)) {
+      if (
+        this.canPromotion(
+          currentPromotionDate.pdfdate,
+          currentPromotionDate.pdtdate,
+          currentPromotionDate.pdftime,
+          currentPromotionDate.pdttime
+        )
+      ) {
         promotionActive = true;
       }
     }
@@ -159,15 +173,31 @@ export class PromotionsController {
 
     const promotionBegin = dayjs(`${startDate} ${startTime}`).toISOString();
     const promotionEnd = dayjs(`${endDate} ${endTime}`).toISOString();
-    _promotionDate['begin'] = promotionBegin;
-    _promotionDate['end'] = promotionEnd;
+    // _promotionDate['begin'] = promotionBegin;
+    // _promotionDate['end'] = promotionEnd;
 
     return _promotionDate;
   }
 
-  private canPromotion(startDate: string, endDate: string) {
-    const can = dayjs().isAfter(startDate) && dayjs().isBefore(endDate);
-    return can;
+  private canPromotion(
+    startDate: string,
+    endDate: string,
+    startTime: string,
+    endTime: string
+  ): boolean {
+    const canDate = dayjs().isAfter(startDate) && dayjs().isBefore(endDate);
+    const [startTimeHour, startTimeMinute, startTimeSecond] = startTime.split(':');
+    const [endTimeHour, endTimeMinute, endTimeSecond] = endTime.split(':');
+    const dateTimeStart = dayjs()
+      .hour(+startTimeHour)
+      .minute(+startTimeMinute)
+      .second(+startTimeSecond);
+    const dateTimeEnd = dayjs()
+      .hour(+endTimeHour)
+      .minute(+endTimeMinute)
+      .second(+endTimeSecond);
+    const canTime = dayjs().isAfter(dateTimeStart) && dayjs().isBefore(dateTimeEnd);
+    return canDate && canTime;
   }
 
   private resultPromotion(
