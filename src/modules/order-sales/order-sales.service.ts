@@ -895,12 +895,15 @@ export class OrderSalesService {
       if (warehouse_code) paramsToUpdate.sotowhs = warehouse_code;
       if (remark) paramsToUpdate.soremark = remark;
 
-      await queryRunner.manager
-        .createQueryBuilder()
-        .update(BlHeaderEntity)
-        .set(paramsToUpdate)
-        .where('sono = :order_no', { order_no: orderNo })
-        .execute();
+      if (Object.keys(paramsToUpdate).length > 0) {
+        await queryRunner.manager
+          .createQueryBuilder()
+          .update(BlHeaderEntity)
+          .set(paramsToUpdate)
+          .where('sono = :order_no', { order_no: orderNo })
+          .execute();
+      }
+
       // this.logger.log(`Update Order ${orderNo} successfully `);
 
       // FIXME: 2. After customer change checking discount for customer member
@@ -3017,7 +3020,7 @@ export class OrderSalesService {
     const netAmount = productAmount + taxAmount;
 
     if (isCustomerMember) {
-      order.sodisc_score = NumberHelper.numberFormat2digit(discountScore);
+      order.sodisc_score = NumberHelper.numberFormat2digit(discountScore) || '0.00';
 
       if (canUseDiscountForBill) {
         order.sodisc_bill =
@@ -3087,7 +3090,7 @@ export class OrderSalesService {
     const totalUpdateParams: Partial<BlHeaderEntity> = {
       sototsku: countSku, // จำนวน SKU
       sototqty: countQty, // จำนวน ชิ้น
-      sototcost: NumberHelper.numberFormat2digit(sumCost), // ยอดต้นทุน
+      sototcost: NumberHelper.numberFormat2digit(sumCost) || '0.00', // ยอดต้นทุน
     };
 
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
