@@ -2,8 +2,8 @@ stages:
   - build
   - testing
   - deploy_development
-  - deploy_staging
   - push_staging
+  - deploy_staging
   - push_release
   - deploy_production
 
@@ -114,7 +114,6 @@ deploy_staging:
   only:
     - dev
     - staging
-    - production
   tags:
     - shell
   before_script:
