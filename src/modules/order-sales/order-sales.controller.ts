@@ -13,7 +13,8 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
-import { DateHelper } from 'src/helpers/date.helper';
+import { castStringBooleanToBoolean } from '../../helpers/cast-string-to-boolean.helper';
+import { DateHelper, isDateOverOneWeek } from '../../helpers/date.helper';
 import { CustomerCouponsService } from '../customers/customer-coupons.service';
 import { CreateTaxInvoiceV1Dto } from '../invoices/dto';
 import { InvoicesService } from '../invoices/invoices.service';
@@ -35,7 +36,7 @@ export class OrderSalesController {
   constructor(
     private readonly orderSaleService: OrderSalesService,
     private readonly invoicesService: InvoicesService,
-    private readonly customerCouponsService: CustomerCouponsService,
+    private readonly customerCouponsService: CustomerCouponsService
   ) {}
 
   @Get('/')
@@ -72,7 +73,7 @@ export class OrderSalesController {
     @Query('username') username: string,
     @Query('warehouse_code') warehouseCode: string,
     @Query('pos_no') posNo: string,
-    @Query('date') date: string,
+    @Query('date') date: string
   ) {
     const _page = page || 1,
       _pageSize = pageSize || 10;
@@ -148,16 +149,29 @@ export class OrderSalesController {
     }
 
     throw new NotFoundException(
-      `Order ${orderNo} coupon status ${status} not found has status [used|issued]`,
+      `Order ${orderNo} coupon status ${status} not found has status [used|issued]`
     );
   }
 
   @Get('/:order_no')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async getOrder(@Param('order_no') orderNo: string) {
+  async getOrder(@Param('order_no') orderNo: string, @Query() query: { for_return: string }) {
     const foundOrder = await this.orderSaleService.getOrder(orderNo);
     if (!foundOrder) {
       throw new HttpException(`Not found order ${orderNo}`, HttpStatus.NOT_FOUND);
+    }
+    const { sodate: createDate } = foundOrder;
+    const { for_return: forReturn } = query;
+    const canReturnItem = castStringBooleanToBoolean(forReturn) && isDateOverOneWeek(createDate);
+    if (!!canReturnItem) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.FORBIDDEN,
+          errorCode: 'over_date_return',
+          message: `Order: [${orderNo}] over date for return item`,
+        },
+        HttpStatus.FORBIDDEN
+      );
     }
 
     const customerCode = foundOrder.cstcode;
@@ -166,7 +180,7 @@ export class OrderSalesController {
       this.orderSaleService.getOrderAndItems(orderNo),
       this.customerCouponsService.getOrderCouponUsed(orderNo, customerCode),
     ]);
-    const coupon_member_used = orderCouponUsed;
+
     const response = {
       data: { ...order, coupon_member_used: orderCouponUsed },
     };
@@ -187,7 +201,7 @@ export class OrderSalesController {
   @UsePipes(new ValidationPipe({ transform: true }))
   async createOrderItem(
     @Body() createSaleOrderItemDto: CreateSaleOrderItemDto,
-    @Param('order_no') orderNo: string,
+    @Param('order_no') orderNo: string
   ) {
     const item = await this.orderSaleService.createOrderItem(orderNo, createSaleOrderItemDto);
     return {
@@ -236,7 +250,7 @@ export class OrderSalesController {
   @UsePipes(new ValidationPipe({ transform: true }))
   async prePaymentOrder(
     @Param('order_no') orderNo: string,
-    @Body() paymentOrderDto: PaymentOrderDto,
+    @Body() paymentOrderDto: PaymentOrderDto
   ) {
     const order = await this.orderSaleService.paymentOrder(orderNo, paymentOrderDto);
 
@@ -290,7 +304,7 @@ export class OrderSalesController {
   @UsePipes(new ValidationPipe({ transform: true }))
   async discountOrder(
     @Param('order_no') orderNo: string,
-    @Body() discountOrderDto: DiscountOrderDto,
+    @Body() discountOrderDto: DiscountOrderDto
   ) {
     const order = await this.orderSaleService.discountOrder(orderNo, discountOrderDto);
 
@@ -309,7 +323,7 @@ export class OrderSalesController {
   @UsePipes(new ValidationPipe({ transform: true }))
   async createTaxOrder(
     @Param('order_no') orderNo: string,
-    @Body() createTaxInvoiceDto: CreateTaxInvoiceV1Dto,
+    @Body() createTaxInvoiceDto: CreateTaxInvoiceV1Dto
   ) {
     const order = await this.invoicesService.createTaxInvoice(orderNo, createTaxInvoiceDto);
 
@@ -356,12 +370,12 @@ export class OrderSalesController {
   async updateOrderItem(
     @Param('order_no') orderNo: string,
     @Param('seq_no') seqNo: string,
-    @Body() updateBody: UpdateOrderItemDto,
+    @Body() updateBody: UpdateOrderItemDto
   ) {
     if (!Object.keys(updateBody).length) {
       throw new HttpException(
         'Not found field To update ' + orderNo + ' item  Seq no ' + seqNo,
-        HttpStatus.BAD_REQUEST,
+        HttpStatus.BAD_REQUEST
       );
     }
 
