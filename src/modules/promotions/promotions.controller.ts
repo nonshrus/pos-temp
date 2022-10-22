@@ -1,5 +1,7 @@
 import { BadRequestException, Controller, Get, Logger, Param } from '@nestjs/common';
+import dayjs from 'dayjs';
 import { NumberHelper } from 'src/helpers/number.helper';
+import { PromotionDateEntity } from './entities/promotion-date.entity';
 import { PromotionsService } from './promotions.service';
 import { PromotionsItemFreeService } from './services/promotions-item-free.service';
 
@@ -74,23 +76,32 @@ export class PromotionsController {
       };
     }
 
+    let promotionActive = false;
+    let currentPromotionDate = null;
     if (promotionDate) {
-      const startDate = promotionDate.pdfdate;
-      const startTime = promotionDate.pdftime;
-      const endDate = promotionDate.pdtdate;
-      const endTime = promotionDate.pdttime;
+      currentPromotionDate = this.preparePromotionDate(promotionDate);
+      if (this.canPromotion(currentPromotionDate.begin, currentPromotionDate.end)) {
+        promotionActive = true;
+      }
     }
+
+    const result = this.resultPromotion(
+      {
+        discounts,
+        member_price,
+        set: setChilds,
+        exchanges,
+        exchanges_rate: exchangesRate,
+        item_frees: itemFrees,
+      },
+      promotionActive
+    );
 
     return {
       ...promotion,
-      promotion_date: promotionDate || null,
-      promotion_active: true,
-      discounts,
-      member_price,
-      set: setChilds,
-      exchanges,
-      exchanges_rate: exchangesRate,
-      item_frees: itemFrees,
+      promotion_date: currentPromotionDate,
+      promotion_active: promotionActive,
+      ...result,
     };
   }
 
@@ -114,10 +125,87 @@ export class PromotionsController {
       });
       exchangeChilds = await Promise.all(exchangeChilds);
     }
+
+    let promotionActive = false;
+    let currentPromotionDate = null;
+    if (promotionDate) {
+      currentPromotionDate = this.preparePromotionDate(promotionDate);
+      if (this.canPromotion(currentPromotionDate.begin, currentPromotionDate.end)) {
+        promotionActive = true;
+      }
+    }
+
+    const result = this.resultPromotionExchange(
+      {
+        exchanges_rate: exchangesRate,
+        exchanges: exchangeChilds,
+      },
+      promotionActive
+    );
+
     return {
-      promotion_date: promotionDate || null,
-      exchanges_rate: exchangesRate,
-      exchanges: exchangeChilds,
+      promotion_date: currentPromotionDate,
+      promotion_active: promotionActive,
+      ...result,
+    };
+  }
+
+  private preparePromotionDate(promotionDate: PromotionDateEntity) {
+    const _promotionDate = promotionDate;
+    const startDate = _promotionDate.pdfdate;
+    const startTime = _promotionDate.pdftime;
+    const endDate = _promotionDate.pdtdate;
+    const endTime = _promotionDate.pdttime;
+
+    const promotionBegin = dayjs(`${startDate} ${startTime}`).toISOString();
+    const promotionEnd = dayjs(`${endDate} ${endTime}`).toISOString();
+    _promotionDate['begin'] = promotionBegin;
+    _promotionDate['end'] = promotionEnd;
+
+    return _promotionDate;
+  }
+
+  private canPromotion(startDate: string, endDate: string) {
+    const can = dayjs().isAfter(startDate) && dayjs().isBefore(endDate);
+    return can;
+  }
+
+  private resultPromotion(
+    { discounts, member_price, set, exchanges, exchanges_rate, item_frees },
+    active: boolean
+  ) {
+    if (!active) {
+      return {
+        discounts: [],
+        member_price: null,
+        set: [],
+        exchanges: [],
+        exchanges_rate: [],
+        item_frees: [],
+      };
+    }
+
+    return {
+      discounts,
+      member_price,
+      set: set ?? [],
+      exchanges,
+      exchanges_rate: exchanges_rate,
+      item_frees: item_frees,
+    };
+  }
+
+  private resultPromotionExchange({ exchanges_rate, exchanges }, active: boolean) {
+    if (!active) {
+      return {
+        exchanges_rate: [],
+        exchanges: [],
+      };
+    }
+
+    return {
+      exchanges_rate: exchanges_rate,
+      exchanges: exchanges,
     };
   }
 }
