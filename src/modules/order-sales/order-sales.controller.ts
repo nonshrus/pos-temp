@@ -13,7 +13,8 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
-import { DateHelper } from 'src/helpers/date.helper';
+import { castStringBooleanToBoolean } from '../../helpers/cast-string-to-boolean.helper';
+import { DateHelper, isDateOverOneWeek } from '../../helpers/date.helper';
 import { CustomerCouponsService } from '../customers/customer-coupons.service';
 import { CreateTaxInvoiceV1Dto } from '../invoices/dto';
 import { InvoicesService } from '../invoices/invoices.service';
@@ -156,10 +157,23 @@ export class OrderSalesController {
 
   @Get('/:order_no')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async getOrder(@Param('order_no') orderNo: string) {
+  async getOrder(@Param('order_no') orderNo: string, @Query() query: { for_return: string }) {
     const foundOrder = await this.orderSaleService.getOrder(orderNo);
     if (!foundOrder) {
       throw new HttpException(`Not found order ${orderNo}`, HttpStatus.NOT_FOUND);
+    }
+    const { sodate: createDate } = foundOrder;
+    const { for_return: forReturn } = query;
+    const canReturnItem = castStringBooleanToBoolean(forReturn) && isDateOverOneWeek(createDate);
+    if (!!canReturnItem) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.FORBIDDEN,
+          errorCode: 'over_date_return',
+          message: `Order: [${orderNo}] over date for return item`,
+        },
+        HttpStatus.FORBIDDEN
+      );
     }
 
     const customerCode = foundOrder.cstcode;
@@ -168,7 +182,7 @@ export class OrderSalesController {
       this.orderSaleService.getOrderAndItems(orderNo),
       this.customerCouponsService.getOrderCouponUsed(orderNo, customerCode),
     ]);
-    const coupon_member_used = orderCouponUsed;
+
     const response = {
       data: { ...order, coupon_member_used: orderCouponUsed },
     };

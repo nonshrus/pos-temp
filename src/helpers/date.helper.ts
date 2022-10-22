@@ -1,4 +1,4 @@
-import dayjs from 'dayjs';
+import dayjs, { Dayjs } from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import { Logger } from '@nestjs/common';
@@ -84,6 +84,13 @@ export function getDate(date = new Date(), tz = 'Asia/Bangkok') {
 
 export function getCurrentTime(date = new Date(), tz = 'Asia/Bangkok') {
   return dayjs.utc(date).tz(tz).format('HH:mm:ss');
+}
+
+export function isDateOverOneWeek(date: string | number | Date | dayjs.Dayjs, tz = 'Asia/Bangkok') {
+  const d1 = dayjs(date).utc().local().tz(tz).format('YYYY-MM-DD');
+  const d2 = dayjs(dayjs().format('YYYY-MM-DD')).utc().local().tz(tz).subtract(6, 'day');
+  const isDateOverOneWeek = d2.isAfter(d1);
+  return isDateOverOneWeek;
 }
 
 export class DateHelper {
