@@ -238,11 +238,15 @@ export class OrdersItemsService {
 
       const updateParam: Partial<BlDetailEntity> = {
         ...foundOrderItem,
-        // solinetype: lineType,
-        soqty: NumberHelper.numberFormat2digit(+saleQty ?? +foundOrderItem.soqty) || '0.00',
-        untconv:
-          NumberHelper.numberFormat2digit(+unitOfConversion ?? +foundOrderItem.untconv) || '1.00',
       };
+
+      if (!!saleQty) {
+        updateParam.soqty = NumberHelper.numberFormat2digit(+saleQty) || '0.00';
+      }
+
+      if (!!unitOfConversion) {
+        updateParam.untconv = NumberHelper.numberFormat2digit(+unitOfConversion) || '1.00';
+      }
 
       if (process.env.NODE_ENV !== 'production') {
         this.logger.debug(`After set default`, updateParam);
@@ -411,7 +415,7 @@ export class OrdersItemsService {
 
           -- "C"= ยกเลิกสินค้า
     **/
-    const { sale_qty, unit_conversion, line_type, items } = orderItemDto;
+    const { sale_qty, unit_conversion, line_type, items, price_discount } = orderItemDto;
     // const allowedTypes = ['N', 'D', 'E', 'S', 'H'];
     const _newOrderItem = { ...newOrderItem };
     const _newOrderItems = [];
@@ -423,6 +427,16 @@ export class OrdersItemsService {
     const price = +_newOrderItem.sopricunit;
     const saleQty = +_newOrderItem.soqty;
     // let priceDiscount = +_newOrderItem.sopricdisc;
+
+    const promotionItemLineDiscountLineTypes = ['B', 'M', 'P', 'X', 'Y'];
+    if (promotionItemLineDiscountLineTypes.includes(line_type)) {
+      this.logger.log(`Product Item Line Discount ${barcode}`);
+
+      _newOrderItem.solinetype = line_type;
+      _newOrderItem.sopricdisc = NumberHelper.numberFormat2digit(+price_discount) || '0.00';
+      _newOrderItems.push(_newOrderItem);
+      return _newOrderItems;
+    }
 
     const [productOnlyMember] = await Promise.all([
       this.promotionsItemMemberService.getProductForMemberActive(
@@ -516,7 +530,7 @@ export class OrdersItemsService {
         barcode
       );
       if (!exchange || exchange.length === 0)
-        throw new ForbiddenException(`Promotion exchange ${barcode} Not Found`);
+        throw new NotFoundException(`Product [${barcode}] promotion exchange not found`);
 
       const _price = exchange[0].iepricunit;
 
@@ -650,7 +664,7 @@ export class OrdersItemsService {
     discount: string,
     queryRunner?: QueryRunner
   ) {
-    const promotionAllowedLineTypes = ['B', 'M', 'P', 'X'];
+    const promotionAllowedLineTypes = ['B', 'M', 'P', 'X', 'Y'];
     const isLinePromotion = promotionAllowedLineTypes.includes(lineType) && warehouseCode;
 
     if (isLinePromotion) {
@@ -703,7 +717,7 @@ export class OrdersItemsService {
 
       const seqNos = [];
       for (let i = startOffset; i < sets.length + startOffset; i++) {
-        const nextSeqNo = NumberHelper.numberFormatPrefix000(indexSeqNo + 1 + i);
+        const nextSeqNo = NumberHelper.numberFormatPrefix000(indexSeqNo + i);
         this.logger.debug(`Next Seq ${nextSeqNo}`);
         seqNos.push(nextSeqNo);
       }
