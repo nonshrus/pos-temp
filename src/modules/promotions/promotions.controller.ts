@@ -197,7 +197,7 @@ export class PromotionsController {
       .minute(+endTimeMinute)
       .second(+endTimeSecond);
     const canTime = dayjs().isAfter(dateTimeStart) && dayjs().isBefore(dateTimeEnd);
-    return canDate && canTime;
+    return canDate;
   }
 
   private resultPromotion(
