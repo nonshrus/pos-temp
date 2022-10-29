@@ -278,14 +278,13 @@ export class OrderSalesController {
     };
   }
 
-  // TODO: not use paymentOrder should be completedOrder
   @Post('/:order_no/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async paymentOrder(@Param('order_no') orderNo: string) {
-    const order = await this.ordersService.completedOrder(orderNo);
+  async paymentOrder(@Param('order_no') orderNo: string, @Body() paymentOrderDto: PaymentOrderDto) {
+    const order = await this.ordersService.paymentOrder(orderNo, paymentOrderDto);
 
     return {
-      message: 'Complete order completed',
+      message: 'Payment order completed',
       data: order,
     };
   }
