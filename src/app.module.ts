@@ -47,12 +47,6 @@ const transport = {
           context: 'HTTP',
         }),
         transport: !process.env.NODE_ENV && transport,
-        // process.env.NODE_ENV && { transport: {
-        //   target: 'pino-pretty',
-        //   options: {
-        //     singleLine: true,
-        //   },
-        // },
       },
     }),
     ConfigModule.forRoot({

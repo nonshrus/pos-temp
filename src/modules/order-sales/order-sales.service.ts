@@ -1754,319 +1754,320 @@ export class OrderSalesService {
     this.logger.log(`Order ${orderNo} Delete items ${deleted.affected} item`);
   }
 
-  async summaryOrder(orderNo: string) {
-    this.logger.log('--> start process <-- Summary order' + orderNo);
-    const queryRunner = this.myposConnection.createQueryRunner();
+  // ! Delicated Replace With OrdersItemsService.summaryOrder()
+  // async summaryOrder(orderNo: string) {
+  //   this.logger.log('--> start process <-- Summary order' + orderNo);
+  //   const queryRunner = this.myposConnection.createQueryRunner();
 
-    try {
-      await queryRunner.connect();
-      await queryRunner.startTransaction();
+  //   try {
+  //     await queryRunner.connect();
+  //     await queryRunner.startTransaction();
 
-      const [foundOrder, foundOrderItems] = await Promise.all([
-        queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { sono: orderNo },
-        }),
-        queryRunner.manager.find(BlDetailEntity, {
-          where: { sono: orderNo },
-        }),
-      ]);
+  //     const [foundOrder, foundOrderItems] = await Promise.all([
+  //       queryRunner.manager.findOne(BlHeaderEntity, {
+  //         where: { sono: orderNo },
+  //       }),
+  //       queryRunner.manager.find(BlDetailEntity, {
+  //         where: { sono: orderNo },
+  //       }),
+  //     ]);
 
-      if (!foundOrder || !foundOrderItems || foundOrderItems.length < 1) {
-        throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
-      }
+  //     if (!foundOrder || !foundOrderItems || foundOrderItems.length < 1) {
+  //       throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
+  //     }
 
-      const [isOrderCouponUsed] = await Promise.all([
-        this.customerCouponsService.isOrderCouponUsed(orderNo, queryRunner),
-        this.checkOrderCompleted(foundOrder.sono),
-      ]);
+  //     const [isOrderCouponUsed] = await Promise.all([
+  //       this.customerCouponsService.isOrderCouponUsed(orderNo, queryRunner),
+  //       this.checkOrderCompleted(foundOrder.sono),
+  //     ]);
 
-      if (isOrderCouponUsed) {
-        const [configMinBuy, checkCouponMinBuy] = await Promise.all([
-          this.customerCouponsService.getConfigMinBuy(),
-          this.customerCouponsService.checkCouponMinBuy(orderNo, queryRunner),
-        ]);
+  //     if (isOrderCouponUsed) {
+  //       const [configMinBuy, checkCouponMinBuy] = await Promise.all([
+  //         this.customerCouponsService.getConfigMinBuy(),
+  //         this.customerCouponsService.checkCouponMinBuy(orderNo, queryRunner),
+  //       ]);
 
-        if (!checkCouponMinBuy) {
-          throw new ForbiddenException(
-            `Order ${orderNo} coupon used but net amount ${foundOrder.sonetamt} < ${configMinBuy}`
-          );
-        }
-      }
+  //       if (!checkCouponMinBuy) {
+  //         throw new ForbiddenException(
+  //           `Order ${orderNo} coupon used but net amount ${foundOrder.sonetamt} < ${configMinBuy}`
+  //         );
+  //       }
+  //     }
 
-      const customerCode = foundOrder.cstcode;
+  //     const customerCode = foundOrder.cstcode;
 
-      const orderItemsActive = foundOrderItems.filter((detail) => detail.bldstatus !== 'C');
-      const barcodes = foundOrderItems.map((item) => {
-        return item.iprod;
-      });
-      const duplicateBarcode = [...new Set(barcodes)];
+  //     const orderItemsActive = foundOrderItems.filter((detail) => detail.bldstatus !== 'C');
+  //     const barcodes = foundOrderItems.map((item) => {
+  //       return item.iprod;
+  //     });
+  //     const duplicateBarcode = [...new Set(barcodes)];
 
-      const newItems = [];
+  //     const newItems = [];
 
-      const barcodesSkipTypeS = [];
-      let nextSeqNo = 0;
-      // Clean Item List Barcode
+  //     const barcodesSkipTypeS = [];
+  //     let nextSeqNo = 0;
+  //     // Clean Item List Barcode
 
-      const summaryQty = duplicateBarcode.map(async (barcode, nextSeqNoIndex) => {
-        const items = await queryRunner.manager
-          .createQueryBuilder(BlDetailEntity, 'bld')
-          .where('bld.sono = :order_no', {
-            order_no: orderNo,
-          })
-          .andWhere('bld.iprod = :barcode', { barcode: barcode })
-          .orderBy('bld.soserlno', 'ASC')
-          .getMany();
+  //     const summaryQty = duplicateBarcode.map(async (barcode, nextSeqNoIndex) => {
+  //       const items = await queryRunner.manager
+  //         .createQueryBuilder(BlDetailEntity, 'bld')
+  //         .where('bld.sono = :order_no', {
+  //           order_no: orderNo,
+  //         })
+  //         .andWhere('bld.iprod = :barcode', { barcode: barcode })
+  //         .orderBy('bld.soserlno', 'ASC')
+  //         .getMany();
 
-        const typeOfBarcode = items.map((item) => item.solinetype);
-        // const unitCodeOfBarcode = items.map((item) => item.untcode);
-        const allTypeOfBarcode = [...new Set(typeOfBarcode)];
-        // const allUnitCodeOfBarcode = [...new Set(unitCodeOfBarcode)];
+  //       const typeOfBarcode = items.map((item) => item.solinetype);
+  //       // const unitCodeOfBarcode = items.map((item) => item.untcode);
+  //       const allTypeOfBarcode = [...new Set(typeOfBarcode)];
+  //       // const allUnitCodeOfBarcode = [...new Set(unitCodeOfBarcode)];
 
-        const computed = allTypeOfBarcode.map(async (type, nextSeqNoIndexType) => {
-          // ถ้า type D ไม่ต้อง รวม type
-          // Skip type D
-          if (type === 'D') {
-            this.logger.log(' type of barcode is D not merge type');
-            return;
-          }
+  //       const computed = allTypeOfBarcode.map(async (type, nextSeqNoIndexType) => {
+  //         // ถ้า type D ไม่ต้อง รวม type
+  //         // Skip type D
+  //         if (type === 'D') {
+  //           this.logger.log(' type of barcode is D not merge type');
+  //           return;
+  //         }
 
-          const itemsSameTypes = items.filter((i) => i.solinetype === type);
-          const sumQtySameType: number = itemsSameTypes.reduce(
-            (sum, i) => sum + parseFloat(i.soqty),
-            0.0
-          );
+  //         const itemsSameTypes = items.filter((i) => i.solinetype === type);
+  //         const sumQtySameType: number = itemsSameTypes.reduce(
+  //           (sum, i) => sum + parseFloat(i.soqty),
+  //           0.0
+  //         );
 
-          if (type === 'S') {
-            this.logger.log(`type of barcode is ${type} special check ${itemsSameTypes[0].iprod}`);
+  //         if (type === 'S') {
+  //           this.logger.log(`type of barcode is ${type} special check ${itemsSameTypes[0].iprod}`);
 
-            const foundSets = await this.itemsService.getAllSetByPromotion(
-              foundOrder.sotowhs,
-              null,
-              itemsSameTypes[0].iprod
-            );
+  //           const foundSets = await this.itemsService.getAllSetByPromotion(
+  //             foundOrder.sotowhs,
+  //             null,
+  //             itemsSameTypes[0].iprod
+  //           );
 
-            if (!foundSets || foundSets.length === 0) {
-              throw new ForbiddenException(
-                `Type ${type} barcode ${itemsSameTypes[0].iprod} not found product set`
-              );
-            }
+  //           if (!foundSets || foundSets.length === 0) {
+  //             throw new ForbiddenException(
+  //               `Type ${type} barcode ${itemsSameTypes[0].iprod} not found product set`
+  //             );
+  //           }
 
-            const sets = await this.itemsService.getAllSetByPromotion(
-              foundSets[0]?.setwhs,
-              foundSets[0].setid
-            );
+  //           const sets = await this.itemsService.getAllSetByPromotion(
+  //             foundSets[0]?.setwhs,
+  //             foundSets[0].setid
+  //           );
 
-            if (!barcodesSkipTypeS.includes(itemsSameTypes[0].iprod)) {
-              sets.forEach((set) => {
-                // add barcode to skip type S
-                barcodesSkipTypeS.push(set.setprod);
-              });
+  //           if (!barcodesSkipTypeS.includes(itemsSameTypes[0].iprod)) {
+  //             sets.forEach((set) => {
+  //               // add barcode to skip type S
+  //               barcodesSkipTypeS.push(set.setprod);
+  //             });
 
-              this.logger.log(`Skip Check ${barcodesSkipTypeS.includes(itemsSameTypes[0].iprod)} `);
-              // this.logger.log(
-              //   `Skip Check Only False ${!barcodesSkipTypeS.includes(itemsSameTypes[0].iprod)} `,
-              // );
-              // this.logger.log(`Skip Check `, { ...barcodesSkipTypeS });
-              // ---> Find seq no  of set item
-              let setIndex = 0;
+  //             this.logger.log(`Skip Check ${barcodesSkipTypeS.includes(itemsSameTypes[0].iprod)} `);
+  //             // this.logger.log(
+  //             //   `Skip Check Only False ${!barcodesSkipTypeS.includes(itemsSameTypes[0].iprod)} `,
+  //             // );
+  //             // this.logger.log(`Skip Check `, { ...barcodesSkipTypeS });
+  //             // ---> Find seq no  of set item
+  //             let setIndex = 0;
 
-              sets.forEach((s, _index) => {
-                if (s.setprod === itemsSameTypes[0].iprod) {
-                  setIndex = _index;
-                }
-              });
+  //             sets.forEach((s, _index) => {
+  //               if (s.setprod === itemsSameTypes[0].iprod) {
+  //                 setIndex = _index;
+  //               }
+  //             });
 
-              const startOffset = -setIndex;
-              // this.logger.debug(`Start Point ${startOffset}`);
-              const startSeqNo = itemsSameTypes[0].soserlno;
-              // this.logger.debug(`Start Seq No ${startSeqNo}`);
-              const indexSeqNo = parseInt(itemsSameTypes[0].soserlno);
-              // this.logger.debug(`Index Seq No ${indexSeqNo}`);
-              const seqNoToUpdates = [];
-              for (let i = startOffset; i < sets.length + startOffset; i++) {
-                const nextSeqNo = NumberHelper.numberFormatPrefix000(indexSeqNo + i);
-                // this.logger.debug(`Next Seq ${nextSeqNo}`);
-                seqNoToUpdates.push(nextSeqNo);
-              }
-              // <--- Find seq no  of set item
+  //             const startOffset = -setIndex;
+  //             // this.logger.debug(`Start Point ${startOffset}`);
+  //             const startSeqNo = itemsSameTypes[0].soserlno;
+  //             // this.logger.debug(`Start Seq No ${startSeqNo}`);
+  //             const indexSeqNo = parseInt(itemsSameTypes[0].soserlno);
+  //             // this.logger.debug(`Index Seq No ${indexSeqNo}`);
+  //             const seqNoToUpdates = [];
+  //             for (let i = startOffset; i < sets.length + startOffset; i++) {
+  //               const nextSeqNo = NumberHelper.numberFormatPrefix000(indexSeqNo + i);
+  //               // this.logger.debug(`Next Seq ${nextSeqNo}`);
+  //               seqNoToUpdates.push(nextSeqNo);
+  //             }
+  //             // <--- Find seq no  of set item
 
-              // find items to remove
-              const barcodesToRemove = sets.map((set) => set.setprod);
-              const orderItemsTypeSet = await queryRunner.manager.find(BlDetailEntity, {
-                where: { sono: orderNo, iprod: In(barcodesToRemove), solinetype: type },
-              });
+  //             // find items to remove
+  //             const barcodesToRemove = sets.map((set) => set.setprod);
+  //             const orderItemsTypeSet = await queryRunner.manager.find(BlDetailEntity, {
+  //               where: { sono: orderNo, iprod: In(barcodesToRemove), solinetype: type },
+  //             });
 
-              // this.logger.log(`Order item type set`, { ...orderItemsTypeSet });
+  //             // this.logger.log(`Order item type set`, { ...orderItemsTypeSet });
 
-              // let indexDuplicateBarcodeToRemove = 0;
-              // let countToremove = 0;
-              // duplicateBarcode.forEach((db, _index) => {
-              //   if (db === sets[0].setprod) {
-              //     indexDuplicateBarcodeToRemove = _index;
-              //   } else {
-              //     countToremove += 1;
-              //   }
-              // });
-              // duplicateBarcode.slice(indexDuplicateBarcodeToRemove, countToremove);
-              sets.forEach((set, setIndex) => {
-                const itemsSameBarcode = orderItemsTypeSet.filter((i) => i.iprod === set.setprod);
-                // this.logger.log(`items Set Same Barcode`, { ...itemsSameBarcode });
-                if (itemsSameBarcode.length === 0) return;
-                const sumQtySameType: number = itemsSameBarcode.reduce(
-                  (sum, i) => sum + parseFloat(i.soqty),
-                  0.0
-                );
+  //             // let indexDuplicateBarcodeToRemove = 0;
+  //             // let countToremove = 0;
+  //             // duplicateBarcode.forEach((db, _index) => {
+  //             //   if (db === sets[0].setprod) {
+  //             //     indexDuplicateBarcodeToRemove = _index;
+  //             //   } else {
+  //             //     countToremove += 1;
+  //             //   }
+  //             // });
+  //             // duplicateBarcode.slice(indexDuplicateBarcodeToRemove, countToremove);
+  //             sets.forEach((set, setIndex) => {
+  //               const itemsSameBarcode = orderItemsTypeSet.filter((i) => i.iprod === set.setprod);
+  //               // this.logger.log(`items Set Same Barcode`, { ...itemsSameBarcode });
+  //               if (itemsSameBarcode.length === 0) return;
+  //               const sumQtySameType: number = itemsSameBarcode.reduce(
+  //                 (sum, i) => sum + parseFloat(i.soqty),
+  //                 0.0
+  //               );
 
-                // this.logger.log(`Items Set ${set.setprod} Sum qty ${sumQtySameType}`);
+  //               // this.logger.log(`Items Set ${set.setprod} Sum qty ${sumQtySameType}`);
 
-                const untconv = itemsSameBarcode[0].untconv;
-                const sopricunit = itemsSameBarcode[0].sopricunit;
-                const sopricdisc = itemsSameBarcode[0].sopricdisc;
-                const soqty = sumQtySameType;
+  //               const untconv = itemsSameBarcode[0].untconv;
+  //               const sopricunit = itemsSameBarcode[0].sopricunit;
+  //               const sopricdisc = itemsSameBarcode[0].sopricdisc;
+  //               const soqty = sumQtySameType;
 
-                const totalQty = parseFloat(soqty.toString()) * parseFloat(untconv);
-                const lineAmount =
-                  parseFloat(soqty.toString()) * (parseFloat(sopricunit) - parseFloat(sopricdisc));
+  //               const totalQty = parseFloat(soqty.toString()) * parseFloat(untconv);
+  //               const lineAmount =
+  //                 parseFloat(soqty.toString()) * (parseFloat(sopricunit) - parseFloat(sopricdisc));
 
-                nextSeqNo += 1;
-                const newItem = {
-                  ...itemsSameBarcode[0],
-                  soserlno: NumberHelper.numberFormatPrefix000(nextSeqNo),
-                  soqty: NumberHelper.numberFormat2digit(soqty),
-                  qty: NumberHelper.numberFormat2digit(totalQty) || '0.00',
-                  solineamt: NumberHelper.numberFormat2digit(lineAmount) || '0.00',
-                };
+  //               nextSeqNo += 1;
+  //               const newItem = {
+  //                 ...itemsSameBarcode[0],
+  //                 soserlno: NumberHelper.numberFormatPrefix000(nextSeqNo),
+  //                 soqty: NumberHelper.numberFormat2digit(soqty),
+  //                 qty: NumberHelper.numberFormat2digit(totalQty) || '0.00',
+  //                 solineamt: NumberHelper.numberFormat2digit(lineAmount) || '0.00',
+  //               };
 
-                // this.logger.log(`New Item Set`, { ...newItem });
+  //               // this.logger.log(`New Item Set`, { ...newItem });
 
-                // Add New Items
-                newItems.push(newItem);
-              });
+  //               // Add New Items
+  //               newItems.push(newItem);
+  //             });
 
-              const itemsToRemove = orderItemsTypeSet;
-              // this.logger.log(`Items To Remove Type Set: `, { ...itemsToRemove });
-              const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
+  //             const itemsToRemove = orderItemsTypeSet;
+  //             // this.logger.log(`Items To Remove Type Set: `, { ...itemsToRemove });
+  //             const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
 
-              await queryRunner.manager.delete(BlDetailEntity, {
-                sono: orderNo,
-                soserlno: In(itemSeqNosToRemove),
-              });
-            } else {
-              this.logger.log(
-                `type of barcode is ${type} special check ${itemsSameTypes[0].iprod} skip`
-              );
-            }
-          } else {
-            this.logger.log(`type of barcode is ${type} special check ${itemsSameTypes[0].iprod}`);
-            const untconv = itemsSameTypes[0].untconv;
-            const sopricunit = itemsSameTypes[0].sopricunit;
-            const sopricdisc = itemsSameTypes[0].sopricdisc;
-            const soqty = sumQtySameType;
+  //             await queryRunner.manager.delete(BlDetailEntity, {
+  //               sono: orderNo,
+  //               soserlno: In(itemSeqNosToRemove),
+  //             });
+  //           } else {
+  //             this.logger.log(
+  //               `type of barcode is ${type} special check ${itemsSameTypes[0].iprod} skip`
+  //             );
+  //           }
+  //         } else {
+  //           this.logger.log(`type of barcode is ${type} special check ${itemsSameTypes[0].iprod}`);
+  //           const untconv = itemsSameTypes[0].untconv;
+  //           const sopricunit = itemsSameTypes[0].sopricunit;
+  //           const sopricdisc = itemsSameTypes[0].sopricdisc;
+  //           const soqty = sumQtySameType;
 
-            const totalQty = parseFloat(soqty.toString()) * parseFloat(untconv);
-            const lineAmount =
-              parseFloat(soqty.toString()) * (parseFloat(sopricunit) - parseFloat(sopricdisc));
+  //           const totalQty = parseFloat(soqty.toString()) * parseFloat(untconv);
+  //           const lineAmount =
+  //             parseFloat(soqty.toString()) * (parseFloat(sopricunit) - parseFloat(sopricdisc));
 
-            if (type === 'C') {
-              const maxItemAdd = itemsSameTypes.length;
-              this.logger.log(`Order ${orderNo} Summary type [${type}] ${maxItemAdd} record`);
-              for (let i = 0; i < maxItemAdd; i++) {
-                nextSeqNo += 1;
+  //           if (type === 'C') {
+  //             const maxItemAdd = itemsSameTypes.length;
+  //             this.logger.log(`Order ${orderNo} Summary type [${type}] ${maxItemAdd} record`);
+  //             for (let i = 0; i < maxItemAdd; i++) {
+  //               nextSeqNo += 1;
 
-                const newItem = {
-                  ...itemsSameTypes[i],
-                  soserlno: NumberHelper.numberFormatPrefix000(nextSeqNo),
-                };
+  //               const newItem = {
+  //                 ...itemsSameTypes[i],
+  //                 soserlno: NumberHelper.numberFormatPrefix000(nextSeqNo),
+  //               };
 
-                // Add New Items
-                newItems.push(newItem);
-              }
+  //               // Add New Items
+  //               newItems.push(newItem);
+  //             }
 
-              const itemsToRemove = itemsSameTypes;
-              const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
+  //             const itemsToRemove = itemsSameTypes;
+  //             const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
 
-              await queryRunner.manager.delete(BlDetailEntity, {
-                sono: orderNo,
-                soserlno: In(itemSeqNosToRemove),
-              });
-            } else {
-              nextSeqNo += 1;
+  //             await queryRunner.manager.delete(BlDetailEntity, {
+  //               sono: orderNo,
+  //               soserlno: In(itemSeqNosToRemove),
+  //             });
+  //           } else {
+  //             nextSeqNo += 1;
 
-              const newItem = {
-                ...itemsSameTypes[0],
-                soserlno: NumberHelper.numberFormatPrefix000(nextSeqNo),
-                soqty: NumberHelper.numberFormat2digit(soqty),
-                qty: (type !== 'C' && NumberHelper.numberFormat2digit(totalQty)) || '0.00',
-                solineamt: (type !== 'C' && NumberHelper.numberFormat2digit(lineAmount)) || '0.00',
-              };
+  //             const newItem = {
+  //               ...itemsSameTypes[0],
+  //               soserlno: NumberHelper.numberFormatPrefix000(nextSeqNo),
+  //               soqty: NumberHelper.numberFormat2digit(soqty),
+  //               qty: (type !== 'C' && NumberHelper.numberFormat2digit(totalQty)) || '0.00',
+  //               solineamt: (type !== 'C' && NumberHelper.numberFormat2digit(lineAmount)) || '0.00',
+  //             };
 
-              // Add New Items
-              newItems.push(newItem);
+  //             // Add New Items
+  //             newItems.push(newItem);
 
-              const itemsToRemove = itemsSameTypes;
-              const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
+  //             const itemsToRemove = itemsSameTypes;
+  //             const itemSeqNosToRemove = itemsToRemove.map((item) => item.soserlno);
 
-              await queryRunner.manager.delete(BlDetailEntity, {
-                sono: orderNo,
-                soserlno: In(itemSeqNosToRemove),
-              });
-            }
-          }
-        });
+  //             await queryRunner.manager.delete(BlDetailEntity, {
+  //               sono: orderNo,
+  //               soserlno: In(itemSeqNosToRemove),
+  //             });
+  //           }
+  //         }
+  //       });
 
-        await Promise.all(computed);
-      });
+  //       await Promise.all(computed);
+  //     });
 
-      await Promise.all(summaryQty);
+  //     await Promise.all(summaryQty);
 
-      // this.logger.log('to save new item', { ...newItems });
+  //     // this.logger.log('to save new item', { ...newItems });
 
-      await queryRunner.manager.save(BlDetailEntity, newItems);
+  //     await queryRunner.manager.save(BlDetailEntity, newItems);
 
-      // update new total Amount
-      const [orderItemsAfterSummaryQty] = await Promise.all([
-        queryRunner.manager.find(BlDetailEntity, {
-          where: { sono: orderNo, solinetype: Not('C') },
-        }),
-      ]);
-      // this.logger.log('Order Items after summary qty -> ', { ...orderItemsAfterSummaryQty });
+  //     // update new total Amount
+  //     const [orderItemsAfterSummaryQty] = await Promise.all([
+  //       queryRunner.manager.find(BlDetailEntity, {
+  //         where: { sono: orderNo, solinetype: Not('C') },
+  //       }),
+  //     ]);
+  //     // this.logger.log('Order Items after summary qty -> ', { ...orderItemsAfterSummaryQty });
 
-      const nextTotalAmount: number = orderItemsAfterSummaryQty.reduce(
-        (sum, d) => parseFloat(d.solineamt) + sum,
-        0.0
-      );
+  //     const nextTotalAmount: number = orderItemsAfterSummaryQty.reduce(
+  //       (sum, d) => parseFloat(d.solineamt) + sum,
+  //       0.0
+  //     );
 
-      await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
-      await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
-      await this.updateTotalSummaryToOrder(orderNo, queryRunner);
-      // this.logger.log('New total amount -> ' + nextTotalAmount);
+  //     await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
+  //     await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+  //     await this.updateTotalSummaryToOrder(orderNo, queryRunner);
+  //     // this.logger.log('New total amount -> ' + nextTotalAmount);
 
-      const responseSummaryOrder = await this.getOrderAndItems(orderNo, queryRunner);
+  //     const responseSummaryOrder = await this.getOrderAndItems(orderNo, queryRunner);
 
-      await queryRunner.commitTransaction();
+  //     await queryRunner.commitTransaction();
 
-      return responseSummaryOrder;
-    } catch (error) {
-      this.logger.error(error);
-      await queryRunner.rollbackTransaction();
-      if (error.status === 400) {
-        throw new BadRequestException(error.message);
-      }
+  //     return responseSummaryOrder;
+  //   } catch (error) {
+  //     this.logger.error(error);
+  //     await queryRunner.rollbackTransaction();
+  //     if (error.status === 400) {
+  //       throw new BadRequestException(error.message);
+  //     }
 
-      if (error.status === 404) {
-        throw new NotFoundException(error.message);
-      }
+  //     if (error.status === 404) {
+  //       throw new NotFoundException(error.message);
+  //     }
 
-      if (error.status === 403) {
-        throw new ForbiddenException(error.message);
-      }
+  //     if (error.status === 403) {
+  //       throw new ForbiddenException(error.message);
+  //     }
 
-      throw new InternalServerErrorException('Something wrong');
-    } finally {
-      await queryRunner.release();
-      this.logger.log('--> end process <-- Summary order ' + orderNo);
-    }
-  }
+  //     throw new InternalServerErrorException('Something wrong');
+  //   } finally {
+  //     await queryRunner.release();
+  //     this.logger.log('--> end process <-- Summary order ' + orderNo);
+  //   }
+  // }
 
   async paymentOrder(orderNo: string, paymentOrderDto: PaymentOrderDto) {
     this.logger.log('--> start process <-- Payment order ' + orderNo);
@@ -2137,100 +2138,101 @@ export class OrderSalesService {
     }
   }
 
-  async completedOrder(orderNo: string) {
-    this.logger.log('--> start process <-- Completed order ' + orderNo);
+  // ! Delicated Replace With OrdersService.completedOrder()
+  // async completedOrder(orderNo: string) {
+  //   this.logger.log('--> start process <-- Completed order ' + orderNo);
 
-    const queryRunner = this.myposConnection.createQueryRunner();
+  //   const queryRunner = this.myposConnection.createQueryRunner();
 
-    try {
-      await queryRunner.connect();
-      await queryRunner.startTransaction();
+  //   try {
+  //     await queryRunner.connect();
+  //     await queryRunner.startTransaction();
 
-      const foundOrder = await queryRunner.manager.findOne(BlHeaderEntity, {
-        where: { sono: orderNo },
-      });
+  //     const foundOrder = await queryRunner.manager.findOne(BlHeaderEntity, {
+  //       where: { sono: orderNo },
+  //     });
 
-      if (!foundOrder) {
-        throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
-      }
+  //     if (!foundOrder) {
+  //       throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
+  //     }
 
-      const customerCode = foundOrder.cstcode;
+  //     const customerCode = foundOrder.cstcode;
 
-      await this.checkOrderCompleted(foundOrder.sono, queryRunner);
+  //     await this.checkOrderCompleted(foundOrder.sono, queryRunner);
 
-      // calculate tax to save
-      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
-      // calculate sum total qty, cost, count item
-      await this.updateTotalSummaryToOrder(orderNo, queryRunner);
+  //     // calculate tax to save
+  //     await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
+  //     // calculate sum total qty, cost, count item
+  //     await this.updateTotalSummaryToOrder(orderNo, queryRunner);
 
-      // step 3 : re-balance member score
-      // re-balance member score
-      await this.customerScoresService.rebalanceCustomerScore(orderNo, customerCode, queryRunner);
+  //     // step 3 : re-balance member score
+  //     // re-balance member score
+  //     await this.customerScoresService.rebalanceCustomerScore(orderNo, customerCode, queryRunner);
 
-      await this.customerCouponsService.closeCustomerCoupon(orderNo, customerCode, queryRunner);
+  //     await this.customerCouponsService.closeCustomerCoupon(orderNo, customerCode, queryRunner);
 
-      // step 4: add score for member reference
-      const memberExists = await this.customersService.getOneCustomer(customerCode, queryRunner);
+  //     // step 4: add score for member reference
+  //     const memberExists = await this.customersService.getOneCustomer(customerCode, queryRunner);
 
-      await this.customerScoresService.addScoreToRefMember(
-        memberExists.cstcode,
-        memberExists.ref_mem_code,
-        queryRunner
-      );
+  //     await this.customerScoresService.addScoreToRefMember(
+  //       memberExists.cstcode,
+  //       memberExists.ref_mem_code,
+  //       queryRunner
+  //     );
 
-      // not have coupon used can create new coupon
-      const canCreateNewCounpon = await this.customerCouponsService.canCreateNewCoupon(foundOrder);
+  //     // not have coupon used can create new coupon
+  //     const canCreateNewCounpon = await this.customerCouponsService.canCreateNewCoupon(foundOrder);
 
-      if (canCreateNewCounpon) {
-        const newCostomerCoupon = await this.customerCouponsService.newCustomerCoupon(
-          orderNo,
-          customerCode,
-          queryRunner
-        );
-        if (newCostomerCoupon) await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
-      }
+  //     if (canCreateNewCounpon) {
+  //       const newCostomerCoupon = await this.customerCouponsService.newCustomerCoupon(
+  //         orderNo,
+  //         customerCode,
+  //         queryRunner
+  //       );
+  //       if (newCostomerCoupon) await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
+  //     }
 
-      // Order uplink U
-      const updateOrderParam: Partial<BlHeaderEntity> = {
-        sostatus: 'U',
-        blh_link: 'U',
-        soclosetime: DateHelper.getTime(),
-        soduedate: DateHelper.getDateTimeFormat(),
-      };
-      await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, updateOrderParam);
-      // Order Item uplink U
-      const updateOrderItemParam: Partial<BlDetailEntity> = {
-        bld_link: 'U',
-      };
+  //     // Order uplink U
+  //     const updateOrderParam: Partial<BlHeaderEntity> = {
+  //       sostatus: 'U',
+  //       blh_link: 'U',
+  //       soclosetime: DateHelper.getTime(),
+  //       soduedate: DateHelper.getDateTimeFormat(),
+  //     };
+  //     await queryRunner.manager.update(BlHeaderEntity, { sono: orderNo }, updateOrderParam);
+  //     // Order Item uplink U
+  //     const updateOrderItemParam: Partial<BlDetailEntity> = {
+  //       bld_link: 'U',
+  //     };
 
-      await queryRunner.manager.update(BlDetailEntity, { sono: orderNo }, updateOrderItemParam);
+  //     await queryRunner.manager.update(BlDetailEntity, { sono: orderNo }, updateOrderItemParam);
 
-      const responseCompletedOrder = await this.getOrderAndItems(orderNo, queryRunner);
+  //     const responseCompletedOrder = await this.getOrderAndItems(orderNo, queryRunner);
 
-      await queryRunner.commitTransaction();
+  //     await queryRunner.commitTransaction();
 
-      return responseCompletedOrder;
-    } catch (error) {
-      this.logger.error(error);
-      await queryRunner.rollbackTransaction();
-      if (error.status === 400) {
-        throw new BadRequestException(error.message);
-      }
+  //     return responseCompletedOrder;
+  //   } catch (error) {
+  //     this.logger.error(error);
+  //     await queryRunner.rollbackTransaction();
+  //     if (error.status === 400) {
+  //       throw new BadRequestException(error.message);
+  //     }
 
-      if (error.status === 403) {
-        throw new ForbiddenException(error.message);
-      }
+  //     if (error.status === 403) {
+  //       throw new ForbiddenException(error.message);
+  //     }
 
-      if (error.status === 404) {
-        throw new NotFoundException(error.message);
-      }
+  //     if (error.status === 404) {
+  //       throw new NotFoundException(error.message);
+  //     }
 
-      throw new InternalServerErrorException('Something wrong');
-    } finally {
-      await queryRunner.release();
-      this.logger.log('--> end process <-- Completed order ' + orderNo);
-    }
-  }
+  //     throw new InternalServerErrorException('Something wrong');
+  //   } finally {
+  //     await queryRunner.release();
+  //     this.logger.log('--> end process <-- Completed order ' + orderNo);
+  //   }
+  // }
 
   async returnOrder(orderNo: string, createReturnOrder: CreateReturnDto) {
     this.logger.log('--> start process <-- Return order' + orderNo);

@@ -30,6 +30,7 @@ import {
 
 import { OrderSalesService } from './order-sales.service';
 import { OrdersItemsService } from './services/orders-items.service';
+import { OrdersService } from './services/orders.service';
 
 @Controller('sales/orders')
 export class OrderSalesController {
@@ -38,7 +39,8 @@ export class OrderSalesController {
     private readonly orderSaleService: OrderSalesService,
     private readonly invoicesService: InvoicesService,
     private readonly customerCouponsService: CustomerCouponsService,
-    private readonly ordersItemsService: OrdersItemsService
+    private readonly ordersItemsService: OrdersItemsService,
+    private readonly ordersService: OrdersService
   ) {}
 
   @Get('/')
@@ -280,7 +282,7 @@ export class OrderSalesController {
   @Post('/:order_no/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
   async paymentOrder(@Param('order_no') orderNo: string) {
-    const order = await this.orderSaleService.completedOrder(orderNo);
+    const order = await this.ordersService.completedOrder(orderNo);
 
     return {
       message: 'Complete order completed',
@@ -291,7 +293,7 @@ export class OrderSalesController {
   @Post('/:order_no/completed')
   @UsePipes(new ValidationPipe({ transform: true }))
   async completedOrder(@Param('order_no') orderNo: string) {
-    const order = await this.orderSaleService.completedOrder(orderNo);
+    const order = await this.ordersService.completedOrder(orderNo);
 
     return {
       message: 'Complete order completed',
