@@ -2069,74 +2069,75 @@ export class OrderSalesService {
   //   }
   // }
 
-  async paymentOrder(orderNo: string, paymentOrderDto: PaymentOrderDto) {
-    this.logger.log('--> start process <-- Payment order ' + orderNo);
+  // ! Delicated Replace With OrdersService.paymentOrder()
+  // async paymentOrder(orderNo: string, paymentOrderDto: PaymentOrderDto) {
+  //   this.logger.log('--> start process <-- Payment order ' + orderNo);
 
-    const queryRunner = this.myposConnection.createQueryRunner();
+  //   const queryRunner = this.myposConnection.createQueryRunner();
 
-    try {
-      await queryRunner.connect();
-      await queryRunner.startTransaction();
+  //   try {
+  //     await queryRunner.connect();
+  //     await queryRunner.startTransaction();
 
-      const foundOrder = await queryRunner.manager.findOne(BlHeaderEntity, {
-        where: { sono: orderNo },
-      });
+  //     const foundOrder = await queryRunner.manager.findOne(BlHeaderEntity, {
+  //       where: { sono: orderNo },
+  //     });
 
-      if (!foundOrder) {
-        throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
-      }
+  //     if (!foundOrder) {
+  //       throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
+  //     }
 
-      await this.checkOrderCompleted(foundOrder.sono);
+  //     await this.checkOrderCompleted(foundOrder.sono);
 
-      this.saleCheckingService.checkPaymentPayload(foundOrder, paymentOrderDto);
+  //     this.saleCheckingService.checkPaymentPayload(foundOrder, paymentOrderDto);
 
-      const customerCode = foundOrder.cstcode;
+  //     const customerCode = foundOrder.cstcode;
 
-      await this.customerScoresService.useScoreDiscount(
-        orderNo,
-        customerCode,
-        paymentOrderDto.score_discount,
-        queryRunner
-      );
+  //     await this.customerScoresService.useScoreDiscount(
+  //       orderNo,
+  //       customerCode,
+  //       paymentOrderDto.score_discount,
+  //       queryRunner
+  //     );
 
-      // ? re-balance sonetamt before payment
-      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
-      await this.paymentsService.payment(orderNo, paymentOrderDto, queryRunner);
+  //     // ? re-balance sonetamt before payment
+  //     await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
+  //     await this.paymentsService.payment(orderNo, paymentOrderDto, queryRunner);
 
-      // ? re-balance sonetamt_transfer before new score
-      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
-      await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+  //     // ? re-balance sonetamt_transfer before new score
+  //     await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
+  //     await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
 
-      // ? re-balance sonetamt before end process
-      await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
+  //     // ? re-balance sonetamt before end process
+  //     await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
 
-      await this.updateTotalSummaryToOrder(orderNo, queryRunner);
-      const responsePaymentOrder = await this.getOrderAndItems(orderNo, queryRunner);
+  //     await this.updateTotalSummaryToOrder(orderNo, queryRunner);
+  //     const responsePaymentOrder = await this.getOrderAndItems(orderNo, queryRunner);
 
-      await queryRunner.commitTransaction();
+  //     await queryRunner.commitTransaction();
 
-      return responsePaymentOrder;
-    } catch (error) {
-      this.logger.error(error);
-      await queryRunner.rollbackTransaction();
-      if (error.status === 400) {
-        throw new BadRequestException(error.message);
-      }
+  //     return responsePaymentOrder;
+  //   } catch (error) {
+  //     this.logger.error(error);
+  //     await queryRunner.rollbackTransaction();
+  //     if (error.status === 400) {
+  //       throw new BadRequestException(error.message);
+  //     }
 
-      if (error.status === 404) {
-        throw new NotFoundException(error.message);
-      }
+  //     if (error.status === 404) {
+  //       throw new NotFoundException(error.message);
+  //     }
 
-      if (error.status === 403) {
-        throw new ForbiddenException(error.message);
-      }
+  //     if (error.status === 403) {
+  //       throw new ForbiddenException(error.message);
+  //     }
 
-      throw new InternalServerErrorException('Something wrong');
-    } finally {
-      await queryRunner.release();
-      this.logger.log('--> end process <-- Payment order ' + orderNo);
-    }
-  }
+  //     throw new InternalServerErrorException('Something wrong');
+  //   } finally {
+  //     await queryRunner.release();
+  //     this.logger.log('--> end process <-- Payment order ' + orderNo);
+  //   }
+  // }
 
   // ! Delicated Replace With OrdersService.completedOrder()
   // async completedOrder(orderNo: string) {

@@ -270,7 +270,7 @@ export class OrderSalesController {
     @Param('order_no') orderNo: string,
     @Body() paymentOrderDto: PaymentOrderDto
   ) {
-    const order = await this.orderSaleService.paymentOrder(orderNo, paymentOrderDto);
+    const order = await this.ordersService.paymentOrder(orderNo, paymentOrderDto);
 
     return {
       message: 'Pre payment order completed',

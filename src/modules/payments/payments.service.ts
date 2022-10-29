@@ -17,62 +17,74 @@ export class PaymentsService {
       { sono: orderNo },
       {
         select: ['sonetamt', 'sonetamt_credit', 'sonetamt_transfer', 'socashrec', 'socashret'],
-      },
+      }
     );
 
-    const { amount_credit, amount_transfer, cash_received } = paymentOrderDto;
+    const {
+      amount_credit,
+      amount_transfer,
+      cash_received,
+      score_discount: fromExchangeScoreToBath,
+    } = paymentOrderDto;
     const { sonetamt, socashret, socashrec } = foundOrder;
 
-    const amountCredit = amount_credit || '0.00';
-    const amountTransfer = amount_transfer || '0.00';
-    const cashReceived = cash_received || '0.00';
+    const payWithCredit = amount_credit || '0.00';
+    const payWithTransfer = amount_transfer || '0.00';
+    const payWithCashReceived = cash_received || '0.00';
 
-    const isCashReceived = parseFloat(cashReceived) > 0;
-    const isTransfer = parseFloat(amountTransfer) > 0;
-    const isCashCredit = parseFloat(amountCredit) > 0;
+    const ispayWithCashReceived = parseFloat(payWithCashReceived) > 0;
+    const isTransfer = parseFloat(payWithTransfer) > 0;
+    const isCashCredit = parseFloat(payWithCredit) > 0;
 
     // FIXME: not use
-    // if (parseFloat(amountTransfer) >= parseFloat(sonetamt) && isCashReceived) {
+    // if (parseFloat(payWithTransfer) >= parseFloat(sonetamt) && ispayWithCashReceived) {
     //   throw new ForbiddenException(`Order ${orderNo} cash can't received `);
     // }
 
     const amountTotal =
-      parseFloat(amountCredit) + parseFloat(amountTransfer) + parseFloat(cashReceived);
+      parseFloat(payWithCredit) +
+      parseFloat(payWithTransfer) +
+      parseFloat(payWithCashReceived) +
+      parseFloat(fromExchangeScoreToBath);
     const canPayment = amountTotal >= parseFloat(sonetamt);
 
     if (!canPayment) {
       throw new ForbiddenException(
-        `Order ${orderNo} cash can't payment amount ${amountTotal} < ${parseFloat(sonetamt)}`,
+        `Order ${orderNo} cash can't payment amount ${amountTotal} < ${parseFloat(sonetamt)}`
       );
     }
 
     const amountCash =
-      (isCashReceived &&
-        parseFloat(sonetamt) - parseFloat(amountCredit) - parseFloat(amountTransfer)) ||
+      (ispayWithCashReceived &&
+        parseFloat(sonetamt) -
+          parseFloat(payWithCredit) -
+          parseFloat(payWithTransfer) -
+          parseFloat(fromExchangeScoreToBath)) ||
       0.0;
 
     this.logger.log(
-      `Payment Amount Credit ${amountCredit} Transfer ${amountTransfer} Cash ${amountCash}`,
+      `Payment Amount Credit ${payWithCredit} Transfer ${payWithTransfer} Cash ${amountCash} Score Bath ${fromExchangeScoreToBath}`
     );
 
-    // cash received must more then or equal order net amount [sonetamt - amountTransfer - amountCredit]
-    const canPaymentCashReceived: boolean = parseFloat(cashReceived) >= amountCash;
-    if (!canPaymentCashReceived) {
+    // cash received must more then or equal order net amount [sonetamt - payWithTransfer - payWithCredit]
+    const canPaymentpayWithCashReceived: boolean = parseFloat(payWithCashReceived) >= amountCash;
+    if (!canPaymentpayWithCashReceived) {
       throw new ForbiddenException(
-        `Order ${orderNo} cash received ${cashReceived} < only cash total ${amountCash}`,
+        `Order ${orderNo} cash received ${payWithCashReceived} < only cash total ${amountCash}`
       );
     }
 
     // only cash return
-    const cashReturn: number = parseFloat(cashReceived) - amountCash;
-    this.logger.log(`Cash Received ${cashReceived} Cash Return ${cashReturn}`);
+    const cashReturn: number = parseFloat(payWithCashReceived) - amountCash;
+    this.logger.log(`Cash Received ${payWithCashReceived} Cash Return ${cashReturn}`);
 
     const paymentOrderParam: Partial<BlHeaderEntity> = {
       sonetamt_cash: NumberHelper.numberFormat2digit(amountCash) || '0.00',
-      sonetamt_credit: NumberHelper.numberFormat2digit(parseFloat(amountCredit)) || '0.00',
-      sonetamt_transfer: NumberHelper.numberFormat2digit(parseFloat(amountTransfer)) || '0.00',
+      sonetamt_credit: NumberHelper.numberFormat2digit(parseFloat(payWithCredit)) || '0.00',
+      sonetamt_transfer: NumberHelper.numberFormat2digit(parseFloat(payWithTransfer)) || '0.00',
+      sodisc_score: NumberHelper.numberFormat2digit(parseFloat(fromExchangeScoreToBath)) || '0.00',
 
-      socashrec: NumberHelper.numberFormat2digit(parseFloat(cashReceived)) || '0.00',
+      socashrec: NumberHelper.numberFormat2digit(parseFloat(payWithCashReceived)) || '0.00',
       socashret: NumberHelper.numberFormat2digit(cashReturn) || '0.00',
     };
 
