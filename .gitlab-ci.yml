@@ -23,8 +23,6 @@ build:
   stage: build
   only:
     - dev
-    - staging
-    - production
   tags:
     - docker
   variables:
@@ -47,8 +45,6 @@ deploy_development:
   stage: deploy_development
   only:
     - dev
-    - staging
-    - production
   tags:
     - shell
   before_script:
@@ -116,7 +112,6 @@ push_staging:
   stage: push_staging
   only:
     - dev
-    - staging
   tags:
     - shell
   before_script:
