@@ -534,7 +534,7 @@ export class OrderSalesService {
       this.logger.log('New sono ' + response.sono);
       return response;
     } catch (error) {
-      this.logger.error(error.response);
+      // this.logger.error(error.response);
       this.logger.error(error);
       if (error.code === 'ER_DUP_ENTRY') {
         throw new ConflictException('duplicate id');
