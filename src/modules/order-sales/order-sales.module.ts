@@ -30,10 +30,17 @@ import { OrdersItemsHelper } from './helpers/orders-items.helper';
 import { OrdersHelper } from './helpers/orders.helper';
 import { OrdersService } from './services/orders.service';
 import { OrderRepository } from './repositories/order.repository';
+import { OrderItemRepository } from './repositories/order-item.repository';
+import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([BlHeaderRepository, BlHeaderHistoryEntity, OrderRepository]),
+    TypeOrmModule.forFeature([
+      BlHeaderRepository,
+      BlHeaderHistoryEntity,
+      OrderRepository,
+      BlDetailEntity,
+    ]),
     RunningModule,
     CustomersModule,
     InvoicesModule,
@@ -63,6 +70,7 @@ import { OrderRepository } from './repositories/order.repository';
     OrdersItemsHelper,
     OrdersHelper,
     OrdersService,
+    OrderItemRepository,
   ],
   exports: [OrderSalesService, VatService],
 })

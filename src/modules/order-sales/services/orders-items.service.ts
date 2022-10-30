@@ -23,6 +23,7 @@ import { PromotionsItemStepDiscountService } from '../../../modules/promotions/s
 import { PromotionsItemExchangeService } from '../../../modules/promotions/services/promotions-item-exchange.service';
 import { PromotionsItemSetService } from '../../../modules/promotions/services/promotions-item-set.service';
 import { OrdersItemsFreeService } from './orders-items-free.service';
+import { OrderItemRepository } from '../repositories/order-item.repository';
 
 @Injectable()
 export class OrdersItemsService {
@@ -37,7 +38,8 @@ export class OrdersItemsService {
     private readonly promotionsItemStepDiscountService: PromotionsItemStepDiscountService,
     private readonly promotionsItemExchangeService: PromotionsItemExchangeService,
     private readonly promotionsItemSetService: PromotionsItemSetService,
-    private readonly ordersItemsFreeService: OrdersItemsFreeService
+    private readonly ordersItemsFreeService: OrdersItemsFreeService,
+    private readonly orderItemRepository: OrderItemRepository
   ) {}
 
   async addOrderItem(orderNo: string, createSaleOrderItemDto: CreateSaleOrderItemDto) {
@@ -612,11 +614,12 @@ export class OrdersItemsService {
     if (lineType === 'Z') {
       this.logger.log(`Product Free ${barcode}`);
       const oldOrderItem = orderItems.find((i) => i.soserlno === _newOrderItem.soserlno);
-      // to create
+
       const itemFrees = await this.promotionsItemFreeService.getItemsBySaleSku(
         barcode,
         warehouseCode
       );
+
       // to update
       if (oldOrderItem && oldOrderItem.solinetype === 'Z') {
         const _newOrderItems = await this.ordersItemsFreeService.updateItem(
@@ -627,7 +630,47 @@ export class OrdersItemsService {
           itemFrees,
           queryRunner
         );
-        return _newOrderItems;
+        const lastOrderItems = await this.ordersItemsFreeService.newSequencesOtherItems(
+          order,
+          orderItems,
+          newOrderItem,
+          itemFrees,
+          queryRunner
+        );
+
+        const newSequenceItems = await this.ordersItemsFreeService.newSequencesWithItems(
+          order,
+          lastOrderItems,
+          _newOrderItems,
+          queryRunner
+        );
+        return newSequenceItems;
+      }
+
+      if (oldOrderItem && oldOrderItem.solinetype === 'N') {
+        const _newOrderItems = await this.ordersItemsFreeService.updateItem(
+          order,
+          orderItems,
+          newOrderItem,
+          orderItemDto,
+          itemFrees,
+          queryRunner
+        );
+        const lastOrderItems = await this.ordersItemsFreeService.newSequencesOtherItems(
+          order,
+          orderItems,
+          newOrderItem,
+          itemFrees,
+          queryRunner
+        );
+
+        const newSequenceItems = await this.ordersItemsFreeService.newSequencesWithItems(
+          order,
+          lastOrderItems,
+          _newOrderItems,
+          queryRunner
+        );
+        return newSequenceItems;
       }
 
       if (
@@ -638,6 +681,7 @@ export class OrdersItemsService {
         return [];
       }
 
+      // to create
       if (itemFrees.length > 0) {
         const _newOrderItems = await this.ordersItemsFreeService.createItems(
           order,
@@ -800,6 +844,31 @@ export class OrdersItemsService {
     }
 
     return _newOrderItems;
+  }
+
+  async newSequencesOtherItems(
+    order: Partial<BlHeaderEntity>,
+    orderItems: BlDetailEntity[],
+    currentOrderItem: BlDetailEntity
+  ) {
+    await this.orderItemRepository.removeItems(order.sono);
+    let nextSeqNo = 1;
+    const newSequenceItems: BlDetailEntity[] = [];
+    for (const item of orderItems) {
+      if (item.soserlno !== currentOrderItem.soserlno) {
+        const newSequenceItem = {
+          ...item,
+          soserlno: NumberHelper.numberFormatPrefix000(nextSeqNo),
+        };
+        newSequenceItems.push(newSequenceItem);
+        nextSeqNo += 1;
+      }
+    }
+
+    await this.orderItemRepository.saveItems(newSequenceItems);
+
+    // newSequenceItems.push(currentOrderItem);
+    return newSequenceItems;
   }
 
   // TODO: to helpers function
