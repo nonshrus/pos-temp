@@ -8,6 +8,7 @@ import { ProductsService } from '../../../modules/products/products.service';
 import { NumberHelper } from '../../../helpers/number.helper';
 import { DateHelper } from '../../../helpers/date.helper';
 import { OrdersItemsHelper } from '../helpers/orders-items.helper';
+import { OrderItemRepository } from '../repositories/order-item.repository';
 
 @Injectable()
 export class OrdersItemsFreeService {
@@ -15,7 +16,8 @@ export class OrdersItemsFreeService {
 
   constructor(
     private readonly productsService: ProductsService,
-    private readonly ordersItemsHelper: OrdersItemsHelper
+    private readonly ordersItemsHelper: OrdersItemsHelper,
+    private readonly orderItemRepository: OrderItemRepository
   ) {}
 
   async createItems(
@@ -29,10 +31,11 @@ export class OrdersItemsFreeService {
     const { barcode, items } = orderItemDto;
     const _newOrderItem = { ...newOrderItem };
     const _newOrderItems = [];
-    const quota = Math.floor(+orderItemDto.sale_qty / +itemFrees[0].sale_qty);
+
+    const quota = this.findQuataForItemFree(+orderItemDto.sale_qty, +itemFrees[0].sale_qty);
 
     if (quota === 0) {
-      _newOrderItems.push(_newOrderItem);
+      _newOrderItems.push({ ..._newOrderItem, solinetype: 'N' });
       return _newOrderItems;
     }
 
@@ -52,9 +55,13 @@ export class OrdersItemsFreeService {
     if (items?.length > 0) {
       const params: Partial<BlDetailEntity> = {
         ..._newOrderItem,
-        iprod: barcode,
+        iprod: barcode || _newOrderItem.iprod,
         solinetype: 'Z',
       };
+
+      if (!params.iprod) {
+        throw new TypeError('Not have Barcode information');
+      }
 
       _newOrderItems.push(params);
 
@@ -92,34 +99,6 @@ export class OrdersItemsFreeService {
       });
     }
 
-    //     itemFrees.forEach((item, nextIndex) => {
-    //       const product = productsFound.find((p) => p.barcode === item.free_sku);
-    //       if (!product) throw new NotFoundException(`Product ${item.free_sku} not found`);
-    //       const nextSeqNo = NumberHelper.numberFormatPrefix000(lastSeqNo + 1 + nextIndex);
-
-    //       const barcode = product.barcode;
-
-    //       const cost = product.iacst;
-
-    //       const freeQty = quota * +item.free_qty;
-
-    //       const unitOfMeasure = product.untcode;
-
-    //       const params: Partial<BlDetailEntity> = {
-    //         ..._newOrderItem,
-    //         iprod: barcode,
-    //         solinetype: 'Z',
-    //         soserlno: nextSeqNo,
-    //         sopricunit: '0.00',
-    //         socstunit: NumberHelper.numberFormat2digit(parseFloat(cost)) || '0.00',
-    //         untcode: unitOfMeasure,
-    //         // untconv: NumberHelper.numberFormat2digit(unitOfConvention),
-    //         soqty: NumberHelper.numberFormat2digit(freeQty) || '0.00',
-    //       };
-
-    //       _newOrderItems.push(params);
-    //     });
-
     return _newOrderItems;
   }
 
@@ -134,17 +113,13 @@ export class OrdersItemsFreeService {
     const warehouseCode = order.sotowhs;
     const barcode = newOrderItem.iprod;
 
-    const _newOrderItem = { ...newOrderItem };
+    // const lastSeqNo = +orderItems[orderItems.length]?.soserlno || 0;
+    // const nextSeqNo = NumberHelper.numberFormatPrefix000(lastSeqNo + 1);
+
+    const _newOrderItem: Partial<BlDetailEntity> = { ...newOrderItem };
     const _newOrderItems = [];
 
-    // TODO: Remove this
-    // const itemFrees = await this.promotionsItemFreeService.getItemsBySaleSku(
-    //   barcode,
-    //   warehouseCode
-    // );
-
     if (itemFrees.length > 0) {
-      // const oldOrderItem = orderItems.find((i) => i.soserlno === _newOrderItem.soserlno);
       const params: Partial<BlDetailEntity> = {
         ..._newOrderItem,
         iprod: barcode,
@@ -152,168 +127,16 @@ export class OrdersItemsFreeService {
 
       _newOrderItems.push(params);
 
-      let setIndex = 0;
-      itemFrees.forEach((s, _index) => {
-        // if (s.free_sku === _newOrderItem.iprod) {
-        setIndex = _index;
-        // }
-      });
+      const itemsToCreate = await this.createItems(
+        order,
+        orderItems,
+        newOrderItem,
+        orderItemDto,
+        itemFrees,
+        queryRunner
+      );
 
-      // const newSets: string[] = [];
-      // newSets.push(itemFrees[0].sale_sku);
-      // itemFrees.forEach((i) => newSets.push(i.free_sku));
-
-      // let setIndex = 0;
-      // newSets.forEach((s, _index) => {
-      //   if (s === _newOrderItem.iprod) {
-      //     setIndex = _index;
-      //   }
-      // });
-
-      const startOffset = -setIndex;
-      this.logger.debug(`Start Point ${startOffset}`);
-      const startSeqNo = _newOrderItem.soserlno;
-      this.logger.debug(`Start Seq No ${startSeqNo}`);
-      const indexSeqNo = parseInt(_newOrderItem.soserlno);
-      this.logger.debug(`Index Seq No ${indexSeqNo}`);
-
-      const seqNos = [];
-      for (let i = startOffset; i < itemFrees.length + startOffset; i++) {
-        const nextSeqNo = NumberHelper.numberFormatPrefix000(indexSeqNo + i);
-        this.logger.debug(`Next Seq ${nextSeqNo}`);
-        seqNos.push(nextSeqNo);
-      }
-
-      const hasItemFree = orderItems.filter(
-        (i) => seqNos.includes(i.soserlno) && +i.sopricunit === 0 && i.solinetype === 'Z'
-      ).length;
-      const quota = Math.floor(+orderItemDto.sale_qty / +itemFrees[0].sale_qty);
-      this.logger.debug(` hasItemFree ${hasItemFree} quota ${quota}`);
-      // reset
-      if (quota === 0) {
-        const _newOrderItems = await this.cancelItem(
-          order,
-          orderItems,
-          newOrderItem,
-          orderItemDto,
-          itemFrees,
-          queryRunner
-        );
-
-        const lastSeqNo = orderItems[orderItems.length - 1];
-        const nextSeqNo = NumberHelper.numberFormatPrefix000(+lastSeqNo.soserlno + 1);
-        const params: Partial<BlDetailEntity> = {
-          ..._newOrderItem,
-          iprod: barcode,
-          soserlno: nextSeqNo,
-          solinetype: 'N',
-        };
-
-        const toCreate = [];
-
-        toCreate.push(params);
-        toCreate.forEach((item) => {
-          // re sum
-          item.solineamt = NumberHelper.numberFormat2digit(
-            this.ordersItemsHelper.sumItemAmount(item)
-          );
-          item.qty = NumberHelper.numberFormat2digit(this.ordersItemsHelper.sumItemQty(item));
-          item.soinserttime = DateHelper.getTime();
-        });
-
-        const toInsert: Partial<BlDetailEntity>[] = [...toCreate];
-
-        await queryRunner.manager.insert(BlDetailEntity, toInsert);
-
-        const response = await queryRunner.manager.find(BlDetailEntity, {
-          sono: order.sono,
-          soserlno: In(toInsert.map((i) => i.soserlno)),
-        });
-
-        response.forEach((r) => _newOrderItems.push(r));
-
-        return _newOrderItems;
-      }
-
-      // create
-      if (!hasItemFree) {
-        const lastSeqNo = +_newOrderItem.soserlno;
-
-        const freeBarcodes = itemFrees.map((item) => item.free_sku);
-
-        const productsFound = await this.productsService.getProductWithListBarcodeOnlyActive(
-          freeBarcodes,
-          queryRunner
-        );
-
-        const toCreate = [];
-        itemFrees.forEach((item, nextIndex) => {
-          const product = productsFound.find((p) => p.barcode === item.free_sku);
-          if (!product) throw new NotFoundException(`Product ${item.free_sku} not found`);
-          const nextSeqNo = NumberHelper.numberFormatPrefix000(lastSeqNo + 1 + nextIndex);
-
-          const barcode = product.barcode;
-
-          const cost = product.iacst;
-
-          const freeQty = quota * +item.free_qty;
-
-          const price = 0; // price = 0
-
-          const unitOfMeasure = product.untcode;
-
-          const params: Partial<BlDetailEntity> = {
-            ..._newOrderItem,
-            iprod: barcode,
-            solinetype: 'Z',
-            soserlno: nextSeqNo,
-            sopricunit: NumberHelper.numberFormat2digit(price),
-            socstunit: NumberHelper.numberFormat2digit(parseFloat(cost)),
-            untcode: unitOfMeasure,
-            // untconv: NumberHelper.numberFormat2digit(unitOfConvention),
-            soqty: NumberHelper.numberFormat2digit(freeQty),
-          };
-
-          toCreate.push(params);
-        });
-
-        toCreate.forEach((item) => {
-          // re sum
-          item.solineamt = NumberHelper.numberFormat2digit(
-            this.ordersItemsHelper.sumItemAmount(item)
-          );
-          item.qty = NumberHelper.numberFormat2digit(this.ordersItemsHelper.sumItemQty(item));
-          item.soinserttime = DateHelper.getTime();
-        });
-
-        const toInsert: Partial<BlDetailEntity>[] = [...toCreate];
-
-        await queryRunner.manager.insert(BlDetailEntity, toInsert);
-
-        const response = await queryRunner.manager.find(BlDetailEntity, {
-          sono: order.sono,
-          soserlno: In(toInsert.map((i) => i.soserlno)),
-        });
-
-        response.forEach((r) => _newOrderItems.push(r));
-
-        return _newOrderItems;
-      }
-
-      // update
-      orderItems
-        .filter((i) => seqNos.includes(i.soserlno))
-        .forEach((item) => {
-          // qty from item free
-          const itemFree = itemFrees.find((f) => f.free_sku === item.iprod);
-          const freeQty = quota * +itemFree.free_qty;
-          const params: Partial<BlDetailEntity> = {
-            ...item,
-            soqty: NumberHelper.numberFormat2digit(freeQty) || '0.00',
-          };
-
-          _newOrderItems.push(params);
-        });
+      return itemsToCreate;
     }
 
     return _newOrderItems;
@@ -327,112 +150,11 @@ export class OrdersItemsFreeService {
     itemFrees: Partial<ItemFreebiesEntity>[],
     queryRunner?: QueryRunner
   ) {
-    const warehouseCode = order.sotowhs;
-    const barcode = newOrderItem.iprod;
-
     const _newOrderItem = { ...newOrderItem };
     const _newOrderItems = [];
 
-    // TODO: Remove this
-    // const itemFrees = await this.promotionsItemFreeService.getItemsBySaleSku(
-    //   barcode,
-    //   warehouseCode
-    // );
-
     if (itemFrees.length > 0) {
-      const setIndex = 0;
-      // itemFrees.forEach((s, _index) => {
-      //   // if (s.free_sku === _newOrderItem.iprod) {
-      //   setIndex = _index;
-      //   // }
-      // });
-
-      const startOffset = -setIndex;
-      this.logger.debug(`Start Point ${startOffset}`);
-      const startSeqNo = _newOrderItem.soserlno;
-      this.logger.debug(`Start Seq No ${startSeqNo}`);
-      const indexSeqNo = parseInt(_newOrderItem.soserlno);
-      this.logger.debug(`Index Seq No ${indexSeqNo}`);
-
-      const seqNos = [];
-      seqNos.push(startSeqNo);
-      for (let i = startOffset; i < itemFrees.length + startOffset; i++) {
-        const nextSeqNo = NumberHelper.numberFormatPrefix000(indexSeqNo + 1 + i);
-        this.logger.debug(`Next Seq ${nextSeqNo}`);
-        seqNos.push(nextSeqNo);
-      }
-
-      const hasItemFree = orderItems.filter(
-        (i) => seqNos.includes(i.soserlno) && +i.sopricunit === 0 && i.solinetype === 'Z'
-      ).length;
-      this.logger.debug(` hasItemFree ${hasItemFree}`);
-      const quota = Math.floor(+orderItemDto.sale_qty / +itemFrees[0].sale_qty);
-
-      // create
-      // if (!hasItemFree) {
-      //   const lastSeqNo = +_newOrderItem.soserlno;
-
-      //   const freeBarcodes = itemFrees.map((item) => item.free_sku);
-
-      //   const productsFound = await this.productsService.getProductWithListBarcodeOnlyActive(
-      //     freeBarcodes,
-      //     queryRunner
-      //   );
-
-      //   const toCreate = [];
-      //   itemFrees.forEach((item, nextIndex) => {
-      //     const product = productsFound.find((p) => p.barcode === item.free_sku);
-      //     if (!product) throw new NotFoundException(`Product ${item.free_sku} not found`);
-      //     const nextSeqNo = NumberHelper.numberFormatPrefix000(lastSeqNo + 1 + nextIndex);
-
-      //     const barcode = product.barcode;
-
-      //     const cost = product.iacst;
-
-      //     const freeQty = quota * +item.free_qty;
-
-      //     const price = 0; // price = 0
-
-      //     const unitOfMeasure = product.untcode;
-
-      //     const params: Partial<BlDetailEntity> = {
-      //       ..._newOrderItem,
-      //       iprod: barcode,
-      //       solinetype: 'Z',
-      //       soserlno: nextSeqNo,
-      //       sopricunit: NumberHelper.numberFormat2digit(price),
-      //       socstunit: NumberHelper.numberFormat2digit(parseFloat(cost)),
-      //       untcode: unitOfMeasure,
-      //       // untconv: NumberHelper.numberFormat2digit(unitOfConvention),
-      //       soqty: NumberHelper.numberFormat2digit(freeQty),
-      //     };
-
-      //     toCreate.push(params);
-      //   });
-
-      //   toCreate.forEach((item) => {
-      //     // re sum
-      //     item.solineamt = NumberHelper.numberFormat2digit(this.sumItemAmount(item));
-      //     item.qty = NumberHelper.numberFormat2digit(this.sumItemQty(item));
-      //     item.soinserttime = DateHelper.getTime();
-      //   });
-
-      //   const toInsert: Partial<BlDetailEntity>[] = [...toCreate];
-
-      //   await queryRunner.manager.insert(BlDetailEntity, toInsert);
-
-      //   const response = await queryRunner.manager.findOne(BlDetailEntity, {
-      //     sono: order.sono,
-      //     soserlno: In(toInsert.map((i) => i.soserlno)),
-      //   });
-      //   _newOrderItems.push(response);
-      //   return _newOrderItems;
-      // }
-
-      // if (quota === 0) {
-      //   _newOrderItems.push(_newOrderItem);
-      //   return _newOrderItems;
-      // }
+      const seqNos = this.findSequence(itemFrees, _newOrderItem.soserlno);
 
       // update
       orderItems
@@ -453,5 +175,96 @@ export class OrdersItemsFreeService {
     }
 
     return _newOrderItems;
+  }
+
+  findSequence(itemFrees: any[], startSequenceNo: string) {
+    if (itemFrees.length === 0) {
+      return [];
+    }
+    // const oldOrderItem = orderItems.find((i) => i.soserlno === _newOrderItem.soserlno);
+
+    let setIndex = 0;
+    itemFrees.forEach((s, _index) => {
+      // if (s.free_sku === _newOrderItem.iprod) {
+      setIndex = _index;
+      // }
+    });
+
+    const startOffset = -setIndex;
+    this.logger.debug(`Start Point ${startOffset}`);
+    const startSeqNo = startSequenceNo;
+    this.logger.debug(`Start Seq No ${startSeqNo}`);
+    const indexSeqNo = parseInt(startSequenceNo);
+    this.logger.debug(`Index Seq No ${indexSeqNo}`);
+
+    const seqNos = [];
+    for (let i = startOffset; i < itemFrees.length + startOffset; i++) {
+      const nextSeqNo = NumberHelper.numberFormatPrefix000(indexSeqNo + i + 1);
+      this.logger.debug(`Next Seq ${nextSeqNo}`);
+      seqNos.push(nextSeqNo);
+    }
+
+    return seqNos;
+  }
+
+  findQuataForItemFree(orderItemSaleQty: number, limitItemQty: number) {
+    return Math.floor(orderItemSaleQty / limitItemQty);
+  }
+
+  async newSequencesOtherItems(
+    order: Partial<BlHeaderEntity>,
+    orderItems: BlDetailEntity[],
+    currentOrderItem: BlDetailEntity,
+    itemFrees: any[],
+    queryRunner?: QueryRunner
+  ) {
+    // await this.orderItemRepository.removeItems(order.sono, queryRunner);
+    let nextSeqNo = 1;
+    let seqNos = [currentOrderItem.soserlno];
+    if (currentOrderItem.solinetype === 'Z') {
+      seqNos = this.findSequence(itemFrees, currentOrderItem.soserlno);
+    }
+    const newSequenceItems: BlDetailEntity[] = [];
+    for (const item of orderItems) {
+      // if (item.soserlno !== currentOrderItem.soserlno) {
+      if (!seqNos.includes(item.soserlno)) {
+        const newSequenceItem = {
+          ...item,
+          soserlno: NumberHelper.numberFormatPrefix000(nextSeqNo),
+        };
+        newSequenceItems.push(newSequenceItem);
+        nextSeqNo += 1;
+      }
+      // }
+    }
+
+    // await this.orderItemRepository.saveItems(newSequenceItems, queryRunner);
+
+    // newSequenceItems.push(currentOrderItem);
+    return newSequenceItems;
+  }
+  async newSequencesWithItems(
+    order: Partial<BlHeaderEntity>,
+    orderItems: BlDetailEntity[],
+    currentOrderItems: BlDetailEntity[],
+    queryRunner?: QueryRunner
+  ) {
+    await this.orderItemRepository.removeItems(order.sono, queryRunner);
+    const newSequenceItems: BlDetailEntity[] = [...orderItems];
+    let lastSeqNo = +orderItems[orderItems.length - 1]?.soserlno || 1;
+    let nextSeqNo = lastSeqNo + 1;
+    for (const item of currentOrderItems) {
+      const newSequenceItem = {
+        ...item,
+        soserlno: NumberHelper.numberFormatPrefix000(nextSeqNo),
+      };
+      newSequenceItems.push(newSequenceItem);
+      nextSeqNo += 1;
+    }
+
+    await this.orderItemRepository.addItems(newSequenceItems, queryRunner);
+
+    // newSequenceItems.push(currentOrderItem);
+    return newSequenceItems;
   }
 }
