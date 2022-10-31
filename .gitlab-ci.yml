@@ -23,8 +23,6 @@ build:
   stage: build
   only:
     - dev
-    - staging
-    - production
   tags:
     - docker
   variables:
@@ -47,8 +45,6 @@ deploy_development:
   stage: deploy_development
   only:
     - dev
-    - staging
-    - production
   tags:
     - shell
   before_script:
@@ -67,6 +63,27 @@ deploy_development:
     - docker image prune -f
   environment:
     name: development
+
+build_staging:
+  stage: build
+  only:
+    - staging
+  tags:
+    - docker
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  # image: docker:20.10.14
+  services:
+    - docker:dind
+  before_script:
+    - echo "login docker gitlab registry"
+    - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
+  script:
+    - docker pull $IMAGE_TAG_STAGING || true
+    - docker build --cache-from $IMAGE_TAG_STAGING -t $IMAGE_TAG_STAGING -f Dockerfile.prod .
+    - docker push $IMAGE_TAG_STAGING
+  environment:
+    name: staging
 
 build_production:
   stage: build
@@ -95,7 +112,6 @@ push_staging:
   stage: push_staging
   only:
     - dev
-    - staging
   tags:
     - shell
   before_script:
