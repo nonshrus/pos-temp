@@ -154,11 +154,31 @@ export class OrdersItemsFreeService {
     const _newOrderItems = [];
 
     if (itemFrees.length > 0) {
-      const seqNos = this.findSequence(itemFrees, _newOrderItem.soserlno);
+      // const seqNos = this.findSequence(itemFrees, _newOrderItem.soserlno);
+
+      const seqNoToCancel = [];
+      const startSeqNo = +_newOrderItem.soserlno; // 9
+      const lengthOfItemSale = 1;
+      const lengthOfItemFree = itemFrees.length + lengthOfItemSale;
+      // find sequence to cancel
+      for (let i = 0; i < lengthOfItemFree; i++) {
+        const indexOfArray = startSeqNo - 1 + i;
+        if (orderItems[indexOfArray].solinetype === 'Z') {
+          const foundItem = itemFrees.find(
+            (itf) =>
+              itf.free_sku === orderItems[indexOfArray].iprod ||
+              itf.sale_sku === orderItems[indexOfArray].iprod
+          );
+          if (foundItem) {
+            seqNoToCancel.push(orderItems[indexOfArray].soserlno);
+          }
+        }
+      }
+      // const test = orderItems.filter(i => i.)
 
       // update
       orderItems
-        .filter((i) => seqNos.includes(i.soserlno))
+        .filter((i) => seqNoToCancel.includes(i.soserlno))
         .forEach((item) => {
           // qty from item free
           // const itemFree = itemFrees.find((f) => f.free_sku === item.iprod);

@@ -507,6 +507,21 @@ export class OrdersItemsService {
           itemFrees,
           queryRunner
         );
+        // const lastOrderItems = await this.ordersItemsFreeService.newSequencesOtherItems(
+        //   order,
+        //   orderItems,
+        //   newOrderItem,
+        //   itemFrees,
+        //   queryRunner
+        // );
+
+        // const newSequenceItems = await this.ordersItemsFreeService.newSequencesWithItems(
+        //   order,
+        //   lastOrderItems,
+        //   _newOrderItems,
+        //   queryRunner
+        // );
+        // return newSequenceItems;
         return _newOrderItems;
       }
     }
