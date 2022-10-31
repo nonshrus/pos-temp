@@ -271,7 +271,7 @@ export class OrdersItemsFreeService {
   ) {
     await this.orderItemRepository.removeItems(order.sono, queryRunner);
     const newSequenceItems: BlDetailEntity[] = [...orderItems];
-    let lastSeqNo = +orderItems[orderItems.length - 1]?.soserlno || 1;
+    let lastSeqNo = +orderItems[orderItems.length - 1]?.soserlno || 0;
     let nextSeqNo = lastSeqNo + 1;
     for (const item of currentOrderItems) {
       const newSequenceItem = {
