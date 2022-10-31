@@ -163,7 +163,7 @@ export class OrdersItemsFreeService {
       // find sequence to cancel
       for (let i = 0; i < lengthOfItemFree; i++) {
         const indexOfArray = startSeqNo - 1 + i;
-        if (orderItems[indexOfArray].solinetype === 'Z') {
+        if (orderItems[indexOfArray]?.solinetype === 'Z') {
           const foundItem = itemFrees.find(
             (itf) =>
               itf.free_sku === orderItems[indexOfArray].iprod ||
