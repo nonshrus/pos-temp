@@ -154,31 +154,11 @@ export class OrdersItemsFreeService {
     const _newOrderItems = [];
 
     if (itemFrees.length > 0) {
-      // const seqNos = this.findSequence(itemFrees, _newOrderItem.soserlno);
-
-      const seqNoToCancel = [];
-      const startSeqNo = +_newOrderItem.soserlno; // 9
-      const lengthOfItemSale = 1;
-      const lengthOfItemFree = itemFrees.length + lengthOfItemSale;
-      // find sequence to cancel
-      for (let i = 0; i < lengthOfItemFree; i++) {
-        const indexOfArray = startSeqNo - 1 + i;
-        if (orderItems[indexOfArray]?.solinetype === 'Z') {
-          const foundItem = itemFrees.find(
-            (itf) =>
-              itf.free_sku === orderItems[indexOfArray].iprod ||
-              itf.sale_sku === orderItems[indexOfArray].iprod
-          );
-          if (foundItem) {
-            seqNoToCancel.push(orderItems[indexOfArray].soserlno);
-          }
-        }
-      }
-      // const test = orderItems.filter(i => i.)
+      const seqNos = this.findSequenceV2(itemFrees, orderItems, _newOrderItem.soserlno);
 
       // update
       orderItems
-        .filter((i) => seqNoToCancel.includes(i.soserlno))
+        .filter((i) => seqNos.includes(i.soserlno))
         .forEach((item) => {
           // qty from item free
           // const itemFree = itemFrees.find((f) => f.free_sku === item.iprod);
@@ -197,6 +177,7 @@ export class OrdersItemsFreeService {
     return _newOrderItems;
   }
 
+  //! Deplicate findSequence Replace with findSequenceV2
   findSequence(itemFrees: any[], startSequenceNo: string) {
     if (itemFrees.length === 0) {
       return [];
@@ -226,6 +207,32 @@ export class OrdersItemsFreeService {
 
     return seqNos;
   }
+  findSequenceV2(itemFrees: any[], orderItems: BlDetailEntity[], startSequenceNo: string) {
+    if (itemFrees.length === 0) {
+      return [];
+    }
+
+    const seqNos = [];
+    const startSeqNo = +startSequenceNo;
+    const lengthOfItemSale = 1;
+    const lengthOfItemFree = itemFrees.length + lengthOfItemSale;
+    // find sequence
+    for (let i = 0; i < lengthOfItemFree; i++) {
+      const indexOfArray = startSeqNo - 1 + i;
+      if (orderItems[indexOfArray]?.solinetype === 'Z') {
+        const foundItem = itemFrees.find(
+          (itf) =>
+            itf.free_sku === orderItems[indexOfArray].iprod ||
+            itf.sale_sku === orderItems[indexOfArray].iprod
+        );
+        if (foundItem) {
+          seqNos.push(orderItems[indexOfArray].soserlno);
+        }
+      }
+    }
+
+    return seqNos;
+  }
 
   findQuataForItemFree(orderItemSaleQty: number, limitItemQty: number) {
     return Math.floor(orderItemSaleQty / limitItemQty);
@@ -242,7 +249,7 @@ export class OrdersItemsFreeService {
     let nextSeqNo = 1;
     let seqNos = [currentOrderItem.soserlno];
     if (currentOrderItem.solinetype === 'Z') {
-      seqNos = this.findSequence(itemFrees, currentOrderItem.soserlno);
+      seqNos = this.findSequenceV2(itemFrees, orderItems, currentOrderItem.soserlno);
     }
     const newSequenceItems: BlDetailEntity[] = [];
     for (const item of orderItems) {
