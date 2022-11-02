@@ -44,7 +44,7 @@ export class PaymentsService {
     const amountTotal =
       parseFloat(payWithCredit) +
       parseFloat(payWithTransfer) +
-      parseFloat(payWithCashReceived) -
+      parseFloat(payWithCashReceived) +
       parseFloat(fromExchangeScoreToBath);
     const canPayment = amountTotal >= parseFloat(sonetamt);
 
