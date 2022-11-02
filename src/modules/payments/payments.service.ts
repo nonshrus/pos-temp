@@ -44,7 +44,7 @@ export class PaymentsService {
     const amountTotal =
       parseFloat(payWithCredit) +
       parseFloat(payWithTransfer) +
-      parseFloat(payWithCashReceived) +
+      parseFloat(payWithCashReceived) -
       parseFloat(fromExchangeScoreToBath);
     const canPayment = amountTotal >= parseFloat(sonetamt);
 
@@ -56,10 +56,7 @@ export class PaymentsService {
 
     const amountCash =
       (ispayWithCashReceived &&
-        parseFloat(sonetamt) -
-          parseFloat(payWithCredit) -
-          parseFloat(payWithTransfer) -
-          parseFloat(fromExchangeScoreToBath)) ||
+        parseFloat(sonetamt) - parseFloat(payWithCredit) - parseFloat(payWithTransfer)) ||
       0.0;
 
     this.logger.log(
@@ -82,7 +79,7 @@ export class PaymentsService {
       sonetamt_cash: NumberHelper.numberFormat2digit(amountCash) || '0.00',
       sonetamt_credit: NumberHelper.numberFormat2digit(parseFloat(payWithCredit)) || '0.00',
       sonetamt_transfer: NumberHelper.numberFormat2digit(parseFloat(payWithTransfer)) || '0.00',
-      sodisc_score: NumberHelper.numberFormat2digit(parseFloat(fromExchangeScoreToBath)) || '0.00',
+      // sodisc_score: NumberHelper.numberFormat2digit(parseFloat(fromExchangeScoreToBath)) || '0.00',
 
       socashrec: NumberHelper.numberFormat2digit(parseFloat(payWithCashReceived)) || '0.00',
       socashret: NumberHelper.numberFormat2digit(cashReturn) || '0.00',
