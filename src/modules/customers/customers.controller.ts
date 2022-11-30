@@ -15,6 +15,7 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
+import { isPhoneNumber } from '../../helpers';
 import { CommonHttpException } from '../../common/common-http.exception';
 import { BaseOptionParam } from '../../common/query';
 import { QueryOption } from '../../common/query-option';
@@ -58,17 +59,7 @@ export class CustomersController {
         cstmemdate: 'DESC',
       },
     };
-    // this.logger.log(option.order);
 
-    // this.logger.log(
-    //   'get all customer offset ' +
-    //     option.skip +
-    //     ' limit ' +
-    //     option.take +
-    //     ' item' +
-    //     option.order +
-    //     ' order',
-    // );
     const [allCustomers] = await Promise.all([this.customersService.getAllCustomers(option)]);
     const countCustomers = allCustomers.length;
     return { total: countCustomers, customers: allCustomers };
@@ -266,42 +257,78 @@ export class CustomersController {
   @Post('/')
   @UsePipes(new ValidationPipe({ transform: true }))
   async createCustomer(@Body() createCustomerDto: CreateCustomerDto) {
-    this.logger.log(`---> New customer Starting <--- ${JSON.stringify(createCustomerDto)}`);
-    const customerCode = createCustomerDto.cstcode;
-    const isCustomerNumber = this.customersService.isCustomerNumber(customerCode);
-    const isPhoneNumber = this.customersService.isPhoneNumber(customerCode);
+    this.logger.log(`---> New customer Starting <--- : ${JSON.stringify(createCustomerDto)}`);
+    // const isCustomerNumber = this.customersService.isCustomerNumber(customerCode);
+    // const isPhoneNumber = this.customersService.isPhoneNumber(customerCode);
 
-    if (!isCustomerNumber || !isPhoneNumber) {
-      throw new HttpException(`Customer ${customerCode} Is not phone`, HttpStatus.BAD_REQUEST);
+    if (
+      createCustomerDto?.cstcode &&
+      createCustomerDto?.cstcode.length > 0 &&
+      !isPhoneNumber(createCustomerDto.cstcode)
+    ) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.BAD_REQUEST,
+          errorCode: 'invalid_customer',
+          message: `Member reference ${createCustomerDto.cstcode} is not phone`,
+        },
+        HttpStatus.BAD_REQUEST
+      );
     }
 
-    const dateDCFormat = DateHelper.getDateDC();
-    const createCustomerBranchDto: CreateCustomerBranchDto = {
-      cstcode: createCustomerDto.cstcode,
-      cstbcode: '00000',
-      cstbname: 'สำนักงานใหญ่',
-      cstbadd_no: createCustomerDto.cstadd_no || '-',
-      cstbadd_alley: createCustomerDto.cstadd_alley || '-',
-      cstbadd_street: createCustomerDto.cstadd_street || '-',
-      cstbadd_moo: createCustomerDto.cstadd_moo || '-',
-      tmbn_code: createCustomerDto.tmbn_code || '00',
-      ampr_code: createCustomerDto.ampr_code || '00',
-      prvn_code: createCustomerDto.prvn_code || '00',
-      cstbtel: createCustomerDto.csttel || '001',
-      cstbupdate: dateDCFormat,
-    };
+    if (
+      createCustomerDto?.ref_mem_code &&
+      createCustomerDto?.ref_mem_code.length > 0 &&
+      !isPhoneNumber(createCustomerDto.ref_mem_code)
+    ) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.BAD_REQUEST,
+          errorCode: 'invalid_ref_member',
+          message: `Member reference ${createCustomerDto?.ref_mem_code} is not phone`,
+        },
+        HttpStatus.BAD_REQUEST
+      );
+    }
+
+    // return createCustomerDto;
+    // const dateDCFormat = DateHelper.getDateDC();
+    // const createCustomerBranchDto: CreateCustomerBranchDto = {
+    //   cstcode: createCustomerDto.cstcode,
+    //   cstbcode: '00000',
+    //   cstbname: 'สำนักงานใหญ่',
+    //   cstbadd_no: createCustomerDto.cstadd_no || '-',
+    //   cstbadd_alley: createCustomerDto.cstadd_alley || '-',
+    //   cstbadd_street: createCustomerDto.cstadd_street || '-',
+    //   cstbadd_moo: createCustomerDto.cstadd_moo || '-',
+    //   tmbn_code: createCustomerDto.tmbn_code || '00',
+    //   ampr_code: createCustomerDto.ampr_code || '00',
+    //   prvn_code: createCustomerDto.prvn_code || '00',
+    //   cstbtel: createCustomerDto.csttel || '001',
+    //   cstbupdate: dateDCFormat,
+    // };
 
     try {
       const newCustomer = await this.customersService.createCustomer(createCustomerDto);
-      await this.customersService.createCustomerBranch(createCustomerBranchDto);
+      // await this.customersService.createCustomerBranch(createCustomerBranchDto);
 
-      const customer = await this.customersService.getOneCustomerMore(newCustomer.cstcode);
+      // const customer = await this.customersService.getOneCustomerMore(newCustomer.cstcode);
 
       return {
         message: 'create customer success',
-        data: customer,
+        data: newCustomer,
       };
     } catch (error) {
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new HttpException(
+          {
+            statusCode: HttpStatus.CONFLICT,
+            errorCode: 'exist_customer',
+            message: `Customer: ${createCustomerDto.cstcode} is exist`,
+          },
+          HttpStatus.CONFLICT
+        );
+      }
       throw new CommonHttpException(error);
     } finally {
       this.logger.log('---> New customer Finished <---');

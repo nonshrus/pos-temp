@@ -1,4 +1,4 @@
-import dayjs from 'dayjs';
+import dayjs, { Dayjs } from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import { Logger } from '@nestjs/common';
@@ -86,6 +86,13 @@ export function getCurrentTime(date = new Date(), tz = 'Asia/Bangkok') {
   return dayjs.utc(date).tz(tz).format('HH:mm:ss');
 }
 
+export function isDateOverOneWeek(date: string | number | Date | dayjs.Dayjs, tz = 'Asia/Bangkok') {
+  const d1 = dayjs(date).utc().local().tz(tz).format('YYYY-MM-DD');
+  const d2 = dayjs(dayjs().format('YYYY-MM-DD')).utc().local().tz(tz).subtract(6, 'day');
+  const isDateOverOneWeek = d2.isAfter(d1);
+  return isDateOverOneWeek;
+}
+
 export class DateHelper {
   static getDateBC(date = new Date(), tz = 'Asia/Bangkok') {
     return dayjs.utc(date).tz(tz).format('YYYY-MM-DD');
@@ -156,7 +163,7 @@ export class DateHelper {
   }
 
   static isToday(date: string, tz = 'Asia/Bangkok') {
-    Logger.debug(`date param ${date}`);
+    Logger.log(`date param ${date}`);
 
     // const testToday = dayjs(dayjs('2022-09-23 05:00:00').format('YYYY-MM-DD')).utc().tz(tz);
     // Logger.debug(testToday);
@@ -164,11 +171,12 @@ export class DateHelper {
     // Logger.debug(test2);
     // Logger.debug(testToday.isSame(test2));
 
-    const today = dayjs(dayjs().format('YYYY-MM-DD')).utc().tz(tz);
+    // const today = dayjs(dayjs().format('YYYY-MM-DD')).utc().tz(tz);
+    const today = dayjs(dayjs().tz(tz).format('YYYY-MM-DD'));
     const currentDate = dayjs(dayjs(date).format('YYYY-MM-DD')).utc().tz(tz);
 
-    Logger.debug(`today ${today}`);
-    Logger.debug(`Current date ${currentDate}`);
+    // Logger.debug(`today ${today}`);
+    // Logger.debug(`Current date ${currentDate}`);
     return today.isSame(currentDate);
   }
 

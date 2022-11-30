@@ -21,10 +21,26 @@ import { SaleCheckingService } from './sale-checking.service';
 import { PromotionsModule } from '../promotions/promotions.module';
 import { OrdersItemsService } from './services/orders-items.service';
 import { ProductsModule } from '../products/products.module';
+import { OrdersItemsCancelService } from './services/orders-items-cancel.service';
+import { OrdersItemsExchangeService } from './services/orders-items-exchage.service';
+import { OrdersItemsFreeService } from './services/orders-items-free.service';
+import { OrdersItemsMemberService } from './services/orders-items-member.service';
+import { OrdersItemsSetService } from './services/orders-items-set.service';
+import { OrdersItemsHelper } from './helpers/orders-items.helper';
+import { OrdersHelper } from './helpers/orders.helper';
+import { OrdersService } from './services/orders.service';
+import { OrderRepository } from './repositories/order.repository';
+import { OrderItemRepository } from './repositories/order-item.repository';
+import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([BlHeaderRepository, BlHeaderHistoryEntity]),
+    TypeOrmModule.forFeature([
+      BlHeaderRepository,
+      BlHeaderHistoryEntity,
+      OrderRepository,
+      BlDetailEntity,
+    ]),
     RunningModule,
     CustomersModule,
     InvoicesModule,
@@ -46,6 +62,15 @@ import { ProductsModule } from '../products/products.module';
     DiscountBillsService,
     SaleCheckingService,
     OrdersItemsService,
+    OrdersItemsCancelService,
+    OrdersItemsExchangeService,
+    OrdersItemsFreeService,
+    OrdersItemsMemberService,
+    OrdersItemsSetService,
+    OrdersItemsHelper,
+    OrdersHelper,
+    OrdersService,
+    OrderItemRepository,
   ],
   exports: [OrderSalesService, VatService],
 })

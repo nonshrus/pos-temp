@@ -80,13 +80,13 @@ export class RunningService {
     // FIXME: remove date
     const todayDateTime = DateHelper.getDateTimeNowFormat();
     const lastDateTime = DateHelper.getDateTimeNowFormat(new Date(runningOnline.create_date));
-    this.logger.debug(`Running online todayDateTime ${todayDateTime}`);
-    this.logger.debug(`Running online lastDatetime ${lastDateTime}`);
+    // this.logger.debug(`Running online todayDateTime ${todayDateTime}`);
+    // this.logger.debug(`Running online lastDatetime ${lastDateTime}`);
     const isToday = DateHelper.isToday(runningOnline.create_date);
     // const isDateBefore = DateUtils.isBefore(lastDatetime, todayDateTime);
 
-    this.logger.debug(`Running online isToday ${isToday}`);
-    this.logger.debug(`Running online compare ${runningOnline.create_date} | ${todayDateTime}`);
+    // this.logger.debug(`Running online isToday ${isToday}`);
+    // this.logger.debug(`Running online compare ${runningOnline.create_date} | ${todayDateTime}`);
     // throw new Error('test');
 
     // check last datetime

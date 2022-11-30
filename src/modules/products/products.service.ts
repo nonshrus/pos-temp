@@ -13,7 +13,7 @@ import { ItemLineDiscountRepository } from 'src/modules/items/repositories/item-
 import { ItemSetRepository } from 'src/modules/items/repositories/item-set.repository';
 import { ItemRepository } from 'src/modules/items/repositories/item.repository';
 import { UnitRepository } from 'src/modules/items/repositories/unit.repository';
-import { Connection, QueryRunner } from 'typeorm';
+import { Connection, In, QueryRunner } from 'typeorm';
 import { ItemTypeEntity } from '../item-types/entities/item-type.entity';
 import { ProductMemberResponseDto } from './dto/product-member-response.dto';
 import { ProductMemberDto } from './dto/product-member.dto';
@@ -95,6 +95,56 @@ export class ProductsService {
       .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .andWhere('item.iactive = :active', { active: 'Y' })
       .getRawOne();
+  }
+
+  async getProductWithListBarcodeOnlyActive(
+    barcodes: string[],
+    queryRunner?: QueryRunner
+  ): Promise<
+    {
+      barcode: string;
+      parcode: string;
+      idesc: string;
+      ipunit3: string;
+      iacst: string;
+      untcode: string;
+      brncode: string;
+      igrcode: string;
+      iactive: string;
+      istatus: string;
+      untconv: string;
+    }[]
+  > {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    return (
+      queryBuilder
+        .createQueryBuilder(ItemEntity, 'item')
+        // .select([
+        //   'iprod',
+        //   'idesc',
+        //   'ipunit3',
+        //   'iacst',
+        //   'untcode',
+        //   'brncode',
+        //   'igrcode',
+        //   'iactive',
+        //   'istatus',
+        //   'untconv',
+        // ])
+        .select('item_barcode.parcode', 'parcode')
+        .addSelect('item_barcode.barcode', 'barcode')
+        .addSelect('item.idesc', 'idesc')
+        .addSelect('item.untcode', 'untcode')
+        .addSelect('item.brncode', 'brncode')
+        .addSelect('item.igrcode', 'igrcode')
+        .addSelect('item.ipunit3', 'ipunit3')
+        .addSelect('item.iacst', 'iacst')
+        .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
+        .andWhere('item_barcode.barcode IN (:barcodes)', { barcodes: barcodes })
+        .andWhere('item_barcode.baractive = :active', { active: 'Y' })
+        .andWhere('item.iactive = :active', { active: 'Y' })
+        .getRawMany()
+    );
   }
 
   isTypeMinimart(typeCode: string) {
@@ -343,4 +393,65 @@ export class ProductsService {
 
     return withProduct;
   }
+
+  async getProductInfo(barcode: string) {
+    const product: ProductDto = await this.myposConnection.manager
+      .createQueryBuilder(ItemEntity, 'item')
+      .select('item.iprod', 'parcode')
+      .addSelect('item_barcode.barcode', 'barcode')
+      .addSelect('item.idesc', 'product_name')
+      .addSelect('item.ipunit3', 'price')
+      .addSelect('item.iacst', 'cost')
+      .addSelect('item.untcode', 'unit_code')
+      .addSelect('item.brncode', 'brand_code')
+      .addSelect('item.igrcode', 'group_code')
+      .addSelect('item.iactive', 'active')
+      .addSelect('item.istatus', 'status')
+      .innerJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
+      .where('item_barcode.barcode = :barcode', { barcode: barcode })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
+      .andWhere('item.iactive = :active', { active: 'Y' })
+      .getRawOne();
+
+    const unit = await this.getProductUnit(product.unit_code);
+    // const [unit, group, brand] = await Promise.all([
+    //   this.getProductUnit(product.unit_code),
+    //   this.getProductGroup(product.group_code),
+    //   this.getProductBrand(product.brand_code),
+    // ]);
+    const response: any = {
+      parcode: product.parcode,
+      barcode: product.barcode,
+      product_name: product.product_name,
+      price: product.price,
+      cost: product.cost,
+      unit_code: product.unit_code,
+      // brand_code: product.brand_code,
+      // group_code: product.group_code,
+      // active: product.active,
+      // status: product.status,
+      unit: { unit_code: unit.untcode, unit_name: unit.untdesc },
+      // group: { group_code: group.igrcode, group_name: group.igrdesc, type_code: group.itycode },
+      // brand: { brand_code: brand.brncode, brand_name: brand.brndesc },
+    };
+
+    return response;
+  }
+
+  // const search = await this.itemBarcodeRepository
+  //     .createQueryBuilder('item_barcode')
+  //     .select('item_barcode.barcode')
+  //     .addSelect('item_barcode.parcode')
+  //     .addSelect('item', 'item')
+  //     .leftJoin('item_barcode.item', 'item', 'item_barcode.parcode = item.iprod')
+  //     .leftJoinAndSelect('item.unit', 'unit')
+  //     .leftJoinAndSelect('item.brand', 'brand')
+  //     .leftJoinAndSelect('item.group', 'group')
+  //     .where('item_barcode.barcode = :barcode', {
+  //       barcode: barcode,
+  //     })
+  //     .andWhere('item_barcode.baractive = :active', { active: 'Y' })
+  //     .andWhere('item.iactive = :active', { active: 'Y' })
+  //     .addOrderBy('item.idesc', 'ASC')
+  //     .getOne();
 }

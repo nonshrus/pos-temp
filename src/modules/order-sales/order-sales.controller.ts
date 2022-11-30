@@ -13,7 +13,8 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
-import { DateHelper } from 'src/helpers/date.helper';
+import { castStringBooleanToBoolean } from '../../helpers/cast-string-to-boolean.helper';
+import { DateHelper, isDateOverOneWeek } from '../../helpers/date.helper';
 import { CustomerCouponsService } from '../customers/customer-coupons.service';
 import { CreateTaxInvoiceV1Dto } from '../invoices/dto';
 import { InvoicesService } from '../invoices/invoices.service';
@@ -29,6 +30,7 @@ import {
 
 import { OrderSalesService } from './order-sales.service';
 import { OrdersItemsService } from './services/orders-items.service';
+import { OrdersService } from './services/orders.service';
 
 @Controller('sales/orders')
 export class OrderSalesController {
@@ -37,7 +39,8 @@ export class OrderSalesController {
     private readonly orderSaleService: OrderSalesService,
     private readonly invoicesService: InvoicesService,
     private readonly customerCouponsService: CustomerCouponsService,
-    private readonly ordersItemsService: OrdersItemsService
+    private readonly ordersItemsService: OrdersItemsService,
+    private readonly ordersService: OrdersService
   ) {}
 
   @Get('/')
@@ -156,10 +159,23 @@ export class OrderSalesController {
 
   @Get('/:order_no')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async getOrder(@Param('order_no') orderNo: string) {
+  async getOrder(@Param('order_no') orderNo: string, @Query() query: { for_return: string }) {
     const foundOrder = await this.orderSaleService.getOrder(orderNo);
     if (!foundOrder) {
       throw new HttpException(`Not found order ${orderNo}`, HttpStatus.NOT_FOUND);
+    }
+    const { sodate: createDate } = foundOrder;
+    const { for_return: forReturn } = query;
+    const canReturnItem = castStringBooleanToBoolean(forReturn) && isDateOverOneWeek(createDate);
+    if (!!canReturnItem) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.FORBIDDEN,
+          errorCode: 'over_date_return',
+          message: `Order: [${orderNo}] over date for return item`,
+        },
+        HttpStatus.FORBIDDEN
+      );
     }
 
     const customerCode = foundOrder.cstcode;
@@ -168,7 +184,7 @@ export class OrderSalesController {
       this.orderSaleService.getOrderAndItems(orderNo),
       this.customerCouponsService.getOrderCouponUsed(orderNo, customerCode),
     ]);
-    const coupon_member_used = orderCouponUsed;
+
     const response = {
       data: { ...order, coupon_member_used: orderCouponUsed },
     };
@@ -193,6 +209,19 @@ export class OrderSalesController {
   ) {
     const item = await this.ordersItemsService.addOrderItem(orderNo, createSaleOrderItemDto);
     // const item = await this.orderSaleService.createOrderItem(orderNo, createSaleOrderItemDto);
+    return {
+      message: 'Create item of sale order successfully',
+      data: item,
+    };
+  }
+
+  @Post('/:order_no/items/v1')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async createOrderItemV1(
+    @Body() createSaleOrderItemDto: CreateSaleOrderItemDto,
+    @Param('order_no') orderNo: string
+  ) {
+    const item = await this.ordersItemsService.addOrderItem(orderNo, createSaleOrderItemDto);
     return {
       message: 'Create item of sale order successfully',
       data: item,
@@ -241,7 +270,7 @@ export class OrderSalesController {
     @Param('order_no') orderNo: string,
     @Body() paymentOrderDto: PaymentOrderDto
   ) {
-    const order = await this.orderSaleService.paymentOrder(orderNo, paymentOrderDto);
+    const order = await this.ordersService.paymentOrder(orderNo, paymentOrderDto);
 
     return {
       message: 'Pre payment order completed',
@@ -249,14 +278,13 @@ export class OrderSalesController {
     };
   }
 
-  // TODO: not use paymentOrder should be completedOrder
   @Post('/:order_no/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
-  async paymentOrder(@Param('order_no') orderNo: string) {
-    const order = await this.orderSaleService.completedOrder(orderNo);
+  async paymentOrder(@Param('order_no') orderNo: string, @Body() paymentOrderDto: PaymentOrderDto) {
+    const order = await this.ordersService.paymentOrder(orderNo, paymentOrderDto);
 
     return {
-      message: 'Complete order completed',
+      message: 'Payment order completed',
       data: order,
     };
   }
@@ -264,7 +292,7 @@ export class OrderSalesController {
   @Post('/:order_no/completed')
   @UsePipes(new ValidationPipe({ transform: true }))
   async completedOrder(@Param('order_no') orderNo: string) {
-    const order = await this.orderSaleService.completedOrder(orderNo);
+    const order = await this.ordersService.completedOrder(orderNo);
 
     return {
       message: 'Complete order completed',
@@ -369,7 +397,8 @@ export class OrderSalesController {
     }
 
     // Update item
-    const item = await this.orderSaleService.updateOrderItem(orderNo, seqNo, updateBody);
+    const item = await this.ordersItemsService.updateOrderItem(orderNo, seqNo, updateBody);
+    // const item = await this.orderSaleService.updateOrderItem(orderNo, seqNo, updateBody);
 
     return {
       message: 'Update successfully',

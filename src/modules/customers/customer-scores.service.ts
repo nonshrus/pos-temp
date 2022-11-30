@@ -66,7 +66,7 @@ export class CustomerScoresService {
 
     const updateScoreParam: Partial<BlHeaderEntity> = {
       score_use: scoreUse,
-      sodisc_score: _scoreDiscount >= 0 ? NumberHelper.numberFormat2digit(_scoreDiscount) : '0.00',
+      sodisc_score: _scoreDiscount > 0 ? NumberHelper.numberFormat2digit(_scoreDiscount) : '0.00',
     };
 
     await queryBuilder.update(
