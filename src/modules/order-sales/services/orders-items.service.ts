@@ -527,7 +527,7 @@ export class OrdersItemsService {
     // "D"= สินค้าลดราคา
     if (lineType === 'D') {
       this.logger.log(`Product Discount ${barcode}`);
-      const _price = await this.promotionsItemStepDiscountService.getPricePromotionTypeD(
+      const _discount = await this.promotionsItemStepDiscountService.getDiscountFromPromotionTypeD(
         barcode,
         price,
         warehouseCode,
@@ -535,7 +535,8 @@ export class OrdersItemsService {
         queryRunner
       );
       _newOrderItem.solinetype = 'D';
-      _newOrderItem.sopricunit = NumberHelper.numberFormat2digit(_price);
+      // _newOrderItem.sopricunit = NumberHelper.numberFormat2digit(_price);
+      _newOrderItem.sopricdisc = NumberHelper.numberFormat2digit(_discount) || '0.00';
     }
 
     if (lineType === 'E') {
