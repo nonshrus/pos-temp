@@ -6,22 +6,20 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { NumberHelper } from 'src/helpers/number.helper';
-import { BlDetailEntity } from '../../../modules/bills/entities/bl-detail.entity';
-import { BlHeaderEntity } from '../../../modules/bills/entities/bl-header.entity';
-import { ItemBarcodeEntity } from '../../../modules/items/entities/item-barcode.entity';
-import { ItemEntity } from '../../../modules/items/entities/item.entity';
-import { ProductsService } from '../../../modules/products/products.service';
-import { PromotionsItemFreeService } from '../../../modules/promotions/services/promotions-item-free.service';
-import { PromotionsItemMemberService } from '../../../modules/promotions/services/promotions-item.member.service';
+import { NumberHelper } from '../../../helpers/number.helper';
+import { BlDetailEntity } from '../../bills/entities/bl-detail.entity';
+import { BlHeaderEntity } from '../../bills/entities/bl-header.entity';
+import { ProductsService } from '../../products/products.service';
+import { PromotionsItemFreeService } from '../../promotions/services/promotions-item-free.service';
+import { PromotionsItemMemberService } from '../../promotions/services/promotions-item.member.service';
 import { Connection, In, QueryRunner } from 'typeorm';
 import { CreateSaleOrderItemDto, UpdateOrderItemDto } from '../dto';
 import { BlDetailHistoryEntity } from '../entities/bld-acc.entity';
 import { OrderSalesService } from '../order-sales.service';
 import { DateHelper } from '../../../helpers/date.helper';
-import { PromotionsItemStepDiscountService } from '../../../modules/promotions/services/promotions-item-step-discount.service';
-import { PromotionsItemExchangeService } from '../../../modules/promotions/services/promotions-item-exchange.service';
-import { PromotionsItemSetService } from '../../../modules/promotions/services/promotions-item-set.service';
+import { PromotionsItemStepDiscountService } from '../../promotions/services/promotions-item-step-discount.service';
+import { PromotionsItemExchangeService } from '../../promotions/services/promotions-item-exchange.service';
+import { PromotionsItemSetService } from '../../promotions/services/promotions-item-set.service';
 import { OrdersItemsFreeService } from './orders-items-free.service';
 import { OrderItemRepository } from '../repositories/order-item.repository';
 

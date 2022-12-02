@@ -43,7 +43,7 @@ import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryOption } from 'src/common/query-option';
 import { ConfigurationService } from '../configuration/configuration.service';
-import { isPhoneNumber } from 'src/helpers';
+import { isPhoneNumber } from '../../helpers';
 // import { CustomersBranchesService } from './services/customers-branches.service';
 
 @Injectable()
