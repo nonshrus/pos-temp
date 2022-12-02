@@ -1,5 +1,5 @@
 import { InjectRepository } from '@nestjs/typeorm';
-import { BlDetailEntity } from 'src/modules/bills/entities/bl-detail.entity';
+import { BlDetailEntity } from '../../bills/entities/bl-detail.entity';
 import { EntityRepository, QueryRunner, Repository } from 'typeorm';
 
 export class OrderItemRepository {

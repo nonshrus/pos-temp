@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ItemMember } from 'src/modules/item-members/entities/item-member.entity';
-import { ItemDiscountEntity } from 'src/modules/items/entities/item-discount.entity';
-import { ItemDiscountRepository } from 'src/modules/items/repositories/item-discount.repository';
+import { ItemDiscountEntity } from '../../items/entities/item-discount.entity';
+import { ItemDiscountRepository } from '../../items/repositories/item-discount.repository';
 import { Connection, QueryRunner } from 'typeorm';
 
 @Injectable()

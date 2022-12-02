@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ItemFreebiesEntityRepository } from 'src/modules/items/repositories/item-freebies.repository';
-import { ProductsService } from 'src/modules/products/products.service';
+import { ItemFreebiesEntityRepository } from '../../items/repositories/item-freebies.repository';
+import { ProductsService } from '../../products/products.service';
 import { FindManyOptions } from 'typeorm';
 
 @Injectable()

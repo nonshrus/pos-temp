@@ -9,22 +9,23 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DateHelper, NumberHelper } from '../../../helpers';
-import { BlHeaderEntity } from '../../../modules/bills/entities/bl-header.entity';
-import { CustomerCouponEntity, CustomerEntity } from '../../../modules/customers/entities';
+import { BlHeaderEntity } from '../../bills/entities/bl-header.entity';
+import { CustomerCouponEntity, CustomerEntity } from '../../customers/entities';
 import { Connection, Not, QueryRunner } from 'typeorm';
 import { OrderRepository } from '../repositories/order.repository';
-import { BlDetailEntity } from '../../../modules/bills/entities/bl-detail.entity';
+import { BlDetailEntity } from '../../bills/entities/bl-detail.entity';
 import { VatService } from '../vat.service';
-import { CustomerCouponsService } from '../../../modules/customers/customer-coupons.service';
-import { CustomerScoresService } from '../../../modules/customers/customer-scores.service';
-import { CustomersService } from 'src/modules/customers/customers.service';
+import { CustomerCouponsService } from '../../customers/customer-coupons.service';
+import { CustomerScoresService } from '../../customers/customer-scores.service';
+import { CustomersService } from '../../customers/customers.service';
 import { OrderSalesHistoryService } from '../order-sales-history.service';
-import { ItemEntity } from 'src/modules/items/entities/item.entity';
-import { ItemBarcodeEntity } from 'src/modules/items/entities/item-barcode.entity';
-import { PaymentOrderDto } from 'src/modules/payments/dto';
-import { PaymentsService } from 'src/modules/payments/payments.service';
+import { ItemEntity } from '../../items/entities/item.entity';
+import { ItemBarcodeEntity } from '../../items/entities/item-barcode.entity';
+import { PaymentOrderDto } from '../../payments/dto';
+import { PaymentsService } from '../../payments/payments.service';
 import { SaleCheckingService } from '../sale-checking.service';
-
+import { PromptpayService } from './promptpay.service';
+import { OrderNotCorrectException } from '../exceptions/order-not-correct.exeption';
 @Injectable()
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
@@ -38,7 +39,8 @@ export class OrdersService {
     private readonly customersService: CustomersService,
     private readonly orderSalesHistoryService: OrderSalesHistoryService,
     private readonly paymentsService: PaymentsService,
-    private readonly saleCheckingService: SaleCheckingService
+    private readonly saleCheckingService: SaleCheckingService,
+    private readonly promptpayService: PromptpayService
   ) {}
 
   // Command the order
@@ -347,6 +349,16 @@ export class OrdersService {
       coupon_no: coupon.coupon_no,
     };
     return couponMemberResponse;
+  }
+
+  async getPromptpay(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const order = await queryBuilder.findOne(BlHeaderEntity, { where: { sono: orderNo } });
+    if (!order) throw new OrderNotCorrectException(orderNo);
+    const promptpayAccountId = '0845556001726';
+    const amount = parseFloat(order.sonetamt);
+    const result = this.promptpayService.generateQrCode(promptpayAccountId, amount);
+    return result;
   }
 
   async isOrderCompleted(order: BlHeaderEntity) {
