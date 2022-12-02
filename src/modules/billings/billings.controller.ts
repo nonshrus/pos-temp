@@ -4,7 +4,7 @@ import { CustomerCouponsService } from '../customers/customer-coupons.service';
 import { OrderSalesService } from '../order-sales/order-sales.service';
 import { BillingsService } from './billings.service';
 
-@Controller('billing')
+@Controller('billings')
 export class BillingController {
   constructor(private billingsService: BillingsService) {}
   @Get('/history/:customer')
