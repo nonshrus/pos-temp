@@ -13,7 +13,9 @@ export class PaymentsController {
 
     return {
       success: true,
-      qrcode_string: promptpay,
+      data: {
+        qrcode_string: promptpay,
+      },
     };
   }
 }
