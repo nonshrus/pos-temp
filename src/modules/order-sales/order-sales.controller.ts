@@ -132,19 +132,19 @@ export class OrderSalesController {
     };
   }
 
-  /**
-   *
-   * @param orderNo
-   */
-  @Get('/:order_no/promptpay')
-  @UsePipes(new ValidationPipe({ transform: true }))
-  async getPromptpay(@Param('order_no') orderNo: string) {
-    const qrcode = await this.ordersService.getPromptpay(orderNo);
+  // /**
+  //  *
+  //  * @param orderNo
+  //  */
+  // @Get('/:order_no/promptpay')
+  // @UsePipes(new ValidationPipe({ transform: true }))
+  // async getPromptpay(@Param('order_no') orderNo: string) {
+  //   const qrcode = await this.ordersService.getPromptpay(orderNo);
 
-    return {
-      qrcode_string: qrcode,
-    };
-  }
+  //   return {
+  //     qrcode_string: qrcode,
+  //   };
+  // }
 
   // GET /sales/orders/:order_no/coupon/:status   -> :order_no เลขรายการ -> :status [used|issued]  (ใช้แล้ว|สร้างแล้ว)
   @Get('/:order_no/coupon/:status')
