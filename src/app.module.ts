@@ -48,6 +48,12 @@ const transport = {
           context: 'HTTP',
         }),
         transport: !process.env.NODE_ENV && transport,
+        serializers: {
+          req(req) {
+            req.body = req.raw.body;
+            return req;
+          },
+        },
       },
     }),
     ConfigModule.forRoot({
