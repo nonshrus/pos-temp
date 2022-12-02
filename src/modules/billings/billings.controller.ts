@@ -17,6 +17,8 @@ export class BillingController {
       date,
       sevenDateBefore
     );
-    return billHistory;
+    return {
+      data: billHistory,
+    };
   }
 }
