@@ -64,8 +64,45 @@ export class PromotionsItemStepDiscountService {
       return priceNumber;
     }
 
+    // TODO: discount = math.abs(priceUnit3 - discount.idprice)
+    // TODO: price = priceUnit3
+
     newPrice = newPriceDiscount.idprice;
     const priceNumber = parseFloat(newPrice.toString());
+    this.logger.log(`Promotion Discount for ${barcode} sale qty ${saleQty} price ${priceNumber}`);
+    return priceNumber;
+  }
+
+  async getDiscountFromPromotionTypeD(
+    barcode: string,
+    price: number,
+    warehouseCode: string,
+    saleQty: number,
+    queryRunner?: QueryRunner
+  ) {
+    this.logger.log(`Check ${barcode} for item Discount `);
+    const itemDiscount = await this.getItemDiscounts(barcode, warehouseCode, null, queryRunner);
+
+    let newDiscount = 0.0;
+    if (!itemDiscount || itemDiscount.length < 1) {
+      return newDiscount;
+    }
+
+    const maxDiscount = Math.abs(price - itemDiscount[itemDiscount.length - 1].idprice);
+
+    const newPriceDiscount = itemDiscount.find(
+      (discount) => saleQty >= discount.idfqty && saleQty <= discount.idtqty
+    );
+
+    if (!newPriceDiscount) {
+      newDiscount = maxDiscount;
+      const priceNumber = parseFloat(newDiscount.toString());
+      this.logger.log(`Promotion Discount for ${barcode} sale qty ${saleQty} price ${priceNumber}`);
+      return priceNumber;
+    }
+
+    newDiscount = Math.abs(price - newPriceDiscount.idprice);
+    const priceNumber = parseFloat(newDiscount.toString());
     this.logger.log(`Promotion Discount for ${barcode} sale qty ${saleQty} price ${priceNumber}`);
     return priceNumber;
   }
