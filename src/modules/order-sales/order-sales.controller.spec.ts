@@ -3,7 +3,7 @@ import typeorm, { Connection } from 'typeorm';
 import { OrderRepository } from './repositories/order.repository';
 import { VatService } from './vat.service';
 import { OrdersService } from './services/orders.service';
-import { PromptpayService } from './services/promptpay.service';
+import { PromptpayService } from '../payments/services/promptpay.service';
 import { CustomerCouponsService } from '../customers/customer-coupons.service';
 import { CustomerScoresService } from '../customers/customer-scores.service';
 import { CustomersService } from '../customers/customers.service';
@@ -107,27 +107,27 @@ describe('PromptpayService', () => {
     // orderRepository = moduleRef.get<BlHeaderEntity>(getRepositoryToken(BlHeaderEntity));
   });
 
-  describe('getPromptpay', () => {
-    it('should return qrcode string', async () => {
-      const mockGetPromptpayResult =
-        '00020101021229370016A000000677010111011300668123456785802TH530376454044.2263045D49';
-      const mockResult = { qrcode_string: mockGetPromptpayResult };
-      jest.spyOn(ordersService, 'getPromptpay').mockResolvedValue(mockGetPromptpayResult);
+  // describe('getPromptpay', () => {
+  //   it('should return qrcode string', async () => {
+  //     const mockGetPromptpayResult =
+  //       '00020101021229370016A000000677010111011300668123456785802TH530376454044.2263045D49';
+  //     const mockResult = { qrcode_string: mockGetPromptpayResult };
+  //     jest.spyOn(ordersService, 'getPromptpay').mockResolvedValue(mockGetPromptpayResult);
 
-      const qrcode = await orderSalesController.getPromptpay('BL111');
-      console.log(qrcode);
-      expect(qrcode).toEqual(mockResult);
-    });
+  //     const qrcode = await orderSalesController.getPromptpay('BL111');
+  //     console.log(qrcode);
+  //     expect(qrcode).toEqual(mockResult);
+  //   });
 
-    it('should return throw', async () => {
-      const result =
-        '00020101021229370016A000000677010111011300668123456785802TH530376454044.2263045D49';
+  //   it('should return throw', async () => {
+  //     const result =
+  //       '00020101021229370016A000000677010111011300668123456785802TH530376454044.2263045D49';
 
-      // jest.spyOn(promptpayService, 'generateQrCode').mockImplementation(() => result);
+  //     // jest.spyOn(promptpayService, 'generateQrCode').mockImplementation(() => result);
 
-      await expect(orderSalesController.getPromptpay('BL111')).rejects.toThrow(
-        OrderNotCorrectException
-      );
-    });
-  });
+  //     await expect(orderSalesController.getPromptpay('BL111')).rejects.toThrow(
+  //       OrderNotCorrectException
+  //     );
+  //   });
+  // });
 });

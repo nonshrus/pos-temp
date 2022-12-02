@@ -3,7 +3,7 @@ import typeorm, { Connection } from 'typeorm';
 import { OrderRepository } from '../repositories/order.repository';
 import { VatService } from '../vat.service';
 import { OrdersService } from './orders.service';
-import { PromptpayService } from './promptpay.service';
+import { PromptpayService } from '../../payments/services/promptpay.service';
 import { CustomerCouponsService } from '../../customers/customer-coupons.service';
 import { CustomerScoresService } from '../../customers/customer-scores.service';
 import { CustomersService } from '../../customers/customers.service';
@@ -14,7 +14,7 @@ import { getConnectionToken, getRepositoryToken } from '@nestjs/typeorm';
 import { BlHeaderEntity } from '../../bills/entities/bl-header.entity';
 import { OrderNotCorrectException } from '../exceptions/order-not-correct.exeption';
 
-describe('PromptpayService', () => {
+describe('OrdersService', () => {
   let promptpayService: PromptpayService;
   let ordersService: OrdersService;
   let myposConnection: Connection;

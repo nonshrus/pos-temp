@@ -24,7 +24,7 @@ import { ItemBarcodeEntity } from '../../items/entities/item-barcode.entity';
 import { PaymentOrderDto } from '../../payments/dto';
 import { PaymentsService } from '../../payments/payments.service';
 import { SaleCheckingService } from '../sale-checking.service';
-import { PromptpayService } from './promptpay.service';
+import { PromptpayService } from '../../payments/services/promptpay.service';
 import { OrderNotCorrectException } from '../exceptions/order-not-correct.exeption';
 @Injectable()
 export class OrdersService {
