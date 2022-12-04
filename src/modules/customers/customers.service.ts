@@ -41,7 +41,7 @@ import { CustomerCouponEntity, CustomerEntity, CustomerBranchEntity } from './en
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryOption } from 'src/common/query-option';
+import { QueryOption } from '../../common/query-option';
 import { ConfigurationService } from '../configuration/configuration.service';
 import { isPhoneNumber } from '../../helpers';
 // import { CustomersBranchesService } from './services/customers-branches.service';
