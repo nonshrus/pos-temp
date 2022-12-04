@@ -9,21 +9,22 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DateHelper, NumberHelper } from '../../../helpers';
-import { BlHeaderEntity } from '../../../modules/bills/entities/bl-header.entity';
-import { CustomerCouponEntity, CustomerEntity } from '../../../modules/customers/entities';
+import { BlHeaderEntity } from '../../bills/entities/bl-header.entity';
+import { CustomerCouponEntity, CustomerEntity } from '../../customers/entities';
 import { Connection, Not, QueryRunner } from 'typeorm';
 import { OrderRepository } from '../repositories/order.repository';
-import { BlDetailEntity } from '../../../modules/bills/entities/bl-detail.entity';
+import { BlDetailEntity } from '../../bills/entities/bl-detail.entity';
 import { VatService } from '../vat.service';
-import { CustomerCouponsService } from '../../../modules/customers/customer-coupons.service';
-import { CustomerScoresService } from '../../../modules/customers/customer-scores.service';
-import { CustomersService } from 'src/modules/customers/customers.service';
+import { CustomerCouponsService } from '../../customers/customer-coupons.service';
+import { CustomerScoresService } from '../../customers/customer-scores.service';
+import { CustomersService } from '../../customers/customers.service';
 import { OrderSalesHistoryService } from '../order-sales-history.service';
-import { ItemEntity } from 'src/modules/items/entities/item.entity';
-import { ItemBarcodeEntity } from 'src/modules/items/entities/item-barcode.entity';
-import { PaymentOrderDto } from 'src/modules/payments/dto';
-import { PaymentsService } from 'src/modules/payments/payments.service';
+import { ItemEntity } from '../../items/entities/item.entity';
+import { ItemBarcodeEntity } from '../../items/entities/item-barcode.entity';
+import { PaymentOrderDto } from '../../payments/dto';
+import { PaymentsService } from '../../payments/payments.service';
 import { SaleCheckingService } from '../sale-checking.service';
+import { OrderPaymentNotCorrectException } from '../exceptions/order-payment-not-correct.excaption';
 
 @Injectable()
 export class OrdersService {
@@ -365,7 +366,7 @@ export class OrdersService {
     }
   }
 
-  async isOrderPaymentCompleted(order: BlHeaderEntity) {
+  async isOrderPaymentCompleted(order: Partial<BlHeaderEntity>) {
     const {
       sono: orderNo,
       sonetamt: netAmount,
@@ -380,12 +381,11 @@ export class OrdersService {
       parseFloat(paymentWithCredit) +
       parseFloat(paymentWithTransfer) +
       parseFloat(discountWithScore);
-    const isPaymented = paymentValue >= parseFloat(netAmount);
+
+    const isPaymented = paymentValue.toFixed(2) >= parseFloat(netAmount).toFixed(2);
 
     if (!isPaymented) {
-      throw new ForbiddenException(
-        `Order ${orderNo} payment value ${paymentValue} < net value total ${netAmount}`
-      );
+      throw new OrderPaymentNotCorrectException(orderNo, paymentValue.toFixed(2), netAmount);
     }
   }
 
