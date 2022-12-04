@@ -26,6 +26,8 @@ import { PaymentsService } from '../../payments/payments.service';
 import { SaleCheckingService } from '../sale-checking.service';
 import { PromptpayService } from '../../payments/services/promptpay.service';
 import { OrderNotCorrectException } from '../exceptions/order-not-correct.exeption';
+import { OrderPaymentNotCorrectException } from '../exceptions/order-payment-not-correct.excaption';
+
 @Injectable()
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
@@ -377,7 +379,7 @@ export class OrdersService {
     }
   }
 
-  async isOrderPaymentCompleted(order: BlHeaderEntity) {
+  async isOrderPaymentCompleted(order: Partial<BlHeaderEntity>) {
     const {
       sono: orderNo,
       sonetamt: netAmount,
@@ -392,12 +394,11 @@ export class OrdersService {
       parseFloat(paymentWithCredit) +
       parseFloat(paymentWithTransfer) +
       parseFloat(discountWithScore);
-    const isPaymented = paymentValue >= parseFloat(netAmount);
+
+    const isPaymented = paymentValue.toFixed(2) >= parseFloat(netAmount).toFixed(2);
 
     if (!isPaymented) {
-      throw new ForbiddenException(
-        `Order ${orderNo} payment value ${paymentValue} < net value total ${netAmount}`
-      );
+      throw new OrderPaymentNotCorrectException(orderNo, paymentValue.toFixed(2), netAmount);
     }
   }
 
