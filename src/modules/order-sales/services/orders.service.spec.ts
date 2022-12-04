@@ -121,66 +121,66 @@ describe('OrdersService', () => {
 
       await expect(ordersService.getPromptpay('BL111')).rejects.toThrow(OrderNotCorrectException);
     });
+  });
 
-    describe('isOrderPaymentCompleted', () => {
-      it('should call success', async () => {
-        const stubOrder = {
-          sono: 'order1',
-          sonetamt: '100',
-          sonetamt_credit: '0',
-          sonetamt_transfer: '0',
-          sonetamt_cash: '100',
-          sodisc_score: '0',
-        };
+  describe('isOrderPaymentCompleted', () => {
+    it('should call success', async () => {
+      const stubOrder = {
+        sono: 'order1',
+        sonetamt: '100',
+        sonetamt_credit: '0',
+        sonetamt_transfer: '0',
+        sonetamt_cash: '100',
+        sodisc_score: '0',
+      };
 
-        const stubOrder2 = {
-          sono: 'order2',
-          sonetamt: '100.11',
-          sonetamt_credit: '50',
-          sonetamt_transfer: '0',
-          sonetamt_cash: '51',
-          sodisc_score: '0',
-        };
+      const stubOrder2 = {
+        sono: 'order2',
+        sonetamt: '100.11',
+        sonetamt_credit: '50',
+        sonetamt_transfer: '0',
+        sonetamt_cash: '51',
+        sodisc_score: '0',
+      };
 
-        const stubOrder3 = {
-          sono: 'order1',
-          sonetamt: '224.96',
-          sonetamt_credit: '142',
-          sonetamt_transfer: '0',
-          sonetamt_cash: '82.96',
-          sodisc_score: '0',
-        };
+      const stubOrder3 = {
+        sono: 'order1',
+        sonetamt: '224.96',
+        sonetamt_credit: '142',
+        sonetamt_transfer: '0',
+        sonetamt_cash: '82.96',
+        sodisc_score: '0',
+      };
 
-        expect(ordersService.isOrderPaymentCompleted(stubOrder)).toBeDefined();
-        expect(ordersService.isOrderPaymentCompleted(stubOrder2)).toBeDefined();
-        expect(ordersService.isOrderPaymentCompleted(stubOrder3)).toBeDefined();
-      });
+      expect(ordersService.isOrderPaymentCompleted(stubOrder)).toBeDefined();
+      expect(ordersService.isOrderPaymentCompleted(stubOrder2)).toBeDefined();
+      expect(ordersService.isOrderPaymentCompleted(stubOrder3)).toBeDefined();
+    });
 
-      it('should return throw', async () => {
-        const stubOrder = {
-          sono: 'order1',
-          sonetamt: '224.96',
-          sonetamt_credit: '142',
-          sonetamt_transfer: '0',
-          sonetamt_cash: '82.95',
-          sodisc_score: '0',
-        };
+    it('should return throw', async () => {
+      const stubOrder = {
+        sono: 'order1',
+        sonetamt: '224.96',
+        sonetamt_credit: '142',
+        sonetamt_transfer: '0',
+        sonetamt_cash: '82.95',
+        sodisc_score: '0',
+      };
 
-        const stubOrder2 = {
-          sono: 'order2',
-          sonetamt: '100.11',
-          sonetamt_credit: '50',
-          sonetamt_transfer: '0',
-          sonetamt_cash: '50',
-          sodisc_score: '0',
-        };
-        expect(ordersService.isOrderPaymentCompleted(stubOrder)).rejects.toThrow(
-          OrderPaymentNotCorrectException
-        );
-        expect(ordersService.isOrderPaymentCompleted(stubOrder2)).rejects.toThrow(
-          OrderPaymentNotCorrectException
-        );
-      });
+      const stubOrder2 = {
+        sono: 'order2',
+        sonetamt: '100.11',
+        sonetamt_credit: '50',
+        sonetamt_transfer: '0',
+        sonetamt_cash: '50',
+        sodisc_score: '0',
+      };
+      expect(ordersService.isOrderPaymentCompleted(stubOrder)).rejects.toThrow(
+        OrderPaymentNotCorrectException
+      );
+      expect(ordersService.isOrderPaymentCompleted(stubOrder2)).rejects.toThrow(
+        OrderPaymentNotCorrectException
+      );
     });
   });
 });
