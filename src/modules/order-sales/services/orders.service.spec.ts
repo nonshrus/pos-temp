@@ -144,7 +144,7 @@ describe('OrdersService', () => {
       };
 
       const stubOrder3 = {
-        sono: 'order1',
+        sono: 'order3',
         sonetamt: '224.96',
         sonetamt_credit: '142',
         sonetamt_transfer: '0',
@@ -152,9 +152,29 @@ describe('OrdersService', () => {
         sodisc_score: '0',
       };
 
+      const stubOrder4 = {
+        sono: 'order4',
+        sonetamt: '73',
+        sonetamt_credit: '0',
+        sonetamt_transfer: '0',
+        sonetamt_cash: '103',
+        sodisc_score: '0',
+      };
+
+      const stubOrder5 = {
+        sono: 'order5',
+        sonetamt: '73',
+        sonetamt_credit: '0',
+        sonetamt_transfer: '0',
+        sonetamt_cash: '73',
+        sodisc_score: '60',
+      };
+
       expect(ordersService.isOrderPaymentCompleted(stubOrder)).toBeDefined();
       expect(ordersService.isOrderPaymentCompleted(stubOrder2)).toBeDefined();
       expect(ordersService.isOrderPaymentCompleted(stubOrder3)).toBeDefined();
+      expect(ordersService.isOrderPaymentCompleted(stubOrder4)).toBeDefined();
+      expect(ordersService.isOrderPaymentCompleted(stubOrder5)).toBeDefined();
     });
 
     it('should return throw', async () => {
@@ -175,12 +195,25 @@ describe('OrdersService', () => {
         sonetamt_cash: '50',
         sodisc_score: '0',
       };
+
+      // const stubOrder3 = {
+      //   sono: 'order3',
+      //   sonetamt: '224.96',
+      //   sonetamt_credit: '142',
+      //   sonetamt_transfer: '0',
+      //   sonetamt_cash: '82.96',
+      //   sodisc_score: '60',
+      // };
+
       expect(ordersService.isOrderPaymentCompleted(stubOrder)).rejects.toThrow(
         OrderPaymentNotCorrectException
       );
       expect(ordersService.isOrderPaymentCompleted(stubOrder2)).rejects.toThrow(
         OrderPaymentNotCorrectException
       );
+      // expect(ordersService.isOrderPaymentCompleted(stubOrder3)).rejects.toThrow(
+      //   OrderPaymentNotCorrectException
+      // );
     });
   });
 });

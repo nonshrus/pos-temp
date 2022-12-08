@@ -395,10 +395,22 @@ export class OrdersService {
       parseFloat(paymentWithTransfer) +
       parseFloat(discountWithScore);
 
-    const isPaymented = paymentValue.toFixed(2) >= parseFloat(netAmount).toFixed(2);
+    // console.log(paymentValue.toFixed(2), parseFloat(paymentValue.toFixed(2)));
+    // console.log(parseFloat(netAmount).toFixed(2), parseFloat(parseFloat(netAmount).toFixed(2)));
+    // console.log(parseFloat(netAmount), netAmount);
+    const paymentValueNumber = parseFloat(NumberHelper.numberFormat2digit(paymentValue));
+    const saleAmouneValueNumber = parseFloat(
+      NumberHelper.numberFormat2digit(parseFloat(netAmount))
+    );
+
+    const isPaymented = paymentValueNumber >= saleAmouneValueNumber;
 
     if (!isPaymented) {
-      throw new OrderPaymentNotCorrectException(orderNo, paymentValue.toFixed(2), netAmount);
+      throw new OrderPaymentNotCorrectException(
+        orderNo,
+        paymentValueNumber.toString(),
+        saleAmouneValueNumber.toString()
+      );
     }
   }
 
