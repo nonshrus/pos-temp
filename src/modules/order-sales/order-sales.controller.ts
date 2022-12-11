@@ -211,6 +211,7 @@ export class OrderSalesController {
     const item = await this.orderSaleService.createOrder(createSaleOrderDto);
     return {
       message: 'Create order successfully',
+      status: 'success',
       data: item,
     };
   }
@@ -225,6 +226,7 @@ export class OrderSalesController {
     // const item = await this.orderSaleService.createOrderItem(orderNo, createSaleOrderItemDto);
     return {
       message: 'Create item of sale order successfully',
+      status: 'success',
       data: item,
     };
   }
@@ -238,6 +240,7 @@ export class OrderSalesController {
     const item = await this.ordersItemsService.addOrderItem(orderNo, createSaleOrderItemDto);
     return {
       message: 'Create item of sale order successfully',
+      status: 'success',
       data: item,
     };
   }
@@ -263,6 +266,7 @@ export class OrderSalesController {
 
     return {
       message: 'Summary order completed',
+      status: 'success',
       data: order,
     };
   }
@@ -274,23 +278,24 @@ export class OrderSalesController {
 
     return {
       message: 'Summary order completed',
+      status: 'success',
       data: order,
     };
   }
 
-  @Post('/:order_no/pre_payments')
-  @UsePipes(new ValidationPipe({ transform: true }))
-  async prePaymentOrder(
-    @Param('order_no') orderNo: string,
-    @Body() paymentOrderDto: PaymentOrderDto
-  ) {
-    const order = await this.ordersService.paymentOrder(orderNo, paymentOrderDto);
+  // @Post('/:order_no/pre_payments')
+  // @UsePipes(new ValidationPipe({ transform: true }))
+  // async prePaymentOrder(
+  //   @Param('order_no') orderNo: string,
+  //   @Body() paymentOrderDto: PaymentOrderDto
+  // ) {
+  //   const order = await this.ordersService.paymentOrder(orderNo, paymentOrderDto);
 
-    return {
-      message: 'Pre payment order completed',
-      data: order,
-    };
-  }
+  //   return {
+  //     message: 'Pre payment order completed',
+  //     data: order,
+  //   };
+  // }
 
   @Post('/:order_no/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
@@ -299,6 +304,7 @@ export class OrderSalesController {
 
     return {
       message: 'Payment order completed',
+      status: 'success',
       data: order,
     };
   }
@@ -310,6 +316,7 @@ export class OrderSalesController {
 
     return {
       message: 'Complete order completed',
+      status: 'success',
       data: order,
     };
   }
@@ -322,6 +329,7 @@ export class OrderSalesController {
 
     return {
       message: 'create new return order successfully',
+      status: 'success',
       data: order,
     };
   }
@@ -341,6 +349,7 @@ export class OrderSalesController {
 
     return {
       message: 'Discount order completed',
+      status: 'success',
       data: order,
     };
   }
@@ -360,6 +369,7 @@ export class OrderSalesController {
 
     return {
       message: 'Tax invoice created successfully',
+      status: 'success',
       data: order,
     };
   }
@@ -375,6 +385,7 @@ export class OrderSalesController {
 
     return {
       message: 'Cancel order successfully',
+      status: 'success',
       data: order,
     };
   }
@@ -392,6 +403,7 @@ export class OrderSalesController {
 
     return {
       message: 'Update successfully',
+      status: 'success',
       data: order,
     };
   }
@@ -416,6 +428,7 @@ export class OrderSalesController {
 
     return {
       message: 'Update successfully',
+      status: 'success',
       data: item,
     };
   }

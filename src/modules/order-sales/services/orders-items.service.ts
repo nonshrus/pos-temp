@@ -181,7 +181,7 @@ export class OrdersItemsService {
       throw (
         ERROR_CODE[error?.code || error.status] ??
         new HttpException(
-          error?.message || `INTERNAL_SERVER_ERROR`,
+          error?.response || error?.message || `INTERNAL_SERVER_ERROR`,
           error?.status || HttpStatus.INTERNAL_SERVER_ERROR
         )
       );
@@ -541,17 +541,23 @@ export class OrdersItemsService {
 
     if (lineType === 'E') {
       this.logger.log(`Product Exchange ${barcode}`);
-      const exchange = await this.promotionsItemExchangeService.getAllItemExchanges(
+      // const exchange = await this.promotionsItemExchangeService.getAllItemExchanges(
+      //   warehouseCode,
+      //   barcode
+      // );
+      // if (!exchange || exchange.length === 0)
+      //   throw new NotFoundException(`Product [${barcode}] promotion exchange not found`);
+
+      // const _price = exchange[0].iepricunit;
+
+      const _discount = await this.promotionsItemExchangeService.getDiscountFromPromotionTypeE(
         warehouseCode,
-        barcode
+        barcode,
+        price
       );
-      if (!exchange || exchange.length === 0)
-        throw new NotFoundException(`Product [${barcode}] promotion exchange not found`);
-
-      const _price = exchange[0].iepricunit;
-
       _newOrderItem.solinetype = 'E';
-      _newOrderItem.sopricunit = NumberHelper.numberFormat2digit(_price) || '0.00';
+      _newOrderItem.sopricdisc = NumberHelper.numberFormat2digit(_discount) || '0.00';
+      // _newOrderItem.sopricunit = NumberHelper.numberFormat2digit(_price) || '0.00';
       // _newOrderItem.solineamt = NumberHelper.numberFormat2digit(this.sumItemAmount(_newOrderItem));
     }
 

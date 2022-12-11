@@ -95,8 +95,8 @@ export class OrdersService {
       this.logger.error(error);
       await queryRunner.rollbackTransaction();
       throw new HttpException(
-        error.message || 'Something wrong',
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR
+        error?.response || error?.message || 'Something wrong',
+        error?.status || HttpStatus.INTERNAL_SERVER_ERROR
       );
     } finally {
       await queryRunner.release();
