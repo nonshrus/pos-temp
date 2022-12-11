@@ -8,14 +8,15 @@ stages:
   - deploy_production
 
 variables:
-  IMAGE_TAG_DEVELOPMENT: $CI_REGISTRY_IMAGE:1.0.6
-  IMAGE_TAG_STAGING: $CI_REGISTRY_IMAGE:1.0.5
+  IMAGE_TAG_VERSION: $CI_REGISTRY_IMAGE:1.0.7
+  IMAGE_TAG_DEVELOPMENT: $CI_REGISTRY_IMAGE:development
+  IMAGE_TAG_STAGING: $CI_REGISTRY_IMAGE:staging
   IMAGE_TAG_RELEASE: $CI_REGISTRY_IMAGE:latest
   IMAGE_TAG_COMMIT_REF_NAME: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_NAME
   IMAGE_TAG_COMMIT_REF_SLUG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
   IMAGE_TAG_COMMIT_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
   IMAGE_TAG_COMMIT_SHA: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
-  SERVICE_NAME_DEV: service_pos_dev_api
+  SERVICE_NAME_DEV: service_dev_pos-svc
   SERVICE_NAME_STAG: service_stag_pos-svc
   SERVICE_NAME: service_pos_api
 
@@ -58,7 +59,7 @@ deploy_development:
     # the built image is tagged locally with the commit SHA, and then pushed to
     # the GitLab registry
     - docker pull $IMAGE_TAG_DEVELOPMENT || true
-    - docker service update --image $IMAGE_TAG_DEVELOPMENT $SERVICE_NAME_DEV --force
+    - docker service update --image $IMAGE_TAG_DEVELOPMENT --force $SERVICE_NAME_DEV
     - docker rm $(docker ps -a -f status=exited -q) || true
     - docker image prune -f
   environment:
@@ -143,7 +144,7 @@ deploy_staging:
     # the built image is tagged locally with the commit SHA, and then pushed to
     # the GitLab registry
     - docker pull $IMAGE_TAG_STAGING || true
-    - docker service update --image $IMAGE_TAG_STAGING $SERVICE_NAME_STAG --force
+    - docker service update --image $IMAGE_TAG_STAGING --force $SERVICE_NAME_STAG
     - docker rm $(docker ps -a -f status=exited -q) || true
     - docker image prune -f
   environment:
@@ -188,7 +189,7 @@ deploy_production:
     # the GitLab registry
     - docker pull $IMAGE_TAG_RELEASE || true
     # - docker service update --image $IMAGE_TAG_COMMIT_SHA $SERVICE_NAME
-    - docker service update --image $IMAGE_TAG_RELEASE $SERVICE_NAME --force
+    - docker service update --image $IMAGE_TAG_RELEASE --force $SERVICE_NAME
     - docker rm $(docker ps -a -f status=exited -q) || true
     - docker image prune -f
   environment:

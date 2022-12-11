@@ -1,0 +1,3 @@
+@hostname=http://localhost:10117
+###
+GET {{hostname}}/billings/history/0902232226?date=2021-02-02

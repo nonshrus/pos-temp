@@ -31,6 +31,7 @@ import { NotifyModule } from './modules/notify/notify.module';
 import { TrainingModule } from './modules/training/training.module';
 import { AdminModule } from './admin/admin.module';
 import { LoggerModule } from 'nestjs-pino';
+import { BillingsModule } from './modules/billings/billings.module';
 
 const transport = {
   target: 'pino-pretty',
@@ -47,6 +48,12 @@ const transport = {
           context: 'HTTP',
         }),
         transport: !process.env.NODE_ENV && transport,
+        serializers: {
+          req(req) {
+            req.body = req.raw.body;
+            return req;
+          },
+        },
       },
     }),
     ConfigModule.forRoot({
@@ -88,6 +95,7 @@ const transport = {
     TrainingModule,
     NotifyModule,
     AdminModule,
+    BillingsModule,
   ],
 })
 export class AppModule {

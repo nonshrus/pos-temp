@@ -7,7 +7,6 @@ import { CreateSaleOrderItemDto, UpdateOrderItemDto } from '../dto';
 import { ProductsService } from '../../../modules/products/products.service';
 import { NumberHelper } from '../../../helpers/number.helper';
 import { DateHelper } from '../../../helpers/date.helper';
-import { OrdersItemsHelper } from '../helpers/orders-items.helper';
 import { OrderItemRepository } from '../repositories/order-item.repository';
 
 @Injectable()
@@ -16,7 +15,6 @@ export class OrdersItemsFreeService {
 
   constructor(
     private readonly productsService: ProductsService,
-    private readonly ordersItemsHelper: OrdersItemsHelper,
     private readonly orderItemRepository: OrderItemRepository
   ) {}
 
@@ -74,11 +72,14 @@ export class OrdersItemsFreeService {
         const product = productsFromDB.find((p) => p.barcode === b);
         const itemFreesFromDb = itemFrees.find((p) => p.free_sku === b);
         if (!product) throw new NotFoundException(`Product ${b} not found`);
+        if (!itemFreesFromDb) throw new NotFoundException(`Item free ${b} not found`);
 
         const nextSeqNo = NumberHelper.numberFormatPrefix000(lastSeqNo + 1 + nextIndex);
         const barcode = product.barcode;
 
         const cost = product.iacst;
+        const price = product.ipunit3;
+        const discount = product.ipunit3;
 
         const freeQty = quota * +itemFreesFromDb.free_qty;
 
@@ -89,7 +90,8 @@ export class OrdersItemsFreeService {
           iprod: barcode,
           solinetype: 'Z',
           soserlno: nextSeqNo,
-          sopricunit: '0.00',
+          sopricunit: NumberHelper.numberFormat2digit(parseFloat(price)) || '0.00',
+          sopricdisc: NumberHelper.numberFormat2digit(parseFloat(discount)) || '0.00',
           socstunit: NumberHelper.numberFormat2digit(parseFloat(cost)) || '0.00',
           untcode: unitOfMeasure,
           soqty: NumberHelper.numberFormat2digit(freeQty) || '0.00',

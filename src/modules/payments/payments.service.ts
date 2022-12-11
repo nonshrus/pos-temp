@@ -3,12 +3,17 @@ import { NumberHelper } from '../../helpers/number.helper';
 import { Connection, QueryRunner } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { PaymentOrderDto } from './dto';
+import { GeneratePromptpayDto } from './dto/generate-promptpay.dto';
+import { PromptpayService } from './services/promptpay.service';
 
 @Injectable()
 export class PaymentsService {
   private logger = new Logger(PaymentsService.name);
 
-  constructor(private readonly myposConnection: Connection) {}
+  constructor(
+    private readonly myposConnection: Connection,
+    private readonly promptpayService: PromptpayService
+  ) {}
 
   async payment(orderNo: string, paymentOrderDto: PaymentOrderDto, queryRunner?: QueryRunner) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
@@ -102,5 +107,12 @@ export class PaymentsService {
           .getOne();
 
     return parseFloat(foundOrder?.sonetamt_transfer) > 0;
+  }
+
+  generatePromptpay(generatePromptpayDto: GeneratePromptpayDto) {
+    const { amount } = generatePromptpayDto;
+    const promptpayAccountId = '0845556001726';
+    const result = this.promptpayService.generateQrCode(promptpayAccountId, parseFloat(amount));
+    return result;
   }
 }

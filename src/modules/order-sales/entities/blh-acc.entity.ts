@@ -1,7 +1,7 @@
-import { CustomerBranchEntity } from 'src/modules/customers/entities/customer-branch.entity';
-import { CustomerEntity } from 'src/modules/customers/entities/customer.entity';
-import { UserXunEntity } from 'src/modules/users/entities/user-xun.entity';
-import { WarehouseEntity } from 'src/modules/warehouses/entities/warehouse.entity';
+import { CustomerBranchEntity } from '../../customers/entities/customer-branch.entity';
+import { CustomerEntity } from '../../customers/entities/customer.entity';
+import { UserXunEntity } from '../../users/entities/user-xun.entity';
+import { WarehouseEntity } from '../../warehouses/entities/warehouse.entity';
 import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryColumn } from 'typeorm';
 import { BlDetailHistoryEntity } from './bld-acc.entity';
 

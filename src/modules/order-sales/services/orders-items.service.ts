@@ -6,22 +6,20 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { NumberHelper } from 'src/helpers/number.helper';
-import { BlDetailEntity } from '../../../modules/bills/entities/bl-detail.entity';
-import { BlHeaderEntity } from '../../../modules/bills/entities/bl-header.entity';
-import { ItemBarcodeEntity } from '../../../modules/items/entities/item-barcode.entity';
-import { ItemEntity } from '../../../modules/items/entities/item.entity';
-import { ProductsService } from '../../../modules/products/products.service';
-import { PromotionsItemFreeService } from '../../../modules/promotions/services/promotions-item-free.service';
-import { PromotionsItemMemberService } from '../../../modules/promotions/services/promotions-item.member.service';
+import { NumberHelper } from '../../../helpers/number.helper';
+import { BlDetailEntity } from '../../bills/entities/bl-detail.entity';
+import { BlHeaderEntity } from '../../bills/entities/bl-header.entity';
+import { ProductsService } from '../../products/products.service';
+import { PromotionsItemFreeService } from '../../promotions/services/promotions-item-free.service';
+import { PromotionsItemMemberService } from '../../promotions/services/promotions-item.member.service';
 import { Connection, In, QueryRunner } from 'typeorm';
 import { CreateSaleOrderItemDto, UpdateOrderItemDto } from '../dto';
 import { BlDetailHistoryEntity } from '../entities/bld-acc.entity';
 import { OrderSalesService } from '../order-sales.service';
 import { DateHelper } from '../../../helpers/date.helper';
-import { PromotionsItemStepDiscountService } from '../../../modules/promotions/services/promotions-item-step-discount.service';
-import { PromotionsItemExchangeService } from '../../../modules/promotions/services/promotions-item-exchange.service';
-import { PromotionsItemSetService } from '../../../modules/promotions/services/promotions-item-set.service';
+import { PromotionsItemStepDiscountService } from '../../promotions/services/promotions-item-step-discount.service';
+import { PromotionsItemExchangeService } from '../../promotions/services/promotions-item-exchange.service';
+import { PromotionsItemSetService } from '../../promotions/services/promotions-item-set.service';
 import { OrdersItemsFreeService } from './orders-items-free.service';
 import { OrderItemRepository } from '../repositories/order-item.repository';
 
@@ -183,7 +181,7 @@ export class OrdersItemsService {
       throw (
         ERROR_CODE[error?.code || error.status] ??
         new HttpException(
-          error?.message || `INTERNAL_SERVER_ERROR`,
+          error?.response || error?.message || `INTERNAL_SERVER_ERROR`,
           error?.status || HttpStatus.INTERNAL_SERVER_ERROR
         )
       );
@@ -529,7 +527,7 @@ export class OrdersItemsService {
     // "D"= สินค้าลดราคา
     if (lineType === 'D') {
       this.logger.log(`Product Discount ${barcode}`);
-      const _price = await this.promotionsItemStepDiscountService.getPricePromotionTypeD(
+      const _discount = await this.promotionsItemStepDiscountService.getDiscountFromPromotionTypeD(
         barcode,
         price,
         warehouseCode,
@@ -537,22 +535,29 @@ export class OrdersItemsService {
         queryRunner
       );
       _newOrderItem.solinetype = 'D';
-      _newOrderItem.sopricunit = NumberHelper.numberFormat2digit(_price);
+      // _newOrderItem.sopricunit = NumberHelper.numberFormat2digit(_price);
+      _newOrderItem.sopricdisc = NumberHelper.numberFormat2digit(_discount) || '0.00';
     }
 
     if (lineType === 'E') {
       this.logger.log(`Product Exchange ${barcode}`);
-      const exchange = await this.promotionsItemExchangeService.getAllItemExchanges(
+      // const exchange = await this.promotionsItemExchangeService.getAllItemExchanges(
+      //   warehouseCode,
+      //   barcode
+      // );
+      // if (!exchange || exchange.length === 0)
+      //   throw new NotFoundException(`Product [${barcode}] promotion exchange not found`);
+
+      // const _price = exchange[0].iepricunit;
+
+      const _discount = await this.promotionsItemExchangeService.getDiscountFromPromotionTypeE(
         warehouseCode,
-        barcode
+        barcode,
+        price
       );
-      if (!exchange || exchange.length === 0)
-        throw new NotFoundException(`Product [${barcode}] promotion exchange not found`);
-
-      const _price = exchange[0].iepricunit;
-
       _newOrderItem.solinetype = 'E';
-      _newOrderItem.sopricunit = NumberHelper.numberFormat2digit(_price) || '0.00';
+      _newOrderItem.sopricdisc = NumberHelper.numberFormat2digit(_discount) || '0.00';
+      // _newOrderItem.sopricunit = NumberHelper.numberFormat2digit(_price) || '0.00';
       // _newOrderItem.solineamt = NumberHelper.numberFormat2digit(this.sumItemAmount(_newOrderItem));
     }
 
