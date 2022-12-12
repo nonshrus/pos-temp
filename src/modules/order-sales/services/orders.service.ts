@@ -27,6 +27,7 @@ import { SaleCheckingService } from '../sale-checking.service';
 import { PromptpayService } from '../../payments/services/promptpay.service';
 import { OrderNotCorrectException } from '../exceptions/order-not-correct.exeption';
 import { OrderPaymentNotCorrectException } from '../exceptions/order-payment-not-correct.excaption';
+import { OrderAmountLessThenOneException } from '../exceptions/order-amount-less-then-one';
 
 @Injectable()
 export class OrdersService {
@@ -105,7 +106,7 @@ export class OrdersService {
   }
 
   async completedOrder(orderNo: string) {
-    this.logger.log('--> start process <-- Completed order ' + orderNo);
+    this.logger.log(`Order: ${orderNo} --> start process <-- Completed order `);
 
     const queryRunner = this.myposConnection.createQueryRunner();
 
@@ -119,6 +120,7 @@ export class OrdersService {
       // ValidationPipe should
       await this.isOrderExist(orderNo, foundOrder);
       await this.isOrderCompleted(foundOrder);
+      await this.isOrderAmountLessThenOne(foundOrder);
       await this.isOrderPaymentCompleted(foundOrder);
 
       // Application should
@@ -185,7 +187,7 @@ export class OrdersService {
       );
     } finally {
       await queryRunner.release();
-      this.logger.log('--> end process <-- Completed order ' + orderNo);
+      this.logger.log(`Order: ${orderNo} --> end process <-- Completed order `);
     }
   }
 
@@ -408,6 +410,13 @@ export class OrdersService {
         paymentValueNumber.toString(),
         saleAmouneValueNumber.toString()
       );
+    }
+  }
+
+  async isOrderAmountLessThenOne(order: BlHeaderEntity) {
+    const { sono: orderNo, sonetamt: netAmount } = order;
+    if (parseFloat(netAmount) < 1) {
+      throw new OrderAmountLessThenOneException(orderNo);
     }
   }
 
