@@ -46,7 +46,7 @@ describe('PaymentsController', () => {
         amount: '98.23',
       };
 
-      const mockResponse = { success: true, qrcode_string: result };
+      const mockResponse = { success: true, data: { qrcode_string: result } };
       const qrcode = paymentscontroller.generatePromptpay(generatePromptpayDto);
       console.log(qrcode);
       expect(qrcode).toMatchObject(mockResponse);

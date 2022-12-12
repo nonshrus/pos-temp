@@ -180,8 +180,8 @@ export class OrdersService {
       await queryRunner.rollbackTransaction();
 
       throw new HttpException(
-        error.message || 'Something wrong',
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR
+        error?.response || error?.message || 'Something wrong',
+        error?.status || HttpStatus.INTERNAL_SERVER_ERROR
       );
     } finally {
       await queryRunner.release();
@@ -395,9 +395,6 @@ export class OrdersService {
       parseFloat(paymentWithTransfer) +
       parseFloat(discountWithScore);
 
-    // console.log(paymentValue.toFixed(2), parseFloat(paymentValue.toFixed(2)));
-    // console.log(parseFloat(netAmount).toFixed(2), parseFloat(parseFloat(netAmount).toFixed(2)));
-    // console.log(parseFloat(netAmount), netAmount);
     const paymentValueNumber = parseFloat(NumberHelper.numberFormat2digit(paymentValue));
     const saleAmouneValueNumber = parseFloat(
       NumberHelper.numberFormat2digit(parseFloat(netAmount))

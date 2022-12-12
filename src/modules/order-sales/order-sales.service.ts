@@ -1341,7 +1341,7 @@ export class OrderSalesService {
   }
 
   async summaryOrderV2(orderNo: string) {
-    this.logger.log('--> start process <-- Summary order' + orderNo);
+    this.logger.log(`Order: ${orderNo} --> start process <-- Summary order`);
     const queryRunner = this.myposConnection.createQueryRunner();
 
     try {
@@ -1358,7 +1358,7 @@ export class OrderSalesService {
       ]);
 
       if (!foundOrder || !foundOrderItems || foundOrderItems.length < 1) {
-        throw new HttpException(`Order is wrong ${orderNo}`, HttpStatus.FORBIDDEN);
+        throw new HttpException(`Order: ${orderNo} not correct`, HttpStatus.BAD_REQUEST);
       }
 
       const customerCode = foundOrder.cstcode;
@@ -1442,7 +1442,7 @@ export class OrderSalesService {
       throw new InternalServerErrorException('Something wrong');
     } finally {
       await queryRunner.release();
-      this.logger.log('--> end process <-- Summary order ' + orderNo);
+      this.logger.log(`Order: ${orderNo} --> end process <-- Summary order`);
     }
   }
 

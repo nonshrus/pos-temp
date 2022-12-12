@@ -185,4 +185,14 @@ export class DateHelper {
     const d = dayjs(date).utc().tz(tz).add(day, 'day').format('YYYY-MM-DD');
     return d;
   }
+
+  static setDateOfMonth(dateOfMonth: number, tz = 'Asia/Bangkok') {
+    const d = dayjs().tz(tz).date(dateOfMonth).format('YYYY-MM-DD');
+    return d;
+  }
+
+  static todayLocal(tz = 'Asia/Bangkok') {
+    const today = dayjs(dayjs().tz(tz).format('YYYY-MM-DD')).format('YYYY-MM-DD');
+    return today;
+  }
 }
