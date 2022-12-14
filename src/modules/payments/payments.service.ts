@@ -21,17 +21,28 @@ export class PaymentsService {
       BlHeaderEntity,
       { sono: orderNo },
       {
-        select: ['sonetamt', 'sonetamt_credit', 'sonetamt_transfer', 'socashrec', 'socashret'],
+        select: [
+          'cstcode',
+          'soamount',
+          'sodisc_bill',
+          'sodisc_score',
+          'sodisc',
+          'sonetamt',
+          'sonetamt_credit',
+          'sonetamt_transfer',
+          'socashrec',
+          'socashret',
+        ],
       }
     );
 
-    const {
+    let {
       amount_credit,
       amount_transfer,
       cash_received,
       score_discount: fromExchangeScoreToBath,
     } = paymentOrderDto;
-    const { sonetamt, socashret, socashrec } = foundOrder;
+    const { sonetamt, socashret, socashrec, cstcode } = foundOrder;
 
     const payWithCredit = amount_credit || '0.00';
     const payWithTransfer = amount_transfer || '0.00';
@@ -40,12 +51,15 @@ export class PaymentsService {
     const ispayWithCashReceived = parseFloat(payWithCashReceived) > 0;
     const isTransfer = parseFloat(payWithTransfer) > 0;
     const isCashCredit = parseFloat(payWithCredit) > 0;
-
+    // compare with table customer
+    const isCustomerMember = cstcode !== '0000';
     // FIXME: not use
     // if (parseFloat(payWithTransfer) >= parseFloat(sonetamt) && ispayWithCashReceived) {
     //   throw new ForbiddenException(`Order ${orderNo} cash can't received `);
     // }
-
+    if (!isCustomerMember) {
+      fromExchangeScoreToBath = '0.00';
+    }
     const amountTotal =
       parseFloat(payWithCredit) +
       parseFloat(payWithTransfer) +
@@ -60,18 +74,19 @@ export class PaymentsService {
       );
     }
 
-    const amountCash =
-      (ispayWithCashReceived &&
-        parseFloat(sonetamt) - parseFloat(payWithCredit) - parseFloat(payWithTransfer)) ||
-      0.0;
+    let amountCash = 0.0;
 
+    if (ispayWithCashReceived) {
+      amountCash =
+        parseFloat(sonetamt) - parseFloat(payWithCredit) - parseFloat(payWithTransfer) || 0.0;
+    }
     this.logger.log(
       `Payment Amount Credit ${payWithCredit} Transfer ${payWithTransfer} Cash ${amountCash} Score Bath ${fromExchangeScoreToBath}`
     );
 
     // cash received must more then or equal order net amount [sonetamt - payWithTransfer - payWithCredit]
     const amountCashFromOrderFloor = Math.floor(amountCash);
-    const canPaymentpayWithCashReceived: boolean =
+    const canPaymentpayWithCashReceived =
       parseFloat(payWithCashReceived) >= amountCashFromOrderFloor;
     if (!canPaymentpayWithCashReceived) {
       throw new ForbiddenException(
