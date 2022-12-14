@@ -51,7 +51,7 @@ export class PaymentsService {
       parseFloat(payWithTransfer) +
       parseFloat(payWithCashReceived) +
       parseFloat(fromExchangeScoreToBath);
-    const canPayment = amountTotal >= parseFloat(sonetamt);
+    const canPayment = amountTotal >= Math.floor(parseFloat(sonetamt));
 
     if (!canPayment) {
       throw new ForbiddenException(
