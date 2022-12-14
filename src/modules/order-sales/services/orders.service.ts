@@ -402,7 +402,8 @@ export class OrdersService {
       NumberHelper.numberFormat2digit(parseFloat(netAmount))
     );
 
-    const isPaymented = paymentValueNumber >= saleAmouneValueNumber;
+    // real amount 466.60 but can next with math floor to 466.00
+    const isPaymented = paymentValueNumber >= Math.floor(saleAmouneValueNumber);
 
     if (!isPaymented) {
       throw new OrderPaymentNotCorrectException(
