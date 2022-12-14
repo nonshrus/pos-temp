@@ -51,7 +51,8 @@ export class PaymentsService {
       parseFloat(payWithTransfer) +
       parseFloat(payWithCashReceived) +
       parseFloat(fromExchangeScoreToBath);
-    const canPayment = amountTotal >= Math.floor(parseFloat(sonetamt));
+    const amountFromOrderFloor = Math.floor(parseFloat(sonetamt));
+    const canPayment = amountTotal >= amountFromOrderFloor;
 
     if (!canPayment) {
       throw new ForbiddenException(
@@ -69,7 +70,9 @@ export class PaymentsService {
     );
 
     // cash received must more then or equal order net amount [sonetamt - payWithTransfer - payWithCredit]
-    const canPaymentpayWithCashReceived: boolean = parseFloat(payWithCashReceived) >= amountCash;
+    const amountCashFromOrderFloor = Math.floor(amountCash);
+    const canPaymentpayWithCashReceived: boolean =
+      parseFloat(payWithCashReceived) >= amountCashFromOrderFloor;
     if (!canPaymentpayWithCashReceived) {
       throw new ForbiddenException(
         `Order ${orderNo} cash received ${payWithCashReceived} < only cash total ${amountCash}`
