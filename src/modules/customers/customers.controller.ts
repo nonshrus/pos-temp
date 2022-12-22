@@ -258,61 +258,12 @@ export class CustomersController {
   @UsePipes(new ValidationPipe({ transform: true }))
   async createCustomer(@Body() createCustomerDto: CreateCustomerDto) {
     this.logger.log(`---> New customer Starting <--- : ${JSON.stringify(createCustomerDto)}`);
-    // const isCustomerNumber = this.customersService.isCustomerNumber(customerCode);
-    // const isPhoneNumber = this.customersService.isPhoneNumber(customerCode);
 
-    if (
-      createCustomerDto?.cstcode &&
-      createCustomerDto?.cstcode.length > 0 &&
-      !isPhoneNumber(createCustomerDto.cstcode)
-    ) {
-      throw new HttpException(
-        {
-          statusCode: HttpStatus.BAD_REQUEST,
-          errorCode: 'invalid_customer',
-          message: `Member reference ${createCustomerDto.cstcode} is not phone`,
-        },
-        HttpStatus.BAD_REQUEST
-      );
-    }
-
-    if (
-      createCustomerDto?.ref_mem_code &&
-      createCustomerDto?.ref_mem_code.length > 0 &&
-      !isPhoneNumber(createCustomerDto.ref_mem_code)
-    ) {
-      throw new HttpException(
-        {
-          statusCode: HttpStatus.BAD_REQUEST,
-          errorCode: 'invalid_ref_member',
-          message: `Member reference ${createCustomerDto?.ref_mem_code} is not phone`,
-        },
-        HttpStatus.BAD_REQUEST
-      );
-    }
-
-    // return createCustomerDto;
-    // const dateDCFormat = DateHelper.getDateDC();
-    // const createCustomerBranchDto: CreateCustomerBranchDto = {
-    //   cstcode: createCustomerDto.cstcode,
-    //   cstbcode: '00000',
-    //   cstbname: 'สำนักงานใหญ่',
-    //   cstbadd_no: createCustomerDto.cstadd_no || '-',
-    //   cstbadd_alley: createCustomerDto.cstadd_alley || '-',
-    //   cstbadd_street: createCustomerDto.cstadd_street || '-',
-    //   cstbadd_moo: createCustomerDto.cstadd_moo || '-',
-    //   tmbn_code: createCustomerDto.tmbn_code || '00',
-    //   ampr_code: createCustomerDto.ampr_code || '00',
-    //   prvn_code: createCustomerDto.prvn_code || '00',
-    //   cstbtel: createCustomerDto.csttel || '001',
-    //   cstbupdate: dateDCFormat,
-    // };
+    this.customersService.validateCustomerCode(createCustomerDto?.cstcode);
+    this.customersService.validateCustomerReference(createCustomerDto?.cstcode);
 
     try {
       const newCustomer = await this.customersService.createCustomer(createCustomerDto);
-      // await this.customersService.createCustomerBranch(createCustomerBranchDto);
-
-      // const customer = await this.customersService.getOneCustomerMore(newCustomer.cstcode);
 
       return {
         message: 'create customer success',
