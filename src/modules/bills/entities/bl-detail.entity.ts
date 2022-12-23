@@ -56,6 +56,17 @@ export class BlDetailEntity {
   @Column({ default: 'N' })
   bld_link?: string; //		char(1)		null default 'N',			-- Status Link To Odoo
 
+  /**
+   *  New field add when 2022-12-23
+  `sopricamt` decimal(10,2) DEFAULT '0.00',
+  `sodiscamt` decimal(10,2) DEFAULT '0.00',
+   */
+
+  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0.0 })
+  sopricamt?: string; //		numeric(10,2)	null default 0.00,		-- มูลค่าขาย
+  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0.0 })
+  sodiscamt?: string; //		numeric(10,2)	null default 0.00,		-- มูลค่าส่วนลดการค้า
+
   @ManyToOne((type) => BlHeaderEntity)
   @JoinColumn({ name: 'sono', referencedColumnName: 'sono' })
   header?: BlHeaderEntity;
