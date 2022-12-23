@@ -63,6 +63,7 @@ export class OrdersService {
 
       await this.isOrderExist(orderNo, foundOrder);
       await this.isOrderCompleted(foundOrder);
+      await this.isOrderAmountLessThenOne(foundOrder);
 
       this.saleCheckingService.checkPaymentPayload(foundOrder, paymentOrderDto);
 
