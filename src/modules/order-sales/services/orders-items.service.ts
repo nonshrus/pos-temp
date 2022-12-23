@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   HttpException,
   HttpStatus,
@@ -248,6 +249,10 @@ export class OrdersItemsService {
         throw new NotFoundException(`Update Order item ${seqNo} is wrong`);
       }
 
+      if (foundOrderItem.solinetype === 'C') {
+        throw new BadRequestException(`Order ${orderNo}/${seqNo} Canceled`);
+      }
+
       await this.orderSalesService.checkOrderItemCompleted(orderNo, seqNo);
 
       const saleQty = sale_qty;
@@ -271,9 +276,9 @@ export class OrdersItemsService {
         updateParam.untconv = NumberHelper.numberFormat2digit(+unitOfConversion) || '1.00';
       }
 
-      if (process.env.NODE_ENV !== 'production') {
-        this.logger.debug(`After set default`, updateParam);
-      }
+      // if (process.env.NODE_ENV !== 'production') {
+      //   this.logger.debug(`After set default`, updateParam);
+      // }
       // default
       updateParam.sopricamt =
         NumberHelper.numberFormat2digit(this.sumItemTotalPrice(updateParam)) || '0.00';
@@ -283,9 +288,9 @@ export class OrdersItemsService {
         NumberHelper.numberFormat2digit(this.sumItemAmount(updateParam)) || '0.00';
       updateParam.qty = NumberHelper.numberFormat2digit(this.sumItemQty(updateParam)) || '0.00';
 
-      if (process.env.NODE_ENV !== 'production') {
-        this.logger.debug(`Before check Promotion`, updateParam);
-      }
+      // if (process.env.NODE_ENV !== 'production') {
+      //   this.logger.debug(`Before check Promotion`, updateParam);
+      // }
       const updateItemsParam: Partial<BlDetailEntity>[] = await this.promotionRetail(
         foundOrder,
         foundOrderItems,
@@ -959,10 +964,10 @@ export class OrdersItemsService {
       discount = +orderItem.sopricdisc || 0.0;
 
     if (orderItem.solinetype === 'S') {
-      return +NumberHelper.numberFormat2digit(Math.round((price - discount) * saleQty));
+      return +NumberHelper.numberFormat2digit(Math.round((price - discount) * saleQty)) || 0.0;
     }
     // item price per unit
-    return +NumberHelper.numberFormat2digit((price - discount) * saleQty);
+    return +NumberHelper.numberFormat2digit((price - discount) * saleQty) || 0.0;
   }
 
   sumItemQty(orderItem: Partial<BlDetailEntity>) {
