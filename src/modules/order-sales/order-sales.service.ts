@@ -1138,7 +1138,17 @@ export class OrderSalesService {
         (sum, d) => parseFloat(d.solineamt) + sum,
         0.0
       );
+      const nextTotalItemPrice = itemsOnlyActiveToSumSoline.reduce(
+        (sum, d) => parseFloat(d.sopricamt) + sum,
+        0.0
+      );
+      const nextTotalItemDiscout = itemsOnlyActiveToSumSoline.reduce(
+        (sum, d) => parseFloat(d.sodiscamt) + sum,
+        0.0
+      );
 
+      await this.updateSumItemsTotalPriceToOrder(orderNo, nextTotalItemPrice, queryRunner);
+      await this.updateSumItemsTotalDiscountToOrder(orderNo, nextTotalItemDiscout, queryRunner);
       await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
       await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
       await this.updateTotalSummaryToOrder(orderNo, queryRunner);
@@ -2146,42 +2156,15 @@ export class OrderSalesService {
       }
 
       await this.checkOrderCompleted(order.sono);
-      // const isDiscountBillUsed = await this.discountBillsService.isDiscountBillUsed(
-      //   orderNo,
-      //   queryRunner,
-      // );
 
       const customerCode = order.cstcode;
 
       this.logger.log(`Discount order event_type ${discountOrderDto?.event_type}`);
 
-      // if (isDiscountBillUsed) {
-      //   const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
-      //     orderNo,
-      //     customerCode,
-      //     queryRunner,
-      //   );
-
-      //   if (couponUsed) {
-      //     const discountToOrder = '0.00';
-      //     await this.updateDiscountToOrder(orderNo, parseFloat(discountToOrder), queryRunner);
-      //     await this.customerCouponsService.clearCustomerCoupon(
-      //       orderNo,
-      //       customerCode,
-      //       couponUsed.coupon_no,
-      //       queryRunner,
-      //     );
-      //     await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
-
-      //     // remark = '-'
-      //     await this.changeOrderRemark(orderNo, '-', queryRunner);
-      //   }
-      // }
-
       await this.changeOrderRemark(orderNo, '-', queryRunner);
 
+      const discountToOrder = 0;
       const clearDiscountInOrder = async () => {
-        const discountToOrder = 0;
         const orderUpdated = await this.updateDiscountToOrder(
           orderNo,
           discountToOrder,
@@ -2211,7 +2194,7 @@ export class OrderSalesService {
         ) {
           const discountToOrder = discountOrderDto.discount || 0;
 
-          const orderUpdated = await this.updateDiscountToOrder(
+          const orderUpdated = await this.updateDiscountBathToOrder(
             orderNo,
             discountToOrder,
             queryRunner
@@ -2240,7 +2223,7 @@ export class OrderSalesService {
               : Math.floor(parseFloat(order.soamount) * (discountPercent / 100));
           const discountToOrder = discountToBath;
 
-          const orderUpdated = await this.updateDiscountToOrder(
+          const orderUpdated = await this.updateDiscountPercentToOrder(
             orderNo,
             discountToOrder,
             queryRunner
@@ -2264,7 +2247,7 @@ export class OrderSalesService {
       if (discountOrderDto?.event_type === 'manually') {
         if (discountOrderDto?.discount_type === 'bath' && discountOrderDto?.discount >= 0) {
           const discountToOrder = discountOrderDto.discount || 0;
-          const orderUpdated = await this.updateDiscountToOrder(
+          const orderUpdated = await this.updateDiscountBathToOrder(
             orderNo,
             discountToOrder,
             queryRunner
@@ -2289,7 +2272,7 @@ export class OrderSalesService {
               : Math.floor(parseFloat(order.soamount) * (discountPercent / 100));
           const discountToOrder = discountToBath;
 
-          const orderUpdated = await this.updateDiscountToOrder(
+          const orderUpdated = await this.updateDiscountPercentToOrder(
             orderNo,
             discountToOrder,
             queryRunner
@@ -2323,7 +2306,7 @@ export class OrderSalesService {
 
         if (couponUsed) {
           const discountToOrder = '0.00';
-          const orderUpdated = await this.updateDiscountToOrder(
+          const orderUpdated = await this.updateDiscountCouponToOrder(
             orderNo,
             parseFloat(discountToOrder),
             queryRunner
@@ -2373,7 +2356,7 @@ export class OrderSalesService {
         }
 
         const discountToOrder = couponAvailable.discount;
-        const orderUpdated = await this.updateDiscountToOrder(
+        const orderUpdated = await this.updateDiscountCouponToOrder(
           orderNo,
           parseFloat(discountToOrder),
           queryRunner
@@ -2694,14 +2677,96 @@ export class OrderSalesService {
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
     const netAmount = productAmount + taxAmount;
 
-    order.sodisc_bill =
-      (discountToOrder && NumberHelper.numberFormat2digit(discountToOrder)) || '0.0';
-    order.sodisc = (totalDiscount && NumberHelper.numberFormat2digit(totalDiscount)) || '0.0';
-    order.soafterdisc =
-      (afterDiscountToAmount && NumberHelper.numberFormat2digit(afterDiscountToAmount)) || '0.0';
-    order.soprodamt = (productAmount && NumberHelper.numberFormat2digit(productAmount)) || '0.0';
-    order.sotax = (taxAmount && NumberHelper.numberFormat2digit(taxAmount)) || '0.0';
-    order.sonetamt = (netAmount && NumberHelper.numberFormat2digit(netAmount)) || '0.0';
+    order.sodisc_bill = NumberHelper.numberFormat2digit(discountToOrder) || '0.0';
+    order.sodisc = NumberHelper.numberFormat2digit(totalDiscount) || '0.0';
+    order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount) || '0.0';
+    order.soprodamt = NumberHelper.numberFormat2digit(productAmount) || '0.0';
+    order.sotax = NumberHelper.numberFormat2digit(taxAmount) || '0.0';
+    order.sonetamt = NumberHelper.numberFormat2digit(netAmount) || '0.0';
+    order.sodisc_coupon = '0.0';
+    order.sodisc_bath = '0.0';
+    order.sodisc_perc = '0.0';
+
+    // เพิ่มส่วนลด
+    const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
+
+    const orderUpdated = await queryBuilder.save(BlHeaderEntity, paramsToOrderUpdate);
+
+    return orderUpdated;
+  }
+
+  async updateDiscountCouponToOrder(orderNo: string, discount: number, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const order = await queryBuilder.findOne(BlHeaderEntity, { sono: orderNo });
+
+    const discountToOrder = discount || 0.0;
+    const totalDiscount = discountToOrder + parseFloat(order.sodisc_score);
+    const afterDiscountToAmount = parseFloat(order.soamount) - totalDiscount;
+    const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
+    const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
+    const netAmount = productAmount + taxAmount;
+
+    order.sodisc_bill = NumberHelper.numberFormat2digit(discountToOrder) || '0.0';
+    order.sodisc_coupon = NumberHelper.numberFormat2digit(discountToOrder) || '0.0';
+    order.sodisc = NumberHelper.numberFormat2digit(totalDiscount) || '0.0';
+    order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount) || '0.0';
+    order.soprodamt = NumberHelper.numberFormat2digit(productAmount) || '0.0';
+    order.sotax = NumberHelper.numberFormat2digit(taxAmount) || '0.0';
+    order.sonetamt = NumberHelper.numberFormat2digit(netAmount) || '0.0';
+
+    // เพิ่มส่วนลด
+    const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
+
+    const orderUpdated = await queryBuilder.save(BlHeaderEntity, paramsToOrderUpdate);
+
+    return orderUpdated;
+  }
+
+  async updateDiscountPercentToOrder(orderNo: string, discount: number, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const order = await queryBuilder.findOne(BlHeaderEntity, { sono: orderNo });
+
+    const discountToOrder = discount || 0.0;
+    const totalDiscount = discountToOrder + parseFloat(order.sodisc_score);
+    const afterDiscountToAmount = parseFloat(order.soamount) - totalDiscount;
+    const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
+    const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
+    const netAmount = productAmount + taxAmount;
+
+    order.sodisc_bill = NumberHelper.numberFormat2digit(discountToOrder) || '0.0';
+    order.sodisc_perc = NumberHelper.numberFormat2digit(discountToOrder) || '0.0';
+    order.sodisc = NumberHelper.numberFormat2digit(totalDiscount) || '0.0';
+    order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount) || '0.0';
+    order.soprodamt = NumberHelper.numberFormat2digit(productAmount) || '0.0';
+    order.sotax = NumberHelper.numberFormat2digit(taxAmount) || '0.0';
+    order.sonetamt = NumberHelper.numberFormat2digit(netAmount) || '0.0';
+
+    // เพิ่มส่วนลด
+    const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
+
+    const orderUpdated = await queryBuilder.save(BlHeaderEntity, paramsToOrderUpdate);
+
+    return orderUpdated;
+  }
+
+  async updateDiscountBathToOrder(orderNo: string, discount: number, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const order = await queryBuilder.findOne(BlHeaderEntity, { sono: orderNo });
+
+    const discountToOrder = discount || 0.0;
+    const totalDiscount = discountToOrder + parseFloat(order.sodisc_score);
+    const afterDiscountToAmount = parseFloat(order.soamount) - totalDiscount;
+    const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
+    const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
+    const netAmount = productAmount + taxAmount;
+
+    order.sodisc_bill = NumberHelper.numberFormat2digit(discountToOrder) || '0.0';
+    order.sodisc_bath = NumberHelper.numberFormat2digit(discountToOrder) || '0.0';
+    order.sodisc = NumberHelper.numberFormat2digit(totalDiscount) || '0.0';
+    order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount) || '0.0';
+    order.soprodamt = NumberHelper.numberFormat2digit(productAmount) || '0.0';
+    order.sotax = NumberHelper.numberFormat2digit(taxAmount) || '0.0';
+    order.sonetamt = NumberHelper.numberFormat2digit(netAmount) || '0.0';
 
     // เพิ่มส่วนลด
     const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
