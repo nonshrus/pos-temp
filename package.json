@@ -1,7 +1,7 @@
 {
-  "name": "tuenjai_service_pos",
+  "name": "pos-service",
   "version": "0.0.5",
-  "description": "tuenjai_service_pos",
+  "description": "pos-service",
   "author": "Nattarut.b <nattarut.b@gmail.com>",
   "private": true,
   "license": "UNLICENSED",

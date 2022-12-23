@@ -495,7 +495,7 @@ export class OrderSalesService {
   }
 
   async createOrder(createSaleOrderDto: CreateSaleOrderDto) {
-    this.logger.log('Create sale order Process');
+    // this.logger.log('Create sale order Process');
     const { username, warehouse_code, pos_no, flag, customer_code, customer_branch_code } =
       createSaleOrderDto;
 
@@ -2992,7 +2992,7 @@ export class OrderSalesService {
     amount: number | null | undefined,
     queryRunner?: QueryRunner
   ) {
-    this.logger.log(`Summary Amount To Order ${orderNo} amount to ${amount}`);
+    // this.logger.log(`Summary Amount To Order ${orderNo} amount to ${amount}`);
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const order = await queryBuilder.findOne(BlHeaderEntity, { sono: orderNo });
 
@@ -3047,6 +3047,35 @@ export class OrderSalesService {
     const orderUpdated = await queryBuilder.save(BlHeaderEntity, paramsToOrderUpdate);
 
     return orderUpdated;
+  }
+
+  async updateSumItemsTotalPriceToOrder(
+    orderNo: string,
+    totalPrice: number,
+    queryRunner?: QueryRunner
+  ) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    await queryBuilder.update(
+      BlHeaderEntity,
+      { sono: orderNo },
+      {
+        sototpric: totalPrice.toString(),
+      }
+    );
+  }
+  async updateSumItemsTotalDiscountToOrder(
+    orderNo: string,
+    totalDiscount: number,
+    queryRunner: QueryRunner
+  ) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    await queryBuilder.update(
+      BlHeaderEntity,
+      { sono: orderNo },
+      {
+        sototdisc: totalDiscount.toString(),
+      }
+    );
   }
 
   async updateLastScoreFromCustomerToOrder(
