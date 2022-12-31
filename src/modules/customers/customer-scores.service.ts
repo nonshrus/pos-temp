@@ -124,10 +124,11 @@ export class CustomerScoresService {
         `Order: ${orderNo} Employee Used  New Score ${newScoreOrder} From ${oldNewScoreOrder}`
       );
     } else {
-      if (this.hasEventMultipleScore()) {
-        const oldNewScoreOrder = newScoreOrder;
-        newScoreOrder = oldNewScoreOrder * multipleScoreEvent;
-      }
+      // * Disable Multiple Score Event When 2022-12-31
+      // if (this.hasEventMultipleScore()) {
+      //   const oldNewScoreOrder = newScoreOrder;
+      //   newScoreOrder = oldNewScoreOrder * multipleScoreEvent;
+      // }
     }
 
     const newScoreBalance = score_blf - score_use + newScoreOrder + extraScore;
