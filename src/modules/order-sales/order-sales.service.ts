@@ -50,6 +50,7 @@ import { SaleCheckingService } from './sale-checking.service';
 import { BlHeaderHistoryEntity } from './entities/blh-acc.entity';
 import { BlDetailHistoryEntity } from './entities/bld-acc.entity';
 import { OrdersItemsService } from './services/orders-items.service';
+import { OrdersItemsHelper } from './helpers/orders-items.helper';
 
 @Injectable()
 export class OrderSalesService {
@@ -70,7 +71,8 @@ export class OrderSalesService {
     private readonly customerCouponsService: CustomerCouponsService,
     private readonly paymentsService: PaymentsService,
     private readonly discountBillsService: DiscountBillsService,
-    private readonly saleCheckingService: SaleCheckingService
+    private readonly saleCheckingService: SaleCheckingService,
+    private readonly ordersItemsHelper: OrdersItemsHelper
   ) {}
 
   async getAllOrders(page = 1, pageSize = 20) {
@@ -1399,21 +1401,21 @@ export class OrderSalesService {
       nextSeqNo += 1;
 
       const newItem = itemsSameTypes[0];
-      const barcode = oldItem.iprod;
 
       const saleQty: number = itemsSameTypes.reduce((sum, i) => sum + parseFloat(i.soqty), 0.0);
-
-      const qty = saleQty * parseFloat(newItem.untconv);
-      const productPrice = parseFloat(newItem.sopricunit);
-      const productDiscount = parseFloat(newItem.sopricdisc);
-      const lineAmount = saleQty * productPrice - saleQty * productDiscount;
-
       // this.logger.log(`barcode ${barcode} type ${type} qty ${saleQty} combind items`);
-
       newItem.soserlno = NumberHelper.numberFormatPrefix000(nextSeqNo);
       newItem.soqty = NumberHelper.numberFormat2digit(saleQty);
-      newItem.qty = NumberHelper.numberFormat2digit(qty);
-      newItem.solineamt = NumberHelper.numberFormat2digit(lineAmount);
+      newItem.sopricamt =
+        NumberHelper.numberFormat2digit(this.ordersItemsHelper.sumItemTotalPrice(newItem)) ||
+        '0.00';
+      newItem.sodiscamt =
+        NumberHelper.numberFormat2digit(this.ordersItemsHelper.sumItemTotalDiscount(newItem)) ||
+        '0.00';
+      newItem.solineamt =
+        NumberHelper.numberFormat2digit(this.ordersItemsHelper.sumItemAmount(newItem)) || '0.00';
+      newItem.qty =
+        NumberHelper.numberFormat2digit(this.ordersItemsHelper.sumItemQty(newItem)) || '0.00';
 
       // Add New Items
       combindItems.push(newItem);
@@ -1426,9 +1428,9 @@ export class OrderSalesService {
       nextSeqNo += 1;
 
       const newItem = combindItem;
-      const barcode = newItem.iprod;
-      const type = newItem.solinetype;
-      const saleQty = newItem.soqty;
+      // const barcode = newItem.iprod;
+      // const type = newItem.solinetype;
+      // const saleQty = newItem.soqty;
 
       // this.logger.log(`re seq no barcode ${barcode} type ${type} qty ${saleQty} seq ${nextSeqNo}`);
 
