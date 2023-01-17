@@ -47,4 +47,46 @@ describe('DateHelper', () => {
       expect(DateHelper.setDateOfMonth(16)).toBe('2023-01-16');
     });
   });
+  describe('isDateOverDay', () => {
+    it('item return 7 day should return false', async () => {
+      MockDate.set('2022-12-06T17:00:00Z');
+      // MockDate.set('2022-11-30T17:00:00Z');
+      expect(DateHelper.isDateOverDay('2022-12-01 00:00:00', undefined)).toBe(false);
+    });
+
+    it('item return 7 day should return true', async () => {
+      MockDate.set('2022-12-07T17:00:00Z');
+      expect(DateHelper.isDateOverDay('2022-12-01 00:00:00', undefined)).toBe(true);
+    });
+
+    it('item return 10 day should return false', async () => {
+      MockDate.set('2022-12-09T17:00:00Z');
+      expect(DateHelper.isDateOverDay('2022-12-01 00:00:00', 10)).toBe(false);
+    });
+    it('item return 10 day should return ture', async () => {
+      MockDate.set('2022-12-10T17:00:00Z');
+      expect(DateHelper.isDateOverDay('2022-12-01 00:00:00', 10)).toBe(true);
+    });
+
+    it('item return 10 day time 2022-12-09T14:00:00Z should return false', async () => {
+      MockDate.set('2022-12-09T14:00:00Z');
+      expect(DateHelper.isDateOverDay('2022-12-01 00:00:00', 10)).toBe(false);
+    });
+
+    // it('should return correct 2', async () => {
+    //   MockDate.set('2022-02-28T16:59:59Z');
+    //   expect(DateHelper.isDateOverDay(16)).toBe('2022-02-16');
+    // });
+
+    // it('should return correct 3', async () => {
+    //   MockDate.set('2022-02-28T17:59:59Z');
+    //   expect(DateHelper.isDateOverDay(16)).toBe('2022-03-16');
+    // });
+
+    // it('should return correct 4', async () => {
+    //   MockDate.set('2022-12-31T17:59:59Z');
+    //   expect(DateHelper.isDateOverDay(1)).toBe('2023-01-01');
+    //   expect(DateHelper.isDateOverDay(16)).toBe('2023-01-16');
+    // });
+  });
 });

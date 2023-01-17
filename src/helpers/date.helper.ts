@@ -93,6 +93,18 @@ export function isDateOverOneWeek(date: string | number | Date | dayjs.Dayjs, tz
   return isDateOverOneWeek;
 }
 
+export function isDateOverDay(
+  date: string | number | Date | dayjs.Dayjs,
+  day: number = 7,
+  tz = 'Asia/Bangkok'
+) {
+  const d1 = dayjs(date).utc().local().tz(tz).format('YYYY-MM-DD');
+  const d2 = dayjs(dayjs().format('YYYY-MM-DD')).utc().local().tz(tz);
+  const d3 = d2.subtract(day - 1, 'day');
+  const isDateOverDay = d3.isAfter(d1);
+  return isDateOverDay;
+}
+
 export class DateHelper {
   static getDateBC(date = new Date(), tz = 'Asia/Bangkok') {
     return dayjs.utc(date).tz(tz).format('YYYY-MM-DD');
@@ -194,5 +206,12 @@ export class DateHelper {
   static todayLocal(tz = 'Asia/Bangkok') {
     const today = dayjs(dayjs().tz(tz).format('YYYY-MM-DD')).format('YYYY-MM-DD');
     return today;
+  }
+
+  static isDateOverOneWeek(date: string | number | Date | dayjs.Dayjs, tz = 'Asia/Bangkok') {
+    return isDateOverOneWeek(date, tz);
+  }
+  static isDateOverDay(date: string | number | Date | dayjs.Dayjs, day = 7, tz = 'Asia/Bangkok') {
+    return isDateOverDay(date, day, tz);
   }
 }
