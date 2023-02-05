@@ -1,4 +1,5 @@
 import { Body, Controller, Post, UsePipes, ValidationPipe } from '@nestjs/common';
+import { GeneratePromptpayBillRequest } from './dto/generate-promptpay-bill.request';
 import { GeneratePromptpayDto } from './dto/generate-promptpay.dto';
 import { PaymentsService } from './payments.service';
 
@@ -8,8 +9,8 @@ export class PaymentsController {
 
   @Post('promptpay')
   @UsePipes(new ValidationPipe({ transform: true }))
-  generatePromptpay(@Body() generatePromptpayDto: GeneratePromptpayDto) {
-    const promptpay = this.paymentsService.generatePromptpay(generatePromptpayDto);
+  async generateBillPayment(@Body() generatePromptpayBillRequest: GeneratePromptpayBillRequest) {
+    const promptpay = await this.paymentsService.generateBillPayment(generatePromptpayBillRequest);
 
     return {
       success: true,

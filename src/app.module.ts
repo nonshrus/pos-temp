@@ -54,11 +54,11 @@ const transport = {
             // console.log(req.raw);
             return req;
           },
-          res(res) {
-            console.log(res.raw.response);
-            // res.body = res.raw.body;
-            return res;
-          },
+          // res(res) {
+          //   // console.log(res.raw.response);
+          //   // res.body = res.raw.body;
+          //   return res;
+          // },
         },
       },
     }),

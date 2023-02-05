@@ -1,10 +1,13 @@
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { NumberHelper } from '../../helpers/number.helper';
 import { Connection, QueryRunner } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { PaymentOrderDto } from './dto';
 import { GeneratePromptpayDto } from './dto/generate-promptpay.dto';
 import { PromptpayService } from './services/promptpay.service';
+import { ConfigService } from '@nestjs/config';
+import { GeneratePromptpayBillRequest } from './dto/generate-promptpay-bill.request';
+import { HttpService } from '@nestjs/axios';
 
 @Injectable()
 export class PaymentsService {
@@ -12,8 +15,12 @@ export class PaymentsService {
 
   constructor(
     private readonly myposConnection: Connection,
-    private readonly promptpayService: PromptpayService
-  ) {}
+    private readonly configService: ConfigService,
+    private readonly promptpayService: PromptpayService,
+    private readonly httpService: HttpService
+  ) {
+    this.httpService.axiosRef.defaults.baseURL = this.configService.get('POS_SERVICE_URL');
+  }
 
   async payment(orderNo: string, paymentOrderDto: PaymentOrderDto, queryRunner?: QueryRunner) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
@@ -127,10 +134,53 @@ export class PaymentsService {
     return parseFloat(foundOrder?.sonetamt_transfer) > 0;
   }
 
+  // TODO: to remove
   generatePromptpay(generatePromptpayDto: GeneratePromptpayDto) {
     const { amount } = generatePromptpayDto;
     const promptpayAccountId = '0845556001726';
     const result = this.promptpayService.generateQrCode(promptpayAccountId, parseFloat(amount));
     return result;
+  }
+
+  async generateBillPayment(generatePromptpayBillRequest: GeneratePromptpayBillRequest) {
+    const { amount, order_no } = generatePromptpayBillRequest;
+
+    const account = this.configService.get('ACCOUNT_BILL_PAYMENT');
+    if (!account) {
+      throw new Error('Invalid Not Found Account for bill payment');
+    }
+
+    const orderData = await this.getSaleOrderByNo(order_no);
+
+    if (!orderData) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `Invalid Order ${order_no}`,
+      });
+    }
+    const customerNo = orderData.data.cstcode;
+    const billerAccountId = account;
+    const result = this.promptpayService.generateBillPaymentQrCode(
+      billerAccountId,
+      amount,
+      order_no,
+      customerNo
+    );
+    return result;
+  }
+
+  async getSaleOrderByNo(order_no: string) {
+    // this.httpService.axiosRef.defaults.baseURL = '/';
+
+    try {
+      const response = await this.httpService.axiosRef.get(`/sales/orders/${order_no}`);
+      // if (response.status !== 200) {
+      //   console.error(response.data);
+      // }
+      return response.data;
+    } catch (error) {
+      return undefined;
+      // console.error(error);
+    }
   }
 }
