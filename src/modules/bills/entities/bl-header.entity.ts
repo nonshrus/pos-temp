@@ -101,6 +101,28 @@ export class BlHeaderEntity {
   @Column({ type: 'decimal', precision: 12, scale: 2, default: '0.00' })
   sototcost?: string; //		numeric(12,2)	null default 0.00,		-- จำนวนต้นทุนขาย
 
+  /**
+   * New field add when 2022-12-23
+  `sototpric` decimal(12,2) DEFAULT '0.00',
+  `sototdisc` decimal(12,2) DEFAULT '0.00',
+  `sodisc_coupon` decimal(8,2) DEFAULT '0.00',
+  `sodisc_perc` decimal(8,2) DEFAULT '0.00',
+  `sodisc_bath` decimal(8,2) DEFAULT '0.00',
+   */
+
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: '0.00' })
+  sototpric?: string; //		numeric(12,2)	null default 0.00,		-- จำนวนยอดขายมูลค่าสินค้าทั้งหมด
+
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: '0.00' })
+  sototdisc?: string; //		numeric(12,2)	null default 0.00,		-- จำนวนส่วนลดการค้าทั้งหมด
+
+  @Column({ type: 'decimal', precision: 8, scale: 2, default: '0.00' })
+  sodisc_coupon?: string; //		numeric(8,2)	null default 0.00,		-- จำนวนส่วนลดการค้าทั้งหมดจากคูปอง
+  @Column({ type: 'decimal', precision: 8, scale: 2, default: '0.00' })
+  sodisc_perc?: string; //		numeric(8,2)	null default 0.00,		-- จำนวนส่วนลดการค้าทั้งหมดจากลดเป็นเปอร์เซน
+  @Column({ type: 'decimal', precision: 8, scale: 2, default: '0.00' })
+  sodisc_bath?: string; //		numeric(8,2)	null default 0.00,		-- จำนวนส่วนลดการค้าทั้งหมดจากลดเป็นจำนวนบาท
+
   @OneToMany((type) => BlDetailEntity, (blDetail) => blDetail.header)
   @JoinColumn({ name: 'sono', referencedColumnName: 'sono' })
   childs?: BlDetailEntity[];

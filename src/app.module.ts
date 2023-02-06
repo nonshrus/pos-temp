@@ -51,7 +51,13 @@ const transport = {
         serializers: {
           req(req) {
             req.body = req.raw.body;
+            // console.log(req.raw);
             return req;
+          },
+          res(res) {
+            console.log(res.raw.response);
+            // res.body = res.raw.body;
+            return res;
           },
         },
       },

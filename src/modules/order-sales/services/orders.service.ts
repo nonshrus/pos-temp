@@ -27,6 +27,7 @@ import { SaleCheckingService } from '../sale-checking.service';
 import { PromptpayService } from '../../payments/services/promptpay.service';
 import { OrderNotCorrectException } from '../exceptions/order-not-correct.exeption';
 import { OrderPaymentNotCorrectException } from '../exceptions/order-payment-not-correct.excaption';
+import { OrderAmountLessThenOneException } from '../exceptions/order-amount-less-then-one';
 
 @Injectable()
 export class OrdersService {
@@ -62,6 +63,7 @@ export class OrdersService {
 
       await this.isOrderExist(orderNo, foundOrder);
       await this.isOrderCompleted(foundOrder);
+      await this.isOrderAmountLessThenOne(foundOrder);
 
       this.saleCheckingService.checkPaymentPayload(foundOrder, paymentOrderDto);
 
@@ -105,7 +107,7 @@ export class OrdersService {
   }
 
   async completedOrder(orderNo: string) {
-    this.logger.log('--> start process <-- Completed order ' + orderNo);
+    this.logger.log(`Order: ${orderNo} --> start process <-- Completed order `);
 
     const queryRunner = this.myposConnection.createQueryRunner();
 
@@ -119,6 +121,7 @@ export class OrdersService {
       // ValidationPipe should
       await this.isOrderExist(orderNo, foundOrder);
       await this.isOrderCompleted(foundOrder);
+      await this.isOrderAmountLessThenOne(foundOrder);
       await this.isOrderPaymentCompleted(foundOrder);
 
       // Application should
@@ -180,12 +183,12 @@ export class OrdersService {
       await queryRunner.rollbackTransaction();
 
       throw new HttpException(
-        error.message || 'Something wrong',
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR
+        error?.response || error?.message || 'Something wrong',
+        error?.status || HttpStatus.INTERNAL_SERVER_ERROR
       );
     } finally {
       await queryRunner.release();
-      this.logger.log('--> end process <-- Completed order ' + orderNo);
+      this.logger.log(`Order: ${orderNo} --> end process <-- Completed order `);
     }
   }
 
@@ -395,15 +398,13 @@ export class OrdersService {
       parseFloat(paymentWithTransfer) +
       parseFloat(discountWithScore);
 
-    // console.log(paymentValue.toFixed(2), parseFloat(paymentValue.toFixed(2)));
-    // console.log(parseFloat(netAmount).toFixed(2), parseFloat(parseFloat(netAmount).toFixed(2)));
-    // console.log(parseFloat(netAmount), netAmount);
     const paymentValueNumber = parseFloat(NumberHelper.numberFormat2digit(paymentValue));
     const saleAmouneValueNumber = parseFloat(
       NumberHelper.numberFormat2digit(parseFloat(netAmount))
     );
 
-    const isPaymented = paymentValueNumber >= saleAmouneValueNumber;
+    // real amount 466.60 but can next with math floor to 466.00
+    const isPaymented = paymentValueNumber >= Math.floor(saleAmouneValueNumber);
 
     if (!isPaymented) {
       throw new OrderPaymentNotCorrectException(
@@ -411,6 +412,13 @@ export class OrdersService {
         paymentValueNumber.toString(),
         saleAmouneValueNumber.toString()
       );
+    }
+  }
+
+  async isOrderAmountLessThenOne(order: BlHeaderEntity) {
+    const { sono: orderNo, sonetamt: netAmount } = order;
+    if (parseFloat(netAmount) < 1) {
+      throw new OrderAmountLessThenOneException(orderNo);
     }
   }
 

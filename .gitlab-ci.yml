@@ -19,6 +19,7 @@ variables:
   SERVICE_NAME_DEV: service_dev_pos-svc
   SERVICE_NAME_STAG: service_stag_pos-svc
   SERVICE_NAME: service_pos_api
+  SERVICE_NAME_PROD: service_prod_pos-svc
 
 build:
   stage: build
@@ -190,6 +191,7 @@ deploy_production:
     - docker pull $IMAGE_TAG_RELEASE || true
     # - docker service update --image $IMAGE_TAG_COMMIT_SHA $SERVICE_NAME
     - docker service update --image $IMAGE_TAG_RELEASE --force $SERVICE_NAME
+    - docker service update --image $IMAGE_TAG_RELEASE --force $SERVICE_NAME_PROD
     - docker rm $(docker ps -a -f status=exited -q) || true
     - docker image prune -f
   environment:

@@ -14,7 +14,7 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { castStringBooleanToBoolean } from '../../helpers/cast-string-to-boolean.helper';
-import { DateHelper, isDateOverOneWeek } from '../../helpers/date.helper';
+import { DateHelper } from '../../helpers/date.helper';
 import { CustomerCouponsService } from '../customers/customer-coupons.service';
 import { CreateTaxInvoiceV1Dto } from '../invoices/dto';
 import { InvoicesService } from '../invoices/invoices.service';
@@ -31,7 +31,7 @@ import {
 import { OrderSalesService } from './order-sales.service';
 import { OrdersItemsService } from './services/orders-items.service';
 import { OrdersService } from './services/orders.service';
-
+import { ConfigurationService } from '../configuration/configuration.service';
 @Controller('sales/orders')
 export class OrderSalesController {
   private readonly logger = new Logger(OrderSalesController.name);
@@ -40,7 +40,8 @@ export class OrderSalesController {
     private readonly invoicesService: InvoicesService,
     private readonly customerCouponsService: CustomerCouponsService,
     private readonly ordersItemsService: OrdersItemsService,
-    private readonly ordersService: OrdersService
+    private readonly ordersService: OrdersService,
+    private readonly configurationService: ConfigurationService
   ) {}
 
   @Get('/')
@@ -174,13 +175,22 @@ export class OrderSalesController {
   @Get('/:order_no')
   @UsePipes(new ValidationPipe({ transform: true }))
   async getOrder(@Param('order_no') orderNo: string, @Query() query: { for_return: string }) {
-    const foundOrder = await this.orderSaleService.getOrder(orderNo);
+    const [foundOrder, foundConfig] = await Promise.all([
+      this.orderSaleService.getOrder(orderNo),
+      this.configurationService.getLastConfiguration(),
+    ]);
     if (!foundOrder) {
       throw new HttpException(`Not found order ${orderNo}`, HttpStatus.NOT_FOUND);
     }
+    if (!foundConfig) {
+      throw new HttpException(`Not found Configuration`, HttpStatus.NOT_FOUND);
+    }
     const { sodate: createDate } = foundOrder;
     const { for_return: forReturn } = query;
-    const canReturnItem = castStringBooleanToBoolean(forReturn) && isDateOverOneWeek(createDate);
+    const { item_return_day } = foundConfig;
+    const canReturnItem =
+      castStringBooleanToBoolean(forReturn) &&
+      DateHelper.isDateOverDay(createDate, item_return_day);
     if (!!canReturnItem) {
       throw new HttpException(
         {
