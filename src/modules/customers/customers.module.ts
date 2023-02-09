@@ -4,6 +4,7 @@ import { ConfigurationModule } from '../configuration/configuration.module';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { PaymentsModule } from '../payments/payments.module';
+import { PromotionsModule } from '../promotions/promotions.module';
 import { CustomerCouponsService } from './customer-coupons.service';
 import { CustomerScoresService } from './customer-scores.service';
 import { CustomersController } from './customers.controller';
@@ -38,6 +39,7 @@ import { MembersReferenceService } from './services/member-reference.service';
       CouponRateEntity,
     ]),
     PaymentsModule,
+    PromotionsModule,
   ],
   controllers: [CustomersController],
   providers: [
