@@ -44,7 +44,7 @@ export class OrdersService {
     private readonly paymentsService: PaymentsService,
     private readonly saleCheckingService: SaleCheckingService,
     private readonly promptpayService: PromptpayService
-  ) {}
+  ) { }
 
   // Command the order
 
@@ -444,15 +444,15 @@ export class OrdersService {
   ) {
     const customer = queryRunner
       ? await queryRunner.manager.findOne(
-          CustomerEntity,
-          { cstcode: customerCode },
-          { select: ['score_aval'] }
-        )
+        CustomerEntity,
+        { cstcode: customerCode },
+        { select: ['score_aval'] }
+      )
       : await this.myposConnection.manager.findOne(
-          CustomerEntity,
-          { cstcode: customerCode },
-          { select: ['score_aval'] }
-        );
+        CustomerEntity,
+        { cstcode: customerCode },
+        { select: ['score_aval'] }
+      );
 
     const customerScoreAvailable = customer?.score_aval || 0;
 
@@ -521,5 +521,8 @@ export class OrdersService {
       .groupBy('item.iprod')
       .getRawMany();
     return countSkus?.length || 0; // จำนวน SKU
+  }
+  async addBillPayment(foundOrder: BlHeaderEntity, queryRunner?: QueryRunner) {
+
   }
 }

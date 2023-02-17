@@ -14,4 +14,6 @@ export class PaymentOrderDto {
   @IsNotEmpty()
   @Type(() => Number)
   score_discount?: string;
+  @IsNotEmpty()
+  is_delivery?: boolean;
 }
