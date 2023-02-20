@@ -14,8 +14,8 @@ export class BillPaymentEntity {
   @Column({ name: 'ref3' })
   ref3: string
 
-  @Column({ name: 'payment_date' })
-  payment_date: Date
+  @Column({ name: 'payment_date', type: 'datetime' })
+  payment_date: string
 
   @Column({ name: 'amount' })
   amount: number

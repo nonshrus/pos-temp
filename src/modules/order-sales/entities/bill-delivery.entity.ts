@@ -17,11 +17,11 @@ export class BillDeliveryEntity {
   @Column({ name: 'payment_method', type: 'enum', enum: MethodState })
   payment_method: MethodState
 
-  @Column({ name: 'payment_date' })
-  payment_date: Date
+  @Column({ name: 'payment_date', type: 'datetime' })
+  payment_date: string
 
-  @Column({ name: 'close_date' })
-  close_date: Date
+  @Column({ name: 'close_date', type: 'datetime' })
+  close_date: string
 
   @Column({ name: 'pay_amount' })
   pay_amount: number

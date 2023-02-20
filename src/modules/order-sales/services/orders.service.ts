@@ -28,6 +28,8 @@ import { PromptpayService } from '../../payments/services/promptpay.service';
 import { OrderNotCorrectException } from '../exceptions/order-not-correct.exeption';
 import { OrderPaymentNotCorrectException } from '../exceptions/order-payment-not-correct.excaption';
 import { OrderAmountLessThenOneException } from '../exceptions/order-amount-less-then-one';
+import { BillPaymentEntity } from '../entities/bill-payment.entity';
+import { BillDeliveryEntity, MethodState } from '../entities/bill-delivery.entity';
 
 @Injectable()
 export class OrdersService {
@@ -87,6 +89,12 @@ export class OrdersService {
       // ? re-balance sonetamt before end process
       await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
 
+      if (parseFloat(paymentOrderDto.amount_transfer) > 0) {
+        await this.addBillPayment(foundOrder, paymentOrderDto, queryRunner)
+      }
+      if (paymentOrderDto.is_delivery == true) {
+        await this.addBillDelivery(foundOrder, paymentOrderDto, queryRunner)
+      }
       await this.updateTotalSummaryToOrder(orderNo, queryRunner);
       const responsePaymentOrder = await this.getOrderAndItems(orderNo, queryRunner);
 
@@ -522,7 +530,50 @@ export class OrdersService {
       .getRawMany();
     return countSkus?.length || 0; // จำนวน SKU
   }
-  async addBillPayment(foundOrder: BlHeaderEntity, queryRunner?: QueryRunner) {
+  async addBillPayment(foundOrder: BlHeaderEntity, paymentOrderDto: PaymentOrderDto, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const currentDate = DateHelper.getDateTimeFormat(new Date)
+    const dataToInsert: Partial<BillPaymentEntity> = {
+      order_no: foundOrder.sono,
+      ref1: foundOrder.sono.split('-').join(''),
+      ref2: foundOrder.cstcode,
+      ref3: null,
+      payment_date: DateHelper.getDateTimeFormat(new Date),
+      amount: parseInt(paymentOrderDto.amount_transfer),
+      created_date: new Date(),
+      updated_date: new Date()
+    }
+    const billPaymentInsert = await queryBuilder.insert(BillPaymentEntity, dataToInsert)
+    console.log(billPaymentInsert)
+  }
+
+  async addBillDelivery(foundOrder: BlHeaderEntity, paymentOrderDto: PaymentOrderDto, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    let amount = 0;
+    let method: MethodState;
+    if (parseInt(paymentOrderDto.cash_received) !== 0) {
+      amount = +parseFloat(paymentOrderDto.cash_received).toFixed(2)
+      method = MethodState.CASH
+    }
+    else if (parseInt(paymentOrderDto.amount_credit) !== 0) {
+      amount = +parseInt(paymentOrderDto.amount_credit).toFixed(2)
+      method = MethodState.CREDIT
+    }
+    else {
+      amount = +parseInt(paymentOrderDto.amount_transfer).toFixed(2)
+      method = MethodState.TRANSFER
+    }
+    const dataToInsert: Partial<BillDeliveryEntity> = {
+      order_no: foundOrder.sono,
+      net_amount: amount,
+      payment_method: method,
+      payment_date: DateHelper.getDateTimeFormat(new Date),
+      close_date: DateHelper.getDateTimeFormat(new Date),
+      pay_amount: amount,
+      created_date: new Date(),
+      updated_date: new Date()
+    }
+    const billDeliveryInsert = await queryBuilder.insert(BillDeliveryEntity , dataToInsert)
 
   }
 }
