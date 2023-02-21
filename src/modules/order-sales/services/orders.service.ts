@@ -544,7 +544,7 @@ export class OrdersService {
       updated_date: new Date()
     }
     const billPaymentInsert = await queryBuilder.insert(BillPaymentEntity, dataToInsert)
-    console.log(billPaymentInsert)
+    //console.log(billPaymentInsert)
   }
 
   async addBillDelivery(foundOrder: BlHeaderEntity, paymentOrderDto: PaymentOrderDto, queryRunner?: QueryRunner) {
@@ -573,7 +573,7 @@ export class OrdersService {
       created_date: new Date(),
       updated_date: new Date()
     }
-    const billDeliveryInsert = await queryBuilder.insert(BillDeliveryEntity , dataToInsert)
+    const billDeliveryInsert = await queryBuilder.insert(BillDeliveryEntity, dataToInsert)
 
   }
 }
