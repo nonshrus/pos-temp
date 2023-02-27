@@ -20,25 +20,14 @@ export class BillPaymentEntity {
   @Column({ name: 'amount' })
   amount: number
 
-  @Column({ name: 'created_date' })
-  created_date: Date
+  @Column({ name: 'created_at' })
+  created_at: Date
 
-  @Column({ name: 'updated_date' })
-  updated_date: Date
+  @Column({ name: 'updated_at' })
+  updated_at: Date
 
   @Column({ name: 'so_warehouse' })
   so_warehouse: string
-
-  @BeforeInsert()
-  public insertCreateDate() {
-    this.created_date = new Date()
-    this.updated_date = new Date()
-  }
-
-  @BeforeUpdate()
-  public updateUpdateDate() {
-    this.updated_date = new Date()
-  }
 
 
 }

@@ -547,8 +547,8 @@ export class OrdersService {
       ref3: null,
       payment_date: DateHelper.getDateTimeFormat(new Date),
       amount: parseInt(paymentOrderDto.amount_transfer),
-      created_date: new Date(),
-      updated_date: new Date(),
+      created_at: new Date(),
+      updated_at: new Date(),
       so_warehouse: foundOrder.sotowhs
     }
     const billPaymentInsert = await queryBuilder.insert(BillPaymentEntity, dataToInsert)
@@ -587,8 +587,8 @@ export class OrdersService {
       payment_date: DateHelper.getDateTimeFormat(new Date),
       close_date: null,
       pay_amount: pay_amount,
-      created_date: new Date(),
-      updated_date: new Date(),
+      created_at: new Date(),
+      updated_at: new Date(),
       status: 'N',
       so_warehouse: foundOrder.sotowhs
     }
