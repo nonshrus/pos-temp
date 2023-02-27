@@ -181,6 +181,13 @@ export class OrdersService {
 
       await queryRunner.manager.update(BlDetailEntity, { sono: orderNo }, updateOrderItemParam);
 
+      // update biidelivery state 
+      const updateBillDeliveryParam: Partial<BillDeliveryEntity> = {
+        status: 'Y',
+        close_date: DateHelper.getDateTimeFormat()
+      }
+      await queryRunner.manager.update(BillDeliveryEntity, { order_no: orderNo }, updateBillDeliveryParam)
+
       const responseCompletedOrder = await this.getOrderAndItems(orderNo, queryRunner);
 
       await queryRunner.commitTransaction();
@@ -541,7 +548,8 @@ export class OrdersService {
       payment_date: DateHelper.getDateTimeFormat(new Date),
       amount: parseInt(paymentOrderDto.amount_transfer),
       created_date: new Date(),
-      updated_date: new Date()
+      updated_date: new Date(),
+      so_warehouse: foundOrder.sotowhs
     }
     const billPaymentInsert = await queryBuilder.insert(BillPaymentEntity, dataToInsert)
     //console.log(billPaymentInsert)
@@ -549,29 +557,40 @@ export class OrdersService {
 
   async addBillDelivery(foundOrder: BlHeaderEntity, paymentOrderDto: PaymentOrderDto, queryRunner?: QueryRunner) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
-    let amount = 0;
+    let net_amount = 0;
+    let pay_amount = 0;
     let method: MethodState;
-    if (parseInt(paymentOrderDto.cash_received) !== 0) {
-      amount = +parseFloat(paymentOrderDto.cash_received).toFixed(2)
+    if ((parseInt(paymentOrderDto.cash_received) !== 0) && (parseInt(paymentOrderDto.amount_transfer) == 0)) {
+      net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2)
+      pay_amount = +parseFloat(foundOrder.sonetamt_cash).toFixed(2)
       method = MethodState.CASH
     }
-    else if (parseInt(paymentOrderDto.amount_credit) !== 0) {
-      amount = +parseInt(paymentOrderDto.amount_credit).toFixed(2)
-      method = MethodState.CREDIT
+    else if ((parseInt(paymentOrderDto.amount_transfer) !== 0) && (parseInt(paymentOrderDto.cash_received) !== 0)) {
+      net_amount = +parseInt(foundOrder.sonetamt).toFixed(2)
+      pay_amount = +parseInt(foundOrder.sonetamt_transfer).toFixed(2)
+      method = MethodState.TRANSFER
+    }
+    else if ((parseInt(paymentOrderDto.cash_received) !== 0) && (parseInt(paymentOrderDto.amount_credit) !== 0)) {
+      net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2)
+      pay_amount = +parseFloat(foundOrder.sonetamt_cash).toFixed(2)
+      method = MethodState.CASH
     }
     else {
-      amount = +parseInt(paymentOrderDto.amount_transfer).toFixed(2)
+      net_amount = +parseInt(foundOrder.sonetamt).toFixed(2)
+      pay_amount = +parseInt(foundOrder.sonetamt_transfer).toFixed(2)
       method = MethodState.TRANSFER
     }
     const dataToInsert: Partial<BillDeliveryEntity> = {
       order_no: foundOrder.sono,
-      net_amount: amount,
+      net_amount: net_amount,
       payment_method: method,
       payment_date: DateHelper.getDateTimeFormat(new Date),
-      close_date: DateHelper.getDateTimeFormat(new Date),
-      pay_amount: amount,
+      close_date: null,
+      pay_amount: pay_amount,
       created_date: new Date(),
-      updated_date: new Date()
+      updated_date: new Date(),
+      status: 'N',
+      so_warehouse: foundOrder.sotowhs
     }
     const billDeliveryInsert = await queryBuilder.insert(BillDeliveryEntity, dataToInsert)
 

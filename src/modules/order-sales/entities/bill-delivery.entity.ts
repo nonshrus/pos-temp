@@ -32,6 +32,12 @@ export class BillDeliveryEntity {
   @Column({ name: 'updated_date' })
   updated_date: Date
 
+  @Column({ name: 'status' })
+  status: string
+
+  @Column({ name: 'so_warehouse' })
+  so_warehouse: string
+
   @BeforeInsert()
   public insertCreateDate() {
     this.created_date = new Date()
