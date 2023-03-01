@@ -310,18 +310,19 @@ export class OrderSalesController {
   @Post('/:order_no/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
   async paymentOrder(@Param('order_no') orderNo: string, @Body() paymentOrderDto: PaymentOrderDto) {
-    if (paymentOrderDto.is_delivery !== true) {
+    if (paymentOrderDto.is_delivery.toString() == "true") {
+      paymentOrderDto.is_delivery = true
+    }
+    else if (paymentOrderDto.is_delivery !== true) {
       paymentOrderDto.is_delivery = false
     }
 
     const order = await this.ordersService.paymentOrder(orderNo, paymentOrderDto);
-
     return {
       message: 'Payment order completed',
       status: 'success',
       data: order,
     };
-
   }
 
   @Post('/:order_no/completed')
