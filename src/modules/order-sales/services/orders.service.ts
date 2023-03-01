@@ -89,10 +89,10 @@ export class OrdersService {
       // ? re-balance sonetamt before end process
       await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
 
-      if (parseFloat(paymentOrderDto.amount_transfer) > 0) {
-        await this.addBillPayment(foundOrder, paymentOrderDto, queryRunner)
-      }
-      if (paymentOrderDto.is_delivery == true) {
+      // if (parseFloat(paymentOrderDto.amount_transfer) > 0) {
+      //   await this.addBillPayment(foundOrder, paymentOrderDto, queryRunner)
+      // }
+      if (paymentOrderDto.is_delivery === true) {
         await this.addBillDelivery(foundOrder, paymentOrderDto, queryRunner)
       }
       await this.updateTotalSummaryToOrder(orderNo, queryRunner);
@@ -560,19 +560,23 @@ export class OrdersService {
     let net_amount = 0;
     let pay_amount = 0;
     let method: MethodState;
+    console.log('---- bill input ----')
+    console.log(foundOrder)
+    console.log('---- body input ----')
+    console.log(paymentOrderDto)
     if ((parseInt(paymentOrderDto.cash_received) !== 0) && (parseInt(paymentOrderDto.amount_transfer) == 0)) {
       net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2)
       pay_amount = +parseFloat(foundOrder.sonetamt_cash).toFixed(2)
       method = MethodState.CASH
     }
     else if ((parseInt(paymentOrderDto.amount_transfer) !== 0) && (parseInt(paymentOrderDto.cash_received) !== 0)) {
-      net_amount = +parseInt(foundOrder.sonetamt).toFixed(2)
-      pay_amount = +parseInt(foundOrder.sonetamt_transfer).toFixed(2)
+      net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2)
+      pay_amount = +parseFloat(foundOrder.sonetamt_transfer).toFixed(2)
       method = MethodState.TRANSFER
     }
     else if ((parseInt(paymentOrderDto.cash_received) !== 0) && (parseInt(paymentOrderDto.amount_credit) !== 0)) {
       net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2)
-      pay_amount = +parseFloat(foundOrder.sonetamt_cash).toFixed(2)
+      pay_amount = +parseFloat(foundOrder.sonetamt_transfer).toFixed(2)
       method = MethodState.CASH
     }
     else {
@@ -580,19 +584,39 @@ export class OrdersService {
       pay_amount = +parseInt(foundOrder.sonetamt_transfer).toFixed(2)
       method = MethodState.TRANSFER
     }
-    const dataToInsert: Partial<BillDeliveryEntity> = {
-      order_no: foundOrder.sono,
-      net_amount: net_amount,
-      payment_method: method,
-      payment_date: DateHelper.getDateTimeFormat(new Date),
-      close_date: null,
-      pay_amount: pay_amount,
-      created_at: new Date(),
-      updated_at: new Date(),
-      status: 'N',
-      so_warehouse: foundOrder.sotowhs
+    const foundBillDelivery = await queryBuilder.findOne(BillDeliveryEntity, { where: { order_no: foundOrder.sono } })
+    if (foundBillDelivery) {
+      const dataUpdate: Partial<BillDeliveryEntity> = {
+        order_no: foundOrder.sono,
+        net_amount: net_amount,
+        payment_method: method,
+        payment_date: DateHelper.getDateTimeFormat(new Date),
+        close_date: null,
+        pay_amount: pay_amount,
+        status: 'N',
+        so_warehouse: foundOrder.sotowhs
+      }
+      await queryBuilder.update(BillDeliveryEntity, { order_no: foundOrder.sono }, dataUpdate)
     }
-    const billDeliveryInsert = await queryBuilder.insert(BillDeliveryEntity, dataToInsert)
-
+    else {
+      const dataToInsert: Partial<BillDeliveryEntity> = {
+        order_no: foundOrder.sono,
+        net_amount: net_amount,
+        payment_method: method,
+        payment_date: DateHelper.getDateTimeFormat(new Date),
+        close_date: null,
+        pay_amount: pay_amount,
+        created_at: new Date(),
+        updated_at: new Date(),
+        status: 'N',
+        so_warehouse: foundOrder.sotowhs
+      }
+      console.log('---- data bill delivery ----')
+      console.log(foundOrder.sono)
+      console.log(foundBillDelivery)
+      console.log('---- data insert ----')
+      console.log(dataToInsert)
+      await queryBuilder.insert(BillDeliveryEntity, dataToInsert)
+    }
   }
 }
