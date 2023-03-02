@@ -14,13 +14,9 @@ export class PaymentOrderDto {
   @IsNotEmpty()
   @Type(() => Number)
   score_discount?: string;
-  // @Transform(value => {
-  //   if (typeof value !== 'boolean') {
-  //     return false
-  //   }
-  //   return value
-  // })
-  @Type(() => Boolean)
+  @Transform(({ value }) => {
+    return [true, 'enabled', 'true'].indexOf(value) > -1;
+  })
   @IsOptional()
   is_delivery?: boolean;
 }
