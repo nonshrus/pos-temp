@@ -8,7 +8,7 @@ stages:
   - deploy_production
 
 variables:
-  IMAGE_TAG_VERSION: $CI_REGISTRY_IMAGE:1.0.7
+  IMAGE_TAG_VERSION: $CI_REGISTRY_IMAGE:1.8.0
   IMAGE_TAG_DEVELOPMENT: $CI_REGISTRY_IMAGE:development
   IMAGE_TAG_STAGING: $CI_REGISTRY_IMAGE:staging
   IMAGE_TAG_RELEASE: $CI_REGISTRY_IMAGE:latest
@@ -166,6 +166,8 @@ push_release:
     - docker pull $IMAGE_TAG_STAGING || true
     - docker tag $IMAGE_TAG_STAGING $IMAGE_TAG_RELEASE
     - docker push $IMAGE_TAG_RELEASE
+    - docker tag $IMAGE_TAG_STAGING $IMAGE_TAG_VERSION
+    - docker push $IMAGE_TAG_VERSION
   environment:
     name: production
   when: manual
