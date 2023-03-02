@@ -42,7 +42,7 @@ export class OrderSalesController {
     private readonly ordersItemsService: OrdersItemsService,
     private readonly ordersService: OrdersService,
     private readonly configurationService: ConfigurationService
-  ) { }
+  ) {}
 
   @Get('/')
   @UsePipes(new ValidationPipe({ transform: true }))
@@ -310,12 +310,12 @@ export class OrderSalesController {
   @Post('/:order_no/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
   async paymentOrder(@Param('order_no') orderNo: string, @Body() paymentOrderDto: PaymentOrderDto) {
-    if (paymentOrderDto.is_delivery.toString() == "true") {
-      paymentOrderDto.is_delivery = true
-    }
-    else if (paymentOrderDto.is_delivery !== true) {
-      paymentOrderDto.is_delivery = false
-    }
+    // if (paymentOrderDto.is_delivery.toString() == "true") {
+    //   paymentOrderDto.is_delivery = true
+    // }
+    // else if (paymentOrderDto.is_delivery !== true) {
+    //   paymentOrderDto.is_delivery = false
+    // }
 
     const order = await this.ordersService.paymentOrder(orderNo, paymentOrderDto);
     return {

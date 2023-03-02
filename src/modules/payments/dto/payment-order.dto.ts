@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsBooleanString, IsNotEmpty } from 'class-validator';
+import { IsBoolean, IsBooleanString, IsNotEmpty, IsOptional } from 'class-validator';
 
 export class PaymentOrderDto {
   @IsNotEmpty()
@@ -20,6 +20,7 @@ export class PaymentOrderDto {
   //   }
   //   return value
   // })
+  @Type(() => Boolean)
+  @IsOptional()
   is_delivery?: boolean;
 }
-

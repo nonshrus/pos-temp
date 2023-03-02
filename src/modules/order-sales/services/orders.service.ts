@@ -46,7 +46,7 @@ export class OrdersService {
     private readonly paymentsService: PaymentsService,
     private readonly saleCheckingService: SaleCheckingService,
     private readonly promptpayService: PromptpayService
-  ) { }
+  ) {}
 
   // Command the order
 
@@ -90,10 +90,10 @@ export class OrdersService {
       await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
 
       if (parseFloat(paymentOrderDto.amount_transfer) > 0) {
-        await this.addBillPayment(foundOrder, paymentOrderDto, queryRunner)
+        await this.addBillPayment(foundOrder, paymentOrderDto, queryRunner);
       }
-      if (paymentOrderDto.is_delivery === true) {
-        await this.addBillDelivery(foundOrder, paymentOrderDto, queryRunner)
+      if (paymentOrderDto?.is_delivery === true) {
+        await this.addBillDelivery(foundOrder, paymentOrderDto, queryRunner);
       }
       await this.updateTotalSummaryToOrder(orderNo, queryRunner);
       const responsePaymentOrder = await this.getOrderAndItems(orderNo, queryRunner);
@@ -181,12 +181,16 @@ export class OrdersService {
 
       await queryRunner.manager.update(BlDetailEntity, { sono: orderNo }, updateOrderItemParam);
 
-      // update biidelivery state 
+      // update biidelivery state
       const updateBillDeliveryParam: Partial<BillDeliveryEntity> = {
         status: 'Y',
-        close_date: DateHelper.getDateTimeFormat()
-      }
-      await queryRunner.manager.update(BillDeliveryEntity, { order_no: orderNo }, updateBillDeliveryParam)
+        close_date: DateHelper.getDateTimeFormat(),
+      };
+      await queryRunner.manager.update(
+        BillDeliveryEntity,
+        { order_no: orderNo },
+        updateBillDeliveryParam
+      );
 
       const responseCompletedOrder = await this.getOrderAndItems(orderNo, queryRunner);
 
@@ -459,15 +463,15 @@ export class OrdersService {
   ) {
     const customer = queryRunner
       ? await queryRunner.manager.findOne(
-        CustomerEntity,
-        { cstcode: customerCode },
-        { select: ['score_aval'] }
-      )
+          CustomerEntity,
+          { cstcode: customerCode },
+          { select: ['score_aval'] }
+        )
       : await this.myposConnection.manager.findOne(
-        CustomerEntity,
-        { cstcode: customerCode },
-        { select: ['score_aval'] }
-      );
+          CustomerEntity,
+          { cstcode: customerCode },
+          { select: ['score_aval'] }
+        );
 
     const customerScoreAvailable = customer?.score_aval || 0;
 
@@ -537,77 +541,92 @@ export class OrdersService {
       .getRawMany();
     return countSkus?.length || 0; // จำนวน SKU
   }
-  async addBillPayment(foundOrder: BlHeaderEntity, paymentOrderDto: PaymentOrderDto, queryRunner?: QueryRunner) {
+  async addBillPayment(
+    foundOrder: BlHeaderEntity,
+    paymentOrderDto: PaymentOrderDto,
+    queryRunner?: QueryRunner
+  ) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
-    const currentDate = DateHelper.getDateTimeFormat(new Date)
+    const currentDate = DateHelper.getDateTimeFormat(new Date());
     const dataToInsert: Partial<BillPaymentEntity> = {
       order_no: foundOrder.sono,
       ref1: foundOrder.sono.split('-').join(''),
       ref2: foundOrder.cstcode,
       ref3: null,
-      payment_date: DateHelper.getDateTimeFormat(new Date),
+      payment_date: DateHelper.getDateTimeFormat(new Date()),
       amount: parseInt(paymentOrderDto.amount_transfer),
       created_at: new Date(),
       updated_at: new Date(),
-      so_warehouse: foundOrder.sotowhs
-    }
-    const billPaymentInsert = await queryBuilder.insert(BillPaymentEntity, dataToInsert)
+      so_warehouse: foundOrder.sotowhs,
+    };
+    const billPaymentInsert = await queryBuilder.insert(BillPaymentEntity, dataToInsert);
     //console.log(billPaymentInsert)
   }
 
-  async addBillDelivery(foundOrder: BlHeaderEntity, paymentOrderDto: PaymentOrderDto, queryRunner?: QueryRunner) {
+  async addBillDelivery(
+    foundOrder: BlHeaderEntity,
+    paymentOrderDto: PaymentOrderDto,
+    queryRunner?: QueryRunner
+  ) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     let net_amount = 0;
     let pay_amount = 0;
     let method: MethodState;
-    if ((parseInt(paymentOrderDto.cash_received) !== 0) && (parseInt(paymentOrderDto.amount_transfer) == 0)) {
-      net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2)
-      pay_amount = +parseFloat(foundOrder.sonetamt_cash).toFixed(2)
-      method = MethodState.CASH
+    if (
+      parseInt(paymentOrderDto.cash_received) !== 0 &&
+      parseInt(paymentOrderDto.amount_transfer) == 0
+    ) {
+      net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2);
+      pay_amount = +parseFloat(foundOrder.sonetamt).toFixed(2);
+      method = MethodState.CASH;
+    } else if (
+      parseInt(paymentOrderDto.amount_transfer) !== 0 &&
+      parseInt(paymentOrderDto.cash_received) !== 0
+    ) {
+      net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2);
+      pay_amount = +parseFloat(paymentOrderDto.amount_transfer).toFixed(2);
+      method = MethodState.TRANSFER;
+    } else if (
+      parseInt(paymentOrderDto.cash_received) !== 0 &&
+      parseInt(paymentOrderDto.amount_credit) !== 0
+    ) {
+      net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2);
+      pay_amount = +parseFloat(foundOrder.sonetamt).toFixed(2);
+      method = MethodState.CASH;
+    } else {
+      net_amount = +parseInt(foundOrder.sonetamt).toFixed(2);
+      pay_amount = +parseInt(paymentOrderDto.amount_transfer).toFixed(2);
+      method = MethodState.TRANSFER;
     }
-    else if ((parseInt(paymentOrderDto.amount_transfer) !== 0) && (parseInt(paymentOrderDto.cash_received) !== 0)) {
-      net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2)
-      pay_amount = +parseFloat(foundOrder.sonetamt_transfer).toFixed(2)
-      method = MethodState.TRANSFER
-    }
-    else if ((parseInt(paymentOrderDto.cash_received) !== 0) && (parseInt(paymentOrderDto.amount_credit) !== 0)) {
-      net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2)
-      pay_amount = +parseFloat(foundOrder.sonetamt_transfer).toFixed(2)
-      method = MethodState.CASH
-    }
-    else {
-      net_amount = +parseInt(foundOrder.sonetamt).toFixed(2)
-      pay_amount = +parseInt(foundOrder.sonetamt_transfer).toFixed(2)
-      method = MethodState.TRANSFER
-    }
-    const foundBillDelivery = await queryBuilder.findOne(BillDeliveryEntity, { where: { order_no: foundOrder.sono } })
+    const foundBillDelivery = await queryBuilder.findOne(BillDeliveryEntity, {
+      where: { order_no: foundOrder.sono },
+    });
     if (foundBillDelivery) {
       const dataUpdate: Partial<BillDeliveryEntity> = {
         order_no: foundOrder.sono,
         net_amount: net_amount,
         payment_method: method,
-        payment_date: DateHelper.getDateTimeFormat(new Date),
+        payment_date: DateHelper.getDateTimeFormat(new Date()),
         close_date: null,
         pay_amount: pay_amount,
         status: 'N',
-        so_warehouse: foundOrder.sotowhs
-      }
-      await queryBuilder.update(BillDeliveryEntity, { order_no: foundOrder.sono }, dataUpdate)
-    }
-    else {
+        so_warehouse: foundOrder.sotowhs,
+      };
+      await queryBuilder.update(BillDeliveryEntity, { order_no: foundOrder.sono }, dataUpdate);
+    } else {
       const dataToInsert: Partial<BillDeliveryEntity> = {
         order_no: foundOrder.sono,
         net_amount: net_amount,
         payment_method: method,
-        payment_date: DateHelper.getDateTimeFormat(new Date),
+        payment_date: DateHelper.getDateTimeFormat(new Date()),
         close_date: null,
         pay_amount: pay_amount,
         created_at: new Date(),
         updated_at: new Date(),
         status: 'N',
-        so_warehouse: foundOrder.sotowhs
-      }
-      await queryBuilder.insert(BillDeliveryEntity, dataToInsert)
+        so_warehouse: foundOrder.sotowhs,
+      };
+      await queryBuilder.insert(BillDeliveryEntity, dataToInsert);
     }
   }
 }
