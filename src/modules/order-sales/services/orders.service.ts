@@ -547,19 +547,20 @@ export class OrdersService {
     queryRunner?: QueryRunner
   ) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
-    const currentDate = DateHelper.getDateTimeFormat(new Date());
+    // const currentDate = DateHelper.getDateTimeFormat(new Date());
     const dataToInsert: Partial<BillPaymentEntity> = {
       order_no: foundOrder.sono,
       ref1: foundOrder.sono.split('-').join(''),
       ref2: foundOrder.cstcode,
       ref3: null,
       payment_date: DateHelper.getDateTimeFormat(new Date()),
-      amount: parseInt(paymentOrderDto.amount_transfer),
+      amount: parseFloat(paymentOrderDto.amount_transfer),
       created_at: new Date(),
       updated_at: new Date(),
       so_warehouse: foundOrder.sotowhs,
     };
-    const billPaymentInsert = await queryBuilder.insert(BillPaymentEntity, dataToInsert);
+
+    await queryBuilder.insert(BillPaymentEntity, dataToInsert);
     //console.log(billPaymentInsert)
   }
 
