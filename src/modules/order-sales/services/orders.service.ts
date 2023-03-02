@@ -595,8 +595,8 @@ export class OrdersService {
       pay_amount = +parseFloat(foundOrder.sonetamt).toFixed(2);
       method = MethodState.CASH;
     } else {
-      net_amount = +parseInt(foundOrder.sonetamt).toFixed(2);
-      pay_amount = +parseInt(paymentOrderDto.amount_transfer).toFixed(2);
+      net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2);
+      pay_amount = +parseFloat(paymentOrderDto.amount_transfer).toFixed(2);
       method = MethodState.TRANSFER;
     }
     const foundBillDelivery = await queryBuilder.findOne(BillDeliveryEntity, {
