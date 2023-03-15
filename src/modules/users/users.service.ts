@@ -11,7 +11,7 @@ export class UsersService {
   constructor(
     private myposConnection: Connection,
     private userXunRepository: UserXunRepository,
-    private employeeRepository: EmployeeRepository,
+    private employeeRepository: EmployeeRepository
   ) {}
 
   async getOneUser(uname: string) {
@@ -21,7 +21,7 @@ export class UsersService {
   async getUserPublic(username: string) {
     return this.userXunRepository.findOne(
       { uname: username },
-      { select: ['uname', 'ufname', 'uwhs'] },
+      { select: ['uname', 'ufname', 'uwhs'] }
     );
   }
 
@@ -50,11 +50,23 @@ export class UsersService {
     return this.userXunRepository.find({ uwhs: uwhs, uactive: 'Y' });
   }
 
+  async getAllCashierActiveByWarehouse(uwhs: string) {
+    const cashiers = await this.userXunRepository.find({
+      uwhs: uwhs,
+      uactive: 'Y',
+      ulevel: Not('N'),
+    });
+    return cashiers.map((cashier) => {
+      const { upword, ...c } = cashier;
+      return c;
+    });
+  }
+
   async getAllCashierByWarehouse(uwhs: string) {
     const cashiers = await this.userXunRepository.find({
       uwhs: uwhs,
       uactive: 'Y',
-      ulevel: Not('S'),
+      ulevel: Not('N'),
     });
     return cashiers.map((cashier) => {
       const { ...c } = cashier;
