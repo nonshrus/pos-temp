@@ -95,12 +95,12 @@ export function isDateOverOneWeek(date: string | number | Date | dayjs.Dayjs, tz
 
 export function isDateOverDay(
   date: string | number | Date | dayjs.Dayjs,
-  day: number = 7,
+  day = 7,
   tz = 'Asia/Bangkok'
 ) {
   const d1 = dayjs(date).utc().local().tz(tz).format('YYYY-MM-DD');
   const d2 = dayjs(dayjs().format('YYYY-MM-DD')).utc().local().tz(tz);
-  const d3 = d2.subtract(day - 1, 'day');
+  const d3 = d2.subtract(day, 'day');
   const isDateOverDay = d3.isAfter(d1);
   return isDateOverDay;
 }
