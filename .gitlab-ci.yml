@@ -16,7 +16,7 @@ variables:
   IMAGE_TAG_COMMIT_REF_SLUG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
   IMAGE_TAG_COMMIT_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
   IMAGE_TAG_COMMIT_SHA: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
-  SERVICE_NAME_DEV: service-dev_pos-svc
+  SERVICE_NAME_DEV: service_dev_pos-svc
   SERVICE_NAME_STAG: service_stag_pos-svc
   SERVICE_NAME: service_pos_api
   SERVICE_NAME_PROD: service_prod_pos-svc
@@ -28,7 +28,7 @@ build:
   tags:
     - docker
   variables:
-    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_TLS_CERTDIR: '/certs'
   # image: docker:20.10.14
   services:
     - docker:dind
@@ -73,7 +73,7 @@ build_staging:
   tags:
     - docker
   variables:
-    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_TLS_CERTDIR: '/certs'
   # image: docker:20.10.14
   services:
     - docker:dind
@@ -94,7 +94,7 @@ build_production:
   tags:
     - docker
   variables:
-    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_TLS_CERTDIR: '/certs'
   # image: docker:20.10.14
   services:
     - docker:dind
