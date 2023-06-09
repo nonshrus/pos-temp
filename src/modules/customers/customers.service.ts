@@ -367,7 +367,7 @@ export class CustomersService {
     newCustomer.cstactive = 'R'; // R = Register | Y = Active | N = NonActive
     newCustomer.cstcdlimit = 0.0;
     newCustomer.cstcdterm = 30;
-    newCustomer.score_aval = configurationCurrent.score_start_mem || 160;
+    newCustomer.score_aval = configurationCurrent.score_start_mem || 0;
 
     if (createCustomerDto.csttype === 'นิติบุคคล') {
       newCustomer.cstbthd = null;
