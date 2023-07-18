@@ -549,8 +549,8 @@ export class OrderReturnsService {
       await queryRunner.manager.update(RtHeaderEntity, { rtno: returnNo }, params);
 
       // qty check link = U
-      const paramsOrderReturnItem: Partial<RtDetailEntity> = { rtd_link: 'U' };
-      await queryRunner.manager.update(RtDetailEntity, { rtno: returnNo }, paramsOrderReturnItem);
+      // const paramsOrderReturnItem: Partial<RtDetailEntity> = { rtd_link: 'U' };
+      // await queryRunner.manager.update(RtDetailEntity, { rtno: returnNo }, paramsOrderReturnItem);
 
       // Update sum return qty to order
       // ต้องใช้ rtlinetype จาก sono เดิม ก่อน update
