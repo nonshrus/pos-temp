@@ -19,7 +19,14 @@ export class WarehousesService {
   }
 
   async getAllWarehousesActive(): Promise<WarehouseEntity[]> {
-    return this.warehousesRepository.find({ wmactive: 'Y' });
+    const warehouses = await this.warehousesRepository.find({ wmactive: 'Y' });
+    const branchs = [];
+    warehouses.forEach((obj) => {
+      if (Number(obj.wmwhs) < 900) {
+        branchs.push(obj);
+      }
+    });
+    return branchs;
   }
 
   async getOneWarehouse(warehouseCode: string): Promise<WarehouseEntity> {
