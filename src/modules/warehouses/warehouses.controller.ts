@@ -19,6 +19,13 @@ export class WarehousesController {
     return { total: countAllWarehouse, data: allWarehouses };
   }
 
+  @Get('/active')
+  async getAllWarehousesActive() {
+    this.logger.log('get all warehouse active 100 item');
+    const allWarehouses = await this.warehousesService.getAllWarehousesActive();
+    return { total: allWarehouses.length, data: allWarehouses };
+  }
+
   @Get('/search')
   async searchWarehouses(@Query('q') q: string) {
     this.logger.log('search query ' + q);
