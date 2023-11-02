@@ -369,7 +369,7 @@ export class CustomersService {
     newCustomer.cstcdterm = 30;
 
     // / new start point
-    if (createCustomerDto.owner_code === '204') {
+    if (createCustomerDto.owner_code === '205') {
       newCustomer.score_aval = 160;
     } else {
       newCustomer.score_aval = configurationCurrent.score_start_mem || 0;
