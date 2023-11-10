@@ -22,7 +22,7 @@ export class WarehousesService {
     const warehouses = await this.warehousesRepository.find({ wmactive: 'Y' });
     const branchs = [];
     warehouses.forEach((obj) => {
-      if (Number(obj.wmwhs) < 900) {
+      if (Number(obj.wmwhs) <= 901) {
         branchs.push(obj);
       }
     });
