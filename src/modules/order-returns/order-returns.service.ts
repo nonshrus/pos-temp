@@ -7,20 +7,17 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { BaseOptionParam } from 'src/common/query';
 import { Connection, Not, QueryRunner } from 'typeorm';
 import { RtHeaderRepository } from './repositories/rt-header.repository';
 import { RtDetailRepository } from './repositories/rt-detail.repository';
-import { UpdateRtDetailDto } from './dto/update-rt-detail.dto';
-import { UpdateRtHeaderItemsDto } from './dto/update-rt-header-items.dto';
 import { RtHeaderEntity } from './entities/rt-header.entity';
 import { RtDetailEntity } from './entities/rt-detail.entity';
 import { RtReasonRepository } from './repositories/rt-reason.repository';
-import NumberUtils from 'src/utils/number';
+import NumberUtils from '../../utils/number';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { GetAllOrderReturnQuery } from './dto/get-all-order-return-query';
-import { DateHelper } from 'src/helpers/date.helper';
-import { NumberHelper } from 'src/helpers/number.helper';
+import { DateHelper } from '../../helpers/date.helper';
+import { NumberHelper } from '../../helpers/number.helper';
 import { UpdateReturnItemDto } from './dto/update-return-item.dto';
 import { UpdateReturnDto } from './dto';
 import { WarehouseEntity } from '../warehouses/entities/warehouse.entity';
@@ -28,7 +25,6 @@ import { ProductsService } from '../products/products.service';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { CustomerBranchEntity, CustomerEntity } from '../customers/entities';
 import { CustomerScoresService } from '../customers/customer-scores.service';
-import { CreateReturnDto } from '../order-sales/dto';
 import { RunningService } from '../running/running.service';
 import { BlDetailHistoryEntity } from '../order-sales/entities/bld-acc.entity';
 import { BlHeaderHistoryEntity } from '../order-sales/entities/blh-acc.entity';
@@ -553,8 +549,8 @@ export class OrderReturnsService {
       await queryRunner.manager.update(RtHeaderEntity, { rtno: returnNo }, params);
 
       // qty check link = U
-      const paramsOrderReturnItem: Partial<RtDetailEntity> = { rtd_link: 'U' };
-      await queryRunner.manager.update(RtDetailEntity, { rtno: returnNo }, paramsOrderReturnItem);
+      // const paramsOrderReturnItem: Partial<RtDetailEntity> = { rtd_link: 'U' };
+      // await queryRunner.manager.update(RtDetailEntity, { rtno: returnNo }, paramsOrderReturnItem);
 
       // Update sum return qty to order
       // ต้องใช้ rtlinetype จาก sono เดิม ก่อน update

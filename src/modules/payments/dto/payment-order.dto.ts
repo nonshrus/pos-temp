@@ -1,5 +1,5 @@
-import { Type } from 'class-transformer';
-import { IsNotEmpty } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsBoolean, IsBooleanString, IsNotEmpty, IsOptional } from 'class-validator';
 
 export class PaymentOrderDto {
   @IsNotEmpty()
@@ -14,4 +14,9 @@ export class PaymentOrderDto {
   @IsNotEmpty()
   @Type(() => Number)
   score_discount?: string;
+  @Transform(({ value }) => {
+    return [true, 'enabled', 'true'].indexOf(value) > -1;
+  })
+  @IsOptional()
+  is_delivery?: boolean;
 }

@@ -6,9 +6,9 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { DateHelper } from 'src/helpers/date.helper';
-import DateUtils from 'src/utils/date';
-import NumberUtils from 'src/utils/number';
+import { DateHelper } from '../../helpers/date.helper';
+import DateUtils from '../../utils/date';
+import NumberUtils from '../../utils/number';
 import { Connection, Not, QueryRunner } from 'typeorm';
 import { BiDetailEntity } from '../bills/entities/bi-detail.entity';
 import { BiHeaderEntity } from '../bills/entities/bi-header.entity';

@@ -11,11 +11,22 @@ export class WarehousesService {
   constructor(
     private myposConnection: Connection,
     @InjectRepository(WarehouseEntity)
-    private warehousesRepository: Repository<WarehouseEntity>,
+    private warehousesRepository: Repository<WarehouseEntity>
   ) {}
 
   async getAllWarehouses(option: BaseOptionParam = { take: 100 }): Promise<WarehouseEntity[]> {
     return this.warehousesRepository.find(option);
+  }
+
+  async getAllWarehousesActive(): Promise<WarehouseEntity[]> {
+    const warehouses = await this.warehousesRepository.find({ wmactive: 'Y' });
+    const branchs = [];
+    warehouses.forEach((obj) => {
+      if (Number(obj.wmwhs) <= 901) {
+        branchs.push(obj);
+      }
+    });
+    return branchs;
   }
 
   async getOneWarehouse(warehouseCode: string): Promise<WarehouseEntity> {
@@ -56,13 +67,13 @@ export class WarehousesService {
       { wmwhs: warehouseCode },
       {
         select: ['wmwhs', 'wmdesc', 'wmbrnno', 'wmbrnname'],
-      },
+      }
     );
   }
 
   async searchWarehouseByCodeOrName(
     searchQuery: string,
-    option: BaseOptionParam = { take: 10 },
+    option: BaseOptionParam = { take: 10 }
   ): Promise<any> {
     this.logger.log('search ' + searchQuery);
     const search = await this.warehousesRepository

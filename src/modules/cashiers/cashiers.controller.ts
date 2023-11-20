@@ -88,7 +88,7 @@ export class CashiersController {
       unavailable: 'unavailable',
     };
 
-    const cashiers = await this.userService.getAllCashierByWarehouse(warehouse);
+    const cashiers = await this.userService.getAllCashierActiveByWarehouse(warehouse);
 
     let result = [];
 

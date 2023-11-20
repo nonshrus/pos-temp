@@ -14,7 +14,7 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { castStringBooleanToBoolean } from '../../helpers/cast-string-to-boolean.helper';
-import { DateHelper, isDateOverOneWeek } from '../../helpers/date.helper';
+import { DateHelper } from '../../helpers/date.helper';
 import { CustomerCouponsService } from '../customers/customer-coupons.service';
 import { CreateTaxInvoiceV1Dto } from '../invoices/dto';
 import { InvoicesService } from '../invoices/invoices.service';
@@ -31,7 +31,7 @@ import {
 import { OrderSalesService } from './order-sales.service';
 import { OrdersItemsService } from './services/orders-items.service';
 import { OrdersService } from './services/orders.service';
-
+import { ConfigurationService } from '../configuration/configuration.service';
 @Controller('sales/orders')
 export class OrderSalesController {
   private readonly logger = new Logger(OrderSalesController.name);
@@ -40,7 +40,8 @@ export class OrderSalesController {
     private readonly invoicesService: InvoicesService,
     private readonly customerCouponsService: CustomerCouponsService,
     private readonly ordersItemsService: OrdersItemsService,
-    private readonly ordersService: OrdersService
+    private readonly ordersService: OrdersService,
+    private readonly configurationService: ConfigurationService
   ) {}
 
   @Get('/')
@@ -132,6 +133,20 @@ export class OrderSalesController {
     };
   }
 
+  // /**
+  //  *
+  //  * @param orderNo
+  //  */
+  // @Get('/:order_no/promptpay')
+  // @UsePipes(new ValidationPipe({ transform: true }))
+  // async getPromptpay(@Param('order_no') orderNo: string) {
+  //   const qrcode = await this.ordersService.getPromptpay(orderNo);
+
+  //   return {
+  //     qrcode_string: qrcode,
+  //   };
+  // }
+
   // GET /sales/orders/:order_no/coupon/:status   -> :order_no เลขรายการ -> :status [used|issued]  (ใช้แล้ว|สร้างแล้ว)
   @Get('/:order_no/coupon/:status')
   async getOrderCoupon(@Param('order_no') orderNo: string, @Param('status') status: string) {
@@ -160,13 +175,22 @@ export class OrderSalesController {
   @Get('/:order_no')
   @UsePipes(new ValidationPipe({ transform: true }))
   async getOrder(@Param('order_no') orderNo: string, @Query() query: { for_return: string }) {
-    const foundOrder = await this.orderSaleService.getOrder(orderNo);
+    const [foundOrder, foundConfig] = await Promise.all([
+      this.orderSaleService.getOrder(orderNo),
+      this.configurationService.getLastConfiguration(),
+    ]);
     if (!foundOrder) {
       throw new HttpException(`Not found order ${orderNo}`, HttpStatus.NOT_FOUND);
     }
+    if (!foundConfig) {
+      throw new HttpException(`Not found Configuration`, HttpStatus.NOT_FOUND);
+    }
     const { sodate: createDate } = foundOrder;
     const { for_return: forReturn } = query;
-    const canReturnItem = castStringBooleanToBoolean(forReturn) && isDateOverOneWeek(createDate);
+    const { item_return_day } = foundConfig;
+    const canReturnItem =
+      castStringBooleanToBoolean(forReturn) &&
+      DateHelper.isDateOverDay(createDate, item_return_day);
     if (!!canReturnItem) {
       throw new HttpException(
         {
@@ -197,6 +221,7 @@ export class OrderSalesController {
     const item = await this.orderSaleService.createOrder(createSaleOrderDto);
     return {
       message: 'Create order successfully',
+      status: 'success',
       data: item,
     };
   }
@@ -211,6 +236,7 @@ export class OrderSalesController {
     // const item = await this.orderSaleService.createOrderItem(orderNo, createSaleOrderItemDto);
     return {
       message: 'Create item of sale order successfully',
+      status: 'success',
       data: item,
     };
   }
@@ -224,6 +250,7 @@ export class OrderSalesController {
     const item = await this.ordersItemsService.addOrderItem(orderNo, createSaleOrderItemDto);
     return {
       message: 'Create item of sale order successfully',
+      status: 'success',
       data: item,
     };
   }
@@ -249,6 +276,7 @@ export class OrderSalesController {
 
     return {
       message: 'Summary order completed',
+      status: 'success',
       data: order,
     };
   }
@@ -260,31 +288,32 @@ export class OrderSalesController {
 
     return {
       message: 'Summary order completed',
+      status: 'success',
       data: order,
     };
   }
 
-  @Post('/:order_no/pre_payments')
-  @UsePipes(new ValidationPipe({ transform: true }))
-  async prePaymentOrder(
-    @Param('order_no') orderNo: string,
-    @Body() paymentOrderDto: PaymentOrderDto
-  ) {
-    const order = await this.ordersService.paymentOrder(orderNo, paymentOrderDto);
+  // @Post('/:order_no/pre_payments')
+  // @UsePipes(new ValidationPipe({ transform: true }))
+  // async prePaymentOrder(
+  //   @Param('order_no') orderNo: string,
+  //   @Body() paymentOrderDto: PaymentOrderDto
+  // ) {
+  //   const order = await this.ordersService.paymentOrder(orderNo, paymentOrderDto);
 
-    return {
-      message: 'Pre payment order completed',
-      data: order,
-    };
-  }
+  //   return {
+  //     message: 'Pre payment order completed',
+  //     data: order,
+  //   };
+  // }
 
   @Post('/:order_no/payments')
   @UsePipes(new ValidationPipe({ transform: true }))
   async paymentOrder(@Param('order_no') orderNo: string, @Body() paymentOrderDto: PaymentOrderDto) {
     const order = await this.ordersService.paymentOrder(orderNo, paymentOrderDto);
-
     return {
       message: 'Payment order completed',
+      status: 'success',
       data: order,
     };
   }
@@ -296,6 +325,7 @@ export class OrderSalesController {
 
     return {
       message: 'Complete order completed',
+      status: 'success',
       data: order,
     };
   }
@@ -308,6 +338,7 @@ export class OrderSalesController {
 
     return {
       message: 'create new return order successfully',
+      status: 'success',
       data: order,
     };
   }
@@ -327,6 +358,7 @@ export class OrderSalesController {
 
     return {
       message: 'Discount order completed',
+      status: 'success',
       data: order,
     };
   }
@@ -346,6 +378,7 @@ export class OrderSalesController {
 
     return {
       message: 'Tax invoice created successfully',
+      status: 'success',
       data: order,
     };
   }
@@ -361,6 +394,7 @@ export class OrderSalesController {
 
     return {
       message: 'Cancel order successfully',
+      status: 'success',
       data: order,
     };
   }
@@ -378,6 +412,7 @@ export class OrderSalesController {
 
     return {
       message: 'Update successfully',
+      status: 'success',
       data: order,
     };
   }
@@ -402,6 +437,7 @@ export class OrderSalesController {
 
     return {
       message: 'Update successfully',
+      status: 'success',
       data: item,
     };
   }

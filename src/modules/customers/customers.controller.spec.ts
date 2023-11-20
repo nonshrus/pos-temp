@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { getConnectionToken } from '@nestjs/typeorm';
 import { CustomersController } from './customers.controller';
 import { CustomersService } from './customers.service';
 
@@ -50,7 +51,13 @@ describe('CustomersController', () => {
     const moduleRef: TestingModule = await Test.createTestingModule({
       imports: [],
       controllers: [CustomersController],
-      providers: [CustomersService],
+      providers: [
+        CustomersService,
+        {
+          provide: getConnectionToken(),
+          useValue: {},
+        },
+      ],
     }).compile();
 
     customersController = moduleRef.get<CustomersController>(CustomersController);

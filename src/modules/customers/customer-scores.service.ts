@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { NumberHelper } from '../../helpers/number.helper';
 import { Connection, QueryRunner } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
@@ -8,6 +8,8 @@ import { CustomerEntity } from '../customers/entities';
 import { RtHeaderEntity } from '../order-returns/entities';
 import { PaymentsService } from '../payments/payments.service';
 import { MembersReferenceService } from './services/member-reference.service';
+import { DateHelper } from '../../helpers';
+import { PromotionsScoreService } from '../promotions/services/promotions-score.service';
 
 export class ResponseCustomerScores {}
 
@@ -20,7 +22,8 @@ export class CustomerScoresService {
     private readonly customersService: CustomersService,
     private readonly paymentsService: PaymentsService,
     private readonly configurationService: ConfigurationService,
-    private readonly membersReferenceService: MembersReferenceService
+    private readonly membersReferenceService: MembersReferenceService,
+    private readonly promotionsScoreService: PromotionsScoreService
   ) {}
 
   async useScoreDiscount(
@@ -99,11 +102,14 @@ export class CustomerScoresService {
     // config from last configuration
     const rateBathToNewScore = configurationCurrent.score_from_baht || 25.0;
     const extraMultipleScoreEmployee = configurationCurrent.emp_get_multi_score || 2;
+    /// Multiple scores
+    const multipleScoreEvent = 2;
 
     if (!isCustomerMember) return undefined;
 
     const { sonetamt, score_use, score_blf } = foundOrder;
 
+    // Extra score
     let extraScore = 0;
     if (isPaymentTransfer) {
       const config = await this.configurationService.getLastConfiguration();
@@ -117,11 +123,24 @@ export class CustomerScoresService {
       const oldNewScoreOrder = newScoreOrder;
       newScoreOrder = oldNewScoreOrder * extraMultipleScoreEmployee;
       this.logger.log(
-        `Order ${orderNo} Employee Used  New Score ${newScoreOrder} From ${oldNewScoreOrder}`
+        `Order: ${orderNo} Employee Used  New Score ${newScoreOrder} From ${oldNewScoreOrder}`
       );
+    } else {
+      // * add check promotion score When 2023-02-09
+      newScoreOrder = await this.promotionsScoreService.addScoreToMember(
+        customerCode,
+        newScoreOrder,
+        parseFloat(sonetamt)
+      );
+      // * Disable Multiple Score Event When 2022-12-31
+      // if (this.hasEventMultipleScore()) {
+      //   const oldNewScoreOrder = newScoreOrder;
+      //   newScoreOrder = oldNewScoreOrder * multipleScoreEvent;
+      // }
     }
 
     const newScoreBalance = score_blf - score_use + newScoreOrder + extraScore;
+
     this.logger.log(
       `Order ${orderNo} New Score ${newScoreOrder} New Balance ${newScoreBalance} Extra ${extraScore} rate bath per score ${rateBathToNewScore}`
     );
@@ -154,18 +173,13 @@ export class CustomerScoresService {
     customerCode: string,
     queryRunner?: QueryRunner
   ): Promise<void> {
-    const foundOrder = queryRunner
-      ? await queryRunner.manager.findOne(
-          BlHeaderEntity,
-          { sono: orderNo },
-          { select: ['score_blf', 'score_bal'] }
-        )
-      : await this.myposConnection.manager.findOne(
-          BlHeaderEntity,
-          { sono: orderNo },
-          { select: ['score_blf', 'score_bal'] }
-        );
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
 
+    const foundOrder = await queryBuilder.findOne(
+      BlHeaderEntity,
+      { sono: orderNo },
+      { select: ['score_blf', 'score_bal'] }
+    );
     const isCustomerMember = await this.customersService.isCustomerMember(
       customerCode,
       queryRunner
@@ -279,5 +293,11 @@ export class CustomerScoresService {
     );
 
     this.logger.log(`Add Score To ref member: ${refMemberCode}, score: ${rebalanceScore}`);
+  }
+
+  hasEventMultipleScore() {
+    const dateOfMultipleScoreEvents = [DateHelper.setDateOfMonth(1), DateHelper.setDateOfMonth(16)];
+    const dateOfToday = DateHelper.todayLocal();
+    return dateOfMultipleScoreEvents.includes(dateOfToday);
   }
 }

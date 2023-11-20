@@ -4,9 +4,12 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": true
   },
-  "typscript.validate.enable": false,
-  "typscript.format.enable": false,
   "editor.formatOnSave": true,
-  "debug.node.autoAttach": "on",
-  "debug.openDebug": "neverOpen"
+  "debug.openDebug": "neverOpen",
+  "[javascript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  }
 }

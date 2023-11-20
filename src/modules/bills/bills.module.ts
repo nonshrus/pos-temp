@@ -28,4 +28,4 @@ import { RunningOnlineRepository } from '../running/repositories/running-online.
   providers: [BillsService],
   exports: [BillsService],
 })
-export class BillsModule { }
+export class BillsModule {}

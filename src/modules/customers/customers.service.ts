@@ -41,9 +41,9 @@ import { CustomerCouponEntity, CustomerEntity, CustomerBranchEntity } from './en
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryOption } from 'src/common/query-option';
+import { QueryOption } from '../../common/query-option';
 import { ConfigurationService } from '../configuration/configuration.service';
-import { isPhoneNumber } from 'src/helpers';
+import { isPhoneNumber } from '../../helpers';
 // import { CustomersBranchesService } from './services/customers-branches.service';
 
 @Injectable()
@@ -367,10 +367,20 @@ export class CustomersService {
     newCustomer.cstactive = 'R'; // R = Register | Y = Active | N = NonActive
     newCustomer.cstcdlimit = 0.0;
     newCustomer.cstcdterm = 30;
-    newCustomer.score_aval = configurationCurrent.score_start_mem || 160;
+
+    // / new start point
+    if (createCustomerDto.owner_code === '207') {
+      newCustomer.score_aval = 160;
+    } else {
+      newCustomer.score_aval = configurationCurrent.score_start_mem || 0;
+    }
 
     if (createCustomerDto.csttype === 'นิติบุคคล') {
       newCustomer.cstbthd = null;
+    } else {
+      // if (createCustomerDto.cstbthd === '-') {
+      //   newCustomer.cstbthd = null;
+      // }
     }
 
     const customerBranch = this.customerBranchesRepository.createFromCustomer(createCustomerDto);
@@ -826,5 +836,31 @@ export class CustomersService {
 
   isPhoneNumber(customerCode: string) {
     return customerCode.length === 9 || customerCode.length === 10;
+  }
+
+  validateCustomerCode(customerCode?: string) {
+    if (customerCode && customerCode.length > 0 && !isPhoneNumber(customerCode)) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.BAD_REQUEST,
+          errorCode: 'invalid_customer',
+          message: `New Member ${customerCode} is not phone`,
+        },
+        HttpStatus.BAD_REQUEST
+      );
+    }
+  }
+
+  validateCustomerReference(customerCode?: string) {
+    if (customerCode && customerCode.length > 0 && !isPhoneNumber(customerCode)) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.BAD_REQUEST,
+          errorCode: 'invalid_ref_member',
+          message: `Member reference ${customerCode} is not phone`,
+        },
+        HttpStatus.BAD_REQUEST
+      );
+    }
   }
 }

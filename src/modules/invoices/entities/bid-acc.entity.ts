@@ -1,5 +1,5 @@
-import { ItemUnitEntity } from 'src/modules/items/entities/item-unit.entity';
-import { ItemEntity } from 'src/modules/items/entities/item.entity';
+import { ItemUnitEntity } from '../../items/entities/item-unit.entity';
+import { ItemEntity } from '../../items/entities/item.entity';
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { BiHeaderHistoryEntity } from './bih-acc.entity';
 

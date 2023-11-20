@@ -9,21 +9,27 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DateHelper, NumberHelper } from '../../../helpers';
-import { BlHeaderEntity } from '../../../modules/bills/entities/bl-header.entity';
-import { CustomerCouponEntity, CustomerEntity } from '../../../modules/customers/entities';
+import { BlHeaderEntity } from '../../bills/entities/bl-header.entity';
+import { CustomerCouponEntity, CustomerEntity } from '../../customers/entities';
 import { Connection, Not, QueryRunner } from 'typeorm';
 import { OrderRepository } from '../repositories/order.repository';
-import { BlDetailEntity } from '../../../modules/bills/entities/bl-detail.entity';
+import { BlDetailEntity } from '../../bills/entities/bl-detail.entity';
 import { VatService } from '../vat.service';
-import { CustomerCouponsService } from '../../../modules/customers/customer-coupons.service';
-import { CustomerScoresService } from '../../../modules/customers/customer-scores.service';
-import { CustomersService } from 'src/modules/customers/customers.service';
+import { CustomerCouponsService } from '../../customers/customer-coupons.service';
+import { CustomerScoresService } from '../../customers/customer-scores.service';
+import { CustomersService } from '../../customers/customers.service';
 import { OrderSalesHistoryService } from '../order-sales-history.service';
-import { ItemEntity } from 'src/modules/items/entities/item.entity';
-import { ItemBarcodeEntity } from 'src/modules/items/entities/item-barcode.entity';
-import { PaymentOrderDto } from 'src/modules/payments/dto';
-import { PaymentsService } from 'src/modules/payments/payments.service';
+import { ItemEntity } from '../../items/entities/item.entity';
+import { ItemBarcodeEntity } from '../../items/entities/item-barcode.entity';
+import { PaymentOrderDto } from '../../payments/dto';
+import { PaymentsService } from '../../payments/payments.service';
 import { SaleCheckingService } from '../sale-checking.service';
+import { PromptpayService } from '../../payments/services/promptpay.service';
+import { OrderNotCorrectException } from '../exceptions/order-not-correct.exeption';
+import { OrderPaymentNotCorrectException } from '../exceptions/order-payment-not-correct.excaption';
+import { OrderAmountLessThenOneException } from '../exceptions/order-amount-less-then-one';
+import { BillPaymentEntity } from '../entities/bill-payment.entity';
+import { BillDeliveryEntity, MethodState } from '../entities/bill-delivery.entity';
 
 @Injectable()
 export class OrdersService {
@@ -38,7 +44,8 @@ export class OrdersService {
     private readonly customersService: CustomersService,
     private readonly orderSalesHistoryService: OrderSalesHistoryService,
     private readonly paymentsService: PaymentsService,
-    private readonly saleCheckingService: SaleCheckingService
+    private readonly saleCheckingService: SaleCheckingService,
+    private readonly promptpayService: PromptpayService
   ) {}
 
   // Command the order
@@ -58,6 +65,7 @@ export class OrdersService {
 
       await this.isOrderExist(orderNo, foundOrder);
       await this.isOrderCompleted(foundOrder);
+      await this.isOrderAmountLessThenOne(foundOrder);
 
       this.saleCheckingService.checkPaymentPayload(foundOrder, paymentOrderDto);
 
@@ -81,6 +89,12 @@ export class OrdersService {
       // ? re-balance sonetamt before end process
       await this.updateSummaryAmountToOrder(orderNo, parseFloat(foundOrder.soamount), queryRunner);
 
+      if (parseFloat(paymentOrderDto.amount_transfer) > 0) {
+        await this.addBillPayment(foundOrder, paymentOrderDto, queryRunner);
+      }
+      if (paymentOrderDto?.is_delivery === true) {
+        await this.addBillDelivery(foundOrder, paymentOrderDto, queryRunner);
+      }
       await this.updateTotalSummaryToOrder(orderNo, queryRunner);
       const responsePaymentOrder = await this.getOrderAndItems(orderNo, queryRunner);
 
@@ -91,8 +105,8 @@ export class OrdersService {
       this.logger.error(error);
       await queryRunner.rollbackTransaction();
       throw new HttpException(
-        error.message || 'Something wrong',
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR
+        error?.response || error?.message || 'Something wrong',
+        error?.status || HttpStatus.INTERNAL_SERVER_ERROR
       );
     } finally {
       await queryRunner.release();
@@ -101,7 +115,7 @@ export class OrdersService {
   }
 
   async completedOrder(orderNo: string) {
-    this.logger.log('--> start process <-- Completed order ' + orderNo);
+    this.logger.log(`Order: ${orderNo} --> start process <-- Completed order `);
 
     const queryRunner = this.myposConnection.createQueryRunner();
 
@@ -115,6 +129,7 @@ export class OrdersService {
       // ValidationPipe should
       await this.isOrderExist(orderNo, foundOrder);
       await this.isOrderCompleted(foundOrder);
+      await this.isOrderAmountLessThenOne(foundOrder);
       await this.isOrderPaymentCompleted(foundOrder);
 
       // Application should
@@ -166,6 +181,17 @@ export class OrdersService {
 
       await queryRunner.manager.update(BlDetailEntity, { sono: orderNo }, updateOrderItemParam);
 
+      // update biidelivery state
+      const updateBillDeliveryParam: Partial<BillDeliveryEntity> = {
+        status: 'Y',
+        close_date: DateHelper.getDateTimeFormat(),
+      };
+      await queryRunner.manager.update(
+        BillDeliveryEntity,
+        { order_no: orderNo },
+        updateBillDeliveryParam
+      );
+
       const responseCompletedOrder = await this.getOrderAndItems(orderNo, queryRunner);
 
       await queryRunner.commitTransaction();
@@ -176,12 +202,12 @@ export class OrdersService {
       await queryRunner.rollbackTransaction();
 
       throw new HttpException(
-        error.message || 'Something wrong',
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR
+        error?.response || error?.message || 'Something wrong',
+        error?.status || HttpStatus.INTERNAL_SERVER_ERROR
       );
     } finally {
       await queryRunner.release();
-      this.logger.log('--> end process <-- Completed order ' + orderNo);
+      this.logger.log(`Order: ${orderNo} --> end process <-- Completed order `);
     }
   }
 
@@ -349,6 +375,16 @@ export class OrdersService {
     return couponMemberResponse;
   }
 
+  async getPromptpay(orderNo: string, queryRunner?: QueryRunner) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const order = await queryBuilder.findOne(BlHeaderEntity, { where: { sono: orderNo } });
+    if (!order) throw new OrderNotCorrectException(orderNo);
+    const promptpayAccountId = '0845556001726';
+    const amount = parseFloat(order.sonetamt);
+    const result = this.promptpayService.generateQrCode(promptpayAccountId, amount);
+    return result;
+  }
+
   async isOrderCompleted(order: BlHeaderEntity) {
     const { sono: orderNo } = order;
     if (order.blh_link === 'U') {
@@ -365,7 +401,7 @@ export class OrdersService {
     }
   }
 
-  async isOrderPaymentCompleted(order: BlHeaderEntity) {
+  async isOrderPaymentCompleted(order: Partial<BlHeaderEntity>) {
     const {
       sono: orderNo,
       sonetamt: netAmount,
@@ -380,12 +416,28 @@ export class OrdersService {
       parseFloat(paymentWithCredit) +
       parseFloat(paymentWithTransfer) +
       parseFloat(discountWithScore);
-    const isPaymented = paymentValue >= parseFloat(netAmount);
+
+    const paymentValueNumber = parseFloat(NumberHelper.numberFormat2digit(paymentValue));
+    const saleAmouneValueNumber = parseFloat(
+      NumberHelper.numberFormat2digit(parseFloat(netAmount))
+    );
+
+    // real amount 466.60 but can next with math floor to 466.00
+    const isPaymented = paymentValueNumber >= Math.floor(saleAmouneValueNumber);
 
     if (!isPaymented) {
-      throw new ForbiddenException(
-        `Order ${orderNo} payment value ${paymentValue} < net value total ${netAmount}`
+      throw new OrderPaymentNotCorrectException(
+        orderNo,
+        paymentValueNumber.toString(),
+        saleAmouneValueNumber.toString()
       );
+    }
+  }
+
+  async isOrderAmountLessThenOne(order: BlHeaderEntity) {
+    const { sono: orderNo, sonetamt: netAmount } = order;
+    if (parseFloat(netAmount) < 1) {
+      throw new OrderAmountLessThenOneException(orderNo);
     }
   }
 
@@ -488,5 +540,94 @@ export class OrdersService {
       .groupBy('item.iprod')
       .getRawMany();
     return countSkus?.length || 0; // จำนวน SKU
+  }
+  async addBillPayment(
+    foundOrder: BlHeaderEntity,
+    paymentOrderDto: PaymentOrderDto,
+    queryRunner?: QueryRunner
+  ) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    // const currentDate = DateHelper.getDateTimeFormat(new Date());
+    const dataToInsert: Partial<BillPaymentEntity> = {
+      order_no: foundOrder.sono,
+      ref1: foundOrder.sono.split('-').join(''),
+      ref2: foundOrder.cstcode,
+      ref3: null,
+      payment_date: DateHelper.getDateTimeFormat(new Date()),
+      amount: parseFloat(paymentOrderDto.amount_transfer),
+      created_at: new Date(),
+      updated_at: new Date(),
+      so_warehouse: foundOrder.sotowhs,
+    };
+
+    await queryBuilder.insert(BillPaymentEntity, dataToInsert);
+    //console.log(billPaymentInsert)
+  }
+
+  async addBillDelivery(
+    foundOrder: BlHeaderEntity,
+    paymentOrderDto: PaymentOrderDto,
+    queryRunner?: QueryRunner
+  ) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    let net_amount = 0;
+    let pay_amount = 0;
+    let method: MethodState;
+    if (
+      parseInt(paymentOrderDto.cash_received) !== 0 &&
+      parseInt(paymentOrderDto.amount_transfer) == 0
+    ) {
+      net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2);
+      pay_amount = +parseFloat(foundOrder.sonetamt).toFixed(2);
+      method = MethodState.CASH;
+    } else if (
+      parseInt(paymentOrderDto.amount_transfer) !== 0 &&
+      parseInt(paymentOrderDto.cash_received) !== 0
+    ) {
+      net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2);
+      pay_amount = +parseFloat(paymentOrderDto.amount_transfer).toFixed(2);
+      method = MethodState.TRANSFER;
+    } else if (
+      parseInt(paymentOrderDto.cash_received) !== 0 &&
+      parseInt(paymentOrderDto.amount_credit) !== 0
+    ) {
+      net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2);
+      pay_amount = +parseFloat(foundOrder.sonetamt).toFixed(2);
+      method = MethodState.CASH;
+    } else {
+      net_amount = +parseFloat(foundOrder.sonetamt).toFixed(2);
+      pay_amount = +parseFloat(paymentOrderDto.amount_transfer).toFixed(2);
+      method = MethodState.TRANSFER;
+    }
+    const foundBillDelivery = await queryBuilder.findOne(BillDeliveryEntity, {
+      where: { order_no: foundOrder.sono },
+    });
+    if (foundBillDelivery) {
+      const dataUpdate: Partial<BillDeliveryEntity> = {
+        order_no: foundOrder.sono,
+        net_amount: net_amount,
+        payment_method: method,
+        payment_date: DateHelper.getDateTimeFormat(new Date()),
+        close_date: null,
+        pay_amount: pay_amount,
+        status: 'N',
+        so_warehouse: foundOrder.sotowhs,
+      };
+      await queryBuilder.update(BillDeliveryEntity, { order_no: foundOrder.sono }, dataUpdate);
+    } else {
+      const dataToInsert: Partial<BillDeliveryEntity> = {
+        order_no: foundOrder.sono,
+        net_amount: net_amount,
+        payment_method: method,
+        payment_date: DateHelper.getDateTimeFormat(new Date()),
+        close_date: null,
+        pay_amount: pay_amount,
+        created_at: new Date(),
+        updated_at: new Date(),
+        status: 'N',
+        so_warehouse: foundOrder.sotowhs,
+      };
+      await queryBuilder.insert(BillDeliveryEntity, dataToInsert);
+    }
   }
 }

@@ -1,14 +1,26 @@
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { NumberHelper } from '../../helpers/number.helper';
 import { Connection, QueryRunner } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { PaymentOrderDto } from './dto';
+import { GeneratePromptpayDto } from './dto/generate-promptpay.dto';
+import { PromptpayService } from './services/promptpay.service';
+import { ConfigService } from '@nestjs/config';
+import { GeneratePromptpayBillRequest } from './dto/generate-promptpay-bill.request';
+import { HttpService } from '@nestjs/axios';
 
 @Injectable()
 export class PaymentsService {
   private logger = new Logger(PaymentsService.name);
 
-  constructor(private readonly myposConnection: Connection) {}
+  constructor(
+    private readonly myposConnection: Connection,
+    private readonly configService: ConfigService,
+    private readonly promptpayService: PromptpayService,
+    private readonly httpService: HttpService
+  ) {
+    this.httpService.axiosRef.defaults.baseURL = this.configService.get('POS_SERVICE_URL');
+  }
 
   async payment(orderNo: string, paymentOrderDto: PaymentOrderDto, queryRunner?: QueryRunner) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
@@ -16,17 +28,28 @@ export class PaymentsService {
       BlHeaderEntity,
       { sono: orderNo },
       {
-        select: ['sonetamt', 'sonetamt_credit', 'sonetamt_transfer', 'socashrec', 'socashret'],
+        select: [
+          'cstcode',
+          'soamount',
+          'sodisc_bill',
+          'sodisc_score',
+          'sodisc',
+          'sonetamt',
+          'sonetamt_credit',
+          'sonetamt_transfer',
+          'socashrec',
+          'socashret',
+        ],
       }
     );
 
-    const {
+    let {
       amount_credit,
       amount_transfer,
       cash_received,
       score_discount: fromExchangeScoreToBath,
     } = paymentOrderDto;
-    const { sonetamt, socashret, socashrec } = foundOrder;
+    const { sonetamt, socashret, socashrec, cstcode } = foundOrder;
 
     const payWithCredit = amount_credit || '0.00';
     const payWithTransfer = amount_transfer || '0.00';
@@ -35,18 +58,22 @@ export class PaymentsService {
     const ispayWithCashReceived = parseFloat(payWithCashReceived) > 0;
     const isTransfer = parseFloat(payWithTransfer) > 0;
     const isCashCredit = parseFloat(payWithCredit) > 0;
-
+    // compare with table customer
+    const isCustomerMember = cstcode !== '0000';
     // FIXME: not use
     // if (parseFloat(payWithTransfer) >= parseFloat(sonetamt) && ispayWithCashReceived) {
     //   throw new ForbiddenException(`Order ${orderNo} cash can't received `);
     // }
-
+    if (!isCustomerMember) {
+      fromExchangeScoreToBath = '0.00';
+    }
     const amountTotal =
       parseFloat(payWithCredit) +
       parseFloat(payWithTransfer) +
       parseFloat(payWithCashReceived) +
       parseFloat(fromExchangeScoreToBath);
-    const canPayment = amountTotal >= parseFloat(sonetamt);
+    const amountFromOrderFloor = Math.floor(parseFloat(sonetamt));
+    const canPayment = amountTotal >= amountFromOrderFloor;
 
     if (!canPayment) {
       throw new ForbiddenException(
@@ -54,17 +81,20 @@ export class PaymentsService {
       );
     }
 
-    const amountCash =
-      (ispayWithCashReceived &&
-        parseFloat(sonetamt) - parseFloat(payWithCredit) - parseFloat(payWithTransfer)) ||
-      0.0;
+    let amountCash = 0.0;
 
+    if (ispayWithCashReceived) {
+      amountCash =
+        parseFloat(sonetamt) - parseFloat(payWithCredit) - parseFloat(payWithTransfer) || 0.0;
+    }
     this.logger.log(
       `Payment Amount Credit ${payWithCredit} Transfer ${payWithTransfer} Cash ${amountCash} Score Bath ${fromExchangeScoreToBath}`
     );
 
     // cash received must more then or equal order net amount [sonetamt - payWithTransfer - payWithCredit]
-    const canPaymentpayWithCashReceived: boolean = parseFloat(payWithCashReceived) >= amountCash;
+    const amountCashFromOrderFloor = Math.floor(amountCash);
+    const canPaymentpayWithCashReceived =
+      parseFloat(payWithCashReceived) >= amountCashFromOrderFloor;
     if (!canPaymentpayWithCashReceived) {
       throw new ForbiddenException(
         `Order ${orderNo} cash received ${payWithCashReceived} < only cash total ${amountCash}`
@@ -102,5 +132,55 @@ export class PaymentsService {
           .getOne();
 
     return parseFloat(foundOrder?.sonetamt_transfer) > 0;
+  }
+
+  // TODO: to remove
+  generatePromptpay(generatePromptpayDto: GeneratePromptpayDto) {
+    const { amount } = generatePromptpayDto;
+    const promptpayAccountId = '0845556001726';
+    const result = this.promptpayService.generateQrCode(promptpayAccountId, parseFloat(amount));
+    return result;
+  }
+
+  async generateBillPayment(generatePromptpayBillRequest: GeneratePromptpayBillRequest) {
+    const { amount, order_no } = generatePromptpayBillRequest;
+
+    const account = this.configService.get('ACCOUNT_BILL_PAYMENT');
+    if (!account) {
+      throw new Error('Invalid Not Found Account for bill payment');
+    }
+
+    const orderData = await this.getSaleOrderByNo(order_no);
+
+    if (!orderData) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `Invalid Order ${order_no}`,
+      });
+    }
+    const customerNo = orderData.data.cstcode;
+    const billerAccountId = account;
+    const result = this.promptpayService.generateBillPaymentQrCode(
+      billerAccountId,
+      amount,
+      order_no,
+      customerNo
+    );
+    return result;
+  }
+
+  async getSaleOrderByNo(order_no: string) {
+    // this.httpService.axiosRef.defaults.baseURL = '/';
+
+    try {
+      const response = await this.httpService.axiosRef.get(`/sales/orders/${order_no}`);
+      // if (response.status !== 200) {
+      //   console.error(response.data);
+      // }
+      return response.data;
+    } catch (error) {
+      return undefined;
+      // console.error(error);
+    }
   }
 }

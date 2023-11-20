@@ -17,6 +17,7 @@ import { PromotionsItemFreeService } from './services/promotions-item-free.servi
 import { PromotionsItemSetService } from './services/promotions-item-set.service';
 import { PromotionsItemStepDiscountService } from './services/promotions-item-step-discount.service';
 import { PromotionsItemMemberService } from './services/promotions-item.member.service';
+import { PromotionsScoreService } from './services/promotions-score.service';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { PromotionsItemMemberService } from './services/promotions-item.member.s
     PromotionsItemStepDiscountService,
     PromotionsItemExchangeService,
     PromotionsItemSetService,
+    PromotionsScoreService,
   ],
   exports: [
     PromotionsService,
@@ -47,6 +49,7 @@ import { PromotionsItemMemberService } from './services/promotions-item.member.s
     PromotionsItemStepDiscountService,
     PromotionsItemExchangeService,
     PromotionsItemSetService,
+    PromotionsScoreService,
   ],
 })
 export class PromotionsModule {}

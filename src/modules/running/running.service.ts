@@ -5,7 +5,7 @@ import { GetAllRunningQuery } from './dto/get-all-running-query.dto';
 import { GetOneRunningResponse } from './dto/get-one-running-response.dto';
 import { GetRunningNoResponse } from './dto/get-running-no.dto';
 import { RunningOnlineRepository } from './repositories/running-online.repository';
-import { DateHelper } from 'src/helpers/date.helper';
+import { DateHelper } from '../../helpers/date.helper';
 
 @Injectable()
 export class RunningService {
