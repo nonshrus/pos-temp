@@ -368,7 +368,7 @@ export class CustomersService {
     newCustomer.cstcdlimit = 0.0;
     newCustomer.cstcdterm = 30;
 
-    if (createCustomerDto.owner_code === '214') {
+    if (createCustomerDto.owner_code === '215') {
       newCustomer.score_aval = 160;
     } else {
       newCustomer.score_aval = configurationCurrent.score_start_mem || 0;
