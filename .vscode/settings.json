@@ -2,7 +2,7 @@
   "editor.tabSize": 2,
   "eslint.validate": ["typescript", "typescriptreact"],
   "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": true
+    "source.fixAll.eslint": "explicit"
   },
   "editor.formatOnSave": true,
   "debug.openDebug": "neverOpen",
