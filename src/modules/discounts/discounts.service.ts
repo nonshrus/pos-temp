@@ -8,6 +8,7 @@ import { CustomerCouponEntity } from '../customers/entities';
 import { DiscountOtpRepository } from './repositories/discount-otp.repository';
 import { CreateDiscountOtpDto, FindDiscountOtpDto } from './dto/request.dto';
 import { DiscountType } from './entities/discount-otp.entity';
+import { NotifyService } from '../notify/notify.service';
 
 @Injectable()
 export class DiscountsService {
@@ -15,7 +16,8 @@ export class DiscountsService {
   constructor(
     private readonly myposConnection: Connection,
     private readonly customerCouponsService: CustomerCouponsService,
-    private discountOtpRepository: DiscountOtpRepository
+    private discountOtpRepository: DiscountOtpRepository,
+    private readonly notifyService: NotifyService
   ) {}
 
   async createDiscountOtp(data: CreateDiscountOtpDto) {
@@ -34,7 +36,7 @@ export class DiscountsService {
         });
       }
       if (discountOtp) {
-        console.log(discountOtp);
+        await this.notifyService.sendToDiscountLine(`${discountOtp.otp}`);
       } else {
         const randomOtp = Math.floor(Math.random() * 900000) + 100000;
         await this.discountOtpRepository.save({
@@ -46,6 +48,7 @@ export class DiscountsService {
           cashier_no: data.cashier_no,
           otp: randomOtp.toString(),
         });
+        await this.notifyService.sendToDiscountLine(`${randomOtp}`);
       }
       return true;
     } catch (error) {
