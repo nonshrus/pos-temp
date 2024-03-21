@@ -64,7 +64,7 @@ export class NotifyService {
         data: payload,
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
-          Authorization: 'Bearer oiI98GAdJ65N1FdxQQHvgkyeyxXG4C6BYmv5KbMCxEl',
+          Authorization: 'Bearer ' + process.env.LINE_TOKEN_DISCOUNT,
         },
       });
 
