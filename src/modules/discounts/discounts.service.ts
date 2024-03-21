@@ -9,7 +9,7 @@ import { DiscountOtpRepository } from './repositories/discount-otp.repository';
 import { CreateDiscountOtpDto, FindDiscountOtpDto } from './dto/request.dto';
 import { DiscountType } from './entities/discount-otp.entity';
 import { NotifyService } from '../notify/notify.service';
-import { getDateTZAsiaBangkok } from 'src/utils/date';
+import { getDateDDMMYYYYTZAsiaBangkok, getDateTZAsiaBangkok } from 'src/utils/date';
 
 @Injectable()
 export class DiscountsService {
@@ -36,9 +36,10 @@ export class DiscountsService {
           type: data.type,
         });
       }
-      const dateNowTH = getDateTZAsiaBangkok();
+      const dateNowTH = getDateDDMMYYYYTZAsiaBangkok();
       const discountTypeText =
         data.type === DiscountType.P ? 'ขออนุมัติส่วนลดพิเศษ (P) ' : 'ขออนุมัติส่วนลดท้ายบิล F5';
+
       let message = discountTypeText;
       message += '\nสาขา: ' + data.warehouse_code;
       message += '\nวันที่: ' + dateNowTH;
