@@ -9,6 +9,7 @@ import { DiscountOtpRepository } from './repositories/discount-otp.repository';
 import { CreateDiscountOtpDto, FindDiscountOtpDto } from './dto/request.dto';
 import { DiscountType } from './entities/discount-otp.entity';
 import { NotifyService } from '../notify/notify.service';
+import { getDateTZAsiaBangkok } from 'src/utils/date';
 
 @Injectable()
 export class DiscountsService {
@@ -35,8 +36,17 @@ export class DiscountsService {
           type: data.type,
         });
       }
+      const dateNowTH = getDateTZAsiaBangkok();
+      const discountTypeText =
+        data.type === DiscountType.P ? 'ขออนุมัติส่วนลดพิเศษ (P) ' : 'ขออนุมัติส่วนลดท้ายบิล F5';
+      let message = discountTypeText;
+      message += '\nสาขา: ' + data.warehouse_code;
+      message += '\nวันที่: ' + dateNowTH;
+      message += '\nบิลที่: ' + data.blh;
+      message += data.type === DiscountType.P ? '\nสินค้า: ' + data.iprod : '';
       if (discountOtp) {
-        await this.notifyService.sendToDiscountLine(`${discountOtp.otp}`);
+        message += '\nรหัส: ' + discountOtp.otp;
+        await this.notifyService.sendToDiscountLine(message);
       } else {
         const randomOtp = Math.floor(Math.random() * 900000) + 100000;
         await this.discountOtpRepository.save({
@@ -48,7 +58,8 @@ export class DiscountsService {
           cashier_no: data.cashier_no,
           otp: randomOtp.toString(),
         });
-        await this.notifyService.sendToDiscountLine(`${randomOtp}`);
+        message += '\nรหัส: ' + randomOtp;
+        await this.notifyService.sendToDiscountLine(message);
       }
       return true;
     } catch (error) {
