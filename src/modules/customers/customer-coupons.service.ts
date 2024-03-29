@@ -127,7 +127,7 @@ export class CustomerCouponsService {
       .andWhere('blDetail.solinetype = :solinetype', { solinetype: 'N' })
       .getRawOne();
 
-    const saleAmount = order.total;
+    const saleAmount = order.total || 0;
     // const saleAmount = order.solineamt;
 
     return saleAmount;
