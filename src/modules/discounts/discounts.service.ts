@@ -54,7 +54,7 @@ export class DiscountsService {
           blh: data.blh,
           type: data.type,
           blh_iprod: data.iprod || null,
-          desc: data.type === DiscountType.P ? 'สินค้าลดราคาพิเศษ' : 'ส่วนลดท้ายบิล',
+          discount_desc: data.type === DiscountType.P ? 'สินค้าลดราคาพิเศษ' : 'ส่วนลดท้ายบิล',
           warehouse_code: data.warehouse_code,
           cashier_no: data.cashier_no,
           otp: randomOtp.toString(),

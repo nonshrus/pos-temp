@@ -17,8 +17,8 @@ export class DiscountOtpEntity {
   blh_iprod: string;
   @Column({ name: 'type', default: 'P' })
   type: DiscountType;
-  @Column({ name: 'desc' })
-  desc: string;
+  @Column({ name: 'discount_desc' })
+  discount_desc: string;
   @Column({ name: 'warehouse_code' })
   warehouse_code: string;
   @Column({ name: 'cashier_no' })
