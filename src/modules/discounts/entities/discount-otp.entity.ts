@@ -1,4 +1,4 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { Column, CreateDateColumn, Entity, PrimaryColumn } from 'typeorm';
 
 // TODO: experimental member entity for next version member
 
@@ -23,4 +23,6 @@ export class DiscountOtpEntity {
   warehouse_code: string;
   @Column({ name: 'cashier_no' })
   cashier_no: string;
+  @Column({ type: 'timestamp' })
+  created_at: Date;
 }

@@ -9,7 +9,11 @@ import { DiscountOtpRepository } from './repositories/discount-otp.repository';
 import { CreateDiscountOtpDto, FindDiscountOtpDto } from './dto/request.dto';
 import { DiscountType } from './entities/discount-otp.entity';
 import { NotifyService } from '../notify/notify.service';
-import { getDateDDMMYYYYTZAsiaBangkok, getDateTZAsiaBangkok } from 'src/utils/date';
+import {
+  getDateDDMMYYYYTZAsiaBangkok,
+  getDateTZAsiaBangkok,
+  getDateTimeTZAsiaBangkok,
+} from 'src/utils/date';
 
 @Injectable()
 export class DiscountsService {
@@ -50,6 +54,7 @@ export class DiscountsService {
         await this.notifyService.sendToDiscountLine(message);
       } else {
         const randomOtp = Math.floor(Math.random() * 900000) + 100000;
+        const time = getDateTimeTZAsiaBangkok();
         await this.discountOtpRepository.save({
           blh: data.blh,
           type: data.type,
@@ -58,6 +63,7 @@ export class DiscountsService {
           warehouse_code: data.warehouse_code,
           cashier_no: data.cashier_no,
           otp: randomOtp.toString(),
+          created_at: time,
         });
         message += '\nรหัส: ' + randomOtp;
         await this.notifyService.sendToDiscountLine(message);
