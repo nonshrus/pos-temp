@@ -1,10 +1,15 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { DateHelper } from '../../helpers/date.helper';
 import { Connection, LessThanOrEqual, MoreThanOrEqual, QueryRunner } from 'typeorm';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { DiscountBillPeriodEntity } from '../coupons/entities/discount-bill-period.entity';
 import { CustomerCouponsService } from '../customers/customer-coupons.service';
 import { CustomerCouponEntity } from '../customers/entities';
+import { DiscountOtpRepository } from './repositories/discount-otp.repository';
+import { CreateDiscountOtpDto, FindDiscountOtpDto } from './dto/request.dto';
+import { DiscountType } from './entities/discount-otp.entity';
+import { NotifyService } from '../notify/notify.service';
+import { getDateDDMMYYYYTZAsiaBangkok, getDateTZAsiaBangkok } from 'src/utils/date';
 
 @Injectable()
 export class DiscountsService {
@@ -12,7 +17,79 @@ export class DiscountsService {
   constructor(
     private readonly myposConnection: Connection,
     private readonly customerCouponsService: CustomerCouponsService,
+    private discountOtpRepository: DiscountOtpRepository,
+    private readonly notifyService: NotifyService
   ) {}
+
+  async createDiscountOtp(data: CreateDiscountOtpDto) {
+    try {
+      let discountOtp;
+      if (data.type === DiscountType.P && data.iprod) {
+        discountOtp = await this.discountOtpRepository.findOne({
+          blh: data.blh,
+          type: data.type,
+          blh_iprod: data.iprod,
+        });
+      } else {
+        discountOtp = await this.discountOtpRepository.findOne({
+          blh: data.blh,
+          type: data.type,
+        });
+      }
+      const dateNowTH = getDateDDMMYYYYTZAsiaBangkok();
+      const discountTypeText =
+        data.type === DiscountType.P ? 'ขออนุมัติส่วนลดพิเศษ (P) ' : 'ขออนุมัติส่วนลดท้ายบิล F5';
+
+      let message = discountTypeText;
+      message += '\nสาขา: ' + data.warehouse_code;
+      message += '\nวันที่: ' + dateNowTH;
+      message += '\nบิลที่: ' + data.blh;
+      message += data.type === DiscountType.P ? '\nสินค้า: ' + data.iprod : '';
+      if (discountOtp) {
+        message += '\nรหัส: ' + discountOtp.otp;
+        await this.notifyService.sendToDiscountLine(message);
+      } else {
+        const randomOtp = Math.floor(Math.random() * 900000) + 100000;
+        await this.discountOtpRepository.save({
+          blh: data.blh,
+          type: data.type,
+          blh_iprod: data.iprod || null,
+          discount_desc: data.type === DiscountType.P ? 'สินค้าลดราคาพิเศษ' : 'ส่วนลดท้ายบิล',
+          warehouse_code: data.warehouse_code,
+          cashier_no: data.cashier_no,
+          otp: randomOtp.toString(),
+        });
+        message += '\nรหัส: ' + randomOtp;
+        await this.notifyService.sendToDiscountLine(message);
+      }
+      return true;
+    } catch (error) {
+      throw new ForbiddenException(`Line Service Not found`);
+    }
+  }
+
+  async findDiscountOtpBySubmit(data: FindDiscountOtpDto) {
+    let discountOtp = {};
+    if (data.type === DiscountType.P && data.iprod) {
+      discountOtp = await this.discountOtpRepository.findOne({
+        blh: data.blh,
+        type: data.type,
+        otp: data.otp,
+        blh_iprod: data.iprod,
+      });
+    } else {
+      discountOtp = await this.discountOtpRepository.findOne({
+        blh: data.blh,
+        type: data.type,
+        otp: data.otp,
+      });
+    }
+    if (discountOtp) {
+      return true;
+    } else {
+      return false;
+    }
+  }
 
   async getDiscountEvent() {
     const currentDate = DateHelper.getDateFormat();
@@ -68,7 +145,7 @@ export class DiscountsService {
   async activeEvent(
     eventType: string,
     data: { customerCode: string; value: string } | undefined,
-    queryRunner: QueryRunner,
+    queryRunner: QueryRunner
   ) {
     const currentDate = DateHelper.getDateFormat();
 
@@ -84,7 +161,7 @@ export class DiscountsService {
         const couponAvailable = await this.customerCouponsService.getCouponAvailable(
           data?.value,
           data?.customerCode,
-          queryRunner,
+          queryRunner
         );
         if (!couponAvailable) return false;
         return true;

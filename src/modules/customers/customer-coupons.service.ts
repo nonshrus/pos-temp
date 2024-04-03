@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DateHelper } from '../../helpers/date.helper';
 import { Connection, LessThanOrEqual, MoreThanOrEqual, QueryRunner, Repository } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
+import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { ConfigurationService } from '../configuration/configuration.service';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { CouponRateEntity } from '../coupons/entities/coupon-rate.entity';
@@ -118,12 +119,16 @@ export class CustomerCouponsService {
   }
 
   async getSaleAmountOrder(orderNo: string, queryRunner: QueryRunner) {
-    const order = await queryRunner.manager.findOne(
-      BlHeaderEntity,
-      { sono: orderNo },
-      { select: ['sonetamt'] }
-    );
-    const saleAmount = order.sonetamt;
+    const order = await queryRunner.manager
+      .createQueryBuilder()
+      .select('SUM(solineamt)', 'total')
+      .from(BlDetailEntity, 'blDetail')
+      .where('blDetail.sono = :orderNo', { orderNo: orderNo })
+      .andWhere('blDetail.solinetype = :solinetype', { solinetype: 'N' })
+      .getRawOne();
+
+    const saleAmount = order.total || 0;
+    // const saleAmount = order.solineamt;
 
     return saleAmount;
   }

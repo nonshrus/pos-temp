@@ -53,4 +53,24 @@ export class NotifyService {
       console.error(error);
     }
   }
+
+  async sendToDiscountLine(message: string) {
+    const payload = new URLSearchParams();
+    payload.append('message', message);
+    try {
+      const res = await this.httpService.axiosRef.request({
+        method: 'POST',
+        url: 'https://notify-api.line.me/api/notify',
+        data: payload,
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Authorization: 'Bearer ' + process.env.LINE_TOKEN_DISCOUNT,
+        },
+      });
+
+      return res.data;
+    } catch (error) {
+      console.error(error);
+    }
+  }
 }

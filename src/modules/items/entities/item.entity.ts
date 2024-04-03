@@ -43,7 +43,9 @@ export class ItemEntity {
   @Column()
   iupdate?: string; //		date		null,			-- วันที่ Update
   @Column()
-  iactive?: string; //		char (1)	null default  'Y',	-- สถานะใช้งาน ('Y'=ใช้งานอยู่, 'N'=ไม่ใช้งาน)
+  iactive?: string; //
+  @Column()
+  isdecimalqty?: string; //		char (1)	null default  'N',	-- ขายหน่วยทศนิยมได้ ('Y'=ได้, 'N'=ไม่ได้)
 
   @Column()
   itaxrte?: number; //		numeric (6,2)	null default  0.00,	-- อัตราภาษี
