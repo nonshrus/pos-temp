@@ -282,8 +282,7 @@ export class CustomerScoresService {
     if (!canMemberRefToScore) return;
 
     await queryBuilder.update(CustomerEntity, { cstcode: memberCode }, { ref_mem_status: 'Y' });
-
-    const scoreTo = config.mem_recommend_score || 160;
+    const scoreTo = config.mem_recommend_score || 0;
     const rebalanceScore = refMemberExistScoreAvailable + scoreTo;
 
     await queryBuilder.update(
