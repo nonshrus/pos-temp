@@ -73,7 +73,7 @@ export class OrderSalesService {
     private readonly discountBillsService: DiscountBillsService,
     private readonly saleCheckingService: SaleCheckingService,
     private readonly ordersItemsHelper: OrdersItemsHelper
-  ) { }
+  ) {}
 
   async getAllOrders(page = 1, pageSize = 20) {
     const offset = (page - 1) * pageSize;
@@ -311,17 +311,17 @@ export class OrderSalesService {
   async getProductForMember(barcode: string, warehouseCode: string, queryRunner?: QueryRunner) {
     const productOnlyMember = queryRunner
       ? await queryRunner.manager.findOne(ItemMember, {
-        where: {
-          member_warehouse: warehouseCode,
-          member_barcode: barcode,
-        },
-      })
+          where: {
+            member_warehouse: warehouseCode,
+            member_barcode: barcode,
+          },
+        })
       : await this.myposConnection.manager.findOne(ItemMember, {
-        where: {
-          member_warehouse: warehouseCode,
-          member_barcode: barcode,
-        },
-      });
+          where: {
+            member_warehouse: warehouseCode,
+            member_barcode: barcode,
+          },
+        });
 
     return productOnlyMember;
   }
@@ -361,8 +361,8 @@ export class OrderSalesService {
   ) {
     const query = queryRunner
       ? queryRunner.manager
-        .createQueryBuilder(BlHeaderEntity, 'items')
-        .select('count(item.sono)', 'count')
+          .createQueryBuilder(BlHeaderEntity, 'items')
+          .select('count(item.sono)', 'count')
       : this.blHeaderRepository.createQueryBuilder('item').select('count(item.sono)', 'count');
     if (filter?.warehouse_code) {
       query.where('item.sotowhs = :sotowhs', { sotowhs: filter?.warehouse_code });
@@ -504,7 +504,8 @@ export class OrderSalesService {
 
     try {
       const dateFormat = DateHelper.getDateFormatYYMMDD();
-      const whsCodeFormat = NumberHelper.numberFormatPrefix000(parseInt(warehouse_code));
+      // const whsCodeFormat = NumberHelper.numberFormatPrefix000(parseInt(warehouse_code));
+      const whsCodeFormat = warehouse_code;
 
       const runningType = 'BL';
       const runningNo = await this.runningService.getRunningNo(warehouse_code, pos_no, runningType);
@@ -3456,5 +3457,4 @@ export class OrderSalesService {
     const nextAmount = oldTotal + newAmount;
     return nextAmount;
   }
-
 }
