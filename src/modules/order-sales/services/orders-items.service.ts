@@ -276,6 +276,7 @@ export class OrdersItemsService {
       const itemUnit = await queryRunner.manager.findOne(UnitEntity, {
         where: { iprod: foundOrderItem.iprod, untcode: unit_code, unitactive: 'Y' },
       });
+      console.log(itemUnit);
       if (!itemUnit) {
         throw new NotFoundException(`Find item unit ${unit_code} is wrong`);
       }
@@ -298,8 +299,8 @@ export class OrdersItemsService {
 
       if (!!unitCode) {
         updateParam.untcode = unitCode;
-        updateParam.sopricunit = NumberHelper.numberFormat2digit(+itemUnit.unitp1);
-        updateParam.socstunit = NumberHelper.numberFormat2digit(+itemUnit.unitp5);
+        updateParam.sopricunit = itemUnit.unitp3.toString();
+        updateParam.socstunit = itemUnit.unitp1.toString();
       }
 
       if (!!saleQty) {
