@@ -14,7 +14,7 @@ export class CreateSaleOrderItemDto {
   price_discount: '0.00';
   // @IsNotEmpty()
   // customer_code: string;
-  // unit_code: string;
+  unit_code: string;
   unit_conversion?: number;
   // sopricunit;
   // socstunit;

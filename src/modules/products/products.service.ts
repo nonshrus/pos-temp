@@ -184,7 +184,7 @@ export class ProductsService {
   async getProductUnit(unitCode: string) {
     return this.myposConnection.manager
       .createQueryBuilder(ItemUnitEntity, 'unit')
-      .where({ untcode: unitCode })
+      .where({ untcode: unitCode, unitactive: 'Y' })
       .getOne();
   }
 

@@ -24,6 +24,8 @@ import { PromotionsItemSetService } from '../../promotions/services/promotions-i
 import { OrdersItemsFreeService } from './orders-items-free.service';
 import { OrderItemRepository } from '../repositories/order-item.repository';
 import { OrdersItemsHelper } from '../helpers/orders-items.helper';
+import { ItemUnitEntity } from 'src/modules/items/entities/item-unit.entity';
+import { UnitEntity } from 'src/modules/items/entities/unit.entity';
 
 @Injectable()
 export class OrdersItemsService {
@@ -241,7 +243,7 @@ export class OrdersItemsService {
   }
 
   async updateOrderItem(orderNo: string, seqNo: string, updateOrderItemDto: UpdateOrderItemDto) {
-    const { sale_qty, line_type, unit_conversion, price_discount } = updateOrderItemDto;
+    const { sale_qty, line_type, unit_conversion, price_discount, unit_code } = updateOrderItemDto;
 
     const queryRunner = this.myposConnection.createQueryRunner();
     try {
@@ -271,6 +273,12 @@ export class OrdersItemsService {
       if (foundOrderItem.solinetype === 'C') {
         throw new BadRequestException(`Order ${orderNo}/${seqNo} Canceled`);
       }
+      const itemUnit = await queryRunner.manager.findOne(UnitEntity, {
+        where: { iprod: foundOrderItem.iprod, untcode: unit_code, unitactive: 'Y' },
+      });
+      if (!itemUnit) {
+        throw new NotFoundException(`Find item unit ${unit_code} is wrong`);
+      }
 
       await this.orderSalesService.checkOrderItemCompleted(orderNo, seqNo);
 
@@ -278,6 +286,7 @@ export class OrdersItemsService {
       const lineType = line_type;
       const unitOfConversion = unit_conversion;
       const discount = price_discount;
+      const unitCode = unit_code;
 
       if (saleQty) {
         this.orderSalesService.checkLimitQty(orderNo, parseFloat(saleQty));
@@ -286,6 +295,12 @@ export class OrdersItemsService {
       const updateParam: Partial<BlDetailEntity> = {
         ...foundOrderItem,
       };
+
+      if (!!unitCode) {
+        updateParam.untcode = unitCode;
+        updateParam.sopricunit = NumberHelper.numberFormat2digit(+itemUnit.unitp1);
+        updateParam.socstunit = NumberHelper.numberFormat2digit(+itemUnit.unitp5);
+      }
 
       if (!!saleQty) {
         updateParam.soqty = NumberHelper.numberFormat2digit(+saleQty) || '0.00';
