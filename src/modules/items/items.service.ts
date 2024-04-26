@@ -427,9 +427,12 @@ export class ItemsService {
       .createQueryBuilder('u')
       .leftJoin('u.unit_info', 'unit_info')
       .addSelect('unit_info.untdesc')
+      .leftJoin('u.unit_info_main', 'unit_info_main') // Join unit_info_main
+      .addSelect('unit_info_main.untdesc')
       .leftJoin('u.product', 'product')
       .addSelect('product.idesc')
-      .andWhere('u.iprod = :barcode', { barcode });
+      .andWhere('u.iprod = :barcode', { barcode })
+      .orderBy('u.unitseq', 'ASC');
 
     return await queryCommand.getMany();
   }
