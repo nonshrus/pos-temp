@@ -10,6 +10,7 @@ export class ItemUnitEntity {
   untupdate: string; // date DEFAULT NULL,
   @Column({ select: false })
   untactive: string; // char(1) COLLATE utf8_unicode_ci DEFAULT 'Y',
+
   @Column({ select: false })
   tblactive: string; // date DEFAULT NULL,
 }
