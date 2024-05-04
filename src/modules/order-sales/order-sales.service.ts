@@ -1330,7 +1330,7 @@ export class OrderSalesService {
   }
 
   combindItemTypeV2(items: BlDetailEntity[]): BlDetailEntity[] {
-    const barcodeCompleted: { barcode: string; type: string }[] = [];
+    const barcodeCompleted: { barcode: string; type: string; unitCode: string }[] = [];
 
     const notCombindItems: BlDetailEntity[] = [];
     const combindItems: BlDetailEntity[] = [];
@@ -1340,16 +1340,23 @@ export class OrderSalesService {
 
     items.forEach((oldItem) => {
       const itemsCheck = barcodeCompleted.filter((bc) => {
-        return bc.barcode === oldItem.iprod && bc.type === oldItem.solinetype;
+        return (
+          bc.barcode === oldItem.iprod &&
+          bc.type === oldItem.solinetype &&
+          bc.unitCode === oldItem.untcode
+        );
       });
       if (itemsCheck.length > 0) return;
 
       barcodeCompleted.push({
         barcode: oldItem.iprod,
         type: oldItem.solinetype,
+        unitCode: oldItem.untcode,
       });
 
-      const itemsFilterBarcode = items.filter((item) => oldItem.iprod === item.iprod);
+      const itemsFilterBarcode = items.filter(
+        (item) => oldItem.iprod === item.iprod && oldItem.untcode == item.untcode
+      );
       const itemsFilterType = itemsFilterBarcode.map((item) => item.solinetype);
       // const allTypeOfBarcode = [...new Set(itemsFilterType)];
       const type = oldItem.solinetype;

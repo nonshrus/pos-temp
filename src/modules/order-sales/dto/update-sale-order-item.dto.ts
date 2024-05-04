@@ -8,7 +8,9 @@ export class UpdateOrderItemDto {
   @IsString()
   @IsOptional()
   line_type: string;
-  // unit_code: string;
+  @IsString()
+  @IsOptional()
+  unit_code: string;
   @IsString()
   @IsOptional()
   unit_conversion: string;

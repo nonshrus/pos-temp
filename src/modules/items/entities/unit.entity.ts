@@ -39,6 +39,10 @@ export class UnitEntity {
   @JoinColumn({ name: 'untcode', referencedColumnName: 'untcode' })
   unit_info?: ItemUnitEntity;
 
+  @ManyToOne((type) => ItemUnitEntity)
+  @JoinColumn({ name: 'untbase', referencedColumnName: 'untcode' })
+  unit_info_main?: ItemUnitEntity;
+
   @ManyToOne((type) => ItemEntity)
   @JoinColumn({ name: 'iprod', referencedColumnName: 'iprod' })
   product?: ItemEntity;
