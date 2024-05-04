@@ -26,6 +26,7 @@ import { OrderItemRepository } from '../repositories/order-item.repository';
 import { OrdersItemsHelper } from '../helpers/orders-items.helper';
 import { ItemUnitEntity } from 'src/modules/items/entities/item-unit.entity';
 import { UnitEntity } from 'src/modules/items/entities/unit.entity';
+import { ItemBarcodeEntity } from 'src/modules/items/entities/item-barcode.entity';
 
 @Injectable()
 export class OrdersItemsService {
@@ -273,10 +274,14 @@ export class OrdersItemsService {
       if (foundOrderItem.solinetype === 'C') {
         throw new BadRequestException(`Order ${orderNo}/${seqNo} Canceled`);
       }
-      const itemUnit = await queryRunner.manager.findOne(UnitEntity, {
-        where: { iprod: foundOrderItem.iprod, untcode: unit_code, unitactive: 'Y' },
+      const itemBarcode = await queryRunner.manager.findOne(ItemBarcodeEntity, {
+        where: { barcode: foundOrderItem.iprod, baractive: 'Y' },
       });
-      console.log(itemUnit);
+
+      const itemUnit = await queryRunner.manager.findOne(UnitEntity, {
+        where: { iprod: itemBarcode.parcode, untcode: unit_code, unitactive: 'Y' },
+      });
+
       if (!itemUnit) {
         throw new NotFoundException(`Find item unit ${unit_code} is wrong`);
       }
