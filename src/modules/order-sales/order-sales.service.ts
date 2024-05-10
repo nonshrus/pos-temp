@@ -2820,7 +2820,8 @@ export class OrderSalesService {
     const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
     const netAmount = productAmount + taxAmount;
-
+    const netAmountReceive = Math.floor(netAmount);
+    const netAmountRemain = netAmount - netAmountReceive;
     if (isCustomerMember) {
       order.sodisc_score = NumberHelper.numberFormat2digit(discountScore) || '0.00';
 
@@ -2840,6 +2841,10 @@ export class OrderSalesService {
     order.soprodamt = (productAmount && NumberHelper.numberFormat2digit(productAmount)) || '0.00';
     order.sotax = (taxAmount && NumberHelper.numberFormat2digit(taxAmount)) || '0.00';
     order.sonetamt = (netAmount && NumberHelper.numberFormat2digit(netAmount)) || '0.00';
+    order.sonetamt_receive =
+      (netAmountReceive && NumberHelper.numberFormat2digit(netAmountReceive)) || '0.00';
+    order.sonetamt_remain =
+      (netAmountRemain && NumberHelper.numberFormat2digit(netAmountRemain)) || '0.00';
 
     // เพิ่มส่วนลด
     const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };

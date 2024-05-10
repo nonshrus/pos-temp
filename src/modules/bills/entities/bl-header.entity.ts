@@ -43,6 +43,10 @@ export class BlHeaderEntity {
   sotax?: string; //  		numeric(8,2) 	null default 0.00,	-- ภาษีมูลค่าเพิ่ม
   @Column({ type: 'decimal', precision: 12, scale: 2, default: '0.00' })
   sonetamt?: string; //  		numeric(12,2) 	null default 0.00,	-- มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม)
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: '0.00' })
+  sonetamt_receive?: string; //  		numeric(12,2) 	null default 0.00,	-- มูลค่าสุทธิ (ยอดเต็ม)
+  @Column({ type: 'decimal', precision: 10, scale: 2, default: '0.00' })
+  sonetamt_remain?: string; //  		numeric(12,2) 	null default 0.00,	-- มูลค่าสุทธิ (เศษ)
 
   @Column({ type: 'decimal', precision: 12, scale: 2, default: '0.00' })
   sonetamt_cash?: string; //  		numeric(12,2) 	null default 0.00,		-- [NEW] มูลค่าสุทธิ (มูลค่าสินค้า + ภาษีมูลค่าเพิ่ม) - Cash
