@@ -194,6 +194,21 @@ export class ItemsService {
     return search;
   }
 
+  async getParcodeByBarcode(
+    barcode: string
+    // option: BaseOptionParam = { take: 10 },
+  ): Promise<any> {
+    // this.logger.log('get parcode item by barcode ' + barcode);
+    const search = await this.itemBarcodeRepository
+      .createQueryBuilder('item_barcode')
+      .select('item_barcode.parcode')
+      .where('item_barcode.barcode = :barcode', {
+        barcode: barcode,
+      })
+      .getOne();
+    return search;
+  }
+
   async getParcodeItemByBarcode(
     barcode: string
     // option: BaseOptionParam = { take: 10 },

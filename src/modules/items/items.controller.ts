@@ -161,12 +161,12 @@ export class ItemsController {
         const searchItem = await this.itemsService.searchMultiItemByBarcodeOrName(
           query.barcode,
           query?.product_name,
-          option,
+          option
         );
 
         const calculated = searchItem.map(async (prepareItem: any) => {
           const multiBarcode = await this.itemsService.getMultiBarcodeByParcode(
-            prepareItem.parcode,
+            prepareItem.parcode
           );
 
           return {
@@ -189,7 +189,7 @@ export class ItemsController {
 
         const calculated = searchItem.map(async (prepareItem: any) => {
           const multiBarcode = await this.itemsService.getMultiBarcodeByParcode(
-            prepareItem.parcode,
+            prepareItem.parcode
           );
 
           return {
@@ -210,12 +210,12 @@ export class ItemsController {
       try {
         const searchItem = await this.itemsService.searchMultiItemByProductName(
           query.product_name,
-          option,
+          option
         );
 
         const calculated = searchItem.map(async (prepareItem: any) => {
           const multiBarcode = await this.itemsService.getMultiBarcodeByParcode(
-            prepareItem.parcode,
+            prepareItem.parcode
           );
 
           return {
@@ -243,7 +243,12 @@ export class ItemsController {
 
   @Get('/:barcode/units')
   async getAllUnitByBarcode(@Param('barcode') barcode: string) {
-    const units = await this.itemsService.getAllUnitByBarcode(barcode);
+    const item = await this.itemsService.getParcodeByBarcode(barcode);
+    let useBarcode = barcode;
+    if (item) {
+      useBarcode = item.parcode;
+    }
+    const units = await this.itemsService.getAllUnitByBarcode(useBarcode);
     return { units: units };
   }
 
