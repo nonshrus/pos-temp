@@ -394,6 +394,37 @@ export class ProductsService {
     return withProduct;
   }
 
+  async getAllUnitByBarcode(barcode: string) {
+    const queryCommand = this.unitRepository
+      .createQueryBuilder('u')
+      .leftJoin('u.unit_info', 'unit_info')
+      .addSelect('unit_info.untdesc')
+      .leftJoin('u.unit_info_main', 'unit_info_main') // Join unit_info_main
+      .addSelect('unit_info_main.untdesc')
+      .leftJoin('u.product', 'product')
+      .addSelect('product.idesc')
+      .andWhere('u.iprod = :barcode', { barcode })
+      .andWhere('u.unitactive = "Y"')
+      .orderBy('u.unitseq', 'ASC');
+
+    return await queryCommand.getMany();
+  }
+
+  async getParcodeByBarcode(
+    barcode: string
+    // option: BaseOptionParam = { take: 10 },
+  ): Promise<any> {
+    // this.logger.log('get parcode item by barcode ' + barcode);
+    const search = await this.itemBarcodeRepository
+      .createQueryBuilder('item_barcode')
+      .select('item_barcode.parcode')
+      .where('item_barcode.barcode = :barcode', {
+        barcode: barcode,
+      })
+      .getOne();
+    return search;
+  }
+
   async getProductInfo(barcode: string) {
     const product: ProductDto = await this.myposConnection.manager
       .createQueryBuilder(ItemEntity, 'item')
