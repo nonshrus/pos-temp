@@ -12,7 +12,7 @@ export class PromotionsService {
     private promotionRateRepository: PromotionRateRepository,
     private promotionDateRepository: PromotionDateRepository,
     private itemsService: ItemsService,
-    private productsService: ProductsService,
+    private productsService: ProductsService
   ) {}
 
   async searchOnePromotionWithBarcode(barcode: string) {
@@ -42,6 +42,24 @@ export class PromotionsService {
 
   async getAllDiscountOnlyMemberByPromotion(warehouseCode: string, barcode?: string) {
     return this.productsService.getPriceDiscountOnlyMember(warehouseCode, barcode);
+  }
+
+  async getParcodeByBarcode(
+    barcode: string
+    // option: BaseOptionParam = { take: 10 },
+  ): Promise<any> {
+    // this.logger.log('get parcode item by barcode ' + barcode);
+    const item = await this.productsService.getParcodeByBarcode(barcode);
+    let useBarcode = barcode;
+    if (item) {
+      useBarcode = item.parcode;
+    }
+    return useBarcode;
+  }
+
+  async getAllUnitByBarcode(barcode?: string) {
+    const parcode = await this.getParcodeByBarcode(barcode);
+    return this.productsService.getAllUnitByBarcode(parcode);
   }
 
   async getAllExchangeRateByPromotion(warehouseCode: string) {

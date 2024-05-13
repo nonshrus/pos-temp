@@ -31,6 +31,7 @@ export class PromotionsController {
       promotionDate,
       exchanges,
       exchangesRate,
+      unitMulti,
       itemFrees,
     ] = await Promise.all([
       this.promotionService.getItemByBarcode(barcode),
@@ -41,8 +42,18 @@ export class PromotionsController {
       this.promotionService.getAllExchangeByPromotion(warehouse_code, barcode),
       this.promotionService.getAllExchangeRateByPromotion(warehouse_code),
       // this.promotionsItemFreeService.getItemsBySaleSku(barcode, warehouse_code),
+      this.promotionService.getAllUnitByBarcode(barcode),
       this.promotionsItemFreeService.getItemsBySaleSkuWithProduct(barcode, warehouse_code),
     ]);
+    const unitMultiList = unitMulti.map((e) => {
+      return {
+        no: e.unitseq,
+        main_name: e.unit_info.untdesc,
+        name: e.unit_info_main.untdesc,
+        unit: e.unitconv,
+        price: e.unitp3,
+      };
+    });
     let setChilds;
     if (sets.length > 0 && promotion) {
       setChilds = sets.map(async (item) => {
@@ -108,6 +119,7 @@ export class PromotionsController {
       ...promotion,
       promotion_date: currentPromotionDate,
       promotion_active: promotionActive,
+      unit_multi: unitMultiList,
       ...result,
     };
   }
