@@ -305,7 +305,7 @@ export class OrdersItemsService {
       if (!!unitCode) {
         updateParam.untcode = unitCode;
         updateParam.sopricunit = itemUnit.unitp3.toString();
-        updateParam.socstunit = itemUnit.unitp1.toString();
+        // updateParam.socstunit = itemUnit.unitp1.toString();
       }
 
       if (!!saleQty) {
