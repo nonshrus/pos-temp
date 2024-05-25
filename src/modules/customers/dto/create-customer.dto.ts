@@ -58,7 +58,7 @@ export class CreateCustomerDto {
   @IsNotEmpty()
   @IsString()
   'cstnationid': string;
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   'csttitle_eng': string;
   @IsNotEmpty()
