@@ -197,19 +197,22 @@ export class PromotionsController {
     startTime: string,
     endTime: string
   ): boolean {
-    const canDate = dayjs().isAfter(startDate) && dayjs().isBefore(endDate);
+    // const canDate = dayjs().isAfter(dayjs(startDate)) && dayjs().isBefore(endDate);
     const [startTimeHour, startTimeMinute, startTimeSecond] = startTime.split(':');
     const [endTimeHour, endTimeMinute, endTimeSecond] = endTime.split(':');
-    const dateTimeStart = dayjs()
+    const dateTimeStart = dayjs(startDate)
       .hour(+startTimeHour)
       .minute(+startTimeMinute)
       .second(+startTimeSecond);
-    const dateTimeEnd = dayjs()
+    const dateTimeEnd = dayjs(endDate)
       .hour(+endTimeHour)
       .minute(+endTimeMinute)
       .second(+endTimeSecond);
-    const canTime = dayjs().isAfter(dateTimeStart) && dayjs().isBefore(dateTimeEnd);
-    return canDate;
+    const canTime = dayjs().isAfter(dateTimeEnd) && dayjs().isBefore(dateTimeStart);
+    // console.log(dateTimeStart);
+    // console.log(dayjs().isBefore(endDate));
+    // console.log(dayjs().isBefore(dayjs(startDate)));
+    return canTime;
   }
 
   private resultPromotion(
