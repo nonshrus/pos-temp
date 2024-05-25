@@ -208,7 +208,7 @@ export class PromotionsController {
       .hour(+endTimeHour)
       .minute(+endTimeMinute)
       .second(+endTimeSecond);
-    const canTime = dayjs().isAfter(dateTimeEnd) && dayjs().isBefore(dateTimeStart);
+    const canTime = dayjs().isAfter(dateTimeStart) && dayjs().isBefore(dateTimeEnd);
     // console.log(dateTimeStart);
     // console.log(dayjs().isBefore(endDate));
     // console.log(dayjs().isBefore(dayjs(startDate)));
