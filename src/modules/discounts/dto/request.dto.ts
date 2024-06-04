@@ -8,6 +8,8 @@ export interface CreateDiscountOtpDto {
   iprod?: string;
   product_name?: string;
   price?: string;
+  qty?: string;
+  price_net?: string;
   discount?: string;
 }
 
@@ -17,6 +19,8 @@ export interface FindDiscountOtpDto {
   type: DiscountType;
   iprod?: string;
   product_name?: string;
+  qty?: string;
   price?: string;
+  price_net?: string;
   discount?: string;
 }

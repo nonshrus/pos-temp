@@ -51,11 +51,14 @@ export class DiscountsService {
       message +=
         data.type === DiscountType.P ? '\nสินค้า: ' + data.iprod + ' ' + data.product_name : '';
       if (data.type === DiscountType.P) {
-        message += '\nราคาขาย: ' + data.price;
-        message += '\nส่วนลด(บาท): ' + data.discount;
+        message += '\nราคาต่อหน่วย: ' + data.price;
+        message += '\nจำนวน: ' + data.qty;
+        message += '\nราคารวม: ' + data.price_net;
+        message += '\nส่วนลด(บาท)ต่อหน่วย: ' + data.discount;
+        message += '\nส่วนลด(บาท)รวม: ' + Number(data.qty) * Number(data.discount);
       } else {
-        message += '\nยอดสุทธิ: ' + data.price;
-        message += '\nส่วนลด(บาท): ' + data.discount;
+        message += '\nยอดสุทธิ: ' + data.price_net;
+        message += '\nส่วนลด(บาท)รวม: ' + data.discount;
       }
       if (discountOtp) {
         message += '\nรหัส: ' + discountOtp.otp;
