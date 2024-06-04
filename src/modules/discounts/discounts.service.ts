@@ -53,11 +53,11 @@ export class DiscountsService {
       if (data.type === DiscountType.P) {
         message += '\nราคาต่อหน่วย: ' + data.price;
         message += '\nจำนวน: ' + data.qty;
-        message += '\nราคารวม: ' + data.price_net;
+        message += '\nราคารวม(ก่อนหักส่วนลด): ' + data.price_net;
         message += '\nส่วนลด(บาท)ต่อหน่วย: ' + data.discount;
         message += '\nส่วนลด(บาท)รวม: ' + Number(data.qty) * Number(data.discount);
       } else {
-        message += '\nยอดสุทธิ: ' + data.price_net;
+        message += '\nยอดสุทธิ(ก่อนหักส่วนลด): ' + data.price_net;
         message += '\nส่วนลด(บาท)รวม: ' + data.discount;
       }
       if (discountOtp) {
