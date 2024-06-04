@@ -48,7 +48,15 @@ export class DiscountsService {
       message += '\nสาขา: ' + data.warehouse_code;
       message += '\nวันที่: ' + dateNowTH;
       message += '\nบิลที่: ' + data.blh;
-      message += data.type === DiscountType.P ? '\nสินค้า: ' + data.iprod : '';
+      message +=
+        data.type === DiscountType.P ? '\nสินค้า: ' + data.iprod + ' ' + data.product_name : '';
+      if (data.type === DiscountType.P) {
+        message += '\nราคาขาย: ' + data.price;
+        message += '\nส่วนลด(บาท): ' + data.discount;
+      } else {
+        message += '\nยอดสุทธิ: ' + data.price;
+        message += '\nส่วนลด(บาท): ' + data.discount;
+      }
       if (discountOtp) {
         message += '\nรหัส: ' + discountOtp.otp;
         await this.notifyService.sendToDiscountLine(message);
@@ -139,14 +147,6 @@ export class DiscountsService {
       coupon_no: couponNo,
     });
   }
-
-  addDiscount() {}
-
-  clearDiscount() {}
-
-  processDiscountCoupon() {}
-  processDiscountManually() {}
-  processDiscountBillPeroid() {}
 
   async activeEvent(
     eventType: string,
