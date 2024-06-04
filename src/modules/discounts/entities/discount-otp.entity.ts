@@ -19,8 +19,16 @@ export class DiscountOtpEntity {
   type: DiscountType;
   @Column({ name: 'discount_desc' })
   discount_desc: string;
-  @Column({ name: 'warehouse_code' })
-  warehouse_code: string;
+  // @Column({ name: 'product_name' })
+  // product_name: string;
+  // @Column({ name: 'qty' })
+  // qty: string;
+  // @Column({ name: 'price' })
+  // price: string;
+  // @Column({ name: 'price_net' })
+  // price_net: string;
+  // @Column({ name: 'discount' })
+  // discount: string;
   @Column({ name: 'cashier_no' })
   cashier_no: string;
   @Column({ type: 'timestamp' })

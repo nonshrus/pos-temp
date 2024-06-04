@@ -6,6 +6,11 @@ export interface CreateDiscountOtpDto {
   blh: string;
   type: DiscountType;
   iprod?: string;
+  product_name?: string;
+  price?: string;
+  qty?: string;
+  price_net?: string;
+  discount?: string;
 }
 
 export interface FindDiscountOtpDto {
@@ -13,4 +18,9 @@ export interface FindDiscountOtpDto {
   otp: string;
   type: DiscountType;
   iprod?: string;
+  product_name?: string;
+  qty?: string;
+  price?: string;
+  price_net?: string;
+  discount?: string;
 }
