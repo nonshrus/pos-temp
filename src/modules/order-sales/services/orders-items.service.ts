@@ -302,7 +302,7 @@ export class OrdersItemsService {
         ...foundOrderItem,
       };
 
-      if (!unitCode) {
+      if (unitCode) {
         updateParam.untcode = unitCode;
         updateParam.sopricunit = itemUnit.unitp3.toString();
         // updateParam.socstunit = itemUnit.unitp1.toString();
