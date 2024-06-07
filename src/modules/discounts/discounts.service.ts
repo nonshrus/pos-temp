@@ -9,12 +9,9 @@ import { DiscountOtpRepository } from './repositories/discount-otp.repository';
 import { CreateDiscountOtpDto, FindDiscountOtpDto } from './dto/request.dto';
 import { DiscountType } from './entities/discount-otp.entity';
 import { NotifyService } from '../notify/notify.service';
-import {
-  getDateDDMMYYYYTZAsiaBangkok,
-  getDateTZAsiaBangkok,
-  getDateTimeTZAsiaBangkok,
-} from 'src/utils/date';
-
+import { getDateDDMMYYYYTZAsiaBangkok, getDateTimeTZAsiaBangkok } from 'src/utils/date';
+import { ConfigService } from '@nestjs/config';
+import { HttpService } from '@nestjs/axios';
 @Injectable()
 export class DiscountsService {
   private logger = new Logger(DiscountsService.name);
@@ -22,8 +19,12 @@ export class DiscountsService {
     private readonly myposConnection: Connection,
     private readonly customerCouponsService: CustomerCouponsService,
     private discountOtpRepository: DiscountOtpRepository,
-    private readonly notifyService: NotifyService
-  ) {}
+    private readonly notifyService: NotifyService,
+    private readonly configService: ConfigService,
+    private readonly httpService: HttpService
+  ) {
+    this.httpService.axiosRef.defaults.baseURL = this.configService.get('POS_SERVICE_URL');
+  }
 
   async createDiscountOtp(data: CreateDiscountOtpDto) {
     try {
@@ -44,8 +45,13 @@ export class DiscountsService {
       const discountTypeText =
         data.type === DiscountType.P ? 'ขออนุมัติส่วนลดพิเศษ (P) ' : 'ขออนุมัติส่วนลดท้ายบิล F5';
 
+      const response = await this.httpService.axiosRef.get(`/warehouses/${data.warehouse_code}`);
+      let branchName = 'ไม่พบชื่อสาขา';
+      if (response.data) {
+        branchName = response.data.data.wmdesc;
+      }
       let message = discountTypeText;
-      message += '\nสาขา: ' + data.warehouse_code;
+      message += '\nสาขา: ' + data.warehouse_code + ' ' + branchName;
       message += '\nวันที่: ' + dateNowTH;
       message += '\nบิลที่: ' + data.blh;
       message +=
@@ -81,6 +87,7 @@ export class DiscountsService {
       }
       return true;
     } catch (error) {
+      console.log(error);
       throw new ForbiddenException(`Line Service Not found`);
     }
   }
