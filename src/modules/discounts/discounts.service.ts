@@ -48,7 +48,7 @@ export class DiscountsService {
       const response = await this.httpService.axiosRef.get(`/warehouses/${data.warehouse_code}`);
       let branchName = 'ไม่พบชื่อสาขา';
       if (response.data) {
-        branchName = response.data.wmdesc;
+        branchName = response.data.data.wmdesc;
       }
       let message = discountTypeText;
       message += '\nสาขา: ' + data.warehouse_code + ' ' + branchName;
