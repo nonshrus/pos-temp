@@ -50,6 +50,10 @@ export class DiscountsService {
       if (response.data) {
         branchName = response.data.data.wmdesc;
       }
+      let discountPercent = 0;
+      if (Number(data.price) > 0) {
+        discountPercent = (Number(data.discount) / Number(data.price)) * 100;
+      }
       let message = discountTypeText;
       message += '\nสาขา: ' + data.warehouse_code + ' ' + branchName;
       message += '\nวันที่: ' + dateNowTH;
@@ -66,11 +70,12 @@ export class DiscountsService {
         message += '\nยอดสุทธิ(ก่อนหักส่วนลด): ' + data.price_net;
         message += '\nส่วนลด(บาท)รวม: ' + data.discount;
       }
+      message += '\nส่วนลด(%): ' + discountPercent.toFixed(2);
       if (discountOtp) {
         message += '\nรหัส: ' + discountOtp.otp;
         await this.notifyService.sendToDiscountLine(message);
       } else {
-        const randomOtp = Math.floor(Math.random() * 900000) + 100000;
+        const randomOtp = Math.floor(Math.random() * 9000) + 1000;
         const time = getDateTimeTZAsiaBangkok();
         await this.discountOtpRepository.save({
           blh: data.blh,
