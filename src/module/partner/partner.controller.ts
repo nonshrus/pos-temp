@@ -1,34 +1,22 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
 import { PartnerService } from './partner.service';
-import { CreatePartnerDto } from './dto/create-partner.dto';
-import { UpdatePartnerDto } from './dto/update-partner.dto';
 
-@Controller('partner')
+@Controller('v1/wholesale/partner')
 export class PartnerController {
   constructor(private readonly partnerService: PartnerService) {}
 
-  @Post()
-  create(@Body() createPartnerDto: CreatePartnerDto) {
-    return this.partnerService.create(createPartnerDto);
+  @Get('province')
+  async getProvince() {
+    return await this.partnerService.getProvince();
   }
 
-  @Get()
-  findAll() {
-    return this.partnerService.findAll();
+  @Get(':province_code/district')
+  async getDistrict(@Param('province_code') provinceCode: string) {
+    return await this.partnerService.getDistrict(provinceCode);
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.partnerService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updatePartnerDto: UpdatePartnerDto) {
-    return this.partnerService.update(+id, updatePartnerDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.partnerService.remove(+id);
+  @Get(':district_code/sub-district')
+  async getSubDistrict(@Param('district_code') districtCode: string) {
+    return await this.partnerService.getSubDistrict(districtCode);
   }
 }

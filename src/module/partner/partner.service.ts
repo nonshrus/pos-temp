@@ -1,26 +1,28 @@
 import { Injectable } from '@nestjs/common';
-import { CreatePartnerDto } from './dto/create-partner.dto';
-import { UpdatePartnerDto } from './dto/update-partner.dto';
+import { Connection } from 'typeorm';
 
 @Injectable()
 export class PartnerService {
-  create(createPartnerDto: CreatePartnerDto) {
-    return 'This action adds a new partner';
+  constructor(private readonly myposConnection: Connection) {}
+
+  async getProvince() {
+    const result = await this.myposConnection.query(
+      `SELECT prvn_code as province_code ,prvn_name as province_name FROM province WHERE prvnactive = 'Y' AND prvn_code != '00' `
+    );
+    return { data: result };
   }
 
-  findAll() {
-    return `This action returns all partner`;
+  async getDistrict(provinceCode: string) {
+    const result = await this.myposConnection.query(
+      `SELECT ampr_code AS district_code,ampr_name as district_name FROM amphur WHERE ampractive = 'Y' AND prvn_code = ${provinceCode} AND prvn_code != '00'`
+    );
+    return { data: result };
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} partner`;
-  }
-
-  update(id: number, updatePartnerDto: UpdatePartnerDto) {
-    return `This action updates a #${id} partner`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} partner`;
+  async getSubDistrict(districtCode: string) {
+    const result = await this.myposConnection.query(
+      `SELECT tmbn_code AS district_code,tmbn_name AS district_name ,tmbn_zipcode AS zip_code FROM tambon WHERE tmbnactive = 'Y' AND ampr_code = ${districtCode} AND ampr_code != '00'`
+    );
+    return { data: result };
   }
 }
