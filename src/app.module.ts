@@ -32,6 +32,7 @@ import { TrainingModule } from './modules/training/training.module';
 import { AdminModule } from './admin/admin.module';
 import { LoggerModule } from 'nestjs-pino';
 import { BillingsModule } from './modules/billings/billings.module';
+import { PartnerModule } from './module/partner/partner.module';
 
 const transport = {
   target: 'pino-pretty',
@@ -102,6 +103,7 @@ const transport = {
     NotifyModule,
     AdminModule,
     BillingsModule,
+    PartnerModule,
   ],
 })
 export class AppModule {
