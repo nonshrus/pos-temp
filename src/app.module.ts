@@ -32,7 +32,7 @@ import { TrainingModule } from './modules/training/training.module';
 import { AdminModule } from './admin/admin.module';
 import { LoggerModule } from 'nestjs-pino';
 import { BillingsModule } from './modules/billings/billings.module';
-import { PartnerModule } from './module/partner/partner.module';
+import { PartnerModule } from './modules/partner/partner.module';
 
 const transport = {
   target: 'pino-pretty',
