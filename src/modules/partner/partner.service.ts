@@ -48,6 +48,7 @@ export class PartnerService {
           await this.partnerBranchEntity.insert(data);
         }
         if (!!payload.partner_ship) {
+          payload.partner_ship.partn_brn_id = '99999' + payload.partner_ship.partn_brn_id;
           const data = { ...payload.partner_ship, partn_id: +partnerData.partn_id };
           await this.partnerBranchEntity.insert(data);
         }
