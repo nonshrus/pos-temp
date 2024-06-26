@@ -223,9 +223,9 @@ export class PartnerService {
     }
   }
   async getPartner(skip: number, limit: number, filter: string) {
-    const splitFilter = filter.split('-');
     let where = '';
-    if (splitFilter[0] && splitFilter[1]) {
+    if (filter) {
+      const splitFilter = filter.split('-');
       where = `WHERE ${splitFilter[0]} = ${splitFilter[1]}`;
     }
     let result = (await this.myposConnection.query(
