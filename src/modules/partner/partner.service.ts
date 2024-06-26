@@ -4,7 +4,9 @@ import { Connection, Repository } from 'typeorm';
 import { Partner } from './entities/partner.entity';
 import { PartnerId } from './entities/partner-id.entity';
 import { PartnerBranch } from './entities/partner-branch.entity';
-import { CreatePartnerDto } from './dto/create-partner.dto';
+import { CreatePartnerDto, InvoiceAddress } from './dto/create-partner.dto';
+import { create } from 'domain';
+import { UpdatePartnerDto, UpdateStatePartnerBranch } from './dto/update-partner.dto';
 
 @Injectable()
 export class PartnerService {
@@ -55,6 +57,159 @@ export class PartnerService {
       }
     } catch (error) {
       console.log(error);
+    }
+  }
+  async updateStatePartner(partnerId: number, payload: UpdateStatePartnerBranch) {
+    try {
+      const data = await this.partnerEntity.findOne({ partn_id: partnerId });
+      if (!data) {
+        return {
+          status: 400,
+          message: 'not found partner',
+        };
+      } else {
+        if (data.partn_active === payload.state) {
+          return {
+            status: 404,
+            message: 'state is same',
+          };
+        } else {
+          await this.partnerEntity.update(
+            { partn_id: partnerId },
+            { partn_active: payload.state, partn_update: new Date() }
+          );
+        }
+        return {
+          status: 201,
+          message: 'partner state updated successfully',
+        };
+      }
+    } catch (error) {
+      throw new Error(error);
+    }
+  }
+  async addInvoicePartnerBranchByPartnerCode(payload: InvoiceAddress, partnerId: number) {
+    try {
+      const data = await this.partnerBranchEntity.findOne({
+        partn_id: partnerId,
+        partn_brn_id: payload.partn_brn_id,
+      });
+      if (data) {
+        return {
+          status: 400,
+          message: 'Invoice address is already',
+        };
+      } else {
+        const newData = { ...payload, partn_id: partnerId };
+        await this.partnerBranchEntity.insert(newData);
+        return {
+          status: 201,
+          message: 'created',
+        };
+      }
+    } catch (error) {
+      throw new Error(error);
+    }
+  }
+  async addShipPartnerBranchByPartnerCode(payload: InvoiceAddress, partnerId: number) {
+    try {
+      const data = await this.partnerBranchEntity.findOne({
+        partn_id: partnerId,
+        partn_brn_id: '99999' + payload.partn_brn_id,
+      });
+      if (data) {
+        return {
+          status: 400,
+          message: 'Ship address is already',
+        };
+      } else {
+        payload.partn_brn_id = '99999' + payload.partn_brn_id;
+        const newData = { ...payload, partn_id: partnerId };
+        await this.partnerBranchEntity.insert(newData);
+        return {
+          status: 201,
+          message: 'created',
+        };
+      }
+    } catch (error) {
+      throw new Error(error);
+    }
+  }
+  async updateStateInvoicePartner(
+    partnerBranchId: string,
+    partnerId: number,
+    payload: UpdateStatePartnerBranch
+  ) {
+    try {
+      const data = await this.partnerBranchEntity.findOne({
+        partn_id: partnerId,
+        partn_brn_id: partnerBranchId,
+      });
+      if (data.partn_brn_active === payload.state) {
+        return {
+          status: 400,
+          message: 'state is same',
+        };
+      } else {
+        await this.partnerBranchEntity.update(
+          { partn_id: partnerId, partn_brn_id: partnerBranchId },
+          { partn_brn_active: payload.state, partn_brn_update: new Date() }
+        );
+        return {
+          status: 201,
+          message: 'invoice state updated successfully',
+        };
+      }
+    } catch (error) {
+      throw new Error(error);
+    }
+  }
+  async updateStateShipPartner(
+    partnerBranchId: string,
+    partnerId: number,
+    payload: UpdateStatePartnerBranch
+  ) {
+    try {
+      const data = await this.partnerBranchEntity.findOne({
+        partn_id: partnerId,
+        partn_brn_id: partnerBranchId,
+      });
+      if (data.partn_brn_active === payload.state) {
+        return {
+          status: 400,
+          message: 'state is same',
+        };
+      } else {
+        await this.partnerBranchEntity.update(
+          { partn_id: partnerId, partn_brn_id: partnerBranchId },
+          { partn_brn_active: payload.state, partn_brn_update: new Date() }
+        );
+        return {
+          status: 201,
+          message: 'ship state updated successfully',
+        };
+      }
+    } catch (error) {
+      throw new Error(error);
+    }
+  }
+  async updatePartnerDetail(partnerId: number, payload: UpdatePartnerDto) {
+    try {
+      payload.partn_update = new Date();
+      const data = await this.partnerEntity.update({ partn_id: partnerId }, payload);
+      if (data.affected === 1) {
+        return {
+          status: 201,
+          message: 'updated',
+        };
+      } else {
+        return {
+          status: 400,
+          message: 'bad request',
+        };
+      }
+    } catch (error) {
+      throw new Error(error);
     }
   }
 }
