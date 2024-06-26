@@ -27,17 +27,15 @@ export class PartnerController {
     };
   }
 
+  @Get('province')
+  async getProvince() {
+    return await this.partnerService.getProvince();
+  }
   @Get(':partner_code/detail')
   async getPartnerByCode(@Param('partner_code') partnerCode: string) {
     const result = await this.partnerService.getPartnerByCode(partnerCode);
     return result;
   }
-
-  @Get('province')
-  async getProvince() {
-    return await this.partnerService.getProvince();
-  }
-
   @Get(':province_code/district')
   async getDistrict(@Param('province_code') provinceCode: string) {
     return await this.partnerService.getDistrict(provinceCode);
