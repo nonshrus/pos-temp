@@ -105,9 +105,14 @@ export class PartnerService {
         partn_brn_id: payload.partn_brn_id,
       });
       if (data) {
+        payload.partn_brn_update = new Date();
+        await this.partnerBranchEntity.update(
+          { partn_id: partnerId, partn_brn_id: payload.partn_brn_id },
+          payload
+        );
         return {
-          status: 400,
-          message: 'Invoice address is already',
+          status: 201,
+          message: 'updated',
         };
       } else {
         const newData = { ...payload, partn_id: partnerId };
@@ -128,9 +133,14 @@ export class PartnerService {
         partn_brn_id: '99999' + payload.partn_brn_id,
       });
       if (data) {
+        payload.partn_brn_update = new Date();
+        await this.partnerBranchEntity.update(
+          { partn_id: partnerId, partn_brn_id: payload.partn_brn_id },
+          payload
+        );
         return {
-          status: 400,
-          message: 'Ship address is already',
+          status: 201,
+          message: 'updated',
         };
       } else {
         payload.partn_brn_id = '99999' + payload.partn_brn_id;
