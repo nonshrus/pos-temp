@@ -239,13 +239,13 @@ export class PartnerService {
       where = `WHERE ${splitFilter[0]} = ${splitFilter[1]}`;
     }
     let result = (await this.myposConnection.query(
-      `SELECT 
-        partn_id as id ,
-        CASE 
-            WHEN title_code = '-' AND partn_fname = '-' AND partn_lname = '-' THEN '-'
-            ELSE title_code || ' ' || partn_fname || ' ' || partn_lname 
-        END AS name 
-       FROM partner ${where}`
+      ` SELECT 
+          partn_id AS id,
+          CASE 
+              WHEN title_code = '-' AND partn_fname = '-' AND partn_lname = '-' THEN '-'
+              ELSE CONCAT(title_code, ' ', partn_fname, ' ', partn_lname)
+          END AS name 
+        FROM partner ${where}`
     )) as {
       id: string;
       name: string;
