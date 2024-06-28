@@ -31,9 +31,14 @@ export class PartnerController {
   async getProvince() {
     return await this.partnerService.getProvince();
   }
-  @Get(':partner_code/detail')
-  async getPartnerByCode(@Param('partner_code') partnerCode: string) {
-    const result = await this.partnerService.getPartnerByCode(partnerCode);
+  @Get(':partner_id/detail')
+  async getPartnerById(@Param('partner_id') partnerId: string) {
+    const result = await this.partnerService.getPartnerById(partnerId);
+    return result;
+  }
+  @Get(':partner_id/branch')
+  async getPartnerBranchById(@Param('partner_id') partnerId: string) {
+    const result = await this.partnerService.getPartnerBranchById(partnerId);
     return result;
   }
   @Get(':province_code/district')

@@ -253,9 +253,9 @@ export class PartnerService {
     return [result.slice(skip, limit + skip), result.length];
   }
 
-  async getPartnerByCode(partnerCode: string) {
+  async getPartnerById(partnerId: string) {
     const result = (await this.myposConnection.query(
-      `SELECT * FROM partner WHERE partn_code = ${partnerCode}`
+      `SELECT * FROM partner WHERE partn_id = ${partnerId}`
     )) as {
       partn_code: string;
       partn_type: string;
@@ -287,6 +287,36 @@ export class PartnerService {
       return {
         status: 200,
         data: result[0],
+      };
+    } else {
+      return {
+        status: 404,
+        message: 'not found',
+      };
+    }
+  }
+  async getPartnerBranchById(partnerId: string) {
+    const result = (await this.myposConnection.query(
+      `SELECT * FROM partner_branch WHERE partn_id = ${partnerId}`
+    )) as {
+      partn_brn_type: string;
+      partn_brn_id: string;
+      partn_brn_name: string;
+      partn_brn_addno: string;
+      partn_brn_alley: string;
+      partn_brn_street: string;
+      partn_brn_moo: string;
+      tmbn_code: string;
+      ampr_code: string;
+      prvn_code: string;
+      partn_brn_telno: Date;
+      partn_brn_update: string;
+      partn_brn_active: string;
+    }[];
+    if (result.length !== 0) {
+      return {
+        status: 200,
+        data: result,
       };
     } else {
       return {
