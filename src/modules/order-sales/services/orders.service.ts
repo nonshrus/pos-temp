@@ -559,7 +559,7 @@ export class OrdersService {
     if (foundBillPayment) {
       const dataUpdate: Partial<BillPaymentEntity> = {
         order_no: foundOrder.sono,
-        ref1: foundOrder.sono.split('-asd').join(''),
+        ref1: foundOrder.sono.split('-').join(''),
         ref2: foundOrder.cstcode,
         ref3: null,
         payment_date: DateHelper.getDateTimeFormat(new Date()),
@@ -572,7 +572,7 @@ export class OrdersService {
     } else {
       const dataToInsert: Partial<BillPaymentEntity> = {
         order_no: foundOrder.sono,
-        ref1: foundOrder.sono.split('-asd').join(''),
+        ref1: foundOrder.sono.split('-').join(''),
         ref2: foundOrder.cstcode,
         ref3: null,
         payment_date: DateHelper.getDateTimeFormat(new Date()),
