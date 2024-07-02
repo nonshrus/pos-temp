@@ -553,20 +553,37 @@ export class OrdersService {
   ) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     // const currentDate = DateHelper.getDateTimeFormat(new Date());
-    const dataToInsert: Partial<BillPaymentEntity> = {
-      order_no: foundOrder.sono,
-      ref1: foundOrder.sono.split('-').join(''),
-      ref2: foundOrder.cstcode,
-      ref3: null,
-      payment_date: DateHelper.getDateTimeFormat(new Date()),
-      amount: parseFloat(paymentOrderDto.amount_transfer),
-      created_at: new Date(),
-      updated_at: new Date(),
-      so_warehouse: foundOrder.sotowhs,
-    };
+    const foundBillPayment = await queryBuilder.findOne(BillPaymentEntity, {
+      where: { order_no: foundOrder.sono },
+    });
+    if (foundBillPayment) {
+      const dataUpdate: Partial<BillPaymentEntity> = {
+        order_no: foundOrder.sono,
+        ref1: foundOrder.sono.split('-').join(''),
+        ref2: foundOrder.cstcode,
+        ref3: null,
+        payment_date: DateHelper.getDateTimeFormat(new Date()),
+        amount: parseFloat(paymentOrderDto.amount_transfer),
+        created_at: new Date(),
+        updated_at: new Date(),
+        so_warehouse: foundOrder.sotowhs,
+      };
+      await queryBuilder.update(BillPaymentEntity, { order_no: foundOrder.sono }, dataUpdate);
+    } else {
+      const dataToInsert: Partial<BillPaymentEntity> = {
+        order_no: foundOrder.sono,
+        ref1: foundOrder.sono.split('-').join(''),
+        ref2: foundOrder.cstcode,
+        ref3: null,
+        payment_date: DateHelper.getDateTimeFormat(new Date()),
+        amount: parseFloat(paymentOrderDto.amount_transfer),
+        created_at: new Date(),
+        updated_at: new Date(),
+        so_warehouse: foundOrder.sotowhs,
+      };
 
-    await queryBuilder.insert(BillPaymentEntity, dataToInsert);
-    //console.log(billPaymentInsert)
+      await queryBuilder.insert(BillPaymentEntity, dataToInsert);
+    }
   }
 
   async addBillDelivery(
