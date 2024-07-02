@@ -232,25 +232,58 @@ export class PartnerService {
       throw new Error(error);
     }
   }
-  async getPartner(skip: number, limit: number, filter: string) {
-    let where = '';
+
+  async getPartner(skip: number, limit: number, filter: string, search: string) {
+    let whereClause = '';
+    const queryParams = [];
+
     if (filter) {
       const splitFilter = filter.split('-');
-      where = `WHERE ${splitFilter[0]} = ${splitFilter[1]}`;
+      if (splitFilter.length === 2) {
+        whereClause = `WHERE ${splitFilter[0]} = ?`;
+        queryParams.push(splitFilter[1]);
+      }
     }
-    let result = (await this.myposConnection.query(
-      ` SELECT 
-          partn_id AS id,
-          CASE 
-              WHEN title_code = '-' AND partn_fname = '-' AND partn_lname = '-' THEN '-'
-              ELSE CONCAT(title_code, ' ', partn_fname, ' ', partn_lname)
-          END AS name 
-        FROM partner ${where}`
-    )) as {
+
+    let searchClause = '';
+    if (search) {
+      searchClause = `(title_code LIKE ? OR partn_fname LIKE ? OR partn_lname LIKE ?)`;
+      queryParams.push(`%${search}%`, `%${search}%`, `%${search}%`);
+    }
+
+    const combinedWhereClause = whereClause
+      ? `${whereClause} ${search ? `AND ${searchClause}` : ''}`
+      : search
+      ? `WHERE ${searchClause}`
+      : '';
+
+    const countQuery = `
+      SELECT COUNT(*) as total
+      FROM partner
+      ${combinedWhereClause}
+    `;
+    const totalResult = await this.myposConnection.query(countQuery, queryParams);
+    const totalCount = totalResult[0].total;
+
+    const query = `
+      SELECT 
+        partn_id AS id,
+        CASE 
+          WHEN title_code = '-' AND partn_fname = '-' AND partn_lname = '-' THEN '-'
+          ELSE CONCAT(title_code, ' ', partn_fname, ' ', partn_lname)
+        END AS name 
+      FROM partner 
+      ${combinedWhereClause}
+      LIMIT ?, ?
+    `;
+    queryParams.push(skip, limit);
+
+    const result = (await this.myposConnection.query(query, queryParams)) as {
       id: string;
       name: string;
     }[];
-    return [result.slice(skip, limit + skip), result.length];
+
+    return [result, totalCount];
   }
 
   async getPartnerById(partnerId: string) {
