@@ -9,7 +9,15 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Connection, In, LessThanOrEqual, MoreThanOrEqual, Not, QueryRunner } from 'typeorm';
+import {
+  Between,
+  Connection,
+  In,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+  Not,
+  QueryRunner,
+} from 'typeorm';
 import { DateHelper } from '../../helpers/date.helper';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
@@ -119,6 +127,24 @@ export class OrderSalesService {
     }
 
     return order;
+  }
+  async getOrderInDate(
+    startDate: Date,
+    endDate: Date,
+    memberCode: string,
+    queryRunner?: QueryRunner
+  ) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const source = await queryBuilder.find(BlHeaderEntity, {
+      where: {
+        cstcode: memberCode,
+        sodate: Between(startDate, endDate),
+      },
+      order: {
+        sodate: 'DESC',
+      },
+    });
+    return source[0];
   }
 
   async getOrderAndItems(orderNo: string, queryRunner?: QueryRunner) {
