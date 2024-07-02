@@ -175,6 +175,39 @@ export class OrderSalesService {
     const customer_branch = customerBranch;
     return { ...order, customer, customer_branch, coupon_member, items: items };
   }
+  async getOrderAndItem(orderNo: string, barcode: string, queryRunner?: QueryRunner) {
+    const [order, items] = await Promise.all([
+      this.getOrder(orderNo, queryRunner),
+      this.getOrderItems(orderNo, queryRunner),
+    ]);
+    if (!order) {
+      const history = await this.orderSalesHistoryService.getOrderAndItems(orderNo, queryRunner);
+      return history;
+    }
+
+    const customerCode = order?.cstcode;
+    const customerBranchCode = order?.cstbcode;
+
+    const [couponMember, customer, customerBranch] = await Promise.all([
+      this.getCouponCustomer(customerCode, orderNo, queryRunner),
+      this.customersService.getOneCustomer(customerCode, queryRunner),
+      this.customersService.getOneBranchesWithCustomer(
+        customerCode,
+        customerBranchCode,
+        queryRunner
+      ),
+    ]);
+    const finalItem = [];
+    for (const item of items) {
+      if (item.iprod === barcode) {
+        console.log(item);
+        finalItem.push(item);
+      }
+    }
+    const coupon_member = couponMember;
+    const customer_branch = customerBranch;
+    return { ...order, customer, customer_branch, coupon_member, items: finalItem };
+  }
 
   async getOrderItems(orderNo: string, queryRunner?: QueryRunner) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
