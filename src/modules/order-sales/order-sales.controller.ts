@@ -225,8 +225,8 @@ export class OrderSalesController {
       throw new HttpException(`Not found Configuration`, HttpStatus.NOT_FOUND);
     }
     const { item_return_day } = foundConfig;
-    const endDate = new Date('2022-12-06');
-    const startDate = new Date('2022-12-06');
+    const endDate = new Date();
+    const startDate = new Date();
     startDate.setDate(endDate.getDate() - item_return_day);
     const foundOrder = await this.orderSaleService.getOrderInDate(startDate, endDate, memberCode);
     if (!foundOrder) {
