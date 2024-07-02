@@ -13,16 +13,23 @@ export class PartnerController {
   }
 
   @Get('')
-  async getPartner(@Query() query: { page: number; limit: number; filter: string }) {
+  async getPartner(
+    @Query() query: { page: number; limit: number; filter: string; search: string }
+  ) {
     const page = query?.page ? Number(query.page) : 1;
     const limit = query?.limit ? Number(query.limit) : 20;
     const skip = (page - 1) * limit;
 
-    const [result, count] = await this.partnerService.getPartner(skip, limit, query?.filter);
+    const [result, count] = await this.partnerService.getPartner(
+      skip,
+      limit,
+      query?.filter,
+      query?.search
+    );
     return {
       page: page,
       limit: limit,
-      total: count,
+      total: Number(count),
       data: result,
     };
   }

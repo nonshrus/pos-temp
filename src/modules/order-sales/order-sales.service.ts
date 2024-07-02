@@ -9,7 +9,15 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Connection, In, LessThanOrEqual, MoreThanOrEqual, Not, QueryRunner } from 'typeorm';
+import {
+  Between,
+  Connection,
+  In,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+  Not,
+  QueryRunner,
+} from 'typeorm';
 import { DateHelper } from '../../helpers/date.helper';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
@@ -120,6 +128,24 @@ export class OrderSalesService {
 
     return order;
   }
+  async getOrderInDate(
+    startDate: Date,
+    endDate: Date,
+    memberCode: string,
+    queryRunner?: QueryRunner
+  ) {
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const source = await queryBuilder.find(BlHeaderEntity, {
+      where: {
+        cstcode: memberCode,
+        sodate: Between(startDate, endDate),
+      },
+      order: {
+        sodate: 'DESC',
+      },
+    });
+    return source[0];
+  }
 
   async getOrderAndItems(orderNo: string, queryRunner?: QueryRunner) {
     const [order, items] = await Promise.all([
@@ -148,6 +174,39 @@ export class OrderSalesService {
     const coupon_member = couponMember;
     const customer_branch = customerBranch;
     return { ...order, customer, customer_branch, coupon_member, items: items };
+  }
+  async getOrderAndItem(orderNo: string, barcode: string, queryRunner?: QueryRunner) {
+    const [order, items] = await Promise.all([
+      this.getOrder(orderNo, queryRunner),
+      this.getOrderItems(orderNo, queryRunner),
+    ]);
+    if (!order) {
+      const history = await this.orderSalesHistoryService.getOrderAndItems(orderNo, queryRunner);
+      return history;
+    }
+
+    const customerCode = order?.cstcode;
+    const customerBranchCode = order?.cstbcode;
+
+    const [couponMember, customer, customerBranch] = await Promise.all([
+      this.getCouponCustomer(customerCode, orderNo, queryRunner),
+      this.customersService.getOneCustomer(customerCode, queryRunner),
+      this.customersService.getOneBranchesWithCustomer(
+        customerCode,
+        customerBranchCode,
+        queryRunner
+      ),
+    ]);
+    const finalItem = [];
+    for (const item of items) {
+      if (item.iprod === barcode) {
+        console.log(item);
+        finalItem.push(item);
+      }
+    }
+    const coupon_member = couponMember;
+    const customer_branch = customerBranch;
+    return { ...order, customer, customer_branch, coupon_member, items: finalItem };
   }
 
   async getOrderItems(orderNo: string, queryRunner?: QueryRunner) {
