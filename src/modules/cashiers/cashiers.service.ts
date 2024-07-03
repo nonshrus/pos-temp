@@ -22,7 +22,7 @@ import {
   getYear,
 } from 'src/utils/date';
 import { CashierReceiveRepository } from './repositories/cashier-receive.repository';
-import { CashierReceiveDto } from './dto/cashier-receive.dto';
+import { CashierReceiveDto, reportData } from './dto/cashier-receive.dto';
 import { CashierReceiveEntity } from './entities/cashier-receive.entity';
 import { CashierDetailRepository } from './repositories/cashier-detail.repository';
 import { CashierHeaderRepository } from './repositories/cashier-header.repository';
@@ -41,11 +41,11 @@ export class CashiersService {
     private cashierReceiveRepository: CashierReceiveRepository,
     private cashierHeaderRepository: CashierHeaderRepository,
     private cashierDetailRepository: CashierDetailRepository,
-    private cashierShiftSurveyRepository: CashierShiftSurveyRepository,
-  ) { }
+    private cashierShiftSurveyRepository: CashierShiftSurveyRepository
+  ) {}
 
   async getDateCashierReceiveByWHSCodeAndDate(
-    cashierReceiveDto: Partial<CashierReceiveDto>,
+    cashierReceiveDto: Partial<CashierReceiveDto>
   ): Promise<any> {
     return await this.cashierReceiveRepository
       .createQueryBuilder('ch')
@@ -279,7 +279,7 @@ export class CashiersService {
           ccfhmm: getMonth(),
           ccfhdd: getDate(),
         },
-        CashierHeaderDto,
+        CashierHeaderDto
       );
 
       await queryRunner.commitTransaction();
@@ -370,7 +370,7 @@ export class CashiersService {
           shsrymm: getMonth(),
           shsrydd: getDate(),
         },
-        preCashierShift,
+        preCashierShift
       );
 
       await queryRunner.commitTransaction();
@@ -466,13 +466,13 @@ export class CashiersService {
         sumCom += Number(NumberUtils.numberFormat2digit(parseFloat(e.sonetamt)));
         sumNonCash += Number(
           NumberUtils.numberFormat2digit(
-            parseFloat(e.sonetamt_credit) + parseFloat(e.sonetamt_transfer),
-          ),
+            parseFloat(e.sonetamt_credit) + parseFloat(e.sonetamt_transfer)
+          )
         );
       });
 
       const rtCashPosno = rtBillClose.filter(
-        (e) => cashierHeaderDto.ccfhcashno.slice(0, 1) == e.rtno.slice(5, 6),
+        (e) => cashierHeaderDto.ccfhcashno.slice(0, 1) == e.rtno.slice(5, 6)
       );
 
       const sumRtCash = rtCashPosno.reduce((sum, d) => parseFloat(d.rtnetamt) + sum, 0.0);
@@ -497,7 +497,7 @@ export class CashiersService {
           ccfhmm: date[1],
           ccfhdd: date[2],
         },
-        createHeader,
+        createHeader
       );
 
       const createShiftSurvey = {
@@ -514,7 +514,7 @@ export class CashiersService {
           shsrymm: date[1],
           shsrydd: date[2],
         },
-        createShiftSurvey,
+        createShiftSurvey
       );
 
       const createCashPullOut = {
@@ -531,7 +531,7 @@ export class CashiersService {
           ccfdmm: date[1],
           ccfddd: date[2],
         },
-        createCashPullOut,
+        createCashPullOut
       );
 
       const [updateShift, updateCashPullOut] = await Promise.all([
@@ -601,7 +601,6 @@ export class CashiersService {
           ccfhamtcom += Number(e.ccfhamtcom);
           ccfhamtcom_noncash += Number(e.ccfhamtcom_noncash);
           whsddpact_cash += Number(e.ccfhamtpick) + Number(e.ccfhamtclose) - Number(e.ccfhamtchng);
-
         }
       });
       whsddpact = Number(whsddpact_cash) + Number(ccfhamtcom_noncash);
@@ -670,7 +669,7 @@ export class CashiersService {
           whsddmm: date[1],
           whsdddd: date[2],
         },
-        createCashierReceive,
+        createCashierReceive
       );
 
       await queryRunner.commitTransaction();
@@ -709,7 +708,7 @@ export class CashiersService {
           whsddmm: date[1],
           whsdddd: date[2],
         },
-        createCashierReceive,
+        createCashierReceive
       );
 
       await queryRunner.commitTransaction();
@@ -727,7 +726,20 @@ export class CashiersService {
       await queryRunner.release();
     }
   }
+  async getSummaryDataCloseSale(warehouseCode: string) {
+    const date = new Date().toISOString().split('T')[0];
+    const month = date.split('-')[1];
+    const queryRunner = this.myposConnection.createQueryRunner();
+    const getSaleData = await queryRunner.manager.find(CashierReceiveEntity, {
+      whsddno: warehouseCode,
+      whsddmm: month,
+    });
+    console.log(getSaleData);
+    // const result : reportData = {
 
+    // }
+    return getSaleData;
+  }
   // async shiftSurveyByCashier() {}
 
   // async createWarehouseCCF() {}
