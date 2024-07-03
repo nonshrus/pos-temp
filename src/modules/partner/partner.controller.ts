@@ -8,7 +8,7 @@ export class PartnerController {
   constructor(private readonly partnerService: PartnerService) {}
   @Post('')
   async create(@Body() payload: CreatePartnerDto) {
-    console.log(payload);
+    // console.log(payload);
     return await this.partnerService.createPartner(payload);
   }
 
