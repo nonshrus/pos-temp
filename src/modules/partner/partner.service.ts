@@ -52,6 +52,13 @@ export class PartnerService {
   async createPartner(payload: CreatePartnerDto) {
     try {
       // console.log(payload);
+      const checkDuplicate = await this.partnerEntity.findOne({ partn_code: payload.partn_code });
+      if (checkDuplicate) {
+        return {
+          status: 400,
+          message: 'duplicate partner code',
+        };
+      }
       const partner = this.partnerEntity.create(payload);
       const partnerData = await this.partnerEntity.save(partner);
       if (partnerData) {
@@ -65,6 +72,10 @@ export class PartnerService {
           await this.partnerBranchEntity.insert(data);
         }
       }
+      return {
+        status: 201,
+        message: 'created',
+      };
     } catch (error) {
       console.log(error);
     }
