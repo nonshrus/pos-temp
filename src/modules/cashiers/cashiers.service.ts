@@ -4,7 +4,7 @@ import {
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
+import { InjectConnection, InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
 import { Connection, In, Like, Repository } from 'typeorm';
 import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
@@ -22,7 +22,7 @@ import {
   getYear,
 } from 'src/utils/date';
 import { CashierReceiveRepository } from './repositories/cashier-receive.repository';
-import { CashierReceiveDto } from './dto/cashier-receive.dto';
+import { CashierReceiveDto, reportData } from './dto/cashier-receive.dto';
 import { CashierReceiveEntity } from './entities/cashier-receive.entity';
 import { CashierDetailRepository } from './repositories/cashier-detail.repository';
 import { CashierHeaderRepository } from './repositories/cashier-header.repository';
@@ -38,14 +38,15 @@ export class CashiersService {
 
   constructor(
     private myposConnection: Connection,
+    @InjectConnection('wms_tj') private readonly wmsTJConnection: Connection,
     private cashierReceiveRepository: CashierReceiveRepository,
     private cashierHeaderRepository: CashierHeaderRepository,
     private cashierDetailRepository: CashierDetailRepository,
-    private cashierShiftSurveyRepository: CashierShiftSurveyRepository,
-  ) { }
+    private cashierShiftSurveyRepository: CashierShiftSurveyRepository
+  ) {}
 
   async getDateCashierReceiveByWHSCodeAndDate(
-    cashierReceiveDto: Partial<CashierReceiveDto>,
+    cashierReceiveDto: Partial<CashierReceiveDto>
   ): Promise<any> {
     return await this.cashierReceiveRepository
       .createQueryBuilder('ch')
@@ -279,7 +280,7 @@ export class CashiersService {
           ccfhmm: getMonth(),
           ccfhdd: getDate(),
         },
-        CashierHeaderDto,
+        CashierHeaderDto
       );
 
       await queryRunner.commitTransaction();
@@ -370,7 +371,7 @@ export class CashiersService {
           shsrymm: getMonth(),
           shsrydd: getDate(),
         },
-        preCashierShift,
+        preCashierShift
       );
 
       await queryRunner.commitTransaction();
@@ -466,13 +467,13 @@ export class CashiersService {
         sumCom += Number(NumberUtils.numberFormat2digit(parseFloat(e.sonetamt)));
         sumNonCash += Number(
           NumberUtils.numberFormat2digit(
-            parseFloat(e.sonetamt_credit) + parseFloat(e.sonetamt_transfer),
-          ),
+            parseFloat(e.sonetamt_credit) + parseFloat(e.sonetamt_transfer)
+          )
         );
       });
 
       const rtCashPosno = rtBillClose.filter(
-        (e) => cashierHeaderDto.ccfhcashno.slice(0, 1) == e.rtno.slice(5, 6),
+        (e) => cashierHeaderDto.ccfhcashno.slice(0, 1) == e.rtno.slice(5, 6)
       );
 
       const sumRtCash = rtCashPosno.reduce((sum, d) => parseFloat(d.rtnetamt) + sum, 0.0);
@@ -497,7 +498,7 @@ export class CashiersService {
           ccfhmm: date[1],
           ccfhdd: date[2],
         },
-        createHeader,
+        createHeader
       );
 
       const createShiftSurvey = {
@@ -514,7 +515,7 @@ export class CashiersService {
           shsrymm: date[1],
           shsrydd: date[2],
         },
-        createShiftSurvey,
+        createShiftSurvey
       );
 
       const createCashPullOut = {
@@ -531,7 +532,7 @@ export class CashiersService {
           ccfdmm: date[1],
           ccfddd: date[2],
         },
-        createCashPullOut,
+        createCashPullOut
       );
 
       const [updateShift, updateCashPullOut] = await Promise.all([
@@ -601,7 +602,6 @@ export class CashiersService {
           ccfhamtcom += Number(e.ccfhamtcom);
           ccfhamtcom_noncash += Number(e.ccfhamtcom_noncash);
           whsddpact_cash += Number(e.ccfhamtpick) + Number(e.ccfhamtclose) - Number(e.ccfhamtchng);
-
         }
       });
       whsddpact = Number(whsddpact_cash) + Number(ccfhamtcom_noncash);
@@ -670,7 +670,7 @@ export class CashiersService {
           whsddmm: date[1],
           whsdddd: date[2],
         },
-        createCashierReceive,
+        createCashierReceive
       );
 
       await queryRunner.commitTransaction();
@@ -709,7 +709,7 @@ export class CashiersService {
           whsddmm: date[1],
           whsdddd: date[2],
         },
-        createCashierReceive,
+        createCashierReceive
       );
 
       await queryRunner.commitTransaction();
@@ -727,10 +727,149 @@ export class CashiersService {
       await queryRunner.release();
     }
   }
+  async getSummaryDataCloseSale(warehouseCode: string) {
+    const date = new Date('2024-07-04').toISOString().split('T')[0];
+    const month = date.split('-')[1];
+    console.log(date);
+    let dailySale = 0;
+    let dailyTargetSale = 0;
+    let dailyCost = 0;
+    let monthlySale = 0;
+    let monthlyTargetSale = 0;
+    let billToday = 0;
+    let billOnThisMonth = 0;
+    let normalCustomer = 0;
+    let customer = 0;
+    let countCredit = 0;
+    let countCash = 0;
+    let countTransfer = 0;
+    let creditTotal = 0;
+    let cashTotal = 0;
+    let transferTotal = 0;
+    let costCurrentItem = 0;
+    const queryRunner = this.myposConnection.createQueryRunner();
+    const getSaleData = await queryRunner.manager.find(CashierReceiveEntity, {
+      whsddno: warehouseCode,
+      whsddmm: month,
+    });
+    for (const saleData of getSaleData) {
+      if (saleData.whsdddate === date + ' 00:00:00') {
+        console.log(saleData);
+        dailySale = +saleData.whsddpnetamt - +saleData.whsddprct;
+        dailyTargetSale = +saleData.whsddptar;
+        billToday = +saleData.whsddtotdoc;
+        dailyCost = +saleData.whsddpprodamt;
+      }
+      monthlySale += +saleData.whsddpnetamt - +saleData.whsddprct;
+      monthlyTargetSale += +saleData.whsddptar;
+      billOnThisMonth += +saleData.whsddtotdoc;
+    }
+    const getBillHeaderOnDate = await queryRunner.manager.find(BlHeaderEntity, {
+      where: { sodate: date + ' 00:00:00', sotowhs: warehouseCode },
+    });
+    for (const bill of getBillHeaderOnDate) {
+      if (bill.cstcode === '0000') {
+        normalCustomer++;
+      } else {
+        customer++;
+      }
+      if (Number(bill.sonetamt_cash) > 0) {
+        countCash++;
+        cashTotal += Number(bill.sonetamt_cash);
+      }
+      if (Number(bill.sonetamt_credit) > 0) {
+        countCredit++;
+        creditTotal += Number(bill.sonetamt_credit);
+      }
+      if (Number(bill.sonetamt_transfer) > 0) {
+        countTransfer++;
+        transferTotal += Number(bill.sonetamt_transfer);
+      }
+    }
+    const onhandData = await this.getOnhandTotalItemInWarehouse(warehouseCode);
 
+    for (const item of onhandData) {
+      costCurrentItem += item.onhand * item.cost;
+    }
+    const result: reportData = {
+      daily: {
+        sale: dailySale.toFixed(2),
+        point_sale: dailyTargetSale.toFixed(2),
+        percentage_sale: ((dailySale / dailyTargetSale) * 100).toFixed(2),
+      },
+      monthly: {
+        sale: monthlySale.toFixed(2),
+        point_sale: monthlyTargetSale.toFixed(2),
+        percentage_sale: ((monthlySale / monthlyTargetSale) * 100).toFixed(2),
+      },
+      bill_count: {
+        today: billToday.toString(),
+        on_month: billOnThisMonth.toString(),
+      },
+      amount: {
+        amount_per_bill: (dailySale / billToday).toFixed(2),
+        point_amount_per_bill: '140',
+        percentage: ((dailySale / billToday / 140) * 100).toFixed(2),
+      },
+      total_cost_sale: dailyCost.toFixed(2),
+      total_cost_total: costCurrentItem.toFixed(2),
+      normal_customer: normalCustomer.toString(),
+      normal_customer_percentage: ((normalCustomer / (normalCustomer + customer)) * 100).toFixed(2),
+      customer: customer.toString(),
+      customer_percentage: ((customer / (normalCustomer + customer)) * 100).toFixed(2),
+      cash_method: {
+        total_bill: countCash.toFixed(2),
+        amount: cashTotal.toFixed(2),
+        percentage: ((cashTotal / dailySale) * 100).toFixed(2),
+      },
+      credit_method: {
+        total_bill: countCredit.toFixed(2),
+        amount: creditTotal.toFixed(2),
+        percentage: ((creditTotal / dailySale) * 100).toFixed(2),
+      },
+      transfer_method: {
+        total_bill: countTransfer.toFixed(2),
+        amount: transferTotal.toFixed(2),
+        percentage: ((transferTotal / dailySale) * 100).toFixed(2),
+      },
+    };
+
+    return result;
+  }
   // async shiftSurveyByCashier() {}
 
   // async createWarehouseCCF() {}
 
   // async getOneWarehouseCCF() {}
+  async getOnhandTotalItemInWarehouse(warehouseCode: string) {
+    const data = (await this.wmsTJConnection.query(
+      `
+      SELECT
+    ibl_parcode AS product_barcode,
+    ibl_whsno AS location_code,
+    SUM((ibl_qty_beg_bal + ibl_qty_rec) - ibl_qty_iss) AS onhand,
+    item_cost.cost_tj as cost 
+FROM
+    MYWMS2023_CENTER.ibl
+    LEFT JOIN warehouse on warehouse.wmwhs = ibl.ibl_whsno
+    LEFT JOIN item_cost on ibl.ibl_parcode = item_cost.barcode
+WHERE
+    warehouse.wmactive = 'Y'
+    AND warehouse.wmgroup in ('B', 'D')
+    AND ibl_whsno = ${warehouseCode}
+    AND ibl_locno = 'stock'
+    AND ibl_parcode IS NOT NULL
+    AND ibl_parcode != 'null'
+    AND ((ibl_qty_beg_bal + ibl_qty_rec) - ibl_qty_iss) > 0
+group by
+    ibl_parcode
+      `
+    )) as {
+      product__barcode: string;
+      location_code: string;
+      onhand: number;
+      cost: number;
+    }[];
+    return data;
+  }
 }
