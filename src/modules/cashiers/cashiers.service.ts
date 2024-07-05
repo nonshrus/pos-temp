@@ -727,10 +727,9 @@ export class CashiersService {
       await queryRunner.release();
     }
   }
-  async getSummaryDataCloseSale(warehouseCode: string) {
-    const date = new Date('2024-07-04').toISOString().split('T')[0];
+  async getSummaryDataCloseSale(warehouseCode: string, target: number) {
+    const date = new Date().toISOString().split('T')[0];
     const month = date.split('-')[1];
-    console.log(date);
     let dailySale = 0;
     let dailyTargetSale = 0;
     let dailyCost = 0;
@@ -754,7 +753,6 @@ export class CashiersService {
     });
     for (const saleData of getSaleData) {
       if (saleData.whsdddate === date + ' 00:00:00') {
-        console.log(saleData);
         dailySale = +saleData.whsddpnetamt - +saleData.whsddprct;
         dailyTargetSale = +saleData.whsddptar;
         billToday = +saleData.whsddtotdoc;
@@ -808,8 +806,8 @@ export class CashiersService {
       },
       amount: {
         amount_per_bill: (dailySale / billToday).toFixed(2),
-        point_amount_per_bill: '140',
-        percentage: ((dailySale / billToday / 140) * 100).toFixed(2),
+        point_amount_per_bill: target.toString(),
+        percentage: ((dailySale / billToday / target) * 100).toFixed(2),
       },
       total_cost_sale: dailyCost.toFixed(2),
       total_cost_total: costCurrentItem.toFixed(2),
