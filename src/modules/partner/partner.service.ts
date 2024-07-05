@@ -301,8 +301,8 @@ export class PartnerService {
 
     let searchClause = '';
     if (search) {
-      searchClause = `(title_code LIKE ? OR partn_fname LIKE ? OR partn_lname LIKE ?)`;
-      queryParams.push(`%${search}%`, `%${search}%`, `%${search}%`);
+      searchClause = `CONCAT(title_code, ' ', partn_fname, ' ', partn_lname) LIKE ?`;
+      queryParams.push(`%${search}%`);
     }
 
     const combinedWhereClause = whereClause
