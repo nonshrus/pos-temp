@@ -5,7 +5,6 @@ import { Partner } from './entities/partner.entity';
 import { PartnerId } from './entities/partner-id.entity';
 import { PartnerBranch } from './entities/partner-branch.entity';
 import { CreatePartnerDto, InvoiceAddress } from './dto/create-partner.dto';
-import { create } from 'domain';
 import { UpdatePartnerDto, UpdateStatePartnerBranch } from './dto/update-partner.dto';
 
 @Injectable()
@@ -227,7 +226,51 @@ export class PartnerService {
   async updatePartnerDetail(partnerId: number, payload: UpdatePartnerDto) {
     try {
       payload.partn_update = new Date();
-      const data = await this.partnerEntity.update({ partn_id: partnerId }, payload);
+      const data = await this.partnerEntity.update(
+        { partn_id: partnerId },
+        {
+          partn_type: payload.partn_type,
+          partn_group: payload.partn_group,
+          title_code: payload.title_code,
+          partn_fname: payload.partn_fname,
+          partn_lname: payload.partn_lname,
+          partn_pname: payload.partn_pname,
+          partn_addno: payload.partn_addno,
+          partn_alley: payload.partn_alley,
+          partn_street: payload.partn_street,
+          partn_moo: payload.partn_moo,
+          tmbn_code: payload.tmbn_code,
+          ampr_code: payload.ampr_code,
+          prvn_code: payload.prvn_code,
+          partn_telno: payload.partn_telno,
+          partn_taxid: payload.partn_taxid,
+          partn_bthd: payload.partn_bthd,
+          partn_startdate: payload.partn_startdate,
+          partn_cdlimit: payload.partn_cdlimit,
+          partn_debt_balance: payload.partn_debt_balance,
+          partn_cdterm: payload.partn_cdterm,
+          score_aval: payload.score_aval,
+          owner_code: payload.owner_code,
+          partn_update: payload.partn_update,
+          partn_active: payload.partn_active,
+        }
+      );
+
+      if (payload?.partner_invoice) {
+        payload.partner_invoice.partn_brn_update = new Date();
+        await this.partnerBranchEntity.update(
+          { partn_id: partnerId, partn_brn_id: payload.partner_invoice.partn_brn_id },
+          payload.partner_invoice
+        );
+      }
+      if (payload?.partner_ship) {
+        payload.partner_ship.partn_brn_update = new Date();
+        await this.partnerBranchEntity.update(
+          { partn_id: partnerId, partn_brn_id: payload.partner_ship.partn_brn_id },
+          payload.partner_ship
+        );
+      }
+
       if (data.affected === 1) {
         return {
           status: 201,
