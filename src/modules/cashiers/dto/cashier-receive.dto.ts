@@ -4,42 +4,44 @@ export class CashierReceiveDto extends CashierReceiveEntity {}
 export class reportData {
   daily: {
     // get only on date now
-    sale: number;
-    point_sale: number;
-    percentage_sale: number;
+    sale: string;
+    point_sale: string;
+    percentage_sale: string;
   };
   monthly: {
     // sum all data
-    sale: number;
-    point_sale: number;
-    percentage_sale: number;
+    sale: string;
+    point_sale: string;
+    percentage_sale: string;
   };
   bill_count: {
-    today: number; // on this date
-    on_month: number; // all
+    today: string; // on this date
+    on_month: string; // all
   };
   amount: {
-    amount_per_bill: number;
-    point_amount_per_bill: number;
-    percentage: number;
+    amount_per_bill: string;
+    point_amount_per_bill: string;
+    percentage: string;
   };
-  total_cost_sale: number;
-  total_cost_total: number;
-  normal_customer_percentage: number;
-  customer_percentage: number;
+  total_cost_sale: string;
+  total_cost_total: string;
+  normal_customer: string;
+  normal_customer_percentage: string;
+  customer: string;
+  customer_percentage: string;
   cash_method: {
-    total_bill: number;
-    amount: number;
-    parcentage: number;
+    total_bill: string;
+    amount: string;
+    percentage: string;
   };
   credit_method: {
-    total_bill: number;
-    amount: number;
-    parcentage: number;
+    total_bill: string;
+    amount: string;
+    percentage: string;
   };
   transfer_method: {
-    total_bill: number;
-    amount: number;
-    parcentage: number;
+    total_bill: string;
+    amount: string;
+    percentage: string;
   };
 }

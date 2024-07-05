@@ -437,7 +437,7 @@ export class CashiersController {
   @Get(':whs/close/sale')
   async getSummaryDataCloseSale(@Param('whs') warehouseCode: string) {
     const result = await this.cashiersService.getSummaryDataCloseSale(warehouseCode);
-    return result;
+    return { data: result };
   }
 
   // get cashier receive ccf

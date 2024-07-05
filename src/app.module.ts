@@ -75,6 +75,23 @@ const transport = {
       },
       inject: [ConfigService],
     }),
+    TypeOrmModule.forRootAsync({
+      name: 'wms_tj',
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        return {
+          type: 'mysql',
+          username: config.get<string>('MYWMS_MYSQL_DB_USERNAME'),
+          password: config.get<string>('MYWMS_MYSQL_DB_PASSWORD'),
+          host: config.get<string>('MYWMS_MYSQL_DB_HOST'),
+          port: parseInt(config.get<string>('MYWMS_MYSQL_DB_PORT')) || 13306,
+          database: config.get<string>('MYWMS_MYSQL_DB_NAME'),
+          entities: [],
+          synchronize: false,
+        };
+      },
+    }),
     ItemsModule,
     WarehousesModule,
     CustomersModule,
