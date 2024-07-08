@@ -5,7 +5,6 @@ import { Partner } from './entities/partner.entity';
 import { PartnerId } from './entities/partner-id.entity';
 import { PartnerBranch } from './entities/partner-branch.entity';
 import { CreatePartnerDto, InvoiceAddress } from './dto/create-partner.dto';
-import { create } from 'domain';
 import { UpdatePartnerDto, UpdateStatePartnerBranch } from './dto/update-partner.dto';
 
 @Injectable()
@@ -52,6 +51,13 @@ export class PartnerService {
   async createPartner(payload: CreatePartnerDto) {
     try {
       // console.log(payload);
+      const checkDuplicate = await this.partnerEntity.findOne({ partn_code: payload.partn_code });
+      if (checkDuplicate) {
+        return {
+          status: 400,
+          message: 'duplicate partner code',
+        };
+      }
       const partner = this.partnerEntity.create(payload);
       const partnerData = await this.partnerEntity.save(partner);
       if (partnerData) {
@@ -65,6 +71,10 @@ export class PartnerService {
           await this.partnerBranchEntity.insert(data);
         }
       }
+      return {
+        status: 201,
+        message: 'created',
+      };
     } catch (error) {
       console.log(error);
     }
@@ -78,7 +88,7 @@ export class PartnerService {
           message: 'not found partner',
         };
       } else {
-        if (data.partn_active === payload.state) {
+        if (data.partn_active === payload.state.toUpperCase()) {
           return {
             status: 404,
             message: 'state is same',
@@ -86,7 +96,15 @@ export class PartnerService {
         } else {
           await this.partnerEntity.update(
             { partn_id: partnerId },
-            { partn_active: payload.state, partn_update: new Date() }
+            { partn_active: payload.state.toUpperCase(), partn_update: new Date() }
+          );
+          await this.partnerBranchEntity.update(
+            { partn_id: partnerId },
+            { partn_brn_active: payload.state.toUpperCase(), partn_brn_update: new Date() }
+          );
+          await this.partnerIdEntity.update(
+            { pid: partnerId },
+            { pactive: payload.state.toUpperCase() }
           );
         }
         return {
@@ -216,7 +234,51 @@ export class PartnerService {
   async updatePartnerDetail(partnerId: number, payload: UpdatePartnerDto) {
     try {
       payload.partn_update = new Date();
-      const data = await this.partnerEntity.update({ partn_id: partnerId }, payload);
+      const data = await this.partnerEntity.update(
+        { partn_id: partnerId },
+        {
+          partn_type: payload.partn_type,
+          partn_group: payload.partn_group,
+          title_code: payload.title_code,
+          partn_fname: payload.partn_fname,
+          partn_lname: payload.partn_lname,
+          partn_pname: payload.partn_pname,
+          partn_addno: payload.partn_addno,
+          partn_alley: payload.partn_alley,
+          partn_street: payload.partn_street,
+          partn_moo: payload.partn_moo,
+          tmbn_code: payload.tmbn_code,
+          ampr_code: payload.ampr_code,
+          prvn_code: payload.prvn_code,
+          partn_telno: payload.partn_telno,
+          partn_taxid: payload.partn_taxid,
+          partn_bthd: payload.partn_bthd,
+          partn_startdate: payload.partn_startdate,
+          partn_cdlimit: payload.partn_cdlimit,
+          partn_debt_balance: payload.partn_debt_balance,
+          partn_cdterm: payload.partn_cdterm,
+          score_aval: payload.score_aval,
+          owner_code: payload.owner_code,
+          partn_update: payload.partn_update,
+          partn_active: payload.partn_active,
+        }
+      );
+
+      if (payload?.partner_invoice) {
+        payload.partner_invoice.partn_brn_update = new Date();
+        await this.partnerBranchEntity.update(
+          { partn_id: partnerId, partn_brn_id: payload.partner_invoice.partn_brn_id },
+          payload.partner_invoice
+        );
+      }
+      if (payload?.partner_ship) {
+        payload.partner_ship.partn_brn_update = new Date();
+        await this.partnerBranchEntity.update(
+          { partn_id: partnerId, partn_brn_id: payload.partner_ship.partn_brn_id },
+          payload.partner_ship
+        );
+      }
+
       if (data.affected === 1) {
         return {
           status: 201,
@@ -247,8 +309,8 @@ export class PartnerService {
 
     let searchClause = '';
     if (search) {
-      searchClause = `(title_code LIKE ? OR partn_fname LIKE ? OR partn_lname LIKE ?)`;
-      queryParams.push(`%${search}%`, `%${search}%`, `%${search}%`);
+      searchClause = `CONCAT(title_code, ' ', partn_fname, ' ', partn_lname) LIKE ?`;
+      queryParams.push(`%${search}%`);
     }
 
     const combinedWhereClause = whereClause

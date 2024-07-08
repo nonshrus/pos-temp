@@ -26,4 +26,39 @@ export class UpdatePartnerDto {
   owner_code?: string;
   partn_update?: Date;
   partn_active?: string;
+  partner_invoice: InvoiceAddress;
+  partner_ship: ShipAddress;
+}
+
+export class InvoiceAddress {
+  // partn_id: bigint;
+  partn_brn_type: string;
+  partn_brn_id: string;
+  partn_brn_name: string;
+  partn_brn_addno: string;
+  partn_brn_alley: string;
+  partn_brn_street: string;
+  partn_brn_moo: string;
+  tmbn_code: string;
+  ampr_code: string;
+  prvn_code: string;
+  partn_brn_telno: string;
+  partn_brn_update: Date;
+  partn_brn_active: string;
+}
+export class ShipAddress {
+  // partn_id: bigint;
+  partn_brn_type: string;
+  partn_brn_id: string;
+  partn_brn_name: string;
+  partn_brn_addno: string;
+  partn_brn_alley: string;
+  partn_brn_street: string;
+  partn_brn_moo: string;
+  tmbn_code: string;
+  ampr_code: string;
+  prvn_code: string;
+  partn_brn_telno: string;
+  partn_brn_update: Date;
+  partn_brn_active: string;
 }

@@ -434,6 +434,15 @@ export class CashiersController {
     };
   }
 
+  @Get(':whs/:target/close/sale')
+  async getSummaryDataCloseSale(
+    @Param('whs') warehouseCode: string,
+    @Param('target') target: number
+  ) {
+    const result = await this.cashiersService.getSummaryDataCloseSale(warehouseCode, target);
+    return { data: result };
+  }
+
   // get cashier receive ccf
   @Get('/:whs/ccf')
   async getAllDateCashReceiveByWHSCodeAndDate(

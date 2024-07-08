@@ -41,6 +41,7 @@ export class BlDetailEntity {
   solinetype?: string; //		char(1)		null default 'N',			-- ประเภทรายการขาย
   /*
     -- "N"= สินค้าที่ขายปกติ
+    -- "J"= สินค้าขายขั้นบันได packsize
     -- "B"= สินค้าบุฟเฟต์
     -- "D"= สินค้าลดราคา
     -- "E"= สินค้าแลกซื้อ
