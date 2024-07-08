@@ -838,6 +838,7 @@ export class OrderSalesService {
 
   /*
   -- "N"= สินค้าที่ขายปกติ
+  -- "J"= สินค้าราคาขั้นบันได packsize
   -- "B"= สินค้าบุฟเฟต์
   -- "D"= สินค้าลดราคา
   -- "E"= สินค้าแลกซื้อ
@@ -1271,7 +1272,7 @@ export class OrderSalesService {
       const allTypeOfBarcode = [...new Set(itemsFilterType)];
 
       // N S H  รวม แต่  M B P D จะไม่เอาไปรวม
-      const typesAllowedCombind = ['N', 'S', 'H'];
+      const typesAllowedCombind = ['N', 'S', 'H', 'J'];
 
       allTypeOfBarcode.forEach((type) => {
         const itemsSameTypes = itemsFilterBarcode.filter((i) => i.solinetype === type);
@@ -1421,7 +1422,7 @@ export class OrderSalesService {
       const type = oldItem.solinetype;
 
       // N S H  รวม แต่  M B P D จะไม่เอาไปรวม
-      const typesAllowedCombind = ['N', 'S', 'H'];
+      const typesAllowedCombind = ['N', 'S', 'H', 'J'];
 
       const itemsSameTypes = itemsFilterBarcode.filter((i) => i.solinetype === type);
 

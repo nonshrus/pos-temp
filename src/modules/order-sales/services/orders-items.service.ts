@@ -307,7 +307,7 @@ export class OrdersItemsService {
         updateParam.sopricunit = itemUnit.unitp3.toString();
         // updateParam.socstunit = itemUnit.unitp1.toString();
       }
-
+      updateParam.solinetype = lineType;
       if (!!saleQty) {
         updateParam.soqty = NumberHelper.numberFormat2digit(+saleQty) || '0.00';
       }
