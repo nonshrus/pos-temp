@@ -727,8 +727,7 @@ export class CashiersService {
       await queryRunner.release();
     }
   }
-  async getSummaryDataCloseSale(warehouseCode: string, target: number) {
-    const date = new Date().toISOString().split('T')[0];
+  async getSummaryDataCloseSale(warehouseCode: string, target: number, date: string) {
     const month = date.split('-')[1];
     let dailySale = 0;
     let dailyTargetSale = 0;

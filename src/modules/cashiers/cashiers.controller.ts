@@ -434,12 +434,13 @@ export class CashiersController {
     };
   }
 
-  @Get(':whs/:target/close/sale')
+  @Get(':whs/:target/:date/close/sale')
   async getSummaryDataCloseSale(
     @Param('whs') warehouseCode: string,
-    @Param('target') target: number
+    @Param('target') target: number,
+    @Param('date') date: string
   ) {
-    const result = await this.cashiersService.getSummaryDataCloseSale(warehouseCode, target);
+    const result = await this.cashiersService.getSummaryDataCloseSale(warehouseCode, target, date);
     return { data: result };
   }
 
