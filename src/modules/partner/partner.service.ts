@@ -88,7 +88,7 @@ export class PartnerService {
           message: 'not found partner',
         };
       } else {
-        if (data.partn_active === payload.state) {
+        if (data.partn_active === payload.state.toUpperCase()) {
           return {
             status: 404,
             message: 'state is same',
@@ -96,7 +96,15 @@ export class PartnerService {
         } else {
           await this.partnerEntity.update(
             { partn_id: partnerId },
-            { partn_active: payload.state, partn_update: new Date() }
+            { partn_active: payload.state.toUpperCase(), partn_update: new Date() }
+          );
+          await this.partnerBranchEntity.update(
+            { partn_id: partnerId },
+            { partn_brn_active: payload.state.toUpperCase(), partn_brn_update: new Date() }
+          );
+          await this.partnerIdEntity.update(
+            { pid: partnerId },
+            { pactive: payload.state.toUpperCase() }
           );
         }
         return {
@@ -301,8 +309,8 @@ export class PartnerService {
 
     let searchClause = '';
     if (search) {
-      searchClause = `(title_code LIKE ? OR partn_fname LIKE ? OR partn_lname LIKE ?)`;
-      queryParams.push(`%${search}%`, `%${search}%`, `%${search}%`);
+      searchClause = `CONCAT(title_code, ' ', partn_fname, ' ', partn_lname) LIKE ?`;
+      queryParams.push(`%${search}%`);
     }
 
     const combinedWhereClause = whereClause
