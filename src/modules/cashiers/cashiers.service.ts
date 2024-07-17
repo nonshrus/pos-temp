@@ -3,6 +3,7 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectConnection, InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
@@ -31,6 +32,7 @@ import { CreateCashPullOutDto } from './dto/create-cash-pullout.dto';
 import { CreateShiftSurveyDto } from './dto/create-shift-survey.dto';
 import NumberUtils from 'src/utils/number';
 import { DateHelper } from 'src/helpers/date.helper';
+import { NotFoundError } from 'rxjs';
 
 @Injectable()
 export class CashiersService {
@@ -749,7 +751,12 @@ export class CashiersService {
     const getSaleData = await queryRunner.manager.find(CashierReceiveEntity, {
       whsddno: warehouseCode,
       whsddmm: month,
+      whsddstatus: 'U',
     });
+    if (getSaleData.length === 0) {
+      throw new NotFoundException('Cashier not close');
+    }
+    console.log(getSaleData[0]);
     for (const saleData of getSaleData) {
       if (saleData.whsdddate === date + ' 00:00:00') {
         dailySale = +saleData.whsddpnetamt - +saleData.whsddprct;
@@ -764,6 +771,7 @@ export class CashiersService {
     const getBillHeaderOnDate = await queryRunner.manager.find(BlHeaderEntity, {
       where: { sodate: date + ' 00:00:00', sotowhs: warehouseCode },
     });
+
     for (const bill of getBillHeaderOnDate) {
       if (bill.cstcode === '0000') {
         normalCustomer++;
@@ -784,7 +792,8 @@ export class CashiersService {
       }
     }
     const onhandData = await this.getOnhandTotalItemInWarehouse(warehouseCode);
-
+    // console.log(normalCustomer);
+    // console.log(customer);
     for (const item of onhandData) {
       costCurrentItem += item.onhand * item.cost;
     }
@@ -811,9 +820,15 @@ export class CashiersService {
       total_cost_sale: dailyCost.toFixed(2),
       total_cost_total: costCurrentItem.toFixed(2),
       normal_customer: normalCustomer.toString(),
-      normal_customer_percentage: ((normalCustomer / (normalCustomer + customer)) * 100).toFixed(2),
+      normal_customer_percentage:
+        (normalCustomer / (normalCustomer + customer)) * 100
+          ? ((normalCustomer / (normalCustomer + customer)) * 100).toFixed(2)
+          : '0.00',
       customer: customer.toString(),
-      customer_percentage: ((customer / (normalCustomer + customer)) * 100).toFixed(2),
+      customer_percentage:
+        (customer / (normalCustomer + customer)) * 100
+          ? ((customer / (normalCustomer + customer)) * 100).toFixed(2)
+          : '0.00',
       cash_method: {
         total_bill: countCash.toFixed(2),
         amount: cashTotal.toFixed(2),
