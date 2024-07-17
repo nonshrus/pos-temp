@@ -141,7 +141,6 @@ export class CustomerCouponsService {
       // SELECT * FROM coupon WHERE  cpfamt <= '200.00' AND cptamt >= '200.00';
       this.getDiscountRate(parseFloat(saleAmount)),
       this.customersService.isCustomerMember(customerCode, queryRunner),
-      ,
     ]);
 
     if (!isCustomerMember) return undefined;
@@ -300,8 +299,26 @@ export class CustomerCouponsService {
       // this.logger.warn(`Coupon can't create new coupon `);
       return false;
     }
-
     const canCreate = !hasDiscountBill;
+    // if (!canCreate) {
+    //   return false;
+    // }
+
+    const currentDateYYMMDD = new Date().toISOString().slice(2, 10).replace(/-/g, '');
+
+    const isCreatedSameDate = await this.myposConnection.manager
+      .getRepository(CustomerCouponEntity)
+      .createQueryBuilder('customerCoupon')
+      .where('customerCoupon.cstcode = :customerCode', { customerCode: order.cstcode })
+      .andWhere('customerCoupon.billissue LIKE :datePattern', {
+        datePattern: `%${currentDateYYMMDD}%`,
+      })
+      .getOne();
+
+    if (isCreatedSameDate) {
+      return false;
+    }
+
     return canCreate;
   }
 }
