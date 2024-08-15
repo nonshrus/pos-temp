@@ -16,6 +16,10 @@ import { UpdateReturnDto } from './dto';
 import { GetAllOrderReturnQuery } from './dto/get-all-order-return-query';
 import { UpdateReturnItemDto } from './dto/update-return-item.dto';
 import { OrderReturnsService } from './order-returns.service';
+import {
+  CreateReturnVerifyOtpDto,
+  GetReturnVerifyOtpDto,
+} from './dto/create-return-verify-otp.dto';
 
 @Controller('order_returns')
 export class OrderReturnsController {
@@ -26,7 +30,7 @@ export class OrderReturnsController {
   @Get('/')
   async getAllOrderReturns(@Query() queryString: GetAllOrderReturnQuery) {
     this.logger.log(
-      `get all order return offset ${queryString.offset} and limit ${queryString.limit}`,
+      `get all order return offset ${queryString.offset} and limit ${queryString.limit}`
     );
 
     try {
@@ -101,7 +105,7 @@ export class OrderReturnsController {
   async updateReturnItem(
     @Param('return_no') returnNo: string,
     @Param('seq_no') seqNo: string,
-    @Body() update: UpdateReturnItemDto,
+    @Body() update: UpdateReturnItemDto
   ) {
     const returnItem = await this.orderReturnsService.updateReturnItem(returnNo, seqNo, update);
 
@@ -114,5 +118,24 @@ export class OrderReturnsController {
   async updateReturn(@Param('return_no') returnNo: string, @Body() updateReturn: UpdateReturnDto) {
     const returnOrder = await this.orderReturnsService.updateReturn(returnNo, updateReturn);
     return { message: 'Update Return Completed', data: returnOrder };
+  }
+
+  @Post('/otp/create')
+  async createReturnVerifyOtp(@Body() updateReturn: CreateReturnVerifyOtpDto) {
+    await this.orderReturnsService.createReturnVerifyOtp(updateReturn);
+    return { message: 'Create OTP Completed', data: true };
+  }
+
+  @Post('/otp/verify')
+  async getReturnVerifyOtpBySubmit(@Body() getReturnVerifyOtpDto: GetReturnVerifyOtpDto) {
+    const verifyOtp = await this.orderReturnsService.findReturnVerifyOtpBySubmit(
+      getReturnVerifyOtpDto
+    );
+    if (!verifyOtp) {
+      throw new NotFoundException(`OTP incorrect`);
+    }
+    return {
+      status: 200,
+    };
   }
 }

@@ -11,6 +11,9 @@ import { OrderReturnsService } from './order-returns.service';
 import { ProductsModule } from '../products/products.module';
 import { CustomersModule } from '../customers/customers.module';
 import { RunningModule } from '../running/running.module';
+import { NotifyService } from '../notify/notify.service';
+import { RtVerifyOtpRepository } from './repositories/rt-verify-otp.repository';
+import { HttpModule } from '@nestjs/axios';
 
 @Module({
   imports: [
@@ -20,14 +23,17 @@ import { RunningModule } from '../running/running.module';
       RtHeaderRepository,
       RtDetailRepository,
       RtReasonRepository,
+      RtVerifyOtpRepository,
       RunningOnlineRepository,
     ]),
     ProductsModule,
     CustomersModule,
     RunningModule,
+
+    HttpModule,
   ],
   controllers: [OrderReturnsController],
-  providers: [OrderReturnsService],
+  providers: [OrderReturnsService, NotifyService],
   exports: [OrderReturnsService],
 })
 export class OrderReturnsModule {}
