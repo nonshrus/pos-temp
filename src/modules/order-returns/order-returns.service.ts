@@ -901,8 +901,8 @@ export class OrderReturnsService {
         const reasonDetail = reasons.find((reason) => reason.rtrcode === product.rtrcode);
         message += '\n----';
         message += '\nสินค้า: ' + product.product.iprod + ' ' + product.product.idesc;
-        message += '\nราคาต่อหน่วย: ' + product.rtpricunit + ' ' + product.product.unit.untdesc;
-        message += '\nจำนวน: ' + product.rtqty;
+        message += '\nราคาต่อหน่วย: ' + product.rtpricunit;
+        message += '\nจำนวน: ' + product.rtqty + ' ' + product.product.unit.untdesc;
         message += '\nเหตุผลการคืน: ' + reasonDetail.rtrdesc;
       }
       message += '\n----';
