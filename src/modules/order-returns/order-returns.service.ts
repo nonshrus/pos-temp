@@ -890,6 +890,7 @@ export class OrderReturnsService {
 
       let message = '';
       message += 'สาขา: ' + data.warehouse_code + ' ' + branchName;
+      message += '\nผู้ทำรายการคืน: ' + data.cashier_no;
       message += '\nวันที่คืน: ' + dateNowTH;
       message += '\nบิลคืนที่: ' + data.rtno;
       message += '\nบิลขายที่: ' + returnBill.rtsono;
