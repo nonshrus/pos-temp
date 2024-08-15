@@ -916,7 +916,7 @@ export class OrderReturnsService {
             updated_at: time,
           }
         );
-        await this.notifyService.sendToDiscountLine(message);
+        await this.notifyService.sendToReturnVerifyLine(message);
       } else {
         await this.rtVerifyOtpRepository.save({
           rtno: data.rtno,
@@ -926,7 +926,7 @@ export class OrderReturnsService {
           updated_at: time,
           created_at: time,
         });
-        await this.notifyService.sendToDiscountLine(message);
+        await this.notifyService.sendToReturnVerifyLine(message);
       }
       return true;
     } catch (error) {
