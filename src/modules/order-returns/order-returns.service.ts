@@ -29,6 +29,15 @@ import { RunningService } from '../running/running.service';
 import { BlDetailHistoryEntity } from '../order-sales/entities/bld-acc.entity';
 import { BlHeaderHistoryEntity } from '../order-sales/entities/blh-acc.entity';
 import { RtDetailHistoryEntity } from './entities/rtd-acc.entity';
+import { RtVerifyOtpRepository } from './repositories/rt-verify-otp.repository';
+import {
+  CreateReturnVerifyOtpDto,
+  GetReturnVerifyOtpDto,
+} from './dto/create-return-verify-otp.dto';
+import { getDateDDMMYYYYTZAsiaBangkok, getDateTimeTZAsiaBangkok } from 'src/utils/date';
+import { NotifyService } from '../notify/notify.service';
+import { HttpService } from '@nestjs/axios';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class OrderReturnsService {
@@ -39,10 +48,16 @@ export class OrderReturnsService {
     private rtHeaderRepository: RtHeaderRepository,
     private rtDetailRepository: RtDetailRepository,
     private rtReasonRepository: RtReasonRepository,
+    private rtVerifyOtpRepository: RtVerifyOtpRepository,
     private readonly productsService: ProductsService,
     private readonly customerScoresService: CustomerScoresService,
+    private readonly notifyService: NotifyService,
+    private readonly httpService: HttpService,
+    private readonly configService: ConfigService,
     private readonly runningService: RunningService
-  ) {}
+  ) {
+    this.httpService.axiosRef.defaults.baseURL = this.configService.get('POS_SERVICE_URL');
+  }
 
   async getAllOrderReturn(option: GetAllOrderReturnQuery = { limit: 100, offset: 0 }) {
     const { offset, limit, page, pageSize, date, pos_no, warehouse_code, status } = option;
@@ -855,5 +870,80 @@ export class OrderReturnsService {
     // qty = (rtqty * rt_detail.untconv)
     const itemQty = rtqty * parseFloat(returnItem.untconv);
     return Math.round(itemQty);
+  }
+
+  async createReturnVerifyOtp(data: CreateReturnVerifyOtpDto) {
+    try {
+      const returnVerifyOtp = await this.rtVerifyOtpRepository.findOne({
+        rtno: data.rtno,
+      });
+      const dateNowTH = getDateDDMMYYYYTZAsiaBangkok();
+      const time = getDateTimeTZAsiaBangkok();
+      const reasons = await this.getAllReasons();
+      const randomOtp = Math.floor(Math.random() * 9000) + 1000;
+      const response = await this.httpService.axiosRef.get(`/warehouses/${data.warehouse_code}`);
+      let branchName = 'ไม่พบชื่อสาขา';
+      if (response.data) {
+        branchName = response.data.data.wmdesc;
+      }
+      const returnBill = await this.getReturnWithItems(data.rtno);
+
+      let message = '';
+      message += 'สาขา: ' + data.warehouse_code + ' ' + branchName;
+      message += '\nผู้ทำรายการคืน: ' + data.cashier_no;
+      message += '\nวันที่คืน: ' + dateNowTH;
+      message += '\nบิลคืนที่: ' + data.rtno;
+      message += '\nบิลขายที่: ' + returnBill.rtsono;
+      message += '\nบิลขาย ณ สาขา: ' + returnBill.rtsono.substring(2, 5);
+      for (let index = 0; index < returnBill.items.length; index++) {
+        const product = returnBill.items[index];
+
+        const reasonDetail = reasons.find((reason) => reason.rtrcode === product.rtrcode);
+        message += '\n----';
+        message += '\nสินค้า: ' + product.product.iprod + ' ' + product.product.idesc;
+        message += '\nราคาต่อหน่วย: ' + product.rtpricunit;
+        message += '\nจำนวน: ' + product.rtqty + ' ' + product.product.unit.untdesc;
+        message += '\nเหตุผลการคืน: ' + reasonDetail.rtrdesc;
+      }
+      message += '\n----';
+      message += '\nรหัสอนุมัติ: ' + randomOtp;
+
+      if (returnVerifyOtp) {
+        await this.rtVerifyOtpRepository.update(
+          { rtno: data.rtno },
+          {
+            otp: randomOtp.toString(),
+            updated_at: time,
+          }
+        );
+        await this.notifyService.sendToReturnVerifyLine(message);
+      } else {
+        await this.rtVerifyOtpRepository.save({
+          rtno: data.rtno,
+          warehouse_code: data.warehouse_code,
+          cashier_no: data.cashier_no,
+          otp: randomOtp.toString(),
+          updated_at: time,
+          created_at: time,
+        });
+        await this.notifyService.sendToReturnVerifyLine(message);
+      }
+      return true;
+    } catch (error) {
+      console.log(error);
+      throw new ForbiddenException(`Line Service Not found`);
+    }
+  }
+  async findReturnVerifyOtpBySubmit(data: GetReturnVerifyOtpDto) {
+    const discountOtp = await this.rtVerifyOtpRepository.findOne({
+      rtno: data.rtno,
+      otp: data.otp,
+    });
+
+    if (discountOtp) {
+      return true;
+    } else {
+      return false;
+    }
   }
 }
