@@ -76,6 +76,10 @@ export class PromotionsScoreService {
             newScore = currentScore * parseFloat(proDate.pro_score_rate);
             break;
           }
+          case 'B': {
+            newScore = currentScore * parseFloat(proDate.pro_score_rate);
+            break;
+          }
           default: {
             newScore = currentScore;
           }

@@ -214,4 +214,13 @@ export class DateHelper {
   static isDateOverDay(date: string | number | Date | dayjs.Dayjs, day = 7, tz = 'Asia/Bangkok') {
     return isDateOverDay(date, day, tz);
   }
+  static isDate15OrEndDay(tz = 'Asia/Bangkok') {
+    const currentDay = dayjs().utc().tz(tz).date();
+    const endOfMonth = dayjs().utc().tz(tz).endOf('month').date();
+
+    if (currentDay !== 15 && currentDay !== endOfMonth) {
+      return 403;
+    }
+    return 200;
+  }
 }
