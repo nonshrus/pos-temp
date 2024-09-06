@@ -73,16 +73,16 @@ export class PartnerController {
     const result = await this.partnerService.updateStatePartner(partnerId, body);
     return result;
   }
-  // @Patch('invoice-address/:partner_id/add')
-  // async addInvoiceAddress(@Param('partner_id') partnerId: number, @Body() body: InvoiceAddress) {
-  //   const result = await this.partnerService.addInvoicePartnerBranchByPartnerCode(body, partnerId);
-  //   return result;
-  // }
-  // @Patch('ship-address/:partner_id/add')
-  // async addShipAddress(@Param('partner_id') partnerId: number, @Body() body: ShipAddress) {
-  //   const result = await this.partnerService.addShipPartnerBranchByPartnerCode(body, partnerId);
-  //   return result;
-  // }
+  @Patch('invoice-address/:partner_id/add')
+  async addInvoiceAddress(@Param('partner_id') partnerId: number, @Body() body: InvoiceAddress) {
+    const result = await this.partnerService.addInvoicePartnerBranchByPartnerCode(body, partnerId);
+    return result;
+  }
+  @Patch('ship-address/:partner_id/add')
+  async addShipAddress(@Param('partner_id') partnerId: number, @Body() body: ShipAddress) {
+    const result = await this.partnerService.addShipPartnerBranchByPartnerCode(body, partnerId);
+    return result;
+  }
 
   // @Patch('update/:partner_id/:partner_branch_id/invoice-address')
   // async updateStateInvoiceAddress(
