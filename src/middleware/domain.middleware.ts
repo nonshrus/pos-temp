@@ -12,16 +12,16 @@ export class DomainCheckMiddleware implements NestMiddleware {
     ];
 
     const origin = req.headers.origin || req.headers.referer;
-
     const isProdEnv = process.env.NODE_ENV === 'production';
 
     if (!isProdEnv) {
-      next();
-    } else {
-      if (!origin || !allowedDomains.some((domain) => origin.startsWith(domain))) {
-        throw new UnauthorizedException('Request not from allowed');
-      }
-      next();
+      return next();
     }
+
+    if (!origin || allowedDomains.some((domain) => origin.startsWith(domain))) {
+      return next();
+    }
+
+    throw new UnauthorizedException('Request not from allowed domain');
   }
 }
