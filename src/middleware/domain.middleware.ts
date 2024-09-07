@@ -4,7 +4,7 @@ import { Request, Response, NextFunction } from 'express';
 @Injectable()
 export class DomainCheckMiddleware implements NestMiddleware {
   use(req: Request, res: Response, next: NextFunction) {
-    const allowedDomain = 'https://tjppos.com';
+    const allowedDomains = ['https://tjppos.com', 'https://api.tjppos.com'];
 
     const origin = req.headers.origin || req.headers.referer;
 
@@ -13,8 +13,8 @@ export class DomainCheckMiddleware implements NestMiddleware {
     if (!isProdEnv) {
       next();
     } else {
-      if (!origin || !origin.startsWith(allowedDomain)) {
-        throw new UnauthorizedException('Request not from allowed domain');
+      if (!origin || !allowedDomains.some(domain => origin.startsWith(domain))) {
+        throw new UnauthorizedException('Request not from allowed');
       }
       next();
     }

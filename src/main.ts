@@ -33,9 +33,21 @@ async function bootstrap() {
   }
 
   app.enableCors({
-    // origin: process.env.NODE_ENV === 'production' ? 'https://tjppos.com' : '*',
-    // methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-    // credentials: true,
+    origin: (origin, callback) => {
+      if (process.env.NODE_ENV === 'production') {
+        const allowedOrigins = ['https://tjppos.com', 'https://api.tjppos.com'];
+
+        if (allowedOrigins.indexOf(origin) !== -1 || !origin) {
+          callback(null, true);
+        } else {
+          callback(new Error('Not allowed by CORS'));
+        }
+      } else {
+        callback(null, true);
+      }
+    },
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+    credentials: true,
   });
 
   const config = app.get(ConfigService);
