@@ -24,7 +24,7 @@ async function bootstrap() {
             styleSrc: ["'self'", 'https:', "'unsafe-inline'"],
             scriptSrc: ["'self'", 'https:', "'unsafe-inline'"],
             imgSrc: ["'self'", 'data:', 'https:'],
-            connectSrc: ["'self'", 'https:'],
+            connectSrc: ["'self'", 'https:', 'https://api.tjppos.com'], 
           },
         },
         crossOriginEmbedderPolicy: false,

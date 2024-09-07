@@ -881,7 +881,9 @@ export class OrderReturnsService {
       const time = getDateTimeTZAsiaBangkok();
       const reasons = await this.getAllReasons();
       const randomOtp = Math.floor(Math.random() * 9000) + 1000;
-      const response = await this.httpService.axiosRef.get(`/warehouses/${data.warehouse_code}`);
+      const response = await this.httpService.axiosRef.get(`/warehouses/${data.warehouse_code}`, {
+        baseURL: 'https://api.tjppos.com',
+      });
       let branchName = 'ไม่พบชื่อสาขา';
       if (response.data) {
         branchName = response.data.data.wmdesc;
