@@ -8,6 +8,7 @@ export class DomainCheckMiddleware implements NestMiddleware {
       'https://tjppos.com',
       'https://api.tjppos.com',
       'https://api.tjinternal.com',
+      'http://service_pos_api:3000',
     ];
 
     const origin = req.headers.origin || req.headers.referer;

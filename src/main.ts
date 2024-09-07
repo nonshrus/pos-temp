@@ -39,6 +39,7 @@ async function bootstrap() {
           'https://tjppos.com',
           'https://api.tjppos.com',
           'https://api.tjinternal.com',
+          'http://service_pos_api:3000',
         ];
 
         if (allowedOrigins.indexOf(origin) !== -1 || !origin) {
