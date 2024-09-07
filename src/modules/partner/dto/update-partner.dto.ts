@@ -2,6 +2,7 @@ export class UpdateStatePartnerBranch {
   state: string;
 }
 export class UpdatePartnerDto {
+  partn_code?: string;
   partn_type?: string;
   partn_group?: string;
   title_code?: string;
