@@ -17,11 +17,11 @@ export class DomainCheckMiddleware implements NestMiddleware {
     if (!isProdEnv || (!origin && trustedSource)) {
       return next();
     }
-
-    if (allowedDomains.some((domain) => origin.startsWith(domain))) {
-      return next();
+    if (origin) {
+      if (allowedDomains.some((domain) => origin.startsWith(domain))) {
+        return next();
+      }
     }
-
     throw new UnauthorizedException('Request not from allowed domain');
   }
 }
