@@ -33,9 +33,9 @@ async function bootstrap() {
   }
 
   app.enableCors({
-    origin: process.env.NODE_ENV === 'production' ? 'https://tjppos.com' : '*',
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-    credentials: true,
+    // origin: process.env.NODE_ENV === 'production' ? 'https://tjppos.com' : '*',
+    // methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+    // credentials: true,
   });
 
   const config = app.get(ConfigService);
