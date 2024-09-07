@@ -35,7 +35,11 @@ async function bootstrap() {
   app.enableCors({
     origin: (origin, callback) => {
       if (process.env.NODE_ENV === 'production') {
-        const allowedOrigins = ['https://tjppos.com', 'https://api.tjppos.com'];
+        const allowedOrigins = [
+          'https://tjppos.com',
+          'https://api.tjppos.com',
+          'https://api.tjinternal.com',
+        ];
 
         if (allowedOrigins.indexOf(origin) !== -1 || !origin) {
           callback(null, true);
