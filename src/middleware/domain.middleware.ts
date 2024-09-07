@@ -9,16 +9,18 @@ export class DomainCheckMiddleware implements NestMiddleware {
 
   use(req: Request, res: Response, next: NextFunction) {
     const origin = req.headers.origin || req.headers.referer;
-    const clientIP = req.ip || req.socket.remoteAddress;
+    const forwarded = req.headers['x-forwarded-for'];
+    let clientIP = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+    clientIP = clientIP || req.ip || req.socket.remoteAddress;
     const isProdEnv = process.env.NODE_ENV === 'production';
 
     if (!isProdEnv) {
       return next();
     }
 
-    const isAllowedIP = this.allowedIPs.includes(clientIP);
+    const isAllowedIP = this.allowedIPs.includes(clientIP as string);
     const isAllowedOrigin =
-      !origin || this.allowedDomains.some((domain) => origin.startsWith(domain));
+      origin && this.allowedDomains.some((domain) => origin.startsWith(domain));
 
     if (isAllowedIP || isAllowedOrigin) {
       return next();
