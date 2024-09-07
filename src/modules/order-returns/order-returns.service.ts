@@ -882,7 +882,9 @@ export class OrderReturnsService {
       const reasons = await this.getAllReasons();
       const randomOtp = Math.floor(Math.random() * 9000) + 1000;
       const response = await this.httpService.axiosRef.get(`/warehouses/${data.warehouse_code}`, {
-        baseURL: 'https://api.tjppos.com',
+        headers: {
+          'x-trusted-source': 'internal-backend-service',
+        },
       });
       let branchName = 'ไม่พบชื่อสาขา';
       if (response.data) {

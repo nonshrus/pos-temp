@@ -46,7 +46,9 @@ export class DiscountsService {
         data.type === DiscountType.P ? 'ขออนุมัติส่วนลดพิเศษ (P) ' : 'ขออนุมัติส่วนลดท้ายบิล F5';
 
       const response = await this.httpService.axiosRef.get(`/warehouses/${data.warehouse_code}`, {
-        baseURL: 'https://api.tjppos.com',
+        headers: {
+          'x-trusted-source': 'internal-backend-service',
+        },
       });
       let branchName = 'ไม่พบชื่อสาขา';
       if (response.data) {

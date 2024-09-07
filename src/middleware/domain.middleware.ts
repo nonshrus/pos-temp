@@ -12,11 +12,13 @@ export class DomainCheckMiddleware implements NestMiddleware {
     const origin = req.headers.origin || req.headers.referer;
     const isProdEnv = process.env.NODE_ENV === 'production';
 
-    if (!isProdEnv) {
+    const trustedSource = req.headers['x-trusted-source'] === 'internal-backend-service';
+    console.log(req.ip);
+    if (!isProdEnv || (!origin && trustedSource)) {
       return next();
     }
 
-    if (!origin || allowedDomains.some((domain) => origin.startsWith(domain))) {
+    if (allowedDomains.some((domain) => origin.startsWith(domain))) {
       return next();
     }
 

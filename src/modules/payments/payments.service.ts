@@ -174,7 +174,9 @@ export class PaymentsService {
 
     try {
       const response = await this.httpService.axiosRef.get(`/sales/orders/${order_no}`, {
-        baseURL: 'https://api.tjppos.com',
+        headers: {
+          'x-trusted-source': 'internal-backend-service',
+        },
       });
       // if (response.status !== 200) {
       //   console.error(response.data);
