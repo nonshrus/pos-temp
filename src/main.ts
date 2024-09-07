@@ -16,10 +16,28 @@ async function bootstrap() {
 
   if (process.env.NODE_ENV === 'production') {
     app.set('trust proxy', 1);
-    app.use(helmet());
+    app.use(
+      helmet({
+        contentSecurityPolicy: {
+          directives: {
+            defaultSrc: ["'self'"],
+            styleSrc: ["'self'", 'https:', "'unsafe-inline'"],
+            scriptSrc: ["'self'", 'https:', "'unsafe-inline'"],
+            imgSrc: ["'self'", 'data:', 'https:'],
+            connectSrc: ["'self'", 'https:'],
+          },
+        },
+        crossOriginEmbedderPolicy: false,
+      })
+    );
   }
 
-  app.enableCors();
+  app.enableCors({
+    origin: process.env.NODE_ENV === 'production' ? 'https://tjppos.com' : '*',
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+    credentials: true,
+  });
+
   const config = app.get(ConfigService);
   const port = +config.get('PORT') || 3000;
 
