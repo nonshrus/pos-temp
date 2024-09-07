@@ -3,12 +3,7 @@ import { Request, Response, NextFunction } from 'express';
 
 @Injectable()
 export class DomainCheckMiddleware implements NestMiddleware {
-  private readonly allowedDomains = [
-    'https://tjppos.com',
-    'https://api.tjppos.com',
-    'https://api.tjinternal.com',
-    'http://service_pos_api:3000',
-  ];
+  private readonly allowedDomains = ['https://tjppos.com'];
 
   private readonly allowedIPs = ['122.155.213.17'];
 
