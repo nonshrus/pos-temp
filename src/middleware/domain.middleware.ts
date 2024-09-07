@@ -1,33 +1,25 @@
 import { Injectable, NestMiddleware, UnauthorizedException } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
+import { Logger } from '@nestjs/common';
 
 @Injectable()
 export class DomainCheckMiddleware implements NestMiddleware {
-  private readonly allowedDomains = ['https://tjppos.com'];
-
-  private readonly allowedIPs = ['122.155.213.17'];
+  private readonly logger = new Logger(DomainCheckMiddleware.name);
 
   use(req: Request, res: Response, next: NextFunction) {
-    const origin = req.headers.origin || req.headers.referer;
-    let clientIP = req.headers['x-forwarded-for'] || req.ip || req.socket.remoteAddress;
+    const allowedDomains = ['https://tjppos.com'];
 
-    if (typeof clientIP === 'string' && clientIP.includes(',')) {
-      clientIP = clientIP.split(',')[0].trim();
-    }
+    const origin = req.headers.origin || req.headers.referer;
     const isProdEnv = process.env.NODE_ENV === 'production';
 
     if (!isProdEnv) {
       return next();
     }
-    console.log('Client IP:', clientIP);
-    const isAllowedIP = this.allowedIPs.includes(clientIP as string);
-    const isAllowedOrigin =
-      origin && this.allowedDomains.some((domain) => origin.startsWith(domain));
 
-    if (isAllowedIP || isAllowedOrigin) {
+    if (!origin || allowedDomains.some((domain) => origin.startsWith(domain))) {
       return next();
     }
 
-    throw new UnauthorizedException('Request not from allowed');
+    throw new UnauthorizedException('Request not from allowed domain');
   }
 }
