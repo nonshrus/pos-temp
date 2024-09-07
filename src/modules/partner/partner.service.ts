@@ -234,9 +234,16 @@ export class PartnerService {
   async updatePartnerDetail(partnerId: number, payload: UpdatePartnerDto) {
     try {
       payload.partn_update = new Date();
+      const source = await this.partnerEntity.findOne({
+        where: {
+          partn_id: partnerId,
+        },
+      });
+      console.log(source);
       const data = await this.partnerEntity.update(
         { partn_id: partnerId },
         {
+          partn_code: payload.partn_code,
           partn_type: payload.partn_type,
           partn_group: payload.partn_group,
           title_code: payload.title_code,
@@ -263,7 +270,7 @@ export class PartnerService {
           partn_active: payload.partn_active,
         }
       );
-
+      console.log(data);
       if (payload?.partner_invoice) {
         payload.partner_invoice.partn_brn_update = new Date();
         await this.partnerBranchEntity.update(

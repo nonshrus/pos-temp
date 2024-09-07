@@ -33,6 +33,7 @@ import { AdminModule } from './admin/admin.module';
 import { LoggerModule } from 'nestjs-pino';
 import { BillingsModule } from './modules/billings/billings.module';
 import { PartnerModule } from './modules/partner/partner.module';
+import { DomainCheckMiddleware } from './middleware/domain.middleware';
 
 const transport = {
   target: 'pino-pretty',
@@ -125,6 +126,6 @@ const transport = {
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(LoggerMiddleware).forRoutes('*');
+    consumer.apply(LoggerMiddleware, DomainCheckMiddleware).forRoutes('*');
   }
 }
