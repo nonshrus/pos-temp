@@ -179,8 +179,8 @@ export class PaymentsService {
       // }
       return response.data;
     } catch (error) {
+      console.error(error);
       return undefined;
-      // console.error(error);
     }
   }
 }

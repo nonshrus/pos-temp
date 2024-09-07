@@ -32,17 +32,18 @@ async function bootstrap() {
     );
   }
 
+  const allowedOrigins = [
+    'https://tjppos.com',
+    'https://api.tjppos.com',
+    'https://api.tjinternal.com',
+    'http://service_pos_api:3000',
+  ];
+  const isProduction = process.env.NODE_ENV === 'production';
+
   app.enableCors({
     origin: (origin, callback) => {
-      if (process.env.NODE_ENV === 'production') {
-        const allowedOrigins = [
-          'https://tjppos.com',
-          'https://api.tjppos.com',
-          'https://api.tjinternal.com',
-          'http://service_pos_api:3000',
-        ];
-
-        if (allowedOrigins.indexOf(origin) !== -1 || !origin) {
+      if (isProduction) {
+        if (!origin || allowedOrigins.includes(origin)) {
           callback(null, true);
         } else {
           callback(new Error('Not allowed by CORS'));
