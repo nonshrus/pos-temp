@@ -7,7 +7,7 @@ export class DomainCheckMiddleware implements NestMiddleware {
   private readonly logger = new Logger(DomainCheckMiddleware.name);
 
   use(req: Request, res: Response, next: NextFunction) {
-    const allowedDomains = ['https://tjppos.com'];
+    const allowedDomains = ['https://tjppos.com', 'https://api.tjinternal.com'];
 
     const origin = req.headers.origin || req.headers.referer;
     const isProdEnv = process.env.NODE_ENV === 'production';
