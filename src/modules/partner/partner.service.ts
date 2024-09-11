@@ -323,8 +323,13 @@ export class PartnerService {
 
     let searchClause = '';
     if (search) {
-      searchClause = `CONCAT(title_code, ' ', partn_fname, ' ', partn_lname) LIKE ?`;
-      queryParams.push(`%${search}%`);
+      if (isNaN(Number(search))) {
+        searchClause = `CONCAT(title_code, ' ', partn_fname, ' ', partn_lname) LIKE ?`;
+        queryParams.push(`%${search}%`);
+      } else {
+        searchClause = `partn_code LIKE ?`;
+        queryParams.push(`%${search}%`);
+      }
     }
 
     const combinedWhereClause = whereClause
