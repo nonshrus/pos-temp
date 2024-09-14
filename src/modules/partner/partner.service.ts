@@ -120,24 +120,24 @@ export class PartnerService {
     try {
       const data = await this.partnerBranchEntity.findOne({
         partn_id: partnerId,
-        partn_brn_id: payload.partn_brn_id,
+        partn_brn_type: 'I',
       });
-      if (data) {
-        payload.partn_brn_update = new Date();
-        await this.partnerBranchEntity.update(
-          { partn_id: partnerId, partn_brn_id: payload.partn_brn_id },
-          payload
-        );
-        return {
-          status: 201,
-          message: 'updated',
-        };
-      } else {
+      if (!data) {
         const newData = { ...payload, partn_id: partnerId };
         await this.partnerBranchEntity.insert(newData);
         return {
           status: 201,
           message: 'created',
+        };
+      } else {
+        payload.partn_brn_update = new Date();
+        await this.partnerBranchEntity.update(
+          { partn_id: partnerId, partn_brn_type: 'I' },
+          payload
+        );
+        return {
+          status: 201,
+          message: 'updated',
         };
       }
     } catch (error) {
@@ -146,27 +146,34 @@ export class PartnerService {
   }
   async addShipPartnerBranchByPartnerCode(payload: InvoiceAddress, partnerId: number) {
     try {
+      if (payload.partn_brn_id.length > 5) {
+        return {
+          status: 400,
+          message: 'length of partn_brn_id is over',
+        };
+      }
       const data = await this.partnerBranchEntity.findOne({
         partn_id: partnerId,
-        partn_brn_id: '99999' + payload.partn_brn_id,
+        partn_brn_type: 'S',
       });
-      if (data) {
-        payload.partn_brn_update = new Date();
-        await this.partnerBranchEntity.update(
-          { partn_id: partnerId, partn_brn_id: payload.partn_brn_id },
-          payload
-        );
-        return {
-          status: 201,
-          message: 'updated',
-        };
-      } else {
+      if (!data) {
         payload.partn_brn_id = '99999' + payload.partn_brn_id;
         const newData = { ...payload, partn_id: partnerId };
         await this.partnerBranchEntity.insert(newData);
         return {
           status: 201,
           message: 'created',
+        };
+      } else {
+        payload.partn_brn_update = new Date();
+        payload.partn_brn_id = '99999' + payload.partn_brn_id;
+        await this.partnerBranchEntity.update(
+          { partn_id: partnerId, partn_brn_type: 'S' },
+          payload
+        );
+        return {
+          status: 201,
+          message: 'updated',
         };
       }
     } catch (error) {
@@ -316,8 +323,13 @@ export class PartnerService {
 
     let searchClause = '';
     if (search) {
-      searchClause = `CONCAT(title_code, ' ', partn_fname, ' ', partn_lname) LIKE ?`;
-      queryParams.push(`%${search}%`);
+      if (isNaN(Number(search))) {
+        searchClause = `CONCAT(title_code, ' ', partn_fname, ' ', partn_lname) LIKE ?`;
+        queryParams.push(`%${search}%`);
+      } else {
+        searchClause = `partn_code LIKE ?`;
+        queryParams.push(`%${search}%`);
+      }
     }
 
     const combinedWhereClause = whereClause
@@ -337,6 +349,7 @@ export class PartnerService {
     const query = `
       SELECT 
         partn_id AS id,
+        partn_code AS code,
         CASE 
           WHEN title_code = '-' AND partn_fname = '-' AND partn_lname = '-' THEN '-'
           ELSE CONCAT(title_code, ' ', partn_fname, ' ', partn_lname)
@@ -349,6 +362,7 @@ export class PartnerService {
 
     const result = (await this.myposConnection.query(query, queryParams)) as {
       id: string;
+      code: string;
       name: string;
     }[];
 
