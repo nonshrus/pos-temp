@@ -142,8 +142,9 @@ export class OrderSalesService {
     ]);
     let canGiftCoupon = true;
     if(couponEvent){
-      const order = await this.myposConnection.manager.find(BlHeaderEntity, { where: { cstcode: memberCode,   sodate: Like(`${currentDate}%`) } });
-      const gifted =  order.some(order => order.sonetamt > couponEvent.min_buy)
+      const order = await this.myposConnection.manager.find(BlHeaderEntity, { where: { cstcode: memberCode, sostatus: 'U',   sodate: `${currentDate} 00:00:00` } });
+     
+      const gifted =  order.some(order => Number(order.sonetamt) > Number(couponEvent.min_buy))
       canGiftCoupon =  !gifted
     }
 
