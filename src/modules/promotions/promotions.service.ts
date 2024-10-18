@@ -4,16 +4,23 @@ import { ItemsService } from '../items/items.service';
 import { ProductsService } from '../products/products.service';
 import { PromotionDateRepository } from './repositories/promotion-date.repository';
 import { PromotionRateRepository } from './repositories/promotion-rate.repository';
+import { HttpService } from '@nestjs/axios';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class PromotionsService {
   private logger = new Logger(PromotionsService.name);
+  private saleUrl: string;
   constructor(
     private promotionRateRepository: PromotionRateRepository,
     private promotionDateRepository: PromotionDateRepository,
     private itemsService: ItemsService,
-    private productsService: ProductsService
-  ) {}
+    private productsService: ProductsService,
+    private httpService: HttpService,
+    private configService: ConfigService
+  ) {
+    this.saleUrl = configService.get('SALE_SERVICE_URL');
+  }
 
   async searchOnePromotionWithBarcode(barcode: string) {
     return this.itemsService.getOneItem(barcode);
@@ -93,5 +100,12 @@ export class PromotionsService {
       .createQueryBuilder('item')
       .where('item.pdwhs = :pdwhs', { pdwhs: warehouseCode })
       .getOne();
+  }
+  async getPromotionItems(warehouseCode: string) {
+    const promotionItems = await this.httpService.axiosRef.get(
+      `${this.saleUrl}/v1/sales/items/promotion`,
+      { params: { warehouse_code: warehouseCode } }
+    );
+    return { data: promotionItems.data };
   }
 }

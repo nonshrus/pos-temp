@@ -175,6 +175,11 @@ export class PromotionsController {
       ...result,
     };
   }
+  @Get('/:warehouse_code/items')
+  async getpromotionItems(@Param('warehouse_code') warehouseCode: string) {
+    const result = await this.promotionService.getPromotionItems(warehouseCode);
+    return result;
+  }
 
   private preparePromotionDate(promotionDate: PromotionDateEntity) {
     const _promotionDate = promotionDate;

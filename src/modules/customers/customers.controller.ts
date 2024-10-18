@@ -241,6 +241,16 @@ export class CustomersController {
       throw new CommonHttpException(error);
     }
   }
+  @Get('/:customer_code/items')
+  async getItemsByCustomerCode(@Param('customer_code') customerCode: string) {
+    try {
+      const result = await this.customersService.getCustomerItems(customerCode);
+      return result;
+    } catch (error) {
+      console.log(error);
+      throw new CommonHttpException(error);
+    }
+  }
 
   @Get('/:customer_code/branches')
   async getAllCustomersBranchesWithCustomer(@Param('customer_code') customerCode: string) {

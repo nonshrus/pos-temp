@@ -20,9 +20,20 @@ import { CustomerTitleRepository } from './repositories/customer-title.repositor
 import { CustomerTypeRepository } from './repositories/customer-type.repository';
 import { CustomerRepository } from './repositories/customer.repository';
 import { MembersReferenceService } from './services/member-reference.service';
+import { HttpModule } from '@nestjs/axios';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 
 @Module({
   imports: [
+    HttpModule.registerAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => {
+        return {
+          baseURL: configService.get<string>('SALE_SERVICE_URL'),
+        };
+      },
+    }),
     ConfigurationModule,
     TypeOrmModule.forFeature([
       CustomerRepository,

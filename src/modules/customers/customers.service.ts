@@ -44,12 +44,14 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { QueryOption } from '../../common/query-option';
 import { ConfigurationService } from '../configuration/configuration.service';
 import { isPhoneNumber } from '../../helpers';
+import { ConfigService } from '@nestjs/config';
+import { HttpService } from '@nestjs/axios';
 // import { CustomersBranchesService } from './services/customers-branches.service';
 
 @Injectable()
 export class CustomersService {
   private logger = new Logger(CustomersService.name);
-
+  private saleUrl: string;
   constructor(
     private myposConnection: Connection,
     private customerRepository: CustomerRepository,
@@ -67,8 +69,12 @@ export class CustomersService {
     private couponConfigRepository: Repository<CouponConfigEntity>,
     @InjectRepository(CouponRateEntity)
     private couponRateRepository: Repository<CouponRateEntity>,
-    private readonly configurationService: ConfigurationService
-  ) {}
+    private readonly configurationService: ConfigurationService,
+    private httpService: HttpService,
+    private configService: ConfigService
+  ) {
+    this.saleUrl = configService.get('SALE_SERVICE_URL');
+  }
 
   async getAllCustomers(
     option: BaseOptionParam = { take: 20 },
@@ -742,6 +748,12 @@ export class CustomersService {
       .where('tax_invoice.cstcode = :customer_code', { customer_code: customerCode })
       .getCount();
     return countTaxInvoice;
+  }
+  async getCustomerItems(customerCode: string) {
+    const customerSaleItems = await this.httpService.axiosRef.get(
+      `${this.saleUrl}/v1/sales/items/${customerCode}`
+    );
+    return { data: customerSaleItems.data };
   }
 
   /**
