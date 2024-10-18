@@ -108,4 +108,10 @@ export class PromotionsService {
     );
     return { data: promotionItems.data };
   }
+  async getItemTopByBranch(warehouseCode: string) {
+    const promotionItems = await this.httpService.axiosRef.get(
+      `${this.saleUrl}/v1/sales/items/top/${warehouseCode}`
+    );
+    return { data: promotionItems.data };
+  }
 }

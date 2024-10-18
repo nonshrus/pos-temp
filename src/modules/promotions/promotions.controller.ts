@@ -181,6 +181,12 @@ export class PromotionsController {
     return result;
   }
 
+  @Get('/:warehouse_code/items/top')
+  async getItemTopByBranch(@Param('warehouse_code') warehouseCode: string) {
+    const result = await this.promotionService.getItemTopByBranch(warehouseCode);
+    return result;
+  }
+
   private preparePromotionDate(promotionDate: PromotionDateEntity) {
     const _promotionDate = promotionDate;
     const startDate = _promotionDate.pdfdate;
