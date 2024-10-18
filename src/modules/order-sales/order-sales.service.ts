@@ -14,6 +14,7 @@ import {
   Connection,
   In,
   LessThanOrEqual,
+  Like,
   MoreThanOrEqual,
   Not,
   QueryRunner,
@@ -59,6 +60,7 @@ import { BlHeaderHistoryEntity } from './entities/blh-acc.entity';
 import { BlDetailHistoryEntity } from './entities/bld-acc.entity';
 import { OrdersItemsService } from './services/orders-items.service';
 import { OrdersItemsHelper } from './helpers/orders-items.helper';
+import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 
 @Injectable()
 export class OrderSalesService {
@@ -128,6 +130,28 @@ export class OrderSalesService {
 
     return order;
   }
+
+  async getCheckCanGiftCoupon(memberCode: string) {
+    const currentDate = DateHelper.getDateFormat();
+
+    const [couponEvent] = await Promise.all([
+      this.myposConnection.manager.findOne(CouponConfigEntity, {
+        begin_date: LessThanOrEqual(currentDate),
+        expire_date: MoreThanOrEqual(currentDate),
+      }),     
+    ]);
+    let canGiftCoupon = true;
+    if(couponEvent){
+      const order = await this.myposConnection.manager.find(BlHeaderEntity, { where: { cstcode: memberCode, sostatus: 'U',   sodate: `${currentDate} 00:00:00` } });
+     
+      const gifted =  order.some(order => Number(order.sonetamt) > Number(couponEvent.min_buy))
+      canGiftCoupon =  !gifted
+    }
+
+
+    return canGiftCoupon;
+  }
+
   async getOrderInDate(
     startDate: Date,
     endDate: Date,

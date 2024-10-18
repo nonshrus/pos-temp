@@ -173,14 +173,18 @@ export class PaymentsService {
     // this.httpService.axiosRef.defaults.baseURL = '/';
 
     try {
-      const response = await this.httpService.axiosRef.get(`/sales/orders/${order_no}`);
+      const response = await this.httpService.axiosRef.get(`/sales/orders/${order_no}`, {
+        headers: {
+          'x-trusted-source': 'internal-backend-service',
+        },
+      });
       // if (response.status !== 200) {
       //   console.error(response.data);
       // }
       return response.data;
     } catch (error) {
+      console.error(error);
       return undefined;
-      // console.error(error);
     }
   }
 }

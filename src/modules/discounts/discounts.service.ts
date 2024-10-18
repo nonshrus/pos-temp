@@ -45,7 +45,11 @@ export class DiscountsService {
       const discountTypeText =
         data.type === DiscountType.P ? 'ขออนุมัติส่วนลดพิเศษ (P) ' : 'ขออนุมัติส่วนลดท้ายบิล F5';
 
-      const response = await this.httpService.axiosRef.get(`/warehouses/${data.warehouse_code}`);
+      const response = await this.httpService.axiosRef.get(`/warehouses/${data.warehouse_code}`, {
+        headers: {
+          'x-trusted-source': 'internal-backend-service',
+        },
+      });
       let branchName = 'ไม่พบชื่อสาขา';
       if (response.data) {
         branchName = response.data.data.wmdesc;
@@ -157,8 +161,8 @@ export class DiscountsService {
   }
 
   async getCouponWithCustomer(couponNo: string, customerCode: string) {
-    return this.myposConnection.manager.findOne(CustomerCouponEntity, {
-      customer_code: customerCode,
+    return this.myposConnection.manager.find(CustomerCouponEntity, {
+      // customer_code: customerCode,
       coupon_no: couponNo,
     });
   }

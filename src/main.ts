@@ -16,10 +16,47 @@ async function bootstrap() {
 
   if (process.env.NODE_ENV === 'production') {
     app.set('trust proxy', 1);
-    app.use(helmet());
+    app.use(
+      helmet({
+        contentSecurityPolicy: {
+          directives: {
+            defaultSrc: ["'self'"],
+            styleSrc: ["'self'", 'https:', "'unsafe-inline'"],
+            scriptSrc: ["'self'", 'https:', "'unsafe-inline'"],
+            imgSrc: ["'self'", 'data:', 'https:'],
+            connectSrc: ["'self'", 'https:'],
+          },
+        },
+        crossOriginEmbedderPolicy: false,
+      })
+    );
   }
 
-  app.enableCors();
+  const allowedOrigins = [
+    'https://tjppos.com',
+    'https://api.tjppos.com',
+    'https://api.tjinternal.com',
+    'https://tms.tjinternal.com',
+    'http://service_pos_api:3000',
+  ];
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  app.enableCors({
+    origin: (origin, callback) => {
+      if (isProduction) {
+        if (!origin || allowedOrigins.includes(origin)) {
+          callback(null, true);
+        } else {
+          callback(new Error('Not allowed by CORS'));
+        }
+      } else {
+        callback(null, true);
+      }
+    },
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+    credentials: true,
+  });
+
   const config = app.get(ConfigService);
   const port = +config.get('PORT') || 3000;
 

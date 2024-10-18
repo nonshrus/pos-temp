@@ -323,8 +323,13 @@ export class PartnerService {
 
     let searchClause = '';
     if (search) {
-      searchClause = `CONCAT(title_code, ' ', partn_fname, ' ', partn_lname) LIKE ?`;
-      queryParams.push(`%${search}%`);
+      if (isNaN(Number(search))) {
+        searchClause = `CONCAT(title_code, ' ', partn_fname, ' ', partn_lname) LIKE ?`;
+        queryParams.push(`%${search}%`);
+      } else {
+        searchClause = `partn_code LIKE ?`;
+        queryParams.push(`%${search}%`);
+      }
     }
 
     const combinedWhereClause = whereClause
@@ -344,6 +349,7 @@ export class PartnerService {
     const query = `
       SELECT 
         partn_id AS id,
+        partn_code AS code,
         CASE 
           WHEN title_code = '-' AND partn_fname = '-' AND partn_lname = '-' THEN '-'
           ELSE CONCAT(title_code, ' ', partn_fname, ' ', partn_lname)
@@ -356,6 +362,7 @@ export class PartnerService {
 
     const result = (await this.myposConnection.query(query, queryParams)) as {
       id: string;
+      code: string;
       name: string;
     }[];
 

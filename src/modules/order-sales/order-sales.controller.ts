@@ -172,6 +172,12 @@ export class OrderSalesController {
     );
   }
 
+  @Get('/:member_code/coupon-checkout')
+  async getCheckCanGiftCoupon(@Param('member_code') memberCode: string) {
+    const canGiftCoupon = await this.orderSaleService.getCheckCanGiftCoupon(memberCode);
+    return { data: { canGiftCoupon } };
+  }
+
   @Get('/:order_no')
   @UsePipes(new ValidationPipe({ transform: true }))
   async getOrder(@Param('order_no') orderNo: string, @Query() query: { for_return: string }) {
@@ -214,6 +220,7 @@ export class OrderSalesController {
     };
     return response;
   }
+
   @Get('/:member_code/:barcode/')
   @UsePipes(new ValidationPipe({ transform: true }))
   async getOrderByMember(
@@ -241,6 +248,7 @@ export class OrderSalesController {
     };
     return response;
   }
+
   @Post('/')
   @UsePipes(new ValidationPipe({ transform: true }))
   async createOrder(@Body() createSaleOrderDto: CreateSaleOrderDto) {
