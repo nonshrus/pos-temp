@@ -18,9 +18,19 @@ import { PromotionsItemSetService } from './services/promotions-item-set.service
 import { PromotionsItemStepDiscountService } from './services/promotions-item-step-discount.service';
 import { PromotionsItemMemberService } from './services/promotions-item.member.service';
 import { PromotionsScoreService } from './services/promotions-score.service';
-
+import { HttpModule } from '@nestjs/axios';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 @Module({
   imports: [
+    HttpModule.registerAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => {
+        return {
+          baseURL: configService.get<string>('SALE_SERVICE_URL'),
+        };
+      },
+    }),
     TypeOrmModule.forFeature([
       PromotionRateRepository,
       PromotionDateRepository,
