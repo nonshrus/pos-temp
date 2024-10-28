@@ -508,7 +508,7 @@ export class OrdersItemsService {
     const saleQty = +_newOrderItem.soqty;
     // let priceDiscount = +_newOrderItem.sopricdisc;
 
-    const promotionItemLineDiscountLineTypes = ['B', 'M', 'P', 'X', 'Y'];
+    const promotionItemLineDiscountLineTypes = ['B', 'M', 'P', 'X', 'Y', 'O'];
     if (promotionItemLineDiscountLineTypes.includes(line_type)) {
       this.logger.log(`Product Item Line Discount ${barcode}`);
 
