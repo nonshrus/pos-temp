@@ -138,16 +138,17 @@ export class OrderSalesService {
       this.myposConnection.manager.findOne(CouponConfigEntity, {
         begin_date: LessThanOrEqual(currentDate),
         expire_date: MoreThanOrEqual(currentDate),
-      }),     
+      }),
     ]);
     let canGiftCoupon = true;
-    if(couponEvent){
-      const order = await this.myposConnection.manager.find(BlHeaderEntity, { where: { cstcode: memberCode, sostatus: 'U',   sodate: `${currentDate} 00:00:00` } });
-     
-      const gifted =  order.some(order => Number(order.sonetamt) > Number(couponEvent.min_buy))
-      canGiftCoupon =  !gifted
-    }
+    if (couponEvent) {
+      const order = await this.myposConnection.manager.find(BlHeaderEntity, {
+        where: { cstcode: memberCode, sostatus: 'U', sodate: `${currentDate} 00:00:00` },
+      });
 
+      const gifted = order.some((order) => Number(order.sonetamt) > Number(couponEvent.min_buy));
+      canGiftCoupon = !gifted;
+    }
 
     return canGiftCoupon;
   }
@@ -176,7 +177,7 @@ export class OrderSalesService {
       this.getOrder(orderNo, queryRunner),
       this.getOrderItems(orderNo, queryRunner),
     ]);
-
+    this.logger.log('11Get order and items ' + orderNo);
     if (!order) {
       const history = await this.orderSalesHistoryService.getOrderAndItems(orderNo, queryRunner);
       return history;
@@ -194,7 +195,7 @@ export class OrderSalesService {
         queryRunner
       ),
     ]);
-    // this.logger.log('Get order and items ' + orderNo);
+    this.logger.log('Get order and items ' + orderNo);
     const coupon_member = couponMember;
     const customer_branch = customerBranch;
     return { ...order, customer, customer_branch, coupon_member, items: items };
@@ -661,9 +662,7 @@ export class OrderSalesService {
       if (!foundOrder) {
         throw new HttpException('Order ' + orderNo + ' is wrong', HttpStatus.FORBIDDEN);
       }
-
       await this.checkOrderCompleted(foundOrder.sono);
-
       const {
         username,
         warehouse_code,
@@ -691,6 +690,7 @@ export class OrderSalesService {
           .set(paramsToUpdate)
           .where('sono = :order_no', { order_no: orderNo })
           .execute();
+        this.logger.log(`Update Order exit successfully `);
       }
 
       // this.logger.log(`Update Order ${orderNo} successfully `);

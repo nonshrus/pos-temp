@@ -374,11 +374,11 @@ export class CustomersService {
     newCustomer.cstcdlimit = 0.0;
     newCustomer.cstcdterm = 30;
 
-    if (createCustomerDto.owner_code === '225') {
-      newCustomer.score_aval = 160;
-    } else {
-      newCustomer.score_aval = configurationCurrent.score_start_mem || 0;
-    }
+    // if (createCustomerDto.owner_code === '225') {
+    //   newCustomer.score_aval = 160;
+    // } else {
+    newCustomer.score_aval = configurationCurrent.score_start_mem || 0;
+    // }
 
     if (createCustomerDto.csttype === 'นิติบุคคล') {
       newCustomer.cstbthd = null;
