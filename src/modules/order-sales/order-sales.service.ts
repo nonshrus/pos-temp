@@ -3106,7 +3106,7 @@ export class OrderSalesService {
   }
 
   checkLimitQty(orderNo: string, saleQty: number) {
-    const maxSaleQtyLimit = 999;
+    const maxSaleQtyLimit = 30000;
     if (saleQty > maxSaleQtyLimit) {
       throw new HttpException(
         `Order ${orderNo} change sale qty over limit ${saleQty} > ${maxSaleQtyLimit}`,
