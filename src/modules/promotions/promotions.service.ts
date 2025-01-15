@@ -119,7 +119,7 @@ export class PromotionsService {
     WHERE
       item_discount.idwhs = ? and idseq = '01'
     `;
-    const idwhs = '001';
+    const idwhs = warehouseCode;
     const idseq = '01';
     const productDiscounts = await this.posConn.query(sql, [idwhs, idseq]);
     const discountsMap = productDiscounts.reduce((map, discount) => {
