@@ -6,6 +6,7 @@ import { PromotionDateRepository } from './repositories/promotion-date.repositor
 import { PromotionRateRepository } from './repositories/promotion-rate.repository';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
+import { Connection } from 'typeorm';
 
 @Injectable()
 export class PromotionsService {
@@ -17,7 +18,8 @@ export class PromotionsService {
     private itemsService: ItemsService,
     private productsService: ProductsService,
     private httpService: HttpService,
-    private configService: ConfigService
+    private configService: ConfigService,
+    private readonly posConn: Connection
   ) {
     this.saleUrl = configService.get('SALE_SERVICE_URL');
   }
@@ -106,7 +108,41 @@ export class PromotionsService {
       `${this.saleUrl}/v1/sales/items/promotion`,
       { params: { warehouse_code: warehouseCode } }
     );
-    return { data: promotionItems.data };
+    const sql = `
+    SELECT      
+      item_discount.idprod as parcode,     
+      item.ipunit3 as price,
+      item_discount.idprice as promotionPrice
+      FROM
+      item
+      LEFT JOIN item_discount ON item_discount.idprod = item.iprod
+    WHERE
+      item_discount.idwhs = ? and idseq = '01'
+    `;
+    const idwhs = '001';
+    const idseq = '01';
+    const productDiscounts = await this.posConn.query(sql, [idwhs, idseq]);
+    const discountsMap = productDiscounts.reduce((map, discount) => {
+      map[discount.parcode] = discount;
+      return map;
+    }, {});
+
+    const result = promotionItems.data
+      .map((item) => {
+        const discount = discountsMap[item.parcode];
+        if (discount && discount.price !== discount.promotionPrice) {
+          return {
+            parcode: item.parcode,
+            name: item.name,
+            price: discount.price,
+            promotionPrice: discount.promotionPrice,
+          };
+        }
+        return null;
+      })
+      .filter(Boolean);
+
+    return { data: result };
   }
   async getItemTopByBranch(warehouseCode: string) {
     const promotionItems = await this.httpService.axiosRef.get(
