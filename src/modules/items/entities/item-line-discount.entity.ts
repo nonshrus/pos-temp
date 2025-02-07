@@ -20,6 +20,8 @@ export class ItemLineDiscountEntity {
   @Column({ default: 0.0 })
   ldamt: number; //		numeric (6,2)	null  default 0.00,		-- มูลค่าการลดสินค้า/หน่วย (บาท-ปัดเศษสตางค์)
   @Column({ default: 0.0 })
+  ldamtused?: number;
+  @Column({ default: 0.0 })
   ldcreditlimit: number; //	numeric (10,2)	null  default 0.00,		-- วงเงินเครดิตตามคลัง/เดือน
   @Column({ default: '00:00:00' })
   ldupdatetime: string; //	time		null  default '00:00:00',	-- เวลาในการปรับปรุง (uplink to server)

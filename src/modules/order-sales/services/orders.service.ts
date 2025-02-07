@@ -30,6 +30,7 @@ import { OrderPaymentNotCorrectException } from '../exceptions/order-payment-not
 import { OrderAmountLessThenOneException } from '../exceptions/order-amount-less-then-one';
 import { BillPaymentEntity } from '../entities/bill-payment.entity';
 import { BillDeliveryEntity, MethodState } from '../entities/bill-delivery.entity';
+import { ItemLineDiscountEntity } from 'src/modules/items/entities/item-line-discount.entity';
 
 @Injectable()
 export class OrdersService {
@@ -123,14 +124,37 @@ export class OrdersService {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
-      const foundOrder = await queryRunner.manager.findOne(BlHeaderEntity, {
-        where: { sono: orderNo },
+      const [foundOrder, foundOrderDetail] = await Promise.all([
+        queryRunner.manager.findOne(BlHeaderEntity, { where: { sono: orderNo } }),
+        queryRunner.manager.find(BlDetailEntity, { where: { sono: orderNo } }),
+      ]);
+
+      // ValidationPipe
+      await Promise.all([
+        this.isOrderExist(orderNo, foundOrder),
+        this.isOrderCompleted(foundOrder),
+        this.isOrderAmountLessThenOne(foundOrder),
+        this.isOrderPaymentCompleted(foundOrder),
+      ]);
+
+      const foundItemLineDiscount = await queryRunner.manager.find(ItemLineDiscountEntity, {
+        where: { ldwhs: foundOrder.sotowhs },
       });
-      // ValidationPipe should
-      await this.isOrderExist(orderNo, foundOrder);
-      await this.isOrderCompleted(foundOrder);
-      await this.isOrderAmountLessThenOne(foundOrder);
-      await this.isOrderPaymentCompleted(foundOrder);
+
+      for (const itemSale of foundOrderDetail) {
+        const isMatch = foundItemLineDiscount.some((item) => itemSale.solinetype === item.ldgroup);
+
+        if (isMatch) {
+          const sopricdisc = parseFloat(itemSale.sopricdisc);
+          await queryRunner.query(
+            `UPDATE item_line_discount 
+             SET ldamtused = ldamtused + ?, 
+                 ldcreditlimit = GREATEST(ldcreditlimit - ?, 0) 
+             WHERE ldwhs = ? AND ldgroup = ?`,
+            [sopricdisc, sopricdisc, foundOrder.sotowhs, itemSale.solinetype]
+          );
+        }
+      }
 
       // Application should
       const customerCode = foundOrder.cstcode;

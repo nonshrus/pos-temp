@@ -2887,8 +2887,8 @@ export class OrderSalesService {
     ]);
 
     const checkCustomerMember = (customerFromOrder: string, customerFromEntity: string) => {
-      const guestCustomer = '0000' || '00000';
-      return customerFromEntity === customerFromOrder && customerFromOrder !== guestCustomer;
+      const guestCustomers = '0000' || '00000';
+      return customerFromEntity === customerFromOrder && customerFromOrder !== guestCustomers;
     };
     const isCustomerMember = checkCustomerMember(order.cstcode, checkCustomer.cstcode);
 
