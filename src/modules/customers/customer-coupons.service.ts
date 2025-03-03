@@ -41,10 +41,11 @@ export class CustomerCouponsService {
       .getOne();
     return parseFloat(minBuy?.min_buy) || 0.0;
   }
+
   async getDiscountRate(saleAmount: number) {
     const amountToCompare = Math.floor(saleAmount);
     const couponRate = await this.couponRateRepository.findOne({
-      // TODO: parse to int and floor
+  
       where: {
         from: LessThanOrEqual(amountToCompare),
         to: MoreThanOrEqual(amountToCompare),
