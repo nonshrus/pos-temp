@@ -19,7 +19,7 @@ variables:
   SERVICE_NAME_DEV: sv-sale-dev_pos-svc
   SERVICE_NAME_STAG: service_stag_pos-svc
   SERVICE_NAME: service_pos_api
-  SERVICE_NAME_PROD: service_prod_pos-svc
+  SERVICE_NAME_PROD: service_pos_app
 
 build:
   stage: build
@@ -92,7 +92,7 @@ build_production:
   only:
     - production
   tags:
-    - docker
+    - docker-ci
   variables:
     DOCKER_TLS_CERTDIR: '/certs'
   # image: docker:20.10.14
@@ -179,7 +179,7 @@ deploy_production:
     - dev
     - staging
   tags:
-    - shell
+    - docker-cd
   before_script:
     # - sudo chown -R gitlab-runner:gitlab-runner /home/gitlab-runner
     - echo "login docker gitlab registry"
