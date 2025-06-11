@@ -11,12 +11,14 @@ import { ItemRepository } from '../items/repositories/item.repository';
 import { UnitRepository } from '../items/repositories/unit.repository';
 import { ProductsController } from './products.controller';
 import { ProductsService } from './products.service';
+import { ItemCnsupEntity } from '../items/entities/item-cnsup.entity';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
       ItemBarcodeRepository,
       ItemUnitEntity,
+      ItemCnsupEntity,
       ItemRepository,
       ItemDiscountRepository,
       ItemLineDiscountRepository,
