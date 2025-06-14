@@ -10,6 +10,7 @@ import { ItemExchangeRepository } from './repositories/item-exchange.repository'
 import { ItemSetRepository } from './repositories/item-set.repository';
 import { ItemRepository } from './repositories/item.repository';
 import { UnitRepository } from './repositories/unit.repository';
+import { Cnsup } from './dto/cnsup';
 
 @Injectable()
 export class ItemsService {
@@ -168,6 +169,8 @@ export class ItemsService {
       .addSelect('item_barcode.parcode')
       .addSelect('item', 'item')
       .leftJoin('item_barcode.item', 'item', 'item_barcode.parcode = item.iprod')
+      .leftJoin('item_cnsup', 'item_cnsup', 'item.cncode = item_cnsup.cncode')
+      .leftJoinAndSelect('item.cnsup', 'cnsup')
       .leftJoinAndSelect('item.unit', 'unit')
       .leftJoinAndSelect('item.brand', 'brand')
       .leftJoinAndSelect('item.group', 'group')
@@ -507,5 +510,19 @@ export class ItemsService {
       .where('item_line_discount.ldwhs = :whsCode', { whsCode: whsCode })
       .andWhere('item_line_discount.ldgroup = :ldgroup', { ldgroup: ldgroup })
       .execute();
+  }
+
+  async updateCnsup(cnsup: Cnsup[]) {
+    const ids = cnsup.map((item) => `'${item._id}'`).join(',');
+    const cases = cnsup
+      .map((item) => `WHEN iprod = '${item._id}' THEN '${item.is_returnable ? '01' : '02'}'`)
+      .join(' ');
+    const sql = `
+      UPDATE item
+      SET cncode = CASE ${cases} END
+      WHERE iprod IN (${ids})
+    `;
+    await this.myposConnection.query(sql);
+    return { success: true };
   }
 }

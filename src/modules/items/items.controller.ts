@@ -1,9 +1,10 @@
-import { BadRequestException, Get, Query } from '@nestjs/common';
+import { BadRequestException, Body, Get, Post, Query } from '@nestjs/common';
 import { Controller, Logger, Param } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { QueryAllItems, QuerySearchItem } from './dto/request.dto';
 import { ResAllItems } from './dto/response.dto';
 import { ItemsService } from './items.service';
+import { Cnsup } from './dto/cnsup';
 
 @Controller('items')
 export class ItemsController {
@@ -262,5 +263,10 @@ export class ItemsController {
   async getLineDiscountByWhsCode(@Param('whs') whs: string): Promise<any> {
     const item = await this.itemsService.getLineDiscountByWhsCode(whs);
     return { item: item };
+  }
+
+  @Post('/cncsup')
+  async updateCnsup(@Body() body: Cnsup[]): Promise<any> {
+    return await this.itemsService.updateCnsup(body);
   }
 }

@@ -179,16 +179,16 @@ export class OrdersService {
       );
 
       // not have coupon used can create new coupon
-      const canCreateNewCounpon = await this.customerCouponsService.canCreateNewCoupon(foundOrder);
+      // const canCreateNewCounpon = await this.customerCouponsService.canCreateNewCoupon(foundOrder);
 
-      if (canCreateNewCounpon) {
+      // if (canCreateNewCounpon) {
         const newCostomerCoupon = await this.customerCouponsService.newCustomerCoupon(
           orderNo,
           customerCode,
           queryRunner
         );
         if (newCostomerCoupon) await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
-      }
+      // }
 
       // Order uplink U
       const updateOrderParam: Partial<BlHeaderEntity> = {

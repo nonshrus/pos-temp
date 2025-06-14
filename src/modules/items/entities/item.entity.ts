@@ -3,6 +3,7 @@ import { ItemBarcodeEntity } from './item-barcode.entity';
 import { ItemBrandEntity } from './item-brand.entity';
 import { ItemGroupEntity } from '../../item-groups/entities/item-group.entity';
 import { ItemUnitEntity } from './item-unit.entity';
+import { ItemCnsupEntity } from './item-cnsup.entity';
 
 export class ItemUnit {
   untcode: string;
@@ -21,6 +22,8 @@ export class ItemEntity {
   igrcode?: string; //		varchar (15)	null,			-- [FK] รหัสกลุ่มสินค้า (item_group)
   @Column()
   untcode?: string; //		varchar (10)	null,			-- [FK] รหัสหน่วยนับ (item_unit)
+  @Column()
+  cncode?: string; //		varchar (5)	null,			-- [FK] รหัส cnsup (item_cnsup)
 
   @Column()
   iscst?: number; //			numeric (8,2)	null default  0.00,	-- ต้นทุนมาตรฐาน / หน่วยหลัก
@@ -56,6 +59,10 @@ export class ItemEntity {
 								-- A = สินทรัพย์
 								-- F = สินค้าแจก/แถม ราคาขาย = 0.00
 */
+
+  @ManyToOne((type) => ItemCnsupEntity)
+  @JoinColumn({ name: 'cncode' })
+  cnsup?: ItemCnsupEntity;
 
   @ManyToOne((type) => ItemUnitEntity)
   @JoinColumn({ name: 'untcode' })

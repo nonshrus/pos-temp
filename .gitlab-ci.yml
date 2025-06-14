@@ -1,10 +1,6 @@
 stages:
   - build
-  - testing
   - deploy_development
-  - push_staging
-  - deploy_staging
-  - push_release
   - deploy_production
 
 variables:
@@ -16,9 +12,7 @@ variables:
   IMAGE_TAG_COMMIT_REF_SLUG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
   IMAGE_TAG_COMMIT_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
   IMAGE_TAG_COMMIT_SHA: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
-  SERVICE_NAME_DEV: sv-sale-dev_pos-svc
-  SERVICE_NAME_STAG: service_stag_pos-svc
-  SERVICE_NAME: service_pos_api
+  SERVICE_NAME_DEV: service_pos_dev_app
   SERVICE_NAME_PROD: service_pos_app
 
 build:
@@ -26,17 +20,15 @@ build:
   only:
     - dev
   tags:
-    - docker
+    - docker-service-ci
   variables:
-    DOCKER_TLS_CERTDIR: '/certs'
-  # image: docker:20.10.14
+    DOCKER_TLS_CERTDIR: "/certs"
   services:
-    - docker:dind
+    - docker:28.0.4-cli-alpine3.21
   before_script:
     - echo "login docker gitlab registry"
     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
   script:
-    # - docker build --cache-from $IMAGE_TAG -t $IMAGE_TAG .
     - docker pull $IMAGE_TAG_DEVELOPMENT || true
     - docker build --cache-from $IMAGE_TAG_DEVELOPMENT -t $IMAGE_TAG_DEVELOPMENT -f Dockerfile.prod .
     - docker push $IMAGE_TAG_DEVELOPMENT
@@ -48,17 +40,11 @@ deploy_development:
   only:
     - dev
   tags:
-    - shell
+    - docker-service-cd
   before_script:
-    # - sudo chown -R gitlab-runner:gitlab-runner /home/gitlab-runner
     - echo "login docker gitlab registry"
     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
   script:
-    # fetches the latest image (not failing if image is not found)
-    # builds the project, passing proxy variables, and vcs vars for LABEL
-    # notice the cache-from, which is going to use the image we just pulled locally
-    # the built image is tagged locally with the commit SHA, and then pushed to
-    # the GitLab registry
     - docker pull $IMAGE_TAG_DEVELOPMENT || true
     - docker service update --image $IMAGE_TAG_DEVELOPMENT --force $SERVICE_NAME_DEV
     - docker rm $(docker ps -a -f status=exited -q) || true
@@ -66,136 +52,39 @@ deploy_development:
   environment:
     name: development
 
-build_staging:
-  stage: build
-  only:
-    - staging
-  tags:
-    - docker
-  variables:
-    DOCKER_TLS_CERTDIR: '/certs'
-  # image: docker:20.10.14
-  services:
-    - docker:dind
-  before_script:
-    - echo "login docker gitlab registry"
-    - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
-  script:
-    - docker pull $IMAGE_TAG_STAGING || true
-    - docker build --cache-from $IMAGE_TAG_STAGING -t $IMAGE_TAG_STAGING -f Dockerfile.prod .
-    - docker push $IMAGE_TAG_STAGING
-  environment:
-    name: staging
-
 build_production:
   stage: build
   only:
     - production
   tags:
-    - docker-ci
+    - docker-service-ci
   variables:
-    DOCKER_TLS_CERTDIR: '/certs'
-  # image: docker:20.10.14
+    DOCKER_TLS_CERTDIR: "/certs"
   services:
-    - docker:dind
+    - docker:28.0.4-cli-alpine3.21
   before_script:
     - echo "login docker gitlab registry"
     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
   script:
     - docker pull $IMAGE_TAG_RELEASE || true
     - docker build --cache-from $IMAGE_TAG_RELEASE -t $IMAGE_TAG_RELEASE -f Dockerfile.prod .
-    # - docker push $IMAGE_TAG_COMMIT_SHA
-    # - docker tag $IMAGE_TAG_COMMIT_SHA $IMAGE_TAG_RELEASE
     - docker push $IMAGE_TAG_RELEASE
   environment:
     name: production
-
-push_staging:
-  stage: push_staging
-  only:
-    - dev
-  tags:
-    - shell
-  before_script:
-    - echo "login docker gitlab registry"
-    - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
-  script:
-    - docker pull $IMAGE_TAG_DEVELOPMENT || true
-    - docker tag $IMAGE_TAG_DEVELOPMENT $IMAGE_TAG_STAGING
-    - docker push $IMAGE_TAG_STAGING
-  environment:
-    name: staging
-  when: manual
-
-deploy_staging:
-  stage: deploy_staging
-  only:
-    - dev
-    - staging
-  tags:
-    - shell
-  before_script:
-    # - sudo chown -R gitlab-runner:gitlab-runner /home/gitlab-runner
-    - echo "login docker gitlab registry"
-    - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
-  script:
-    # fetches the latest image (not failing if image is not found)
-    # builds the project, passing proxy variables, and vcs vars for LABEL
-    # notice the cache-from, which is going to use the image we just pulled locally
-    # the built image is tagged locally with the commit SHA, and then pushed to
-    # the GitLab registry
-    - docker pull $IMAGE_TAG_STAGING || true
-    - docker service update --image $IMAGE_TAG_STAGING --force $SERVICE_NAME_STAG
-    - docker rm $(docker ps -a -f status=exited -q) || true
-    - docker image prune -f
-  environment:
-    name: staging
-  when: manual
-
-push_release:
-  stage: push_release
-  only:
-    - dev
-    - staging
-  tags:
-    - shell
-  before_script:
-    - echo "login docker gitlab registry"
-    - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
-  script:
-    - docker pull $IMAGE_TAG_STAGING || true
-    - docker tag $IMAGE_TAG_STAGING $IMAGE_TAG_RELEASE
-    - docker push $IMAGE_TAG_RELEASE
-    - docker tag $IMAGE_TAG_STAGING $IMAGE_TAG_VERSION
-    - docker push $IMAGE_TAG_VERSION
-  environment:
-    name: production
-  when: manual
 
 deploy_production:
   stage: deploy_production
   only:
     - production
-    - dev
-    - staging
   tags:
-    - docker-cd
+    - docker-service-cd
   before_script:
-    # - sudo chown -R gitlab-runner:gitlab-runner /home/gitlab-runner
     - echo "login docker gitlab registry"
     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
   script:
-    # fetches the latest image (not failing if image is not found)
-    # builds the project, passing proxy variables, and vcs vars for LABEL
-    # notice the cache-from, which is going to use the image we just pulled locally
-    # the built image is tagged locally with the commit SHA, and then pushed to
-    # the GitLab registry
     - docker pull $IMAGE_TAG_RELEASE || true
-    # - docker service update --image $IMAGE_TAG_COMMIT_SHA $SERVICE_NAME
-    - docker service update --image $IMAGE_TAG_RELEASE --force $SERVICE_NAME
     - docker service update --image $IMAGE_TAG_RELEASE --force $SERVICE_NAME_PROD
     - docker rm $(docker ps -a -f status=exited -q) || true
     - docker image prune -f
   environment:
     name: production
-  when: manual
