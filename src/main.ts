@@ -19,7 +19,24 @@ async function bootstrap() {
     app.use(helmet());
   }
 
+  // Add custom middleware for health check endpoint
+  app.use((req, res, next) => {
+    if (req.url === '/health') {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Methods', 'GET');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept');
+
+      if (req.method === 'OPTIONS') {
+        res.sendStatus(200);
+        return;
+      }
+    }
+    next();
+  });
+
+  // Default CORS for other endpoints
   app.enableCors();
+
   const config = app.get(ConfigService);
   const port = +config.get('PORT') || 3000;
 
