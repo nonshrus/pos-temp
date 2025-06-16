@@ -105,7 +105,12 @@ build_production_aws:
     - echo "login docker gitlab registry"
     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
     - echo "Installing AWS CLI..."
-    - apk add --no-cache awscli
+    - apk add --no-cache python3 py3-pip
+    # Create and activate a temporary virtual environment
+    - python3 -m venv /tmp/venv
+    - . /tmp/venv/bin/activate
+    # Install awscli within the virtual environment
+    - pip install awscli
     - echo "Logging into AWS ECR..."
     - $(aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REPOSITORY_URI)
 
