@@ -119,8 +119,8 @@ build_production_aws:
     - echo $AWS_ECR_PASSWORD | docker login --username AWS --password-stdin $ECR_REPOSITORY_URI > /dev/null
 
   script:
-    - docker pull $IMAGE_TAG_RELEASE_AWS || true
-    - docker build --cache-from $IMAGE_TAG_RELEASE_AWS -t $IMAGE_TAG_RELEASE_AWS -f Dockerfile.prod .
-    - docker push $IMAGE_TAG_RELEASE_AWS
+    - docker pull $ECR_REPOSITORY_URI/$IMAGE_TAG_RELEASE_AWS || true
+    - docker build --cache-from $ECR_REPOSITORY_URI/$IMAGE_TAG_RELEASE_AWS -t $ECR_REPOSITORY_URI/$IMAGE_TAG_RELEASE_AWS -f Dockerfile.prod .
+    - docker push $ECR_REPOSITORY_URI/$IMAGE_TAG_RELEASE_AWS
   environment:
     name: production-aws
