@@ -98,6 +98,7 @@ build_production_aws:
     - docker-service-ci
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
+    
   services:
     - docker:28.0.4-cli-alpine3.21
   before_script:
