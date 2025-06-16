@@ -34,6 +34,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { BillingsModule } from './modules/billings/billings.module';
 import { PartnerModule } from './modules/partner/partner.module';
 import { DomainCheckMiddleware } from './middleware/domain.middleware';
+import { HealthController } from './controllers/health.controller';
 
 const transport = {
   target: 'pino-pretty',
@@ -123,6 +124,7 @@ const transport = {
     BillingsModule,
     PartnerModule,
   ],
+  controllers: [HealthController],
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {
