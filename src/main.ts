@@ -32,15 +32,30 @@ async function bootstrap() {
     );
   }
 
+  // Add health check middleware before CORS
+  app.use((req, res, next) => {
+    if (req.originalUrl === '/health') {
+      res.header('Access-Control-Allow-Origin', '*');
+      res.header('Access-Control-Allow-Methods', 'GET');
+      res.header('Access-Control-Allow-Headers', 'Content-Type, Accept');
+
+      if (req.method === 'OPTIONS') {
+        return res.status(200).end();
+      }
+    }
+    next();
+  });
+
   const allowedOrigins = [
     'http://localhost:3121',
     'https://uat-api.tjppos.com',
-    'https://pos-dev.tjinternal.com'
+    'https://pos-dev.tjinternal.com',
   ];
   const isProduction = process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'dev';
 
   app.enableCors({
     origin: (origin, callback) => {
+      // Skip CORS check for health endpoint (handled by middleware above)
       if (isProduction) {
         if (!origin || allowedOrigins.includes(origin)) {
           callback(null, true);
