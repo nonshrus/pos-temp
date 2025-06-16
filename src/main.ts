@@ -35,6 +35,7 @@ async function bootstrap() {
   const allowedOrigins = [
     'http://localhost:3121',
     'https://uat-api.tjppos.com',
+    'https://pos-dev.tjinternal.com'
   ];
   const isProduction = process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'dev';
 
