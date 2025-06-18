@@ -32,6 +32,20 @@ async function bootstrap() {
     );
   }
 
+  // Add health check middleware before CORS
+  app.use((req, res, next) => {
+    if (req.originalUrl === '/health') {
+      res.header('Access-Control-Allow-Origin', '*');
+      res.header('Access-Control-Allow-Methods', 'GET');
+      res.header('Access-Control-Allow-Headers', 'Content-Type, Accept');
+
+      if (req.method === 'OPTIONS') {
+        return res.status(200).end();
+      }
+    }
+    next();
+  });
+
   const allowedOrigins = [
     'https://tjppos.com',
     'https://api.tjppos.com',
@@ -42,6 +56,7 @@ async function bootstrap() {
   const isProduction = process.env.NODE_ENV === 'production';
   app.enableCors({
     origin: (origin, callback) => {
+      // Skip CORS check for health endpoint (handled by middleware above)
       if (isProduction) {
         if (!origin || allowedOrigins.includes(origin)) {
           callback(null, true);
