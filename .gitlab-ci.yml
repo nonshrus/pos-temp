@@ -129,7 +129,11 @@ deploy_production_aws:
   only:
     - production-aws
   tags:
-    - docker-service-cd
+    - docker-service-ci
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  services:
+    - docker:28.0.4-cli-alpine3.21
   before_script:
     - echo "Updating package list for Ubuntu..."
     - apt-get update -y
