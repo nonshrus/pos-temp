@@ -182,7 +182,7 @@ deploy_production_aws:
     - cat appspec.yaml
 
     - echo "Initiating Blue/Green deployment via CodeDeploy..."
-     - >
+    - >
       DEPLOYMENT_OUTPUT=$(aws deploy create-deployment
         --application-name "pos-service-ecs-deploy"
         --deployment-group-name "pos-service-prod-dg"
@@ -191,8 +191,9 @@ deploy_production_aws:
         --revision "$REVISION_JSON")
         
     - DEPLOYMENT_ID=$(echo "$DEPLOYMENT_OUTPUT" | jq -r .deploymentId)
-    
-    - echo "Waiting for CodeDeploy deployment to succeed..."
+    - |
+      echo "Deployment created with ID: $DEPLOYMENT_ID"
+      echo "Waiting for CodeDeploy deployment to succeed..."
     - aws deploy wait deployment-successful --deployment-id "$DEPLOYMENT_ID" --region "$AWS_DEFAULT_REGION"
 
     - echo "Blue/Green deployment completed successfully!"
