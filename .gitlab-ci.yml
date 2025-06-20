@@ -127,12 +127,15 @@ build_production_aws:
 
 deploy_production_aws:
   stage: deploy_production
+  image:
+    name: amazon/aws-cli:latest
+    entrypoint: [""]
   only:
     - production-aws
   tags:
     - docker-service-cd
   before_script:
-    - yum install -y jq
+    - dnf install -y jq
   script:
     - echo "Starting deployment to ECS..."
     - echo "$ENV_PRODUCTION" > .env.prod
