@@ -139,15 +139,20 @@ deploy_production_aws:
   script:
     - echo "Starting deployment to ECS..."
     - echo "$ENV_PRODUCTION" > .env.prod
-    - ENV_JSON_ARRAY=$( \
-      grep -v -e '^#' -e '^$' .env.prod | \
-      while IFS= read -r line; do \
-      KEY=$(echo "$line" | cut -d '=' -f 1); \
-      VALUE=$(echo "$line" | cut -d '=' -f 2-); \
-      printf '{"name":"%s","value":"%s"},' "$KEY" "$VALUE"; \
-      done | \
-      sed 's/,$//' | \
-      awk '{print "["$0"]"}' \
+    - >
+      ENV_JSON_ARRAY=$(
+      awk -F'=' '
+        !/^($|#)/ {
+          if (c++) printf ","
+
+          value = substr($0, index($0, "=") + 1)
+
+          gsub(/\\/, "\\\\", value)
+          gsub(/"/, "\\\"", value)
+
+          printf "{\"name\":\"%s\",\"value\":\"%s\"}", $1, value
+        }
+      ' .env.prod | awk '{print "["$0"]"}'
       )
     - TASK_DEFINITION_JSON=$(aws ecs describe-task-definition --task-definition "$ECS_TASK_DEFINITION_NAME" --region "$AWS_DEFAULT_REGION")
     - >
