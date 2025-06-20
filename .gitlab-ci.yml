@@ -134,7 +134,7 @@ deploy_production_aws:
   tags:
     - docker-service-cd
   before_script:
-    - dnf install -y jq
+    - apk add --no-cache jq
   script:
     - echo "Starting deployment to ECS..."
     - echo "$ENV_PRODUCTION" > .env.prod
