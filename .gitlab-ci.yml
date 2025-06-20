@@ -190,7 +190,7 @@ deploy_production_aws:
           }
         }')
     - echo "Initiating Blue/Green deployment via CodeDeploy..."
-    - DEPLOYMENT_OUTPUT=$(aws deploy create-deployment --application-name "pos-service-ecs-deploy" --deployment-group-name "pos-service-prod-dg" --description "Deployment from GitLab Pipeline $CI_PIPELINE_IID" --region "$AWS_DEFAULT_REGION" --revision "$REVISION_JSON")
+    - DEPLOYMENT_OUTPUT=$(aws deploy create-deployment --application-name "backend-app" --deployment-group-name "pos-service-1" --description "Deployment from GitLab Pipeline $CI_PIPELINE_IID" --region "$AWS_DEFAULT_REGION" --revision "$REVISION_JSON")
         
     - DEPLOYMENT_ID=$(echo "$DEPLOYMENT_OUTPUT" | jq -r .deploymentId)
     - |
