@@ -126,34 +126,42 @@ deploy_production:
 
 deploy_production_aws:
   stage: build
-  image: alpine:3.20
   only:
     - production-aws
   tags:
     - docker-service-cd
+  before_script:
+    - echo "Updating package list for Ubuntu..."
+    - apt-get update -y
+    - echo "Installing aws-cli and jq on Ubuntu..."
+    - apt-get install -y aws-cli jq
   script:
-    - echo "========================================="
-    - echo "===   DEBUGGING CI/CD ENVIRONMENT   ==="
-    - echo "========================================="
-    - echo
-    - echo "--- 1. Checking OS Release Information ---"
-    - if [ -f /etc/os-release ]; then cat /etc/os-release; else echo "/etc/os-release not found."; fi
-    - echo
-    - echo "--- 2. Checking for known package managers ---"
-    - if command -v apk; then echo "✅ apk command found!"; else echo "❌ apk command NOT found."; fi
-    - if command -v apt-get; then echo "✅ apt-get command found!"; else echo "❌ apt-get command NOT found."; fi
-    - if command -v dnf; then echo "✅ dnf command found!"; else echo "❌ dnf command NOT found."; fi
-    - if command -v yum; then echo "✅ yum command found!"; else echo "❌ yum command NOT found."; fi
-    - echo
-    - echo "--- 3. Checking current user and shell ---"
-    - whoami
-    - echo $SHELL
-    - echo
-    - echo "--- 4. Listing contents of /bin directory ---"
-    - ls /bin
-    - echo
-    - echo "========================================="
-    - echo "===        END OF DEBUGGING         ==="
-    - echo "========================================="
+    - echo "Starting deployment to ECS..."
+    - echo "$ENV_PRODUCTION" > .env.prod
+    - ENV_JSON_ARRAY=$( \
+        grep -v -e '^#' -e '^$' .env.prod | \
+        while IFS= read -r line; do \
+          KEY=$(echo "$line" | cut -d '=' -f 1); \
+          VALUE=$(echo "$line" | cut -d '=' -f 2-); \
+          printf '{"name":"%s","value":"%s"},' "$KEY" "$VALUE"; \
+        done | \
+        sed 's/,$//' | \
+        awk '{print "["$0"]"}' \
+      )
+    - TASK_DEFINITION_JSON=$(aws ecs describe-task-definition --task-definition "$ECS_TASK_DEFINITION_NAME" --region "$AWS_DEFAULT_REGION")
+    - >
+      NEW_TASK_DEFINITION_PAYLOAD=$(echo "$TASK_DEFINITION_JSON" |
+      jq --arg IMAGE_URI "$ECR_REPOSITORY_URI/$IMAGE_TAG_RELEASE_AWS" \
+         --argjson env_vars "$ENV_JSON_ARRAY" \
+      '.taskDefinition |
+       .containerDefinitions[0].image = $IMAGE_URI |
+       .containerDefinitions[0].environment = $env_vars |
+       del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)')
+    - echo "Registering new task definition revision..."
+    - aws ecs register-task-definition --cli-input-json "$NEW_TASK_DEFINITION_PAYLOAD" --region "$AWS_DEFAULT_REGION" > /dev/null
+    - echo "Updating ECS service to force new deployment..."
+    - >
+      aws ecs update-service --cluster "$ECS_CLUSTER_NAME" --service "$ECS_SERVICE_NAME" --task-definition "$ECS_TASK_DEFINITION_NAME" --force-new-deployment --region "$AWS_DEFAULT_REGION"
+    - echo "Deployment to production environment initiated successfully."
   environment:
     name: production-aws
