@@ -180,7 +180,15 @@ deploy_production_aws:
       ' "$NEW_TASK_DEF_ARN" > appspec.yaml
     - echo "Created appspec.yaml:"
     - cat appspec.yaml
-
+    - >
+      REVISION_JSON=$(jq -n \
+        --arg appspec_content "$(cat appspec.yaml)" \
+        '{
+          "revisionType": "AppSpecContent",
+          "appSpecContent": {
+            "content": $appspec_content
+          }
+        }')
     - echo "Initiating Blue/Green deployment via CodeDeploy..."
     - DEPLOYMENT_OUTPUT=$(aws deploy create-deployment --application-name "pos-service-ecs-deploy" --deployment-group-name "pos-service-prod-dg" --description "Deployment from GitLab Pipeline $CI_PIPELINE_IID" --region "$AWS_DEFAULT_REGION" --revision "$REVISION_JSON")
         
