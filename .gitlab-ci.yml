@@ -8,6 +8,7 @@ variables:
   IMAGE_TAG_DEVELOPMENT: $CI_REGISTRY_IMAGE:development
   IMAGE_TAG_STAGING: $CI_REGISTRY_IMAGE:staging
   IMAGE_TAG_RELEASE: $CI_REGISTRY_IMAGE:latest
+  IMAGE_TAG_RELEASE_AWS: backend-app:latest
   IMAGE_TAG_COMMIT_REF_NAME: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_NAME
   IMAGE_TAG_COMMIT_REF_SLUG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
   IMAGE_TAG_COMMIT_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
@@ -88,3 +89,88 @@ deploy_production:
     - docker image prune -f
   environment:
     name: production
+
+# build_production_aws:
+#   stage: build
+#   only:
+#     - production-aws
+#   tags:
+#     - docker-service-ci
+#   variables:
+#     DOCKER_TLS_CERTDIR: "/certs"
+#   services:
+#     - docker:28.0.4-cli-alpine3.21
+#   before_script:
+#     - echo "login docker gitlab registry"
+#     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
+#     - echo "Installing AWS CLI..."
+#     - apk add --no-cache python3 py3-pip
+#     # Create and activate a temporary virtual environment
+#     - python3 -m venv /tmp/venv
+#     - . /tmp/venv/bin/activate
+#     # Install awscli within the virtual environment
+#     - pip install awscli
+#     - export AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID
+#     - export AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY
+#     - export AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
+#     - echo "Logging into AWS ECR..."
+#     - AWS_ECR_PASSWORD=$(aws ecr get-login-password --region $AWS_DEFAULT_REGION)
+#     - echo $AWS_ECR_PASSWORD | docker login --username AWS --password-stdin $ECR_REPOSITORY_URI > /dev/null
+
+#   script:
+#     - docker pull $ECR_REPOSITORY_URI/$IMAGE_TAG_RELEASE_AWS || true
+#     - docker build --cache-from $ECR_REPOSITORY_URI/$IMAGE_TAG_RELEASE_AWS -t $ECR_REPOSITORY_URI/$IMAGE_TAG_RELEASE_AWS -f Dockerfile.prod .
+#     - docker push $ECR_REPOSITORY_URI/$IMAGE_TAG_RELEASE_AWS
+#   environment:
+#     name: production-aws
+
+deploy_production_aws:
+  stage: build
+  only:
+    - production-aws
+  tags:
+    - docker-service-ci
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  services:
+    - docker:28.0.4-cli-alpine3.21
+  before_script:
+    - apk add --no-cache aws-cli jq
+  script:
+    - echo "Starting deployment to ECS..."
+    - echo "$ENV_PRODUCTION" > .env.prod
+    - >
+      ENV_JSON_ARRAY=$(
+      awk -F'=' '
+        !/^($|#)/ {
+          if (c++) printf ","
+
+          value = substr($0, index($0, "=") + 1)
+
+          gsub(/\\/, "\\\\", value)
+          gsub(/"/, "\\\"", value)
+
+          printf "{\"name\":\"%s\",\"value\":\"%s\"}", $1, value
+        }
+      ' .env.prod | awk '{print "["$0"]"}'
+      )
+    - TASK_DEFINITION_JSON=$(aws ecs describe-task-definition --task-definition "$ECS_TASK_DEFINITION_NAME" --region "$AWS_DEFAULT_REGION")
+    - >
+      NEW_TASK_DEFINITION_PAYLOAD=$(echo "$TASK_DEFINITION_JSON" |
+      jq --arg IMAGE_URI "$ECR_REPOSITORY_URI/$IMAGE_TAG_RELEASE_AWS" \
+         --argjson env_vars "$ENV_JSON_ARRAY" \
+      '.taskDefinition |
+       .containerDefinitions[0].image = $IMAGE_URI |
+       .containerDefinitions[0].environment = $env_vars |
+       del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)')
+    - echo "Registering new task definition revision..."
+    - aws ecs register-task-definition --cli-input-json "$NEW_TASK_DEFINITION_PAYLOAD" --region "$AWS_DEFAULT_REGION" > /dev/null
+    - echo "Updating ECS service to force new deployment..."
+    - >
+      aws ecs update-service --cluster "$ECS_CLUSTER_NAME" --service "$ECS_SERVICE_NAME" --task-definition "$ECS_TASK_DEFINITION_NAME" --force-new-deployment --region "$AWS_DEFAULT_REGION"
+    - echo "Waiting for deployment to stabilize..."
+    - aws ecs wait services-stable --cluster "$ECS_CLUSTER_NAME" --service "$ECS_SERVICE_NAME"
+
+    - echo "Deployment to production environment completed successfully!"
+  environment:
+    name: production-aws

@@ -47,15 +47,15 @@ async function bootstrap() {
   });
 
   const allowedOrigins = [
-    'http://localhost:3121',
-    'https://uat-api.tjppos.com',
-    'https://pos-dev.tjinternal.com',
+    'https://tjppos.com',
+    'https://api.tjppos.com',
+    'https://api.tjinternal.com',
+    'https://tms.tjinternal.com',
+    'http://service_pos_api:3000',
   ];
-  const isProduction = process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'dev';
-
+  const isProduction = process.env.NODE_ENV === 'production';
   app.enableCors({
     origin: (origin, callback) => {
-      // Skip CORS check for health endpoint (handled by middleware above)
       if (isProduction) {
         if (!origin || allowedOrigins.includes(origin)) {
           callback(null, true);

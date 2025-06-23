@@ -61,7 +61,6 @@ import { BlDetailHistoryEntity } from './entities/bld-acc.entity';
 import { OrdersItemsService } from './services/orders-items.service';
 import { OrdersItemsHelper } from './helpers/orders-items.helper';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
-
 @Injectable()
 export class OrderSalesService {
   private logger = new Logger(OrderSalesService.name);
@@ -1211,6 +1210,7 @@ export class OrderSalesService {
           );
         }
       }
+      const [formatItemsBuffet, setBuffetItems] = await this.combindItemBuffet(foundOrderItems);
 
       const newItems = this.combindItemTypeV2(foundOrderItems);
 
@@ -1411,6 +1411,141 @@ export class OrderSalesService {
     });
     this.logger.log('newItems');
     return newItems;
+  }
+
+  private createSetNewItemsRecursive(
+    items: BlDetailEntity[],
+    index = 0,
+    result: BlDetailEntity[] = []
+  ): BlDetailEntity[] {
+    if (index >= items.length) return result;
+    const item = items[index];
+    const qty = Number(item.qty);
+    const addItems = (count: number, arr: BlDetailEntity[] = []): BlDetailEntity[] => {
+      if (count <= 0) return arr;
+      arr.push({
+        ...item,
+        qty: NumberHelper.numberFormat2digit(1),
+        soqty: NumberHelper.numberFormat2digit(1),
+        solineamt:
+          NumberHelper.numberFormat2digit(Number(item.sopricunit) - Number(item.sopricdisc)) ||
+          '0.00',
+        sopricamt: NumberHelper.numberFormat2digit(Number(item.sopricunit)) || '0.00',
+        sodiscamt: NumberHelper.numberFormat2digit(Number(item.sopricdisc)) || '0.00',
+      });
+      return addItems(count - 1, arr);
+    };
+    return this.createSetNewItemsRecursive(items, index + 1, result.concat(addItems(qty)));
+  }
+
+  async combindItemBuffet(items: BlDetailEntity[]) /* : BlDetailEntity[] */ {
+    items = items.filter((i) => i.solinetype === 'N');
+    const setNewItems: BlDetailEntity[] = this.createSetNewItemsRecursive(items);
+
+    const setBuffetItems = [];
+    for (const item of setNewItems) {
+      const findOneBuffet = setBuffetItems.find(
+        (i) => i.barcode.includes(item.iprod) && i.total_sets >= i.count + Number(item.qty)
+      );
+      if (findOneBuffet) {
+        const findItem = findOneBuffet.check.find((i) => i.barcode === item.iprod);
+        if (findItem) {
+          findItem.qty = Number(findItem.qty) + Number(item.qty);
+        } else {
+          findOneBuffet.check.push({
+            barcode: item.iprod,
+            qty: Number(item.qty),
+          });
+        }
+        findOneBuffet.count += Number(item.qty);
+        findOneBuffet.price += Number(item.sopricunit);
+        findOneBuffet.discount = Number(findOneBuffet.set_price) - Number(findOneBuffet.price);
+      } else {
+        const rawResults = (await this.myposConnection.query(`
+            SELECT
+              bh.hwmwhs AS warehouse,
+              bh.hseqno AS seq,
+              bh.hqty AS total_sets,
+              bh.hprice AS set_price,
+              bd.bbarcode AS barcode,
+              bd.bpunit3 AS price_unit_3
+            FROM item_buffet_header AS bh
+            JOIN item_buffet_detail AS bd 
+            ON bd.bwmwhs = bh.hwmwhs AND bd.bseqno = bh.hseqno
+            WHERE bh.hwmwhs = '${item.soserlno}'
+              AND (bh.hwmwhs, bh.hseqno) IN (
+                SELECT bwmwhs, bseqno
+                FROM item_buffet_detail
+                WHERE bwmwhs = '${item.soserlno}' AND bbarcode = '${item.iprod}'
+              )
+      `)) as {
+          warehouse: string;
+          seq: string;
+          total_sets: number;
+          set_price: number;
+          barcode: string;
+          price_unit_3: string;
+        }[];
+
+        const grouped = rawResults.reduce(
+          (acc, curr) => {
+            const key = `${curr.warehouse}-${curr.seq}`;
+            if (!acc[key]) {
+              acc[key] = {
+                warehouse: curr.warehouse || '',
+                seq: curr.seq || '',
+                total_sets: curr.total_sets || 0,
+                set_price: curr.set_price || 0,
+                barcode: [],
+              };
+            }
+            acc[key].barcode.push(curr.barcode);
+            return acc;
+          },
+          {} as Record<
+            string,
+            {
+              warehouse: string;
+              seq: string;
+              total_sets: number;
+              set_price: number;
+              barcode: string[];
+            }
+          >
+        );
+
+        const resultArray = Object.values(grouped);
+        setBuffetItems.push({
+          ...resultArray[0],
+          no: item.sono,
+          check: [
+            {
+              barcode: item.iprod,
+              qty: Number(item.qty),
+            },
+          ],
+          count: Number(item.qty),
+          price: Number(item.sopricunit),
+          discount: Number(resultArray[0].set_price) - Number(item.sopricunit),
+        });
+      }
+    }
+
+    setBuffetItems
+      .filter((i) => Number(i.total_sets) === Number(i.count))
+      .forEach((item) => {
+        item.check.forEach((checkItem) => {
+          for (let k = 0; k < checkItem.qty; k++) {
+            const findItem = setNewItems.find(
+              (m) => m.iprod === checkItem.barcode && m.solinetype === 'N'
+            );
+            if (findItem) {
+              findItem.solinetype = 'F';
+            }
+          }
+        });
+      });
+    return setNewItems;
   }
 
   combindItemTypeV2(items: BlDetailEntity[]): BlDetailEntity[] {
