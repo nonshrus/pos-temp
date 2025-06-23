@@ -25,16 +25,16 @@ export class NotifyService {
 
   sendToLine(message: string): Observable<AxiosResponse<any>> {
     const payload = new URLSearchParams();
-    payload.append('message', message);
+    payload.append('type', 'otp');
+    payload.append('text', message);
     const resolver = new dns.Resolver();
     resolver.setServers([
       '8.8.8.8', // Google
       '1.1.1.1', // Cloudflare
     ]);
-    return this.httpService.post('https://notify-api.line.me/api/notify', payload, {
+    return this.httpService.post('https://api-prod.tjinternal.com/telegram-notice/send', payload, {
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
-        Authorization: 'Bearer ' + this.lineToken,
       },
       httpsAgent: new https.Agent({
         lookup: (hostname, options, callback) => {
@@ -52,7 +52,8 @@ export class NotifyService {
 
   async sendToLineV2(message: string) {
     const payload = new URLSearchParams();
-    payload.append('message', message);
+    payload.append('type', 'otp');
+    payload.append('text', message);
     try {
       const resolver = new dns.Resolver();
       resolver.setServers([
@@ -61,11 +62,10 @@ export class NotifyService {
       ]);
       const res = await this.httpService.axiosRef.request({
         method: 'POST',
-        url: 'https://notify-api.line.me/api/notify',
+        url: 'https://api-prod.tjinternal.com/telegram-notice/send',
         data: payload,
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
-          Authorization: 'Bearer ' + this.lineToken,
         },
         httpsAgent: new https.Agent({
           lookup: (hostname, options, callback) => {
@@ -88,7 +88,8 @@ export class NotifyService {
 
   async sendToDiscountLine(message: string) {
     const payload = new URLSearchParams();
-    payload.append('message', message);
+    payload.append('type', 'otp');
+    payload.append('text', message);
     try {
       const resolver = new dns.Resolver();
       resolver.setServers([
@@ -97,11 +98,10 @@ export class NotifyService {
       ]);
       const res = await this.httpService.axiosRef.request({
         method: 'POST',
-        url: 'https://notify-api.line.me/api/notify',
+        url: 'https://api-prod.tjinternal.com/telegram-notice/send',
         data: payload,
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
-          Authorization: 'Bearer ' + process.env.LINE_TOKEN_DISCOUNT,
         },
         httpsAgent: new https.Agent({
           lookup: (hostname, options, callback) => {
@@ -123,7 +123,8 @@ export class NotifyService {
   }
   async sendToReturnVerifyLine(message: string) {
     const payload = new URLSearchParams();
-    payload.append('message', message);
+    payload.append('type', 'otp');
+    payload.append('text', message);
     try {
       const resolver = new dns.Resolver();
       resolver.setServers([
@@ -132,11 +133,10 @@ export class NotifyService {
       ]);
       const res = await this.httpService.axiosRef.request({
         method: 'POST',
-        url: 'https://notify-api.line.me/api/notify',
+        url: 'https://api-prod.tjinternal.com/telegram-notice/send',
         data: payload,
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
-          Authorization: 'Bearer ' + process.env.LINE_TOKEN_RETURN_VERIFY,
         },
         httpsAgent: new https.Agent({
           lookup: (hostname, options, callback) => {
