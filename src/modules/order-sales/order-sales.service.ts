@@ -1210,9 +1210,9 @@ export class OrderSalesService {
           );
         }
       }
-      const [formatItemsBuffet, setBuffetItems] = await this.combindItemBuffet(foundOrderItems);
+      const formatItemsBuffet = await this.combindItemBuffet(foundOrderItems);
 
-      const newItems = this.combindItemTypeV2(foundOrderItems);
+      const newItems = this.combindItemTypeV2(formatItemsBuffet);
 
       await this.deleteItemsByOrderNo(orderNo, queryRunner);
 
