@@ -35,6 +35,7 @@ import { BillingsModule } from './modules/billings/billings.module';
 import { PartnerModule } from './modules/partner/partner.module';
 import { DomainCheckMiddleware } from './middleware/domain.middleware';
 import { HealthController } from './controllers/health.controller';
+import { ExchangeLogModule } from './modules/exchange-log/exchange-log.module';
 
 const transport = {
   target: 'pino-pretty',
@@ -123,6 +124,7 @@ const transport = {
     AdminModule,
     BillingsModule,
     PartnerModule,
+    ExchangeLogModule,
   ],
   controllers: [HealthController],
 })
