@@ -61,6 +61,7 @@ import { BlDetailHistoryEntity } from './entities/bld-acc.entity';
 import { OrdersItemsService } from './services/orders-items.service';
 import { OrdersItemsHelper } from './helpers/orders-items.helper';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
+import { BillBuffetEntity } from './entities/bill-buffet.entity';
 @Injectable()
 export class OrderSalesService {
   private logger = new Logger(OrderSalesService.name);
@@ -1442,8 +1443,12 @@ export class OrderSalesService {
       let setNewItems: BlDetailEntity[] = this.createSetNewItemsRecursive(items);
       const setBuffetItems = [];
 
-      // ตั้งค่า solinetype = 'N'
-      setNewItems.forEach((el) => (el.solinetype = 'N'));
+      setNewItems.forEach((el) => {
+        if (el.solinetype === 'F') {
+          el.solinetype = 'N';
+          el.sopricdisc = '0';
+        }
+      });
 
       // let round = 0;
       for (const item of setNewItems) {
@@ -1455,17 +1460,17 @@ export class OrderSalesService {
         const matchedSet = setBuffetItems.find(
           (buffet) =>
             buffet.barcode.includes(item.iprod) &&
-            Number(buffet.total_sets) >= Number(buffet.count) + Number(item.qty)
+            Number(buffet.total_sets) >= Number(buffet.count) + Number(item.soqty)
         );
         if (matchedSet) {
           const existingCheck = matchedSet.check.find((c) => c.barcode === item.iprod);
           if (existingCheck) {
-            existingCheck.qty += Number(item.qty);
+            existingCheck.qty += Number(item.soqty);
           } else {
-            matchedSet.check.push({ barcode: item.iprod, qty: Number(item.qty) });
+            matchedSet.check.push({ barcode: item.iprod, qty: Number(item.soqty) });
           }
 
-          matchedSet.count += Number(item.qty);
+          matchedSet.count += Number(item.soqty);
           matchedSet.price += itemPrice;
           matchedSet.discount = Number(matchedSet.set_price || 0) - matchedSet.price;
           continue;
@@ -1534,10 +1539,10 @@ export class OrderSalesService {
             check: [
               {
                 barcode: item.iprod,
-                qty: Number(item.qty),
+                qty: Number(item.soqty),
               },
             ],
-            count: Number(item.qty),
+            count: Number(item.soqty),
             price: Number(item.sopricunit),
             discount: Number(resultArray[0].set_price || 0) - Number(item.sopricunit),
           });
@@ -1554,11 +1559,14 @@ export class OrderSalesService {
               );
               if (findItem) {
                 findItem.solinetype = 'F';
+                findItem.sopricdisc = NumberHelper.numberFormat2digit(
+                  Math.abs(Number(item.discount) / Number(item.count))
+                );
               }
             }
           });
         });
-
+      await this.insertItemsBuffet(setBuffetItems);
       const groupedFItemsMap = new Map();
 
       setNewItems = setNewItems.reduce((acc, item) => {
@@ -1570,13 +1578,10 @@ export class OrderSalesService {
             const totalQty = Number(existing.qty) + Number(item.qty);
             const totalSoQty = Number(existing.soqty) + Number(item.soqty);
 
-            const totalLineAmt =
-              Number(existing.solineamt) +
-              (Number(item.sopricunit) * Number(item.soqty) -
-                Number(item.sopricdisc) * Number(item.soqty));
+            const totalPricAmt = Number(existing.sopricunit) * totalSoQty;
+            const totalDiscAmt = Math.ceil(Number(existing.sopricdisc) * totalSoQty);
 
-            const totalPricAmt = Number(existing.sopricunit) * totalQty;
-            const totalDiscAmt = Number(existing.sopricdisc) * totalQty;
+            const totalLineAmt = totalPricAmt - totalDiscAmt;
 
             existing.qty = totalQty;
             existing.soqty = totalSoQty;
@@ -1598,6 +1603,80 @@ export class OrderSalesService {
       return setNewItems;
     } catch (error) {
       console.log(error);
+    }
+  }
+
+  async insertItemsBuffet(setBuffetItems: any[]) {
+    function groupRecursive(items: any[], index = 0, grouped: Record<string, any> = {}) {
+      if (index >= items.length) return grouped;
+      const el = items[index];
+      const key = `${el.no}_${el.warehouse}_${el.seq}`;
+
+      if (!grouped[key]) {
+        grouped[key] = {
+          ...el,
+          price: Number(el.price),
+          count: Number(el.count),
+          discount: Math.abs(Number(el.discount)),
+          check: Array.isArray(el.check) ? [...el.check] : [],
+        };
+      } else {
+        grouped[key].price += Number(el.price);
+        grouped[key].count += Number(el.count);
+        grouped[key].discount += Math.abs(Number(el.discount));
+        if (Array.isArray(el.check)) {
+          grouped[key].check.push(...el.check);
+        }
+      }
+
+      return groupRecursive(items, index + 1, grouped);
+    }
+
+    // กรองเฉพาะรายการที่ total_sets == count
+    const groupedObj = groupRecursive(
+      setBuffetItems.filter((el) => Number(el.total_sets) === Number(el.count))
+    );
+
+    const values = Object.values(groupedObj) as {
+      warehouse: string;
+      no: string;
+      seq: string;
+      total_sets: number;
+      set_price: number;
+      count: number;
+      price: number;
+      discount: number;
+    }[];
+
+    for (const item of values) {
+      await this.myposConnection.query(
+        `
+    INSERT INTO bill_buffet (
+      warehouse, no, seq,
+      total_sets, set_price, count,
+      price, discount, state, created_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+    ON DUPLICATE KEY UPDATE
+      total_sets = VALUES(total_sets),
+      set_price = VALUES(set_price),
+      count = VALUES(count),
+      price = VALUES(price),
+      discount = VALUES(discount),
+      state = VALUES(state)
+    `,
+        [
+          item.warehouse,
+          item.no,
+          item.seq,
+          Number(item.total_sets || 0),
+          Number(item.set_price || 0),
+          Number(item.count || 0),
+          Number(item.price || 0),
+          Number(item.discount || 0),
+          'N',
+        ]
+      );
     }
   }
 

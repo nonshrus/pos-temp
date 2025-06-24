@@ -31,6 +31,7 @@ import { OrderAmountLessThenOneException } from '../exceptions/order-amount-less
 import { BillPaymentEntity } from '../entities/bill-payment.entity';
 import { BillDeliveryEntity, MethodState } from '../entities/bill-delivery.entity';
 import { ItemLineDiscountEntity } from 'src/modules/items/entities/item-line-discount.entity';
+import { BillBuffetEntity } from '../entities/bill-buffet.entity';
 
 @Injectable()
 export class OrdersService {
@@ -182,12 +183,12 @@ export class OrdersService {
       // const canCreateNewCounpon = await this.customerCouponsService.canCreateNewCoupon(foundOrder);
 
       // if (canCreateNewCounpon) {
-        const newCostomerCoupon = await this.customerCouponsService.newCustomerCoupon(
-          orderNo,
-          customerCode,
-          queryRunner
-        );
-        if (newCostomerCoupon) await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
+      const newCostomerCoupon = await this.customerCouponsService.newCustomerCoupon(
+        orderNo,
+        customerCode,
+        queryRunner
+      );
+      if (newCostomerCoupon) await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
       // }
 
       // Order uplink U
@@ -355,9 +356,10 @@ export class OrdersService {
   }
 
   async getOrderAndItems(orderNo: string, queryRunner?: QueryRunner) {
-    const [order, items] = await Promise.all([
+    const [order, items, buffet] = await Promise.all([
       this.getOrder(orderNo, queryRunner),
       this.getOrderItems(orderNo, queryRunner),
+      queryRunner.manager.find(BillBuffetEntity, { where: { no: orderNo } }),
     ]);
 
     if (!order) {
@@ -380,7 +382,7 @@ export class OrdersService {
     // this.logger.log('Get order and items ' + orderNo);
     const coupon_member = couponMember;
     const customer_branch = customerBranch;
-    return { ...order, customer, customer_branch, coupon_member, items: items };
+    return { ...order, buffet, customer, customer_branch, coupon_member, items: items };
   }
 
   async getCouponCustomer(customerCode: string, orderNo: string, queryRunner?: QueryRunner) {
