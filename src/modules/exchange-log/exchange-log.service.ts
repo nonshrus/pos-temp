@@ -49,6 +49,19 @@ export class ExchangeLogService {
       if (error instanceof HttpException) {
         throw error;
       }
+      if (
+        error.code === '23505' || // Postgres duplicate violation
+        error.code === 'ER_DUP_ENTRY' // MySQL duplicate violation
+      ) {
+        throw new HttpException(
+          {
+            statusCode: HttpStatus.CONFLICT,
+            errorCode: 'duplicate_entry',
+            message: 'Duplicate entry: this exchange log already exists.',
+          },
+          HttpStatus.CONFLICT
+        );
+      }
       throw new Error(`Error creating exchange log: ${error.message}`);
     }
   }
