@@ -33,6 +33,7 @@ export class PromotionsController {
       exchangesRate,
       unitMulti,
       itemFrees,
+      buffet,
     ] = await Promise.all([
       this.promotionService.getItemByBarcode(barcode),
       this.promotionService.getAllDiscount(barcode, warehouse_code),
@@ -44,6 +45,7 @@ export class PromotionsController {
       // this.promotionsItemFreeService.getItemsBySaleSku(barcode, warehouse_code),
       this.promotionService.getAllUnitByBarcode(barcode),
       this.promotionsItemFreeService.getItemsBySaleSkuWithProduct(barcode, warehouse_code),
+      this.promotionService.getItemsBuffet(barcode, warehouse_code),
     ]);
     const unitMultiList = unitMulti.map((e) => {
       return {
@@ -121,6 +123,7 @@ export class PromotionsController {
       promotion_active: promotionActive,
       unit_multi: unitMultiList,
       ...result,
+      set_buffet: buffet,
     };
   }
 

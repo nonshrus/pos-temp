@@ -150,4 +150,67 @@ export class PromotionsService {
     );
     return { data: promotionItems.data };
   }
+
+  async getItemsBuffet(barcode: string, warehouse_code: string) {
+    const res = (await this.posConn.query(`
+      SELECT 
+        ibh.hwmwhs as warehouse,
+        ibd.bbarcode as barcode,
+        item.idesc as idesc,
+        ibd.bseqno as seq,
+        ibh.hqty as total_sets,
+        ibh.hprice as set_price
+        FROM item_buffet_detail as ibd
+        LEFT JOIN item_buffet_header as ibh on ibh.hwmwhs = ibd.bwmwhs AND ibh.hseqno = ibd.bseqno
+        LEFT JOIN item_barcode as ib on ib.barcode = ibd.bbarcode
+        LEFT JOIN item on item.iprod = ib.parcode
+        WHERE ibd.bwmwhs = '${warehouse_code}'
+        AND (ibh.hwmwhs, ibh.hseqno) IN (
+              SELECT bwmwhs, bseqno
+              FROM item_buffet_detail
+              WHERE bwmwhs = '${warehouse_code}' AND bbarcode = '${barcode}'
+            )
+      `)) as {
+      warehouse: string;
+      barcode: string;
+      idesc: string;
+      seq: string;
+      total_sets: string;
+      set_price: string;
+    }[];
+
+    const grouped = res.reduce(
+      (acc, curr) => {
+        const key = `${curr.warehouse}-${curr.seq}`;
+        if (!acc[key]) {
+          acc[key] = {
+            warehouse: curr.warehouse || '',
+            seq: curr.seq || '',
+            total_sets: curr.total_sets || '0.00',
+            set_price: curr.set_price || '0.00',
+            items: [],
+          };
+        }
+        acc[key].items.push({ barcode: curr.barcode, name: curr.idesc });
+        return acc;
+      },
+      {} as Record<
+        string,
+        {
+          warehouse: string;
+          seq: string;
+          total_sets: string;
+          set_price: string;
+          items: Array<{
+            barcode: string;
+            name: string;
+          }>;
+        }
+      >
+    );
+
+    const resultArray = Object.values(grouped);
+
+    return resultArray;
+  }
 }

@@ -61,6 +61,7 @@ import { BlDetailHistoryEntity } from './entities/bld-acc.entity';
 import { OrdersItemsService } from './services/orders-items.service';
 import { OrdersItemsHelper } from './helpers/orders-items.helper';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
+import { BillBuffetEntity } from './entities/bill-buffet.entity';
 @Injectable()
 export class OrderSalesService {
   private logger = new Logger(OrderSalesService.name);
@@ -1211,7 +1212,6 @@ export class OrderSalesService {
         }
       }
       const formatItemsBuffet = await this.combindItemBuffet(foundOrderItems);
-
       const newItems = this.combindItemTypeV2(formatItemsBuffet);
 
       await this.deleteItemsByOrderNo(orderNo, queryRunner);
@@ -1438,46 +1438,62 @@ export class OrderSalesService {
     return this.createSetNewItemsRecursive(items, index + 1, result.concat(addItems(qty)));
   }
 
-  async combindItemBuffet(items: BlDetailEntity[]) /* : BlDetailEntity[] */ {
-    items = items.filter((i) => i.solinetype === 'N');
-    const setNewItems: BlDetailEntity[] = this.createSetNewItemsRecursive(items);
+  async combindItemBuffet(items: BlDetailEntity[]) {
+    try {
+      let setNewItems: BlDetailEntity[] = this.createSetNewItemsRecursive(items);
+      const setBuffetItems = [];
 
-    const setBuffetItems = [];
-    for (const item of setNewItems) {
-      const findOneBuffet = setBuffetItems.find(
-        (i) => i.barcode.includes(item.iprod) && i.total_sets >= i.count + Number(item.qty)
-      );
-      if (findOneBuffet) {
-        const findItem = findOneBuffet.check.find((i) => i.barcode === item.iprod);
-        if (findItem) {
-          findItem.qty = Number(findItem.qty) + Number(item.qty);
-        } else {
-          findOneBuffet.check.push({
-            barcode: item.iprod,
-            qty: Number(item.qty),
-          });
+      setNewItems.forEach((el) => {
+        if (el.solinetype === 'F') {
+          el.solinetype = 'N';
+          el.sopricdisc = '0';
         }
-        findOneBuffet.count += Number(item.qty);
-        findOneBuffet.price += Number(item.sopricunit);
-        findOneBuffet.discount = Number(findOneBuffet.set_price) - Number(findOneBuffet.price);
-      } else {
+      });
+
+      // let round = 0;
+      for (const item of setNewItems) {
+        // round++;
+        // console.log('รอบที่ ' + round + ' ' + item.iprod);
+
+        const itemPrice = Number(item.sopricunit);
+
+        const matchedSet = setBuffetItems.find(
+          (buffet) =>
+            buffet.barcode.includes(item.iprod) &&
+            Number(buffet.total_sets) >= Number(buffet.count) + Number(item.soqty)
+        );
+        if (matchedSet) {
+          const existingCheck = matchedSet.check.find((c) => c.barcode === item.iprod);
+          if (existingCheck) {
+            existingCheck.qty += Number(item.soqty);
+          } else {
+            matchedSet.check.push({ barcode: item.iprod, qty: Number(item.soqty) });
+          }
+
+          matchedSet.count += Number(item.soqty);
+          matchedSet.price += itemPrice;
+          matchedSet.discount = Number(matchedSet.set_price || 0) - matchedSet.price;
+          continue;
+        }
+        // console.log('step 2');
+        const warehouse = item.sono.slice(2, 5);
         const rawResults = (await this.myposConnection.query(`
-            SELECT
-              bh.hwmwhs AS warehouse,
-              bh.hseqno AS seq,
-              bh.hqty AS total_sets,
-              bh.hprice AS set_price,
-              bd.bbarcode AS barcode,
-              bd.bpunit3 AS price_unit_3
-            FROM item_buffet_header AS bh
-            JOIN item_buffet_detail AS bd 
-            ON bd.bwmwhs = bh.hwmwhs AND bd.bseqno = bh.hseqno
-            WHERE bh.hwmwhs = '${item.soserlno}'
-              AND (bh.hwmwhs, bh.hseqno) IN (
-                SELECT bwmwhs, bseqno
-                FROM item_buffet_detail
-                WHERE bwmwhs = '${item.soserlno}' AND bbarcode = '${item.iprod}'
-              )
+        SELECT
+          bh.hwmwhs AS warehouse,
+          bh.hseqno AS seq,
+          bh.hqty AS total_sets,
+          bh.hprice AS set_price,
+          bd.bbarcode AS barcode,
+          bd.bpunit3 AS price_unit_3
+        FROM item_buffet_header AS bh
+        JOIN item_buffet_detail AS bd 
+          ON bd.bwmwhs = bh.hwmwhs AND bd.bseqno = bh.hseqno
+        WHERE bh.hwmwhs = '${warehouse}'
+          AND (bh.hwmwhs, bh.hseqno) IN (
+            SELECT bwmwhs, bseqno
+            FROM item_buffet_detail
+            WHERE bwmwhs = '${warehouse}' AND bbarcode = '${item.iprod}'
+          )
       `)) as {
           warehouse: string;
           seq: string;
@@ -1487,65 +1503,181 @@ export class OrderSalesService {
           price_unit_3: string;
         }[];
 
-        const grouped = rawResults.reduce(
-          (acc, curr) => {
-            const key = `${curr.warehouse}-${curr.seq}`;
-            if (!acc[key]) {
-              acc[key] = {
-                warehouse: curr.warehouse || '',
-                seq: curr.seq || '',
-                total_sets: curr.total_sets || 0,
-                set_price: curr.set_price || 0,
-                barcode: [],
-              };
-            }
-            acc[key].barcode.push(curr.barcode);
-            return acc;
-          },
-          {} as Record<
-            string,
-            {
-              warehouse: string;
-              seq: string;
-              total_sets: number;
-              set_price: number;
-              barcode: string[];
-            }
-          >
-        );
-
-        const resultArray = Object.values(grouped);
-        setBuffetItems.push({
-          ...resultArray[0],
-          no: item.sono,
-          check: [
-            {
-              barcode: item.iprod,
-              qty: Number(item.qty),
+        if (rawResults.length > 0) {
+          const grouped = rawResults.reduce(
+            (acc, curr) => {
+              const key = `${curr.warehouse}-${curr.seq}`;
+              if (!acc[key]) {
+                acc[key] = {
+                  warehouse: curr.warehouse || '',
+                  seq: curr.seq || '',
+                  total_sets: curr.total_sets || 0,
+                  set_price: curr.set_price || 0,
+                  barcode: [],
+                };
+              }
+              acc[key].barcode.push(curr.barcode.trim());
+              return acc;
             },
-          ],
-          count: Number(item.qty),
-          price: Number(item.sopricunit),
-          discount: Number(resultArray[0].set_price) - Number(item.sopricunit),
-        });
+            {} as Record<
+              string,
+              {
+                warehouse: string;
+                seq: string;
+                total_sets: number;
+                set_price: number;
+                barcode: string[];
+              }
+            >
+          );
+
+          const resultArray = Object.values(grouped);
+          resultArray.sort((a, b) => Number(a.seq) - Number(b.seq));
+          setBuffetItems.push({
+            ...resultArray[0],
+            no: item.sono,
+            check: [
+              {
+                barcode: item.iprod,
+                qty: Number(item.soqty),
+              },
+            ],
+            count: Number(item.soqty),
+            price: Number(item.sopricunit),
+            discount: Number(resultArray[0].set_price || 0) - Number(item.sopricunit),
+          });
+        }
       }
+
+      setBuffetItems
+        .filter((i) => Number(i.total_sets) === Number(i.count))
+        .forEach((item) => {
+          item.check.forEach((checkItem) => {
+            for (let k = 0; k < checkItem.qty; k++) {
+              const findItem = setNewItems.find(
+                (m) => m.iprod === checkItem.barcode && m.solinetype === 'N'
+              );
+              if (findItem) {
+                findItem.solinetype = 'F';
+                findItem.sopricdisc = NumberHelper.numberFormat2digit(
+                  Math.abs(Number(item.discount) / Number(item.count))
+                );
+              }
+            }
+          });
+        });
+      await this.insertItemsBuffet(setBuffetItems);
+      const groupedFItemsMap = new Map();
+
+      setNewItems = setNewItems.reduce((acc, item) => {
+        if (item.solinetype === 'F') {
+          const key = item.iprod;
+          const existing = groupedFItemsMap.get(key);
+
+          if (existing) {
+            const totalQty = Number(existing.qty) + Number(item.qty);
+            const totalSoQty = Number(existing.soqty) + Number(item.soqty);
+
+            const totalPricAmt = Number(existing.sopricunit) * totalSoQty;
+            const totalDiscAmt = Math.ceil(Number(existing.sopricdisc) * totalSoQty);
+
+            const totalLineAmt = totalPricAmt - totalDiscAmt;
+
+            existing.qty = totalQty;
+            existing.soqty = totalSoQty;
+            existing.solineamt = totalLineAmt;
+            existing.sopricamt = totalPricAmt;
+            existing.sodiscamt = totalDiscAmt;
+          } else {
+            groupedFItemsMap.set(key, { ...item });
+          }
+
+          return acc;
+        } else {
+          acc.push(item);
+          return acc;
+        }
+      }, []);
+
+      setNewItems.push(...Array.from(groupedFItemsMap.values()));
+      return setNewItems;
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
+  async insertItemsBuffet(setBuffetItems: any[]) {
+    function groupRecursive(items: any[], index = 0, grouped: Record<string, any> = {}) {
+      if (index >= items.length) return grouped;
+      const el = items[index];
+      const key = `${el.no}_${el.warehouse}_${el.seq}`;
+
+      if (!grouped[key]) {
+        grouped[key] = {
+          ...el,
+          price: Number(el.price),
+          count: Number(el.count),
+          discount: Math.abs(Number(el.discount)),
+          check: Array.isArray(el.check) ? [...el.check] : [],
+        };
+      } else {
+        grouped[key].price += Number(el.price);
+        grouped[key].count += Number(el.count);
+        grouped[key].discount += Math.abs(Number(el.discount));
+        if (Array.isArray(el.check)) {
+          grouped[key].check.push(...el.check);
+        }
+      }
+
+      return groupRecursive(items, index + 1, grouped);
     }
 
-    setBuffetItems
-      .filter((i) => Number(i.total_sets) === Number(i.count))
-      .forEach((item) => {
-        item.check.forEach((checkItem) => {
-          for (let k = 0; k < checkItem.qty; k++) {
-            const findItem = setNewItems.find(
-              (m) => m.iprod === checkItem.barcode && m.solinetype === 'N'
-            );
-            if (findItem) {
-              findItem.solinetype = 'F';
-            }
-          }
-        });
-      });
-    return setNewItems;
+    // กรองเฉพาะรายการที่ total_sets == count
+    const groupedObj = groupRecursive(
+      setBuffetItems.filter((el) => Number(el.total_sets) === Number(el.count))
+    );
+
+    const values = Object.values(groupedObj) as {
+      warehouse: string;
+      no: string;
+      seq: string;
+      total_sets: number;
+      set_price: number;
+      count: number;
+      price: number;
+      discount: number;
+    }[];
+
+    for (const item of values) {
+      await this.myposConnection.query(
+        `
+    INSERT INTO bill_buffet (
+      warehouse, no, seq,
+      total_sets, set_price, count,
+      price, discount, state, created_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+    ON DUPLICATE KEY UPDATE
+      total_sets = VALUES(total_sets),
+      set_price = VALUES(set_price),
+      count = VALUES(count),
+      price = VALUES(price),
+      discount = VALUES(discount),
+      state = VALUES(state)
+    `,
+        [
+          item.warehouse,
+          item.no,
+          item.seq,
+          Number(item.total_sets || 0),
+          Number(item.set_price || 0),
+          Number(item.count || 0),
+          Number(item.price || 0),
+          Number(item.discount || 0),
+          'N',
+        ]
+      );
+    }
   }
 
   combindItemTypeV2(items: BlDetailEntity[]): BlDetailEntity[] {
