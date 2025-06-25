@@ -1,17 +1,19 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 export enum ExchangeLogType {
   EXCHANGE = 'E',
   RETURN = 'R',
 }
 @Entity('exchange_log')
 export class ExchangeLog {
-  @PrimaryColumn({ name: 'warehouse' })
+  @PrimaryGeneratedColumn({ name: 'id' })
+  id: number;
+  @Column({ name: 'warehouse' })
   warehouse: string;
-  @PrimaryColumn({ name: 'year' })
+  @Column({ name: 'year' })
   year: string;
-  @PrimaryColumn({ name: 'month' })
+  @Column({ name: 'month' })
   month: string;
-  @PrimaryColumn({ name: 'day' })
+  @Column({ name: 'day' })
   day: string;
   @Column({ name: 'cashier_no' })
   cashier_no: string;

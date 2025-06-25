@@ -73,7 +73,7 @@ export class ExchangeLogService {
           'exchange_log.amount AS amount',
           'exchange_log.user_id AS user_id',
           'exchange_log.pick_by AS pick_by',
-          'exchange_log.pick_at AS pick_at',
+          "DATE_FORMAT(CONVERT_TZ(exchange_log.pick_at, '+00:00', '+07:00'), '%Y-%m-%d %H:%i:%s') AS pick_at",
           'exchange_log.type AS type',
         ])
         .where('exchange_log.warehouse = :warehouseCode', { warehouseCode })
@@ -82,6 +82,7 @@ export class ExchangeLogService {
         .andWhere('exchange_log.day = :day', { day })
         .andWhere('exchange_log.cashier_no = :cashierNo', { cashierNo })
         .getRawMany();
+
       return { data: query };
     } catch (error) {
       throw new Error(`Error finding exchange logs: ${error.message}`);
