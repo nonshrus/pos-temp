@@ -49,6 +49,19 @@ export class ExchangeLogService {
       if (error instanceof HttpException) {
         throw error;
       }
+      if (
+        error.code === '23505' || // Postgres duplicate violation
+        error.code === 'ER_DUP_ENTRY' // MySQL duplicate violation
+      ) {
+        throw new HttpException(
+          {
+            statusCode: HttpStatus.CONFLICT,
+            errorCode: 'duplicate_entry',
+            message: 'Duplicate entry: this exchange log already exists.',
+          },
+          HttpStatus.CONFLICT
+        );
+      }
       throw new Error(`Error creating exchange log: ${error.message}`);
     }
   }
@@ -73,7 +86,7 @@ export class ExchangeLogService {
           'exchange_log.amount AS amount',
           'exchange_log.user_id AS user_id',
           'exchange_log.pick_by AS pick_by',
-          'exchange_log.pick_at AS pick_at',
+          "DATE_FORMAT(CONVERT_TZ(exchange_log.pick_at, '+00:00', '+07:00'), '%Y-%m-%d %H:%i:%s') AS pick_at",
           'exchange_log.type AS type',
         ])
         .where('exchange_log.warehouse = :warehouseCode', { warehouseCode })
@@ -82,6 +95,7 @@ export class ExchangeLogService {
         .andWhere('exchange_log.day = :day', { day })
         .andWhere('exchange_log.cashier_no = :cashierNo', { cashierNo })
         .getRawMany();
+
       return { data: query };
     } catch (error) {
       throw new Error(`Error finding exchange logs: ${error.message}`);
