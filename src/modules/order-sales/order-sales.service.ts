@@ -1444,7 +1444,7 @@ export class OrderSalesService {
       const setBuffetItems = [];
 
       setNewItems.forEach((el) => {
-        if (el.solinetype === 'F') {
+        if (el.solinetype === 'Q') {
           el.solinetype = 'N';
           el.sopricdisc = '0';
         }
@@ -1558,7 +1558,7 @@ export class OrderSalesService {
                 (m) => m.iprod === checkItem.barcode && m.solinetype === 'N'
               );
               if (findItem) {
-                findItem.solinetype = 'F';
+                findItem.solinetype = 'Q';
                 findItem.sopricdisc = NumberHelper.numberFormat2digit(
                   Math.abs(Number(item.discount) / Number(item.count))
                 );
@@ -1570,7 +1570,7 @@ export class OrderSalesService {
       const groupedFItemsMap = new Map();
 
       setNewItems = setNewItems.reduce((acc, item) => {
-        if (item.solinetype === 'F') {
+        if (item.solinetype === 'Q') {
           const key = item.iprod;
           const existing = groupedFItemsMap.get(key);
 
