@@ -67,12 +67,4 @@ export class BurnpointService {
       point: +customerData.score_aval,
     };
   }
-
-  update(id: number, updateBurnpointDto: UpdateBurnpointDto) {
-    return `This action updates a #${id} burnpoint`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} burnpoint`;
-  }
 }
