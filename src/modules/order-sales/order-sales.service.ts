@@ -1444,7 +1444,7 @@ export class OrderSalesService {
       const setBuffetItems = [];
 
       setNewItems.forEach((el) => {
-        if (el.solinetype === 'F') {
+        if (el.solinetype === 'Q') {
           el.solinetype = 'N';
           el.sopricdisc = '0';
         }
@@ -1452,31 +1452,10 @@ export class OrderSalesService {
 
       // let round = 0;
       for (const item of setNewItems) {
-        // round++;
-        // console.log('รอบที่ ' + round + ' ' + item.iprod);
-
         const itemPrice = Number(item.sopricunit);
-
-        const matchedSet = setBuffetItems.find(
-          (buffet) =>
-            buffet.barcode.includes(item.iprod) &&
-            Number(buffet.total_sets) >= Number(buffet.count) + Number(item.soqty)
-        );
-        if (matchedSet) {
-          const existingCheck = matchedSet.check.find((c) => c.barcode === item.iprod);
-          if (existingCheck) {
-            existingCheck.qty += Number(item.soqty);
-          } else {
-            matchedSet.check.push({ barcode: item.iprod, qty: Number(item.soqty) });
-          }
-
-          matchedSet.count += Number(item.soqty);
-          matchedSet.price += itemPrice;
-          matchedSet.discount = Number(matchedSet.set_price || 0) - matchedSet.price;
-          continue;
-        }
-        // console.log('step 2');
         const warehouse = item.sono.slice(2, 5);
+
+        // 👇 MOVE THIS BLOCK UP TO HERE
         const rawResults = (await this.myposConnection.query(`
         SELECT
           bh.hwmwhs AS warehouse,
@@ -1494,7 +1473,7 @@ export class OrderSalesService {
             FROM item_buffet_detail
             WHERE bwmwhs = '${warehouse}' AND bbarcode = '${item.iprod}'
           )
-      `)) as {
+        `)) as {
           warehouse: string;
           seq: string;
           total_sets: number;
@@ -1503,50 +1482,75 @@ export class OrderSalesService {
           price_unit_3: string;
         }[];
 
-        if (rawResults.length > 0) {
-          const grouped = rawResults.reduce(
-            (acc, curr) => {
-              const key = `${curr.warehouse}-${curr.seq}`;
-              if (!acc[key]) {
-                acc[key] = {
-                  warehouse: curr.warehouse || '',
-                  seq: curr.seq || '',
-                  total_sets: curr.total_sets || 0,
-                  set_price: curr.set_price || 0,
-                  barcode: [],
-                };
-              }
-              acc[key].barcode.push(curr.barcode.trim());
-              return acc;
-            },
-            {} as Record<
-              string,
-              {
-                warehouse: string;
-                seq: string;
-                total_sets: number;
-                set_price: number;
-                barcode: string[];
-              }
-            >
-          );
+        if (rawResults.length === 0) continue;
 
-          const resultArray = Object.values(grouped);
-          resultArray.sort((a, b) => Number(a.seq) - Number(b.seq));
-          setBuffetItems.push({
-            ...resultArray[0],
-            no: item.sono,
-            check: [
-              {
-                barcode: item.iprod,
-                qty: Number(item.soqty),
-              },
-            ],
-            count: Number(item.soqty),
-            price: Number(item.sopricunit),
-            discount: Number(resultArray[0].set_price || 0) - Number(item.sopricunit),
-          });
+        const grouped = rawResults.reduce(
+          (acc, curr) => {
+            const key = `${curr.warehouse}-${curr.seq}`;
+            if (!acc[key]) {
+              acc[key] = {
+                warehouse: curr.warehouse || '',
+                seq: curr.seq || '',
+                total_sets: curr.total_sets || 0,
+                set_price: curr.set_price || 0,
+                barcode: [],
+              };
+            }
+            acc[key].barcode.push(curr.barcode.trim());
+            return acc;
+          },
+          {} as Record<
+            string,
+            {
+              warehouse: string;
+              seq: string;
+              total_sets: number;
+              set_price: number;
+              barcode: string[];
+            }
+          >
+        );
+
+        const resultArray = Object.values(grouped);
+        resultArray.sort((a, b) => Number(a.seq) - Number(b.seq));
+
+        const selectedBuffetSet = resultArray[0];
+
+        const matchedSet = setBuffetItems.find(
+          (buffet) =>
+            buffet.seq === selectedBuffetSet.seq &&
+            buffet.warehouse === selectedBuffetSet.warehouse &&
+            buffet.barcode.includes(item.iprod) &&
+            Number(buffet.total_sets) >= Number(buffet.count) + Number(item.soqty)
+        );
+
+        if (matchedSet) {
+          const existingCheck = matchedSet.check.find((c) => c.barcode === item.iprod);
+          if (existingCheck) {
+            existingCheck.qty += Number(item.soqty);
+          } else {
+            matchedSet.check.push({ barcode: item.iprod, qty: Number(item.soqty) });
+          }
+
+          matchedSet.count += Number(item.soqty);
+          matchedSet.price += itemPrice;
+          matchedSet.discount = Number(matchedSet.set_price || 0) - matchedSet.price;
+          continue;
         }
+
+        setBuffetItems.push({
+          ...selectedBuffetSet,
+          no: item.sono,
+          check: [
+            {
+              barcode: item.iprod,
+              qty: Number(item.soqty),
+            },
+          ],
+          count: Number(item.soqty),
+          price: Number(item.sopricunit),
+          discount: Number(selectedBuffetSet.set_price || 0) - Number(item.sopricunit),
+        });
       }
 
       setBuffetItems
@@ -1558,9 +1562,11 @@ export class OrderSalesService {
                 (m) => m.iprod === checkItem.barcode && m.solinetype === 'N'
               );
               if (findItem) {
-                findItem.solinetype = 'F';
-                findItem.sopricdisc = NumberHelper.numberFormat2digit(
-                  Math.abs(Number(item.discount) / Number(item.count))
+                const sopricdisc = Math.abs(Number(item.discount) / Number(item.count));
+                findItem.solinetype = 'Q';
+                findItem.sopricdisc = NumberHelper.numberFormat2digit(Number(sopricdisc));
+                findItem.solineamt = NumberHelper.numberFormat2digit(
+                  Number(findItem.sopricunit) - Number(sopricdisc)
                 );
               }
             }
@@ -1570,7 +1576,7 @@ export class OrderSalesService {
       const groupedFItemsMap = new Map();
 
       setNewItems = setNewItems.reduce((acc, item) => {
-        if (item.solinetype === 'F') {
+        if (item.solinetype === 'Q') {
           const key = item.iprod;
           const existing = groupedFItemsMap.get(key);
 
