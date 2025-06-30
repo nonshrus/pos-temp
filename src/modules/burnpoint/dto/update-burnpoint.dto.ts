@@ -1,4 +1,5 @@
-import { PartialType } from '@nestjs/mapped-types';
-import { CreateBurnpointDto } from './create-burnpoint.dto';
+import { Item } from '../interfaces/item.interface';
 
-export class UpdateBurnpointDto extends PartialType(CreateBurnpointDto) {}
+export class UpdateBurnpointDto {
+  items: Item[];
+}

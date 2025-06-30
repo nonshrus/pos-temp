@@ -24,7 +24,8 @@ export class BurnpointController {
   }
 
   @Post(':customer/update')
-  update(@Param('customer') customer: string, @Body() items: Item[]) {
-    return this.burnpointService.updatePointCustomer(items, customer);
+  update(@Param('customer') customer: string, @Body() body: UpdateBurnpointDto) {
+    console.log(body.items);
+    return this.burnpointService.updatePointCustomer(body.items, customer);
   }
 }
