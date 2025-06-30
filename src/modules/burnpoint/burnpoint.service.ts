@@ -44,6 +44,9 @@ export class BurnpointService {
   }
   async updatePointCustomer(items: Item[], customer: string) {
     let totalPoint = 0;
+    if (!Array.isArray(items)) {
+      throw new Error('items must be an array');
+    }
     const customerData = await this.customerRepository.findOne({
       cstcode: customer,
     });
