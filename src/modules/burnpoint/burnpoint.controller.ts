@@ -23,9 +23,20 @@ export class BurnpointController {
     return this.burnpointService.findCustomerPoint(customer);
   }
 
-  @Post(':customer/update')
-  update(@Param('customer') customer: string, @Body() body: UpdateBurnpointDto) {
-    console.log(body.items);
-    return this.burnpointService.updatePointCustomer(body.items, customer);
+  @Post(':customer/:warehouse_code/:cashier_code/:cashier_name/update')
+  update(
+    @Param('customer') customer: string,
+    @Param('warehouse_code') warehouseCode: string,
+    @Param('cashier_code') cashierCode: string,
+    @Param('cashier_name') cashierName: string,
+    @Body() body: UpdateBurnpointDto
+  ) {
+    return this.burnpointService.updatePointCustomer(
+      body.items,
+      customer,
+      warehouseCode,
+      cashierCode,
+      cashierName
+    );
   }
 }
