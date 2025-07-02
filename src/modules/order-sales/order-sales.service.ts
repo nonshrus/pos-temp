@@ -1212,7 +1212,8 @@ export class OrderSalesService {
         }
       }
       const formatItemsBuffet = await this.combindItemBuffet(foundOrderItems);
-      const newItems = this.combindItemTypeV2(formatItemsBuffet);
+      const itemConvert = await this.convertTypeItems(formatItemsBuffet);
+      const newItems = this.combindItemTypeV2(itemConvert);
 
       await this.deleteItemsByOrderNo(orderNo, queryRunner);
 
@@ -1420,12 +1421,12 @@ export class OrderSalesService {
   ): BlDetailEntity[] {
     if (index >= items.length) return result;
     const item = items[index];
-    const qty = Number(item.qty);
+    const qty = Number(item.soqty);
     const addItems = (count: number, arr: BlDetailEntity[] = []): BlDetailEntity[] => {
       if (count <= 0) return arr;
       arr.push({
         ...item,
-        qty: NumberHelper.numberFormat2digit(1),
+        qty: NumberHelper.numberFormat2digit(Number(item.soqty) * Number(item.untconv)),
         soqty: NumberHelper.numberFormat2digit(1),
         solineamt:
           NumberHelper.numberFormat2digit(Number(item.sopricunit) - Number(item.sopricdisc)) ||
@@ -1610,6 +1611,34 @@ export class OrderSalesService {
     } catch (error) {
       console.log(error);
     }
+  }
+
+  async convertTypeItems(items: BlDetailEntity[]): Promise<BlDetailEntity[]> {
+    const filterItemsJ = Array.from(
+      new Map(
+        items.filter((el) => el.solinetype === 'J').map((item) => [item.iprod, item])
+      ).values()
+    );
+    for (const item of filterItemsJ) {
+      items
+        .filter((i) => i.iprod === item.iprod && i.solinetype === 'N')
+        .forEach((i) => {
+          const soqty = Number(i.soqty);
+          const sopricunit = Number(item.sopricunit);
+          const sopricdisc = Number(item.sopricdisc);
+
+          i.solinetype = 'J';
+          i.sopricunit = item.sopricunit;
+          i.sopricdisc = item.sopricdisc;
+          i.solineamt = NumberHelper.numberFormat2digit(soqty * sopricunit - sopricdisc * soqty);
+          i.sopricamt = NumberHelper.numberFormat2digit(soqty * sopricunit);
+          i.sodiscamt = NumberHelper.numberFormat2digit(soqty * sopricdisc);
+          i.untcode = item.untcode;
+          i.untconv = item.untconv;
+        });
+    }
+
+    return items;
   }
 
   async insertItemsBuffet(setBuffetItems: any[]) {
