@@ -121,7 +121,7 @@ export class BurnpointService {
         itd_datetime: new Date().toISOString(),
         itd_refno: '',
         itd_parno: '',
-        itd_group: 'IS03',
+        itd_group: 'IS01',
         itd_type: 'IS',
         itd_status: 'U',
         itd_qty: '1',
