@@ -56,7 +56,6 @@ async function bootstrap() {
   const isProduction = process.env.NODE_ENV === 'production';
   app.enableCors({
     origin: (origin, callback) => {
-      // Skip CORS check for health endpoint (handled by middleware above)
       if (isProduction) {
         if (!origin || allowedOrigins.includes(origin)) {
           callback(null, true);
