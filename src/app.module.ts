@@ -37,6 +37,7 @@ import { DomainCheckMiddleware } from './middleware/domain.middleware';
 import { HealthController } from './controllers/health.controller';
 import { ExchangeLogModule } from './modules/exchange-log/exchange-log.module';
 import { BurnpointModule } from './modules/burnpoint/burnpoint.module';
+import { WholesaleModule } from './modules/whole-sale/whole-sale.module';
 
 const transport = {
   target: 'pino-pretty',
@@ -127,6 +128,7 @@ const transport = {
     PartnerModule,
     ExchangeLogModule,
     BurnpointModule,
+    WholesaleModule,
   ],
   controllers: [HealthController],
 })
