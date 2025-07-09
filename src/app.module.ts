@@ -38,6 +38,7 @@ import { HealthController } from './controllers/health.controller';
 import { ExchangeLogModule } from './modules/exchange-log/exchange-log.module';
 import { BurnpointModule } from './modules/burnpoint/burnpoint.module';
 import { WholesaleModule } from './modules/whole-sale/whole-sale.module';
+import { DepositModule } from './modules/deposit/deposit.module';
 
 const transport = {
   target: 'pino-pretty',
@@ -129,6 +130,7 @@ const transport = {
     ExchangeLogModule,
     BurnpointModule,
     WholesaleModule,
+    DepositModule,
   ],
   controllers: [HealthController],
 })
