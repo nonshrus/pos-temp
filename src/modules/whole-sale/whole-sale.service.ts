@@ -7,6 +7,8 @@ import { ItemBarcodeRepository } from '../items/repositories/item-barcode.reposi
 import { WarehouseRepository } from '../warehouses/repositories/warehouse.repository';
 import { CreateWholesaleInterface } from './interfaces/create-whole-sale.interface';
 import { DeleteWholesaleDto } from './dto/delete-whole-sale.dto';
+import { InjectConnection } from '@nestjs/typeorm';
+import { Connection } from 'typeorm';
 
 @Injectable()
 export class WholesaleService {
@@ -14,11 +16,30 @@ export class WholesaleService {
     private wholesaleRepository: WholesaleRepository,
     private readonly unitRepository: UnitRepository,
     private readonly itemBarcodeRepository: ItemBarcodeRepository,
-    private readonly warehouseRepository: WarehouseRepository
+    private readonly warehouseRepository: WarehouseRepository,
+    @InjectConnection('wms_tj') private readonly wmsTJConnection: Connection
   ) {}
 
+  async getWarehouseByDm(dm: string) {
+    const result = (await this.wmsTJConnection.query(`
+    SELECT code FROM retail_structure WHERE dm = '${dm}'
+    `)) as {
+      code: string;
+    }[];
+    return result || [];
+  }
+
+  async getWarehouseByRm(rm: string) {
+    const result = (await this.wmsTJConnection.query(`
+    SELECT code FROM retail_structure WHERE rm = '${rm}'
+    `)) as {
+      code: string;
+    }[];
+    return result || [];
+  }
+
   async findAll(query: FindWholesaleDto) {
-    const { search, warehouse_code, wholesale_state } = query;
+    const { search, warehouse_code, dm, rm, wholesale_state } = query;
 
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 20;
@@ -27,6 +48,22 @@ export class WholesaleService {
 
     if (warehouse_code) {
       queryBuilder.andWhere('w.warehouse_code = :warehouse_code', { warehouse_code });
+    } else if (dm) {
+      const result = await this.getWarehouseByDm(dm);
+      const warehouseCodes = result.map((item) => item.code);
+      if (warehouseCodes.length > 0) {
+        queryBuilder.andWhere('w.warehouse_code IN (:...warehouseCodes)', {
+          warehouseCodes,
+        });
+      }
+    } else if (rm) {
+      const result = await this.getWarehouseByRm(rm);
+      const warehouseCodes = result.map((item) => item.code);
+      if (warehouseCodes.length > 0) {
+        queryBuilder.andWhere('w.warehouse_code IN (:...warehouseCodes)', {
+          warehouseCodes,
+        });
+      }
     }
 
     if (wholesale_state && wholesale_state !== 'A') {

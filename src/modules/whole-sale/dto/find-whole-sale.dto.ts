@@ -19,5 +19,13 @@ export class FindWholesaleDto {
 
   @IsOptional()
   @IsString()
+  dm: string;
+
+  @IsOptional()
+  @IsString()
+  rm: string;
+
+  @IsOptional()
+  @IsString()
   wholesale_state: string;
 }
