@@ -29,7 +29,7 @@ export class WholesaleService {
       queryBuilder.andWhere('w.warehouse_code = :warehouse_code', { warehouse_code });
     }
 
-    if (wholesale_state !== 'A') {
+    if (wholesale_state && wholesale_state !== 'A') {
       queryBuilder.andWhere('w.wholesale_state = :wholesale_state', { wholesale_state });
     }
 
