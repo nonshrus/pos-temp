@@ -9,6 +9,8 @@ import { CreateWholesaleInterface } from './interfaces/create-whole-sale.interfa
 import { DeleteWholesaleDto } from './dto/delete-whole-sale.dto';
 import { InjectConnection } from '@nestjs/typeorm';
 import { Connection } from 'typeorm';
+import { ItemUnitRepository } from '../items/repositories/item-unit.repository';
+import { ItemRepository } from '../items/repositories/item.repository';
 
 @Injectable()
 export class WholesaleService {
@@ -17,6 +19,8 @@ export class WholesaleService {
     private readonly unitRepository: UnitRepository,
     private readonly itemBarcodeRepository: ItemBarcodeRepository,
     private readonly warehouseRepository: WarehouseRepository,
+    private readonly itemUnitRepository: ItemUnitRepository,
+    private readonly itemRepository: ItemRepository,
     @InjectConnection('wms_tj') private readonly wmsTJConnection: Connection
   ) {}
 
@@ -113,8 +117,39 @@ export class WholesaleService {
       };
     }
 
+    const [item, itemUnit] = await Promise.all([
+      this.itemRepository
+        .createQueryBuilder('i')
+        .select('i.idesc')
+        .where('i.iprod = :iprod', { iprod: barcode })
+        .getOne(),
+      this.itemUnitRepository
+        .createQueryBuilder('iu')
+        .select('iu.untdesc')
+        .where('iu.untcode = :untcode', { untcode: wholesale.unit_code })
+        .getOne(),
+    ]);
+
+    if (!item) {
+      return {
+        statusCode: 404,
+        message: 'item not found',
+      };
+    }
+
+    if (!itemUnit) {
+      return {
+        statusCode: 404,
+        message: 'unit not found',
+      };
+    }
+
     return {
-      data: wholesale,
+      data: {
+        ...wholesale,
+        name: item ? item.idesc : '',
+        unit_desc: itemUnit ? itemUnit.untdesc : '',
+      },
     };
   }
 
