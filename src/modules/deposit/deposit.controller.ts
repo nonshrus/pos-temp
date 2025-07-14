@@ -7,19 +7,19 @@ import { UpdateDepositDto } from './dto/update-deposit.dto';
 export class DepositController {
   constructor(private readonly depositService: DepositService) {}
 
-  @Post()
+  @Post('create')
   create(@Body() createDepositDto: CreateDepositDto) {
     return this.depositService.create(createDepositDto);
   }
 
-  @Get()
-  findAll() {
+  @Get('')
+  async findAll() {
     return this.depositService.findAll();
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.depositService.findOne(+id);
+  @Get(':search/data')
+  async findOne(@Param('search') id: string) {
+    return await this.depositService.findOne(id);
   }
 
   @Patch(':id')

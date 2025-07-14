@@ -21,6 +21,15 @@ export class DepositDetail {
   @Column({ name: 'name', type: 'varchar', length: 255 })
   name: string;
 
+  @Column({ name: 'type', type: 'varchar', length: 1 })
+  type: string;
+
+  @Column({ name: 'uom', type: 'varchar', length: 10 })
+  uom: string;
+
+  @Column({ name: 'discount', type: 'varchar', length: 10, nullable: true })
+  discount: string;
+
   @ManyToOne(() => DepositHeader)
   @JoinColumn({ name: 'deposit_no', referencedColumnName: 'deposit_no' })
   deposit: DepositHeader;

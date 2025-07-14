@@ -38,7 +38,7 @@ export class DepositHeader {
   @Column({ name: 'after_deposit_payment_method', type: 'varchar', length: 50 })
   after_deposit_payment_method: string;
 
-  @Column({ name: 'deposit_state', type: 'varchar', length: 20 })
+  @Column({ name: 'deposit_state', type: 'varchar', length: 1 })
   deposit_state: string;
 
   @Column({ name: 'created_by', type: 'varchar', length: 50 })
