@@ -1,4 +1,8 @@
 import { PartialType } from '@nestjs/mapped-types';
 import { CreateDepositDto } from './create-deposit.dto';
 
-export class UpdateDepositDto extends PartialType(CreateDepositDto) {}
+export class UpdateDepositDto {
+  deposit_no: string;
+  after_deposit_total: number;
+  after_deposit_payment_method: string;
+}

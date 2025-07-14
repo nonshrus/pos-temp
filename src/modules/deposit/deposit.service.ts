@@ -7,6 +7,8 @@ import { DepositHeader } from './entities/deposit-header.entity';
 import { DepositDetail } from './entities/deposit-detail.entity';
 import { Brackets, Connection } from 'typeorm';
 import { CustomerRepository } from '../customers/repositories/customer.repository';
+import { QueryDepositDto } from './dto/request.dto';
+import { OrderSalesService } from '../order-sales/order-sales.service';
 
 @Injectable()
 export class DepositService {
@@ -14,7 +16,8 @@ export class DepositService {
     private readonly depositHeaderRepository: DepositHeaderRepository,
     private readonly depositDetailRepository: DepositDetailRepository,
     private readonly customerRepository: CustomerRepository,
-    private readonly myposConnection: Connection
+    private readonly myposConnection: Connection,
+    private readonly orderSalesService: OrderSalesService
   ) {}
   async create(createDepositDto: CreateDepositDto) {
     const now = new Date();
@@ -115,15 +118,59 @@ export class DepositService {
       items,
     };
   }
-  async findAll() {
-    return this.depositHeaderRepository.find({
-      where: { deposit_state: 'N' },
-      order: { created_at: 'DESC' },
-    });
+  async findAll(query: QueryDepositDto) {
+    const { limit, page, search, sort } = query;
+    const take = limit ? parseInt(limit, 10) : 10;
+    const skip = page ? (parseInt(page, 10) - 1) * take : 0;
+    const order = sort ? sort.split(':') : ['deposit_date', 'DESC'];
+    const [field, direction] = order;
+    console.log(direction);
+    const [key, value] = search ? search.split(':') : [null, null];
+    const deposits = await this.depositHeaderRepository
+      .createQueryBuilder('deposit_header')
+      // .leftJoinAndSelect('deposit_header.items', 'deposit_detail')
+      .select(['deposit_header.deposit_no'])
+      .where('deposit_header.deposit_state = :state', { state: 'N' })
+      .andWhere(
+        new Brackets((qb) => {
+          qb.where('deposit_header.deposit_no LIKE :search', { search: `%${value}%` }).orWhere(
+            'deposit_header.customer_no LIKE :search',
+            { search: `%${value}%` }
+          );
+        })
+      )
+      .orderBy(`deposit_header.${field}`, direction.toUpperCase() as 'ASC' | 'DESC')
+      .take(take)
+      .skip(skip)
+      .getMany();
+    return {
+      data: deposits,
+    };
   }
-  update(id: number, updateDepositDto: UpdateDepositDto) {
-    return `This action updates a #${id} deposit`;
-  }
+  // async updateDeposit(updateDepositDto: UpdateDepositDto) {
+  //   const depositHeader = await this.depositHeaderRepository.findOne({
+  //     where: { deposit_no: updateDepositDto.deposit_no },
+  //   });
+  //   if (!depositHeader) {
+  //     return { status: 404, message: 'Deposit not found' };
+  //   }
+  //   depositHeader.after_deposit_total = updateDepositDto.after_deposit_total;
+  //   depositHeader.after_deposit_payment_method = updateDepositDto.after_deposit_payment_method;
+  //   depositHeader.updated_at = new Date();
+  //   await this.depositHeaderRepository.save(depositHeader);
+  //   // create bill header
+  //   const billHeader = await this.orderSalesService.createOrder({
+  //     username: depositHeader.created_by,
+  //     warehouse_code: depositHeader.warehouse_no,
+  //     pos_no: '1',
+  //     customer_code: depositHeader.customer_no,
+  //     flag: 'wholesale',
+  //     customer_branch_code: '00000',
+  //   });
+  //   // create bill detail
+
+  //   return { status: 200, message: 'Deposit updated successfully' };
+  // }
 
   remove(id: number) {
     return `This action removes a #${id} deposit`;

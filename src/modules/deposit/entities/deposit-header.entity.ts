@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { Column, Entity, OneToMany, PrimaryColumn } from 'typeorm';
+import { DepositDetail } from './deposit-detail.entity';
 
 @Entity('deposit_header')
 export class DepositHeader {
@@ -49,4 +50,7 @@ export class DepositHeader {
 
   @Column({ name: 'updated_at', type: 'datetime' })
   updated_at: Date;
+
+  @OneToMany(() => DepositDetail, (detail) => detail.deposit)
+  items: DepositDetail[];
 }

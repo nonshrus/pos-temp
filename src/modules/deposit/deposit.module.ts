@@ -5,6 +5,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { DepositHeaderRepository } from './repositories/deposit-header.repository';
 import { DepositDetailRepository } from './repositories/deposit-detail.repository';
 import { CustomerRepository } from '../customers/repositories/customer.repository';
+import { OrderSalesService } from '../order-sales/order-sales.service';
+import { OrderSalesModule } from '../order-sales/order-sales.module';
 
 @Module({
   controllers: [DepositController],
@@ -15,6 +17,7 @@ import { CustomerRepository } from '../customers/repositories/customer.repositor
       DepositDetailRepository,
       CustomerRepository,
     ]),
+    OrderSalesModule,
   ],
 })
 export class DepositModule {}

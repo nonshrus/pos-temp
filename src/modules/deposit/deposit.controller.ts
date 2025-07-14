@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
 import { DepositService } from './deposit.service';
 import { CreateDepositDto } from './dto/create-deposit.dto';
 import { UpdateDepositDto } from './dto/update-deposit.dto';
+import { QueryDepositDto } from './dto/request.dto';
 
 @Controller('deposit')
 export class DepositController {
@@ -12,9 +13,9 @@ export class DepositController {
     return this.depositService.create(createDepositDto);
   }
 
-  @Get('')
-  async findAll() {
-    return this.depositService.findAll();
+  @Get('all')
+  async findAll(@Query() query: QueryDepositDto) {
+    return this.depositService.findAll(query);
   }
 
   @Get(':search/data')
@@ -22,10 +23,10 @@ export class DepositController {
     return await this.depositService.findOne(id);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateDepositDto: UpdateDepositDto) {
-    return this.depositService.update(+id, updateDepositDto);
-  }
+  // @Patch(':id')
+  // update(@Param('id') id: string, @Body() updateDepositDto: UpdateDepositDto) {
+  //   return this.depositService.updateDeposit(updateDepositDto);
+  // }
 
   @Delete(':id')
   remove(@Param('id') id: string) {
