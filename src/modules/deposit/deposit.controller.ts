@@ -23,9 +23,9 @@ export class DepositController {
     return await this.depositService.findOne(id);
   }
 
-  // @Patch(':id')
-  // update(@Param('id') id: string, @Body() updateDepositDto: UpdateDepositDto) {
-  //   return this.depositService.updateDeposit(updateDepositDto);
+  // @Patch('update')
+  // async update(@Body() updateDepositDto: UpdateDepositDto) {
+  //   return await this.depositService.updateDeposit(updateDepositDto);
   // }
 
   @Delete(':id')
