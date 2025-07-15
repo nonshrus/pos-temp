@@ -304,7 +304,11 @@ export class OrdersItemsService {
 
       if (unitCode) {
         updateParam.untcode = unitCode;
-        updateParam.sopricunit = itemUnit.unitp3.toString();
+        if (line_type === 'W') {
+          updateParam.sopricunit = itemUnit.unitp1.toString();
+        } else {
+          updateParam.sopricunit = itemUnit.unitp3.toString();
+        }
         // updateParam.socstunit = itemUnit.unitp1.toString();
       }
       updateParam.solinetype = lineType;

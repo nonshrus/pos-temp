@@ -1297,7 +1297,7 @@ export class OrderSalesService {
       const allTypeOfBarcode = [...new Set(itemsFilterType)];
 
       // N S H  รวม แต่  M B P D จะไม่เอาไปรวม
-      const typesAllowedCombind = ['N', 'S', 'H', 'J'];
+      const typesAllowedCombind = ['N', 'S', 'H', 'J', 'W'];
 
       allTypeOfBarcode.forEach((type) => {
         const itemsSameTypes = itemsFilterBarcode.filter((i) => i.solinetype === type);
@@ -1748,7 +1748,7 @@ export class OrderSalesService {
       const type = oldItem.solinetype;
 
       // N S H  รวม แต่  M B P D จะไม่เอาไปรวม
-      const typesAllowedCombind = ['N', 'S', 'H', 'J'];
+      const typesAllowedCombind = ['N', 'S', 'H', 'J', 'W'];
 
       const itemsSameTypes = itemsFilterBarcode.filter((i) => i.solinetype === type);
 
