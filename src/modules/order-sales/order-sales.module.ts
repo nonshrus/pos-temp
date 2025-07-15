@@ -74,6 +74,6 @@ import { PromptpayService } from '../payments/services/promptpay.service';
     OrderItemRepository,
     PromptpayService,
   ],
-  exports: [OrderSalesService, VatService],
+  exports: [OrderSalesService, VatService, OrdersItemsService],
 })
 export class OrderSalesModule {}
