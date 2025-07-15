@@ -12,6 +12,7 @@ import { OrderSalesService } from '../order-sales/order-sales.service';
 import { ItemsService } from '../items/items.service';
 import { OrdersItemsService } from '../order-sales/services/orders-items.service';
 import { CreateSaleOrderItemDto } from '../order-sales/dto/create-sale-order-item.dto';
+import { OrdersService } from '../order-sales/services/orders.service';
 
 @Injectable()
 export class DepositService {
@@ -22,7 +23,8 @@ export class DepositService {
     private readonly myposConnection: Connection,
     private readonly orderSalesService: OrderSalesService,
     private readonly itemsService: ItemsService,
-    private readonly orderItemsService: OrdersItemsService
+    private readonly orderItemsService: OrdersItemsService,
+    private readonly ordersService: OrdersService
   ) {}
   async create(createDepositDto: CreateDepositDto) {
     const now = new Date();
@@ -110,7 +112,6 @@ export class DepositService {
         })
       )
       .getOne();
-    console.log(depositHeader);
     if (!depositHeader) {
       return { status: 404, message: 'Deposit not found' };
     }
@@ -129,8 +130,7 @@ export class DepositService {
     const skip = page ? (parseInt(page, 10) - 1) * take : 0;
     const order = sort ? sort.split(':') : ['deposit_date', 'DESC'];
     const [field, direction] = order;
-    console.log(direction);
-    const [key, value] = search ? search.split(':') : [null, null];
+    // const [key, value] = search ? search.split(':') : [null, null];
     const deposits = await this.depositHeaderRepository
       .createQueryBuilder('deposit_header')
       // .leftJoinAndSelect('deposit_header.items', 'deposit_detail')
@@ -138,9 +138,9 @@ export class DepositService {
       .where('deposit_header.deposit_state = :state', { state: 'N' })
       .andWhere(
         new Brackets((qb) => {
-          qb.where('deposit_header.deposit_no LIKE :search', { search: `%${value}%` }).orWhere(
+          qb.where('deposit_header.deposit_no LIKE :search', { search: `%${search}%` }).orWhere(
             'deposit_header.customer_no LIKE :search',
-            { search: `%${value}%` }
+            { search: `%${search}%` }
           );
         })
       )
@@ -181,10 +181,11 @@ export class DepositService {
   //       flag: 'H', // ประเภทการขาย (H=wholesale , P=retailsale/piece)
   //       customer_branch_code: '00000',
   //     });
-
+  //     console.log('billHeader => ', depositHeader);
   //     // create bill detail
   //     for (const item of depositHeader.items) {
   //       const unit = await this.itemsService.getItemAndUnitByBarcode(item.barcode);
+  //       console.log('item => ', unit);
   //       const billDetail: CreateSaleOrderItemDto = {
   //         barcode: item.barcode,
   //         sale_qty: Number(item.qty).toFixed(2),
@@ -193,22 +194,33 @@ export class DepositService {
   //         unit_code: unit.untcode,
   //         unit_conversion: unit.unit.unitconv || 1,
   //       };
+  //       console.log('billDetail => ', billDetail);
   //       await this.orderItemsService.addOrderItem(billHeader.sono, billDetail);
   //     }
   //     await this.orderSalesService.summaryOrderV2(billHeader.sono);
-
-  //     const paymentData = {
-  //       amount_credit: "0.00",
-  //       amount_transfer:
-  //       cash_received:
-  //       score_discount: "0.00",
-  //       is_delivery: false,
+  //     let allCash = 0;
+  //     let allTransfer = 0;
+  //     if (depositHeader.after_deposit_payment_method === 'cash') {
+  //       allCash = depositHeader.after_deposit_total;
+  //     } else if (depositHeader.after_deposit_payment_method === 'transfer') {
+  //       allTransfer = depositHeader.after_deposit_total;
   //     }
-  //     await this.orderSalesService.paymentOrder(billHeader.sono, {
-
-  //     })
+  //     if (depositHeader.after_deposit_payment_method === 'cash') {
+  //       allCash = depositHeader.after_deposit_total;
+  //     } else if (depositHeader.after_deposit_payment_method === 'transfer') {
+  //       allTransfer = depositHeader.after_deposit_total;
+  //     }
+  //     const paymentData = {
+  //       amount_credit: '0.00',
+  //       amount_transfer: allTransfer.toFixed(2),
+  //       cash_received: allCash.toFixed(2),
+  //       score_discount: '0.00',
+  //       is_delivery: false,
+  //     };
+  //     await this.ordersService.paymentOrder(billHeader.sono, paymentData);
+  //     await this.ordersService.completedOrder(billHeader.sono);
   //     await queryRunner.commitTransaction();
-  //     return { status: 200, message: 'Deposit updated successfully' };
+  //     return { status: 200, message: 'Deposit updated successfully', bill: billHeader.sono };
   //   } catch (error) {
   //     await queryRunner.rollbackTransaction();
   //     return { status: 400, message: 'Deposit updated fail' };
