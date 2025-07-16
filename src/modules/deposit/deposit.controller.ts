@@ -23,7 +23,7 @@ export class DepositController {
     return await this.depositService.findOne(id);
   }
 
-  @Put('update')
+  @Post('update')
   async update(@Body() updateDepositDto: UpdateDepositDto) {
     return await this.depositService.updateDeposit(updateDepositDto);
   }
