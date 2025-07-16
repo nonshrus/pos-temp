@@ -1209,10 +1209,13 @@ export class OrderSalesService {
           );
         }
       }
-      const formatItemsBuffet = await this.combindItemBuffet(foundOrderItems);
-      const itemConvert = await this.convertTypeItems(
-        formatItemsBuffet.filter((item) => item.solinetype !== 'Q')
+      const formatItemsBuffet = await this.combindItemBuffet(
+        foundOrderItems.filter((item) => item.solinetype === 'N')
       );
+      const itemConvert = await this.convertTypeItems([
+        ...foundOrderItems.filter((item) => item.solinetype === 'D'),
+        ...formatItemsBuffet.filter((item) => item.solinetype !== 'Q'),
+      ]);
       const newItems = this.combindItemTypeV2([
         ...itemConvert,
         ...formatItemsBuffet.filter((item) => item.solinetype === 'Q'),
