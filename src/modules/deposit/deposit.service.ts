@@ -13,6 +13,10 @@ import { ItemsService } from '../items/items.service';
 import { OrdersItemsService } from '../order-sales/services/orders-items.service';
 import { CreateSaleOrderItemDto } from '../order-sales/dto/create-sale-order-item.dto';
 import { OrdersService } from '../order-sales/services/orders.service';
+import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
+import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
+import { NumberHelper } from 'src/helpers/number.helper';
+import { UpdateOrderItemDto } from '../order-sales/dto/update-sale-order-item.dto';
 
 @Injectable()
 export class DepositService {
@@ -102,8 +106,7 @@ export class DepositService {
   async findOne(search: string) {
     const depositHeader = await this.depositHeaderRepository
       .createQueryBuilder('deposit_header')
-      .where('deposit_header.deposit_state = :state', { state: 'N' })
-      .andWhere(
+      .where(
         new Brackets((qb) => {
           qb.where('deposit_header.deposit_no LIKE :search', { search: `%${search}%` }).orWhere(
             'deposit_header.customer_no LIKE :search',
@@ -159,7 +162,7 @@ export class DepositService {
 
     try {
       const depositHeader = await queryRunner.manager.getRepository(DepositHeader).findOne({
-        where: { deposit_no: updateDepositDto.deposit_no },
+        where: { deposit_no: updateDepositDto.deposit_no, deposit_state: 'N' },
         relations: ['items'],
       });
       if (!depositHeader) {
@@ -170,6 +173,7 @@ export class DepositService {
       depositHeader.after_deposit_payment_method = updateDepositDto.after_deposit_payment_method;
       depositHeader.updated_at = new Date();
       depositHeader.after_deposit_date = new Date();
+      depositHeader.deposit_state = 'F';
       await queryRunner.manager.getRepository(DepositHeader).save(depositHeader);
 
       // create bill header
@@ -182,7 +186,9 @@ export class DepositService {
         customer_branch_code: '00000',
       });
       // create bill detail
+      let sequence = 1;
       for (const item of depositHeader.items) {
+        const nextSeqNo = NumberHelper.numberFormatPrefix000(sequence);
         const unit = await this.itemsService.getItemAndUnitByBarcode(item.barcode);
         const billDetail: CreateSaleOrderItemDto = {
           barcode: item.barcode,
@@ -192,7 +198,16 @@ export class DepositService {
           unit_code: unit.untcode,
           unit_conversion: unit.unit.unitconv || 1,
         };
+        const itemBill: UpdateOrderItemDto = {
+          sale_qty: item.qty.toFixed(2),
+          line_type: item.type,
+          price_discount: '0.00',
+          unit_code: unit.untcode,
+          unit_conversion: unit?.unit?.unitconv.toString() || '1.00',
+        };
         await this.orderItemsService.addOrderItem(billHeader.sono, billDetail);
+        await this.orderItemsService.updateOrderItem(billHeader.sono, nextSeqNo, itemBill);
+        sequence++;
       }
       await this.orderSalesService.summaryOrderV2(billHeader.sono);
       let allCash = 0;
@@ -217,8 +232,17 @@ export class DepositService {
       await this.ordersService.paymentOrder(billHeader.sono, paymentData);
       await this.ordersService.completedOrder(billHeader.sono);
       await queryRunner.commitTransaction();
-      return { status: 200, message: 'Deposit updated successfully', bill: billHeader.sono };
+      const [foundOrder, foundOrderDetail] = await Promise.all([
+        queryRunner.manager.findOne(BlHeaderEntity, { where: { sono: billHeader.sono } }),
+        queryRunner.manager.find(BlDetailEntity, { where: { sono: billHeader.sono } }),
+      ]);
+      return {
+        status: 200,
+        message: 'Deposit updated successfully',
+        bill: { ...foundOrder, detali: foundOrderDetail },
+      };
     } catch (error) {
+      console.log(error);
       await queryRunner.rollbackTransaction();
       return { status: 400, message: 'Deposit updated fail' };
     } finally {
