@@ -61,7 +61,6 @@ import { BlDetailHistoryEntity } from './entities/bld-acc.entity';
 import { OrdersItemsService } from './services/orders-items.service';
 import { OrdersItemsHelper } from './helpers/orders-items.helper';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
-import { BillBuffetEntity } from './entities/bill-buffet.entity';
 @Injectable()
 export class OrderSalesService {
   private logger = new Logger(OrderSalesService.name);
@@ -1456,7 +1455,6 @@ export class OrderSalesService {
         const itemPrice = Number(item.sopricunit);
         const warehouse = item.sono.slice(2, 5);
 
-        // 👇 MOVE THIS BLOCK UP TO HERE
         const rawResults = (await this.myposConnection.query(`
         SELECT
           bh.hwmwhs AS warehouse,
