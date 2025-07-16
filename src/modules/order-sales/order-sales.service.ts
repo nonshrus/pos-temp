@@ -1210,8 +1210,13 @@ export class OrderSalesService {
         }
       }
       const formatItemsBuffet = await this.combindItemBuffet(foundOrderItems);
-      const itemConvert = await this.convertTypeItems(formatItemsBuffet);
-      const newItems = this.combindItemTypeV2(itemConvert);
+      const itemConvert = await this.convertTypeItems(
+        formatItemsBuffet.filter((item) => item.solinetype !== 'Q')
+      );
+      const newItems = this.combindItemTypeV2([
+        ...itemConvert,
+        ...formatItemsBuffet.filter((item) => item.solinetype === 'Q'),
+      ]);
 
       await this.deleteItemsByOrderNo(orderNo, queryRunner);
 
@@ -1570,7 +1575,7 @@ export class OrderSalesService {
             }
           });
         });
-      await this.insertItemsBuffet(setBuffetItems);
+      // await this.insertItemsBuffet(setBuffetItems);
       const groupedFItemsMap = new Map();
 
       setNewItems = setNewItems.reduce((acc, item) => {
