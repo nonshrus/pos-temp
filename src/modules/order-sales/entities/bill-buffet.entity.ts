@@ -11,6 +11,9 @@ export class BillBuffetEntity {
   @PrimaryColumn({ type: 'varchar', length: 4 })
   seq: string;
 
+  @Column({ type: 'varchar', length: 100 })
+  pro_name: string;
+
   @Column({ type: 'int' })
   total_sets: number;
 

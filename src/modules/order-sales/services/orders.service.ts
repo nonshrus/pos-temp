@@ -154,7 +154,7 @@ export class OrdersService {
             [sopricdisc, sopricdisc, foundOrder.sotowhs, itemSale.solinetype]
           );
 
-          if (itemSale.solinetype === 'F') {
+          if (itemSale.solinetype === 'Q') {
             await this.summaryBillBuffet(foundOrder, itemSale, queryRunner);
           }
         }
@@ -265,7 +265,6 @@ export class OrdersService {
                   )`);
 
       const foundBuffet = foundBuffetArr[0];
-
       const existBillBuffet = await queryRunner.manager.findOne(BillBuffetEntity, {
         where: {
           sono: foundOrder.sono,
@@ -285,6 +284,7 @@ export class OrdersService {
         billBuffet.warehouse = foundOrder.sotowhs;
         billBuffet.no = foundOrder.sono;
         billBuffet.seq = foundBuffet.seq;
+        billBuffet.pro_name = foundBuffet.pro_name;
         billBuffet.total_sets = foundBuffet.total_sets;
         billBuffet.set_price = parseFloat(foundBuffet.set_price);
         billBuffet.count = Number(itemSale.soqty);
