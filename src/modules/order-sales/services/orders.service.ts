@@ -64,7 +64,6 @@ export class OrdersService {
       const foundOrder = await queryRunner.manager.findOne(BlHeaderEntity, {
         where: { sono: orderNo },
       });
-
       await this.isOrderExist(orderNo, foundOrder);
       await this.isOrderCompleted(foundOrder);
       await this.isOrderAmountLessThenOne(foundOrder);

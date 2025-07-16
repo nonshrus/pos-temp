@@ -619,7 +619,6 @@ export class OrderSalesService {
 
       const createdOrder = await this.blHeaderRepository.insert(order);
       const response = await this.blHeaderRepository.findOne({ sono: order.sono });
-      this.logger.log('New sono ' + response.sono);
       return response;
     } catch (error) {
       // this.logger.error(error.response);
@@ -1859,7 +1858,6 @@ export class OrderSalesService {
       newItem.soserlno = NumberHelper.numberFormatPrefix000(nextSeqNo);
       newItems.push(newItem);
     });
-    // this.logger.log('newItems');
     return newItems;
   }
 
@@ -3201,7 +3199,7 @@ export class OrderSalesService {
     const discountBill = parseFloat(order.sodisc_bill) || 0.0;
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
     const totalDiscount = discountBill + discountScore;
-
+    console.log(totalAmount, totalDiscount);
     const afterDiscountToAmount = totalAmount - totalDiscount;
     const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
@@ -3233,6 +3231,7 @@ export class OrderSalesService {
       (netAmountRemain && NumberHelper.numberFormat2digit(netAmountRemain)) || '0.00';
 
     // เพิ่มส่วนลด
+
     const paramsToOrderUpdate: Partial<BlHeaderEntity> = { ...order };
     const orderUpdated = await queryBuilder.save(BlHeaderEntity, paramsToOrderUpdate);
 
