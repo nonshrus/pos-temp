@@ -8,7 +8,7 @@ export class BillBuffetEntity {
   @PrimaryColumn({ type: 'varchar', length: 20 })
   no: string;
 
-  @PrimaryColumn({ type: 'varchar', length: 2 })
+  @PrimaryColumn({ type: 'varchar', length: 4 })
   seq: string;
 
   @Column({ type: 'int' })

@@ -158,6 +158,7 @@ export class PromotionsService {
         ibd.bbarcode as barcode,
         item.idesc as idesc,
         ibd.bseqno as seq,
+        ibh.hproname AS pro_name,
         ibh.hqty as total_sets,
         ibh.hprice as set_price
         FROM item_buffet_detail as ibd
@@ -175,6 +176,7 @@ export class PromotionsService {
       barcode: string;
       idesc: string;
       seq: string;
+      pro_name: string;
       total_sets: string;
       set_price: string;
     }[];
@@ -186,6 +188,7 @@ export class PromotionsService {
           acc[key] = {
             warehouse: curr.warehouse || '',
             seq: curr.seq || '',
+            pro_name: curr.pro_name || '',
             total_sets: curr.total_sets || '0.00',
             set_price: curr.set_price || '0.00',
             items: [],
@@ -199,6 +202,7 @@ export class PromotionsService {
         {
           warehouse: string;
           seq: string;
+          pro_name: string;
           total_sets: string;
           set_price: string;
           items: Array<{

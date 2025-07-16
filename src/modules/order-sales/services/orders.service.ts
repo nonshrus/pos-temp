@@ -153,6 +153,10 @@ export class OrdersService {
              WHERE ldwhs = ? AND ldgroup = ?`,
             [sopricdisc, sopricdisc, foundOrder.sotowhs, itemSale.solinetype]
           );
+
+          if (itemSale.solinetype === 'F') {
+            await this.summaryBillBuffet(foundOrder, itemSale, queryRunner);
+          }
         }
       }
 
@@ -232,6 +236,68 @@ export class OrdersService {
     } finally {
       await queryRunner.release();
       this.logger.log(`Order: ${orderNo} --> end process <-- Completed order `);
+    }
+  }
+
+  async summaryBillBuffet(
+    foundOrder: BlHeaderEntity,
+    itemSale: BlDetailEntity,
+    queryRunner: QueryRunner
+  ) {
+    try {
+      const foundBuffetArr = await this.myposConnection.query(`
+                SELECT
+                  bh.hwmwhs AS warehouse,
+                  bh.hseqno AS seq,
+                  bh.hproname AS pro_name,
+                  bh.hqty AS total_sets,
+                  bh.hprice AS set_price,
+                  bd.bbarcode AS barcode,
+                  bd.bpunit3 AS price_unit_3
+                FROM item_buffet_header AS bh
+                JOIN item_buffet_detail AS bd 
+                  ON bd.bwmwhs = bh.hwmwhs AND bd.bseqno = bh.hseqno
+                WHERE bh.hwmwhs = '${foundOrder.sotowhs}'
+                  AND (bh.hwmwhs, bh.hseqno) IN (
+                    SELECT bwmwhs, bseqno
+                    FROM item_buffet_detail
+                    WHERE bwmwhs = '${foundOrder.sotowhs}' AND bbarcode = '${itemSale.iprod}'
+                  )`);
+
+      const foundBuffet = foundBuffetArr[0];
+
+      const existBillBuffet = await queryRunner.manager.findOne(BillBuffetEntity, {
+        where: {
+          sono: foundOrder.sono,
+          warehouse: foundOrder.sotowhs,
+          seq: foundBuffet.seq,
+        },
+      });
+
+      if (existBillBuffet) {
+        existBillBuffet.count += Number(itemSale.soqty);
+        existBillBuffet.price += parseFloat(itemSale.sopricunit);
+        existBillBuffet.discount += parseFloat(itemSale.sopricdisc);
+        await queryRunner.manager.save(BillBuffetEntity, existBillBuffet);
+      } else {
+        // เพิ่มใหม่
+        const billBuffet = new BillBuffetEntity();
+        billBuffet.warehouse = foundOrder.sotowhs;
+        billBuffet.no = foundOrder.sono;
+        billBuffet.seq = foundBuffet.seq;
+        billBuffet.total_sets = foundBuffet.total_sets;
+        billBuffet.set_price = parseFloat(foundBuffet.set_price);
+        billBuffet.count = Number(itemSale.soqty);
+        billBuffet.price = parseFloat(itemSale.sopricunit);
+        billBuffet.discount = parseFloat(itemSale.sopricdisc);
+        billBuffet.state = 'Y';
+        billBuffet.created_at = new Date();
+        await queryRunner.manager.save(BillBuffetEntity, billBuffet);
+      }
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error in summaryBillBuffet for order ${foundOrder.sono} and item ${itemSale.iprod}: ${error.message}`
+      );
     }
   }
 
