@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, Put } from '@nestjs/common';
 import { DepositService } from './deposit.service';
 import { CreateDepositDto } from './dto/create-deposit.dto';
 import { UpdateDepositDto } from './dto/update-deposit.dto';
@@ -23,7 +23,7 @@ export class DepositController {
     return await this.depositService.findOne(id);
   }
 
-  @Patch('update')
+  @Post('update')
   async update(@Body() updateDepositDto: UpdateDepositDto) {
     return await this.depositService.updateDeposit(updateDepositDto);
   }

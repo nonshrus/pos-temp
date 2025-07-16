@@ -169,7 +169,7 @@ export class DepositService {
         await queryRunner.rollbackTransaction();
         return false;
       }
-      depositHeader.after_deposit_total = updateDepositDto.after_deposit_total;
+      depositHeader.after_deposit_total = +updateDepositDto.after_deposit_total;
       depositHeader.after_deposit_payment_method = updateDepositDto.after_deposit_payment_method;
       depositHeader.updated_at = new Date();
       depositHeader.after_deposit_date = new Date();
