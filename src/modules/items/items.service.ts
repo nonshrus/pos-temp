@@ -525,4 +525,24 @@ export class ItemsService {
     await this.myposConnection.query(sql);
     return { success: true };
   }
+  async getItemAndUnitByBarcode(barcode: string) {
+    const item = await this.itemRepository
+      .createQueryBuilder('item')
+      .where('item.iprod = :barcode', { barcode: barcode })
+      .getOne();
+    if (!item) {
+      return null;
+    }
+    const unit = await this.unitRepository
+      .createQueryBuilder('unit')
+      .where('unit.iprod = :barcode', { barcode: barcode })
+      .getOne();
+    if (!unit) {
+      return null;
+    }
+    return {
+      ...item,
+      unit: unit,
+    };
+  }
 }

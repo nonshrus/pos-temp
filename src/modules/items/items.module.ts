@@ -12,6 +12,7 @@ import { ItemRepository } from './repositories/item.repository';
 import { UnitRepository } from './repositories/unit.repository';
 import { ItemFreebiesEntityRepository } from './repositories/item-freebies.repository';
 import { ItemCnsupEntity } from './entities/item-cnsup.entity';
+import { ItemUnitRepository } from './repositories/item-unit.repository';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { ItemCnsupEntity } from './entities/item-cnsup.entity';
       ItemSetRepository,
       ItemExchangeRepository,
       UnitRepository,
+      ItemUnitRepository,
       ItemFreebiesEntityRepository,
     ]),
   ],
