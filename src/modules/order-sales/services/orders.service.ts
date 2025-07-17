@@ -153,10 +153,10 @@ export class OrdersService {
              WHERE ldwhs = ? AND ldgroup = ?`,
             [sopricdisc, sopricdisc, foundOrder.sotowhs, itemSale.solinetype]
           );
-
-          if (itemSale.solinetype === 'Q') {
-            await this.summaryBillBuffet(foundOrder, itemSale, queryRunner);
-          }
+        }
+        if (itemSale.solinetype === 'Q') {
+          console.log(itemSale.solinetype, 'Q');
+          await this.summaryBillBuffet(foundOrder, itemSale, queryRunner);
         }
       }
 
@@ -267,7 +267,7 @@ export class OrdersService {
       const foundBuffet = foundBuffetArr[0];
       const existBillBuffet = await queryRunner.manager.findOne(BillBuffetEntity, {
         where: {
-          sono: foundOrder.sono,
+          no: foundOrder.sono,
           warehouse: foundOrder.sotowhs,
           seq: foundBuffet.seq,
         },
