@@ -196,7 +196,7 @@ export class WholesaleService {
       };
     } catch (error) {
       return {
-        statusCode: 500,
+        statusCode: 404,
         message: 'failed to get unit info',
         error: error.message,
       };
@@ -216,6 +216,13 @@ export class WholesaleService {
     let { warehouse_code } = createWholesaleDto;
 
     try {
+      if (!['1', '2'].includes(level)) {
+        return {
+          statusCode: 404,
+          message: 'level not found',
+        };
+      }
+
       if (warehouse_code.includes('A')) {
         const activeWarehouses = await this.getAllActiveWarehouses();
         const activeWarehouseCodes = activeWarehouses.map((wh) => wh.wmwhs);
@@ -230,22 +237,54 @@ export class WholesaleService {
 
       const unitInfo = unitResponse.data;
 
+      let warehousesWithoutLevel1 = [];
+      if (level === '2') {
+        const level1Records = await this.wholesaleRepository
+          .createQueryBuilder('w')
+          .select(['w.warehouse_code'])
+          .where('w.barcode = :barcode', { barcode })
+          .andWhere('w.warehouse_code IN (:...warehouse_codes)', {
+            warehouse_codes: warehouse_code,
+          })
+          .andWhere('w.level = :level', { level: '1' })
+          .getMany();
+
+        const level1WarehouseCodes = level1Records.map((record) => record.warehouse_code);
+        warehousesWithoutLevel1 = warehouse_code.filter(
+          (code) => !level1WarehouseCodes.includes(code)
+        );
+      }
+
       const existingRecords = await this.wholesaleRepository
         .createQueryBuilder('w')
+        .select(['w.warehouse_code'])
         .where('w.barcode = :barcode', { barcode })
         .andWhere('w.warehouse_code IN (:...warehouse_codes)', { warehouse_codes: warehouse_code })
+        .andWhere('w.level = :level', { level })
         .getMany();
 
       const existingWarehouseCodes = existingRecords.map((record) => record.warehouse_code);
-      const newWarehouseCodes = warehouse_code.filter(
+
+      let processableWarehouses = warehouse_code;
+      if (level === '2' && warehousesWithoutLevel1.length > 0) {
+        processableWarehouses = warehouse_code.filter(
+          (code) => !warehousesWithoutLevel1.includes(code)
+        );
+      }
+
+      const processableExisting = existingWarehouseCodes.filter((code) =>
+        processableWarehouses.includes(code)
+      );
+
+      const processableNew = processableWarehouses.filter(
         (code) => !existingWarehouseCodes.includes(code)
       );
 
-      if (existingWarehouseCodes.length > 0) {
+      if (processableExisting.length > 0) {
         const updateData: CreateWholesaleInterface = {
           unit_code: unitInfo.unit_code,
           unit_conv: unitInfo.unit_conv,
-          price: unitInfo.price,
+          price,
           created_by,
           created_date: new Date(),
         };
@@ -264,25 +303,35 @@ export class WholesaleService {
           .set(updateData)
           .where('barcode = :barcode', { barcode })
           .andWhere('warehouse_code IN (:...warehouse_codes)', {
-            warehouse_codes: existingWarehouseCodes,
+            warehouse_codes: processableExisting,
           })
+          .andWhere('level = :level', { level })
           .execute();
       }
 
-      if (newWarehouseCodes.length > 0) {
-        const insertValues = newWarehouseCodes.map((warehouseCode) => ({
+      if (processableNew.length > 0) {
+        const insertValues = processableNew.map((warehouseCode) => ({
           barcode,
           warehouse_code: warehouseCode,
+          level,
           qty,
           unit_code: unitInfo.unit_code,
           unit_conv: unitInfo.unit_conv,
-          price: unitInfo.price,
+          price,
           wholesale_state,
           created_by,
           created_date: new Date(),
         }));
 
         await this.wholesaleRepository.createQueryBuilder().insert().values(insertValues).execute();
+      }
+
+      if (level === '2' && warehousesWithoutLevel1.length > 0) {
+        return {
+          statusCode: 200,
+          message: 'some warehouse not have state 1',
+          error_list: [warehousesWithoutLevel1],
+        };
       }
 
       return {
