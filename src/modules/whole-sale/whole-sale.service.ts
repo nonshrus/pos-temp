@@ -49,11 +49,11 @@ export class WholesaleService {
     const limit = Number(query.limit) || 20;
 
     const queryBuilder = this.wholesaleRepository.createQueryBuilder('w');
-    if (!!barcode) {
+    if (barcode) {
       queryBuilder.andWhere('w.barcode = :barcode', { barcode });
     }
 
-    if (!!level && level !== 'A') {
+    if (level && level !== 'A') {
       queryBuilder.andWhere('w.level = :level', { level });
     }
 
@@ -348,70 +348,76 @@ export class WholesaleService {
   }
 
   async delete(deleteWholesaleDto: DeleteWholesaleDto) {
-    const { barcode, warehouse_code } = deleteWholesaleDto;
+    const { barcode, warehouse_code, level } = deleteWholesaleDto;
 
     try {
-      if (warehouse_code && barcode) {
-        const result = await this.wholesaleRepository
-          .createQueryBuilder()
-          .delete()
-          .where('warehouse_code = :warehouse_code', { warehouse_code })
-          .andWhere('barcode = :barcode', { barcode })
-          .execute();
-
-        if (result.affected === 0) {
-          return {
-            statusCode: 404,
-            message: 'not found',
-          };
+      if (level === '1') {
+        const level2CheckQuery = this.wholesaleRepository
+          .createQueryBuilder('w')
+          .select(['w.warehouse_code', 'w.barcode'])
+          .where('w.level = :level', { level: '2' });
+        if (warehouse_code && barcode) {
+          level2CheckQuery
+            .andWhere('w.warehouse_code = :warehouse_code', { warehouse_code })
+            .andWhere('w.barcode = :barcode', { barcode });
+        } else if (warehouse_code) {
+          level2CheckQuery.andWhere('w.warehouse_code = :warehouse_code', {
+            warehouse_code,
+          });
+        } else if (barcode) {
+          level2CheckQuery.andWhere('w.barcode = :barcode', { barcode });
         }
 
-        return {
-          statusCode: 200,
-          message: 'delete success',
-        };
-      } else if (warehouse_code) {
-        const result = await this.wholesaleRepository
-          .createQueryBuilder()
-          .delete()
-          .where('warehouse_code = :warehouse_code', { warehouse_code })
-          .execute();
+        const existingLevel2 = await level2CheckQuery.getMany();
 
-        if (result.affected === 0) {
+        if (existingLevel2.length > 0) {
+          const errorWarehouses = [
+            ...new Set(existingLevel2.map((record) => record.warehouse_code)),
+          ];
+          const errorBarcodes = [...new Set(existingLevel2.map((record) => record.barcode))];
+
           return {
             statusCode: 404,
-            message: 'not found',
+            message: 'cannot delete level 1 while level 2 exists',
+            error_warehouse_list: errorWarehouses,
+            error_barcode_list: errorBarcodes,
           };
         }
+      }
 
-        return {
-          statusCode: 200,
-          message: 'delete success',
-        };
-      } else if (barcode) {
-        const result = await this.wholesaleRepository
-          .createQueryBuilder()
-          .delete()
-          .where('barcode = :barcode', { barcode })
-          .execute();
+      const deleteQuery = this.wholesaleRepository
+        .createQueryBuilder()
+        .delete()
+        .where('level = :level', { level });
 
-        if (result.affected === 0) {
-          return {
-            statusCode: 404,
-            message: 'not found',
-          };
-        }
+      if (warehouse_code) {
+        deleteQuery.andWhere('warehouse_code = :warehouse_code', { warehouse_code });
+      }
 
-        return {
-          statusCode: 200,
-          message: 'delete success',
-        };
-      } else {
+      if (barcode) {
+        deleteQuery.andWhere('barcode = :barcode', { barcode });
+      }
+
+      if (!warehouse_code && !barcode) {
         return {
           statusCode: 400,
           message: 'barcode or warehouse_code is required',
         };
       }
+
+      const result = await deleteQuery.execute();
+
+      if (result.affected === 0) {
+        return {
+          statusCode: 404,
+          message: 'not found',
+        };
+      }
+
+      return {
+        statusCode: 200,
+        message: 'delete success',
+      };
     } catch (error) {
       return {
         statusCode: 500,
