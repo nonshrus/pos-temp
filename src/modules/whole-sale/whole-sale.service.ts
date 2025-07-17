@@ -110,54 +110,69 @@ export class WholesaleService {
     };
   }
 
-  async findOne(warehouse_code: string, barcode: string) {
-    const wholesale = await this.wholesaleRepository
+  async findOne(warehouse_code: string, barcode: string, level?: string) {
+    const queryBuilder = this.wholesaleRepository
       .createQueryBuilder('w')
       .where('w.warehouse_code = :warehouse_code', { warehouse_code })
-      .andWhere('w.barcode = :barcode', { barcode })
-      .getOne();
+      .andWhere('w.barcode = :barcode', { barcode });
 
-    if (!wholesale) {
+    if (level && level !== 'A') {
+      queryBuilder.andWhere('w.level = :level', { level });
+      const wholesale = await queryBuilder.getOne();
+
+      if (!wholesale) {
+        return { statusCode: 404, message: 'not found' };
+      }
+
+      const [item, itemUnit] = await Promise.all([
+        this.itemRepository
+          .createQueryBuilder('i')
+          .select('i.idesc')
+          .where('i.iprod = :iprod', { iprod: barcode })
+          .getOne(),
+        this.itemUnitRepository
+          .createQueryBuilder('iu')
+          .select('iu.untdesc')
+          .where('iu.untcode = :untcode', { untcode: wholesale.unit_code })
+          .getOne(),
+      ]);
+
+      if (!item) return { statusCode: 404, message: 'item not found' };
+      if (!itemUnit) return { statusCode: 404, message: 'unit not found' };
+
       return {
-        statusCode: 404,
-        message: 'not found',
+        data: { ...wholesale, name: item.idesc, unit_desc: itemUnit.untdesc },
       };
-    }
+    } else {
+      const wholesales = await queryBuilder.getMany();
+      if (!wholesales || wholesales.length === 0) {
+        return { statusCode: 404, message: 'not found' };
+      }
 
-    const [item, itemUnit] = await Promise.all([
-      this.itemRepository
-        .createQueryBuilder('i')
-        .select('i.idesc')
-        .where('i.iprod = :iprod', { iprod: barcode })
-        .getOne(),
-      this.itemUnitRepository
-        .createQueryBuilder('iu')
-        .select('iu.untdesc')
-        .where('iu.untcode = :untcode', { untcode: wholesale.unit_code })
-        .getOne(),
-    ]);
+      const unitCodes = wholesales.map((w) => w.unit_code);
+      const [item, itemUnits] = await Promise.all([
+        this.itemRepository
+          .createQueryBuilder('i')
+          .select('i.idesc')
+          .where('i.iprod = :iprod', { iprod: barcode })
+          .getOne(),
+        this.itemUnitRepository
+          .createQueryBuilder('iu')
+          .select(['iu.untcode', 'iu.untdesc'])
+          .where('iu.untcode IN (:...unitCodes)', { unitCodes })
+          .getMany(),
+      ]);
 
-    if (!item) {
-      return {
-        statusCode: 404,
-        message: 'item not found',
-      };
-    }
+      const unitDescMap = new Map(itemUnits.map((u) => [u.untcode, u.untdesc]));
 
-    if (!itemUnit) {
-      return {
-        statusCode: 404,
-        message: 'unit not found',
-      };
-    }
-
-    return {
-      data: {
+      const results = wholesales.map((wholesale) => ({
         ...wholesale,
         name: item ? item.idesc : '',
-        unit_desc: itemUnit ? itemUnit.untdesc : '',
-      },
-    };
+        unit_desc: unitDescMap.get(wholesale.unit_code) || '',
+      }));
+
+      return { data: results };
+    }
   }
 
   async getUnitInfoByBarcode(barcode: string) {

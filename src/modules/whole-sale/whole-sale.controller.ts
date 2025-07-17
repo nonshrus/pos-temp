@@ -16,9 +16,10 @@ export class WholesaleController {
   @Get(':warehouse_code/:barcode')
   async findOne(
     @Param('warehouse_code') warehouse_code: string,
-    @Param('barcode') barcode: string
+    @Param('barcode') barcode: string,
+    @Query('level') level: string
   ) {
-    return this.wholesaleService.findOne(warehouse_code, barcode);
+    return this.wholesaleService.findOne(warehouse_code, barcode, level);
   }
 
   @Post()
