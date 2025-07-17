@@ -1210,16 +1210,13 @@ export class OrderSalesService {
         }
       }
       const formatItemsBuffet = await this.combindItemBuffet(
-        foundOrderItems.filter((item) => item.solinetype === 'N')
+        foundOrderItems.filter((item) => item.solinetype !== 'D')
       );
       const itemConvert = await this.convertTypeItems([
         ...foundOrderItems.filter((item) => item.solinetype === 'D'),
-        ...formatItemsBuffet.filter((item) => item.solinetype !== 'Q'),
+        ...formatItemsBuffet,
       ]);
-      const newItems = this.combindItemTypeV2([
-        ...itemConvert,
-        ...formatItemsBuffet.filter((item) => item.solinetype === 'Q'),
-      ]);
+      const newItems = this.combindItemTypeV2(itemConvert);
 
       await this.deleteItemsByOrderNo(orderNo, queryRunner);
 
