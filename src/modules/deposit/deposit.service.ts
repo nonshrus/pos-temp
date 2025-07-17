@@ -230,16 +230,16 @@ export class DepositService {
         is_delivery: false,
       };
       await this.ordersService.paymentOrder(billHeader.sono, paymentData);
-      await this.ordersService.completedOrder(billHeader.sono);
+      const completeBill = await this.ordersService.completedOrder(billHeader.sono);
       await queryRunner.commitTransaction();
-      const [foundOrder, foundOrderDetail] = await Promise.all([
-        queryRunner.manager.findOne(BlHeaderEntity, { where: { sono: billHeader.sono } }),
-        queryRunner.manager.find(BlDetailEntity, { where: { sono: billHeader.sono } }),
-      ]);
+      // const [foundOrder, foundOrderDetail] = await Promise.all([
+      //   queryRunner.manager.findOne(BlHeaderEntity, { where: { sono: billHeader.sono } }),
+      //   queryRunner.manager.find(BlDetailEntity, { where: { sono: billHeader.sono } }),
+      // ]);
       return {
         status: 200,
         message: 'Deposit updated successfully',
-        bill: { ...foundOrder, detali: foundOrderDetail },
+        bill: completeBill,
       };
     } catch (error) {
       console.log(error);
