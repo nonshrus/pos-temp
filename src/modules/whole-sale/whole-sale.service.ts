@@ -43,12 +43,19 @@ export class WholesaleService {
   }
 
   async findAll(query: FindWholesaleDto) {
-    const { search, warehouse_code, dm, rm, wholesale_state } = query;
+    const { search, warehouse_code, dm, rm, wholesale_state, barcode, level } = query;
 
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 20;
 
     const queryBuilder = this.wholesaleRepository.createQueryBuilder('w');
+    if (!!barcode) {
+      queryBuilder.andWhere('w.barcode = :barcode', { barcode });
+    }
+
+    if (!!level && level !== 'A') {
+      queryBuilder.andWhere('w.level = :level', { level });
+    }
 
     if (warehouse_code) {
       queryBuilder.andWhere('w.warehouse_code = :warehouse_code', { warehouse_code });
@@ -205,7 +212,7 @@ export class WholesaleService {
   }
 
   async createOrUpdate(createWholesaleDto: CreateWholesaleDto) {
-    const { qty, barcode, wholesale_state, created_by } = createWholesaleDto;
+    const { qty, barcode, level, price, wholesale_state, created_by } = createWholesaleDto;
     let { warehouse_code } = createWholesaleDto;
 
     try {
