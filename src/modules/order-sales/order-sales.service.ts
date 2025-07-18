@@ -1588,7 +1588,7 @@ export class OrderSalesService {
             const totalSoQty = Number(existing.soqty) + Number(item.soqty);
 
             const totalPricAmt = Number(existing.sopricunit) * totalSoQty;
-            const totalDiscAmt = Math.ceil(Number(existing.sopricdisc) * totalSoQty);
+            const totalDiscAmt = Number(existing.sopricdisc) * totalSoQty;
 
             const totalLineAmt = totalPricAmt - totalDiscAmt;
 
