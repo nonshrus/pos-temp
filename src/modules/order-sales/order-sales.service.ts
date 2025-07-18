@@ -1210,10 +1210,10 @@ export class OrderSalesService {
         }
       }
       const formatItemsBuffet = await this.combindItemBuffet(
-        foundOrderItems.filter((item) => item.solinetype !== 'D')
+        foundOrderItems.filter((item) => ['N', 'Q'].includes(item.solinetype))
       );
       const itemConvert = await this.convertTypeItems([
-        ...foundOrderItems.filter((item) => item.solinetype === 'D'),
+        ...foundOrderItems.filter((item) => !['N', 'Q'].includes(item.solinetype)),
         ...formatItemsBuffet,
       ]);
       const newItems = this.combindItemTypeV2(itemConvert);
