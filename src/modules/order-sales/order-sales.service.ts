@@ -1210,10 +1210,10 @@ export class OrderSalesService {
         }
       }
       const formatItemsBuffet = await this.combindItemBuffet(
-        foundOrderItems.filter((item) => item.solinetype !== 'D')
+        foundOrderItems.filter((item) => ['N', 'Q'].includes(item.solinetype))
       );
       const itemConvert = await this.convertTypeItems([
-        ...foundOrderItems.filter((item) => item.solinetype === 'D'),
+        ...foundOrderItems.filter((item) => !['N', 'Q'].includes(item.solinetype)),
         ...formatItemsBuffet,
       ]);
       const newItems = this.combindItemTypeV2(itemConvert);
@@ -1588,7 +1588,7 @@ export class OrderSalesService {
             const totalSoQty = Number(existing.soqty) + Number(item.soqty);
 
             const totalPricAmt = Number(existing.sopricunit) * totalSoQty;
-            const totalDiscAmt = Math.ceil(Number(existing.sopricdisc) * totalSoQty);
+            const totalDiscAmt = Number(existing.sopricdisc) * totalSoQty;
 
             const totalLineAmt = totalPricAmt - totalDiscAmt;
 
