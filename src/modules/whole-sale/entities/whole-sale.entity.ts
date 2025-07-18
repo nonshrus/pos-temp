@@ -20,6 +20,15 @@ export class Wholesale {
   })
   warehouse_code: string;
 
+  @PrimaryColumn({
+    name: 'level',
+    type: 'varchar',
+    length: 1,
+    charset: 'utf8',
+    collation: 'utf8_unicode_ci',
+  })
+  level: string;
+
   @Column({
     name: 'unit_code',
     type: 'varchar',

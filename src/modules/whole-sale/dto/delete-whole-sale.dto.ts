@@ -1,4 +1,4 @@
-import { IsString, IsOptional } from 'class-validator';
+import { IsString, IsOptional, IsNotEmpty } from 'class-validator';
 
 export class DeleteWholesaleDto {
   @IsOptional()
@@ -8,4 +8,8 @@ export class DeleteWholesaleDto {
   @IsOptional()
   @IsString()
   warehouse_code: string;
+
+  @IsNotEmpty()
+  @IsString()
+  level: string;
 }
