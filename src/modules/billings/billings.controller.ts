@@ -1,7 +1,5 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { DateHelper } from 'src/helpers';
-import { CustomerCouponsService } from '../customers/customer-coupons.service';
-import { OrderSalesService } from '../order-sales/order-sales.service';
 import { BillingsService } from './billings.service';
 
 @Controller('billings')

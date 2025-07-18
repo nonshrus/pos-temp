@@ -33,6 +33,7 @@ import { OrderRepository } from './repositories/order.repository';
 import { OrderItemRepository } from './repositories/order-item.repository';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { PromptpayService } from '../payments/services/promptpay.service';
+import { WholesaleModule } from '../whole-sale/whole-sale.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { PromptpayService } from '../payments/services/promptpay.service';
       OrderRepository,
       BlDetailEntity,
     ]),
+    WholesaleModule,
     RunningModule,
     CustomersModule,
     InvoicesModule,
