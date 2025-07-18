@@ -177,14 +177,17 @@ export class DepositService {
       await queryRunner.manager.getRepository(DepositHeader).save(depositHeader);
 
       // create bill header
-      const billHeader = await this.orderSalesService.createOrder({
-        username: depositHeader.created_by,
-        warehouse_code: depositHeader.warehouse_no,
-        pos_no: '1',
-        customer_code: depositHeader.customer_no,
-        flag: 'H', // ประเภทการขาย (H=wholesale , P=retailsale/piece)
-        customer_branch_code: '00000',
-      });
+      const billHeader = await this.orderSalesService.createOrder(
+        {
+          username: depositHeader.created_by,
+          warehouse_code: depositHeader.warehouse_no,
+          pos_no: '1',
+          customer_code: depositHeader.customer_no,
+          flag: 'H', // ประเภทการขาย (H=wholesale , P=retailsale/piece)
+          customer_branch_code: '00000',
+        },
+        queryRunner.manager
+      );
       // create bill detail
       let sequence = 1;
       for (const item of depositHeader.items) {

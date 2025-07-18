@@ -12,6 +12,7 @@ import {
 import {
   Between,
   Connection,
+  EntityManager,
   In,
   LessThanOrEqual,
   Like,
@@ -580,14 +581,12 @@ export class OrderSalesService {
     return bills;
   }
 
-  async createOrder(createSaleOrderDto: CreateSaleOrderDto) {
-    // this.logger.log('Create sale order Process');
+  async createOrder(createSaleOrderDto: CreateSaleOrderDto, manager?: EntityManager) {
     const { username, warehouse_code, pos_no, flag, customer_code, customer_branch_code } =
       createSaleOrderDto;
 
     try {
       const dateFormat = DateHelper.getDateFormatYYMMDD();
-      // const whsCodeFormat = NumberHelper.numberFormatPrefix000(parseInt(warehouse_code));
       const whsCodeFormat = warehouse_code;
 
       const runningType = 'BL';
@@ -611,16 +610,18 @@ export class OrderSalesService {
       order.uname = username;
       order.cstcode = customer_code || customerGuest;
       order.cstbcode = customer_branch_code || customerBranch;
-
       order.soflag = flag || soFlag;
       order.sotowhs = warehouse_code;
       order.soposno = pos_no;
 
-      const createdOrder = await this.blHeaderRepository.insert(order);
-      const response = await this.blHeaderRepository.findOne({ sono: order.sono });
+      const repo = manager ? manager.getRepository(BlHeaderEntity) : this.blHeaderRepository;
+
+      await repo.insert(order);
+
+      const response = await repo.findOne({ where: { sono: order.sono } });
+
       return response;
     } catch (error) {
-      // this.logger.error(error.response);
       this.logger.error(error);
       if (error.code === 'ER_DUP_ENTRY') {
         throw new ConflictException('duplicate id');
