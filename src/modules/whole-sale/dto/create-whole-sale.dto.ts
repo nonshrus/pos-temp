@@ -10,6 +10,14 @@ export class CreateWholesaleDto {
   @IsString({ each: true })
   warehouse_code: string[];
 
+  @IsNotEmpty()
+  @IsString()
+  level: string;
+
+  @IsNotEmpty()
+  @IsNumber()
+  price: number;
+
   @IsOptional()
   @IsNumber()
   qty: number;

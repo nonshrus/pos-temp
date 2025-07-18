@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsNumber } from 'class-validator';
+import { IsOptional, IsString, IsNumber, IsIn } from 'class-validator';
 
 export class FindWholesaleDto {
   @IsOptional()
@@ -28,4 +28,13 @@ export class FindWholesaleDto {
   @IsOptional()
   @IsString()
   wholesale_state: string;
+
+  @IsOptional()
+  @IsString()
+  barcode: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['A', '1', '2'])
+  level: string;
 }

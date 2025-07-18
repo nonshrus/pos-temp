@@ -43,12 +43,19 @@ export class WholesaleService {
   }
 
   async findAll(query: FindWholesaleDto) {
-    const { search, warehouse_code, dm, rm, wholesale_state } = query;
+    const { search, warehouse_code, dm, rm, wholesale_state, barcode, level } = query;
 
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 20;
 
     const queryBuilder = this.wholesaleRepository.createQueryBuilder('w');
+    if (barcode) {
+      queryBuilder.andWhere('w.barcode = :barcode', { barcode });
+    }
+
+    if (level && level !== 'A') {
+      queryBuilder.andWhere('w.level = :level', { level });
+    }
 
     if (warehouse_code) {
       queryBuilder.andWhere('w.warehouse_code = :warehouse_code', { warehouse_code });
@@ -103,54 +110,69 @@ export class WholesaleService {
     };
   }
 
-  async findOne(warehouse_code: string, barcode: string) {
-    const wholesale = await this.wholesaleRepository
+  async findOne(warehouse_code: string, barcode: string, level?: string) {
+    const queryBuilder = this.wholesaleRepository
       .createQueryBuilder('w')
       .where('w.warehouse_code = :warehouse_code', { warehouse_code })
-      .andWhere('w.barcode = :barcode', { barcode })
-      .getOne();
+      .andWhere('w.barcode = :barcode', { barcode });
 
-    if (!wholesale) {
+    if (level && level !== 'A') {
+      queryBuilder.andWhere('w.level = :level', { level });
+      const wholesale = await queryBuilder.getOne();
+
+      if (!wholesale) {
+        return { statusCode: 404, message: 'not found' };
+      }
+
+      const [item, itemUnit] = await Promise.all([
+        this.itemRepository
+          .createQueryBuilder('i')
+          .select('i.idesc')
+          .where('i.iprod = :iprod', { iprod: barcode })
+          .getOne(),
+        this.itemUnitRepository
+          .createQueryBuilder('iu')
+          .select('iu.untdesc')
+          .where('iu.untcode = :untcode', { untcode: wholesale.unit_code })
+          .getOne(),
+      ]);
+
+      if (!item) return { statusCode: 404, message: 'item not found' };
+      if (!itemUnit) return { statusCode: 404, message: 'unit not found' };
+
       return {
-        statusCode: 404,
-        message: 'not found',
+        data: { ...wholesale, name: item.idesc, unit_desc: itemUnit.untdesc },
       };
-    }
+    } else {
+      const wholesales = await queryBuilder.getMany();
+      if (!wholesales || wholesales.length === 0) {
+        return { statusCode: 404, message: 'not found' };
+      }
 
-    const [item, itemUnit] = await Promise.all([
-      this.itemRepository
-        .createQueryBuilder('i')
-        .select('i.idesc')
-        .where('i.iprod = :iprod', { iprod: barcode })
-        .getOne(),
-      this.itemUnitRepository
-        .createQueryBuilder('iu')
-        .select('iu.untdesc')
-        .where('iu.untcode = :untcode', { untcode: wholesale.unit_code })
-        .getOne(),
-    ]);
+      const unitCodes = wholesales.map((w) => w.unit_code);
+      const [item, itemUnits] = await Promise.all([
+        this.itemRepository
+          .createQueryBuilder('i')
+          .select('i.idesc')
+          .where('i.iprod = :iprod', { iprod: barcode })
+          .getOne(),
+        this.itemUnitRepository
+          .createQueryBuilder('iu')
+          .select(['iu.untcode', 'iu.untdesc'])
+          .where('iu.untcode IN (:...unitCodes)', { unitCodes })
+          .getMany(),
+      ]);
 
-    if (!item) {
-      return {
-        statusCode: 404,
-        message: 'item not found',
-      };
-    }
+      const unitDescMap = new Map(itemUnits.map((u) => [u.untcode, u.untdesc]));
 
-    if (!itemUnit) {
-      return {
-        statusCode: 404,
-        message: 'unit not found',
-      };
-    }
-
-    return {
-      data: {
+      const results = wholesales.map((wholesale) => ({
         ...wholesale,
         name: item ? item.idesc : '',
-        unit_desc: itemUnit ? itemUnit.untdesc : '',
-      },
-    };
+        unit_desc: unitDescMap.get(wholesale.unit_code) || '',
+      }));
+
+      return { data: results };
+    }
   }
 
   async getUnitInfoByBarcode(barcode: string) {
@@ -189,7 +211,7 @@ export class WholesaleService {
       };
     } catch (error) {
       return {
-        statusCode: 500,
+        statusCode: 404,
         message: 'failed to get unit info',
         error: error.message,
       };
@@ -205,10 +227,17 @@ export class WholesaleService {
   }
 
   async createOrUpdate(createWholesaleDto: CreateWholesaleDto) {
-    const { qty, barcode, wholesale_state, created_by } = createWholesaleDto;
+    const { qty, barcode, level, price, wholesale_state, created_by } = createWholesaleDto;
     let { warehouse_code } = createWholesaleDto;
 
     try {
+      if (!['1', '2'].includes(level)) {
+        return {
+          statusCode: 404,
+          message: 'level not found',
+        };
+      }
+
       if (warehouse_code.includes('A')) {
         const activeWarehouses = await this.getAllActiveWarehouses();
         const activeWarehouseCodes = activeWarehouses.map((wh) => wh.wmwhs);
@@ -221,24 +250,56 @@ export class WholesaleService {
         return unitResponse;
       }
 
-      const unitInfo = unitResponse.data;
+      const { unit_code, unit_conv } = unitResponse.data;
+
+      let warehousesWithoutLevel1 = [];
+      if (level === '2') {
+        const level1Records = await this.wholesaleRepository
+          .createQueryBuilder('w')
+          .select(['w.warehouse_code'])
+          .where('w.barcode = :barcode', { barcode })
+          .andWhere('w.warehouse_code IN (:...warehouse_codes)', {
+            warehouse_codes: warehouse_code,
+          })
+          .andWhere('w.level = :level', { level: '1' })
+          .getMany();
+
+        const level1WarehouseCodes = level1Records.map((record) => record.warehouse_code);
+        warehousesWithoutLevel1 = warehouse_code.filter(
+          (code) => !level1WarehouseCodes.includes(code)
+        );
+      }
 
       const existingRecords = await this.wholesaleRepository
         .createQueryBuilder('w')
+        .select(['w.warehouse_code'])
         .where('w.barcode = :barcode', { barcode })
         .andWhere('w.warehouse_code IN (:...warehouse_codes)', { warehouse_codes: warehouse_code })
+        .andWhere('w.level = :level', { level })
         .getMany();
 
       const existingWarehouseCodes = existingRecords.map((record) => record.warehouse_code);
-      const newWarehouseCodes = warehouse_code.filter(
+
+      let processableWarehouses = warehouse_code;
+      if (level === '2' && warehousesWithoutLevel1.length > 0) {
+        processableWarehouses = warehouse_code.filter(
+          (code) => !warehousesWithoutLevel1.includes(code)
+        );
+      }
+
+      const processableExisting = existingWarehouseCodes.filter((code) =>
+        processableWarehouses.includes(code)
+      );
+
+      const processableNew = processableWarehouses.filter(
         (code) => !existingWarehouseCodes.includes(code)
       );
 
-      if (existingWarehouseCodes.length > 0) {
+      if (processableExisting.length > 0) {
         const updateData: CreateWholesaleInterface = {
-          unit_code: unitInfo.unit_code,
-          unit_conv: unitInfo.unit_conv,
-          price: unitInfo.price,
+          unit_code,
+          unit_conv,
+          price,
           created_by,
           created_date: new Date(),
         };
@@ -257,25 +318,35 @@ export class WholesaleService {
           .set(updateData)
           .where('barcode = :barcode', { barcode })
           .andWhere('warehouse_code IN (:...warehouse_codes)', {
-            warehouse_codes: existingWarehouseCodes,
+            warehouse_codes: processableExisting,
           })
+          .andWhere('level = :level', { level })
           .execute();
       }
 
-      if (newWarehouseCodes.length > 0) {
-        const insertValues = newWarehouseCodes.map((warehouseCode) => ({
+      if (processableNew.length > 0) {
+        const insertValues = processableNew.map((warehouse_code) => ({
           barcode,
-          warehouse_code: warehouseCode,
+          warehouse_code,
+          level,
           qty,
-          unit_code: unitInfo.unit_code,
-          unit_conv: unitInfo.unit_conv,
-          price: unitInfo.price,
+          unit_code,
+          unit_conv,
+          price,
           wholesale_state,
           created_by,
           created_date: new Date(),
         }));
 
         await this.wholesaleRepository.createQueryBuilder().insert().values(insertValues).execute();
+      }
+
+      if (level === '2' && warehousesWithoutLevel1.length > 0) {
+        return {
+          statusCode: 200,
+          message: 'some warehouse not have state 1',
+          error_list: [warehousesWithoutLevel1],
+        };
       }
 
       return {
@@ -292,76 +363,56 @@ export class WholesaleService {
   }
 
   async delete(deleteWholesaleDto: DeleteWholesaleDto) {
-    const { barcode, warehouse_code } = deleteWholesaleDto;
+    const { barcode, warehouse_code, level } = deleteWholesaleDto;
 
     try {
-      if (warehouse_code && barcode) {
-        const result = await this.wholesaleRepository
-          .createQueryBuilder()
-          .delete()
-          .where('warehouse_code = :warehouse_code', { warehouse_code })
-          .andWhere('barcode = :barcode', { barcode })
-          .execute();
+      if (level === '1') {
+        const level2CheckQuery = this.wholesaleRepository
+          .createQueryBuilder('w')
+          .select(['w.warehouse_code', 'w.barcode'])
+          .where('w.level = :level', { level: '2' });
 
-        if (result.affected === 0) {
+        if (warehouse_code)
+          level2CheckQuery.andWhere('w.warehouse_code = :warehouse_code', { warehouse_code });
+        if (barcode) level2CheckQuery.andWhere('w.barcode = :barcode', { barcode });
+
+        const existingLevel2 = await level2CheckQuery.getMany();
+
+        if (existingLevel2.length > 0) {
+          const errorWarehouses = [...new Set(existingLevel2.map((r) => r.warehouse_code))];
+          const errorBarcodes = [...new Set(existingLevel2.map((r) => r.barcode))];
+
           return {
             statusCode: 404,
-            message: 'not found',
+            message: 'cannot delete level 1 while level 2 exists',
+            error_warehouse_list: errorWarehouses,
+            error_barcode_list: errorBarcodes,
           };
         }
-
-        return {
-          statusCode: 200,
-          message: 'delete success',
-        };
-      } else if (warehouse_code) {
-        const result = await this.wholesaleRepository
-          .createQueryBuilder()
-          .delete()
-          .where('warehouse_code = :warehouse_code', { warehouse_code })
-          .execute();
-
-        if (result.affected === 0) {
-          return {
-            statusCode: 404,
-            message: 'not found',
-          };
-        }
-
-        return {
-          statusCode: 200,
-          message: 'delete success',
-        };
-      } else if (barcode) {
-        const result = await this.wholesaleRepository
-          .createQueryBuilder()
-          .delete()
-          .where('barcode = :barcode', { barcode })
-          .execute();
-
-        if (result.affected === 0) {
-          return {
-            statusCode: 404,
-            message: 'not found',
-          };
-        }
-
-        return {
-          statusCode: 200,
-          message: 'delete success',
-        };
-      } else {
-        return {
-          statusCode: 400,
-          message: 'barcode or warehouse_code is required',
-        };
       }
+
+      if (!warehouse_code && !barcode) {
+        return { statusCode: 400, message: 'barcode or warehouse_code is required' };
+      }
+
+      const deleteQuery = this.wholesaleRepository
+        .createQueryBuilder()
+        .delete()
+        .where('level = :level', { level });
+
+      if (warehouse_code)
+        deleteQuery.andWhere('warehouse_code = :warehouse_code', { warehouse_code });
+      if (barcode) deleteQuery.andWhere('barcode = :barcode', { barcode });
+
+      const result = await deleteQuery.execute();
+
+      if (result.affected === 0) {
+        return { statusCode: 404, message: 'not found' };
+      }
+
+      return { statusCode: 200, message: 'delete success' };
     } catch (error) {
-      return {
-        statusCode: 500,
-        message: 'delete failed',
-        error: error.message,
-      };
+      return { statusCode: 500, message: 'delete failed', error: error.message };
     }
   }
 }
