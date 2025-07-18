@@ -250,7 +250,7 @@ export class WholesaleService {
         return unitResponse;
       }
 
-      const unitInfo = unitResponse.data;
+      const { unit_code, unit_conv } = unitResponse.data;
 
       let warehousesWithoutLevel1 = [];
       if (level === '2') {
@@ -297,8 +297,8 @@ export class WholesaleService {
 
       if (processableExisting.length > 0) {
         const updateData: CreateWholesaleInterface = {
-          unit_code: unitInfo.unit_code,
-          unit_conv: unitInfo.unit_conv,
+          unit_code,
+          unit_conv,
           price,
           created_by,
           created_date: new Date(),
@@ -325,13 +325,13 @@ export class WholesaleService {
       }
 
       if (processableNew.length > 0) {
-        const insertValues = processableNew.map((warehouseCode) => ({
+        const insertValues = processableNew.map((warehouse_code) => ({
           barcode,
-          warehouse_code: warehouseCode,
+          warehouse_code,
           level,
           qty,
-          unit_code: unitInfo.unit_code,
-          unit_conv: unitInfo.unit_conv,
+          unit_code,
+          unit_conv,
           price,
           wholesale_state,
           created_by,
@@ -371,25 +371,16 @@ export class WholesaleService {
           .createQueryBuilder('w')
           .select(['w.warehouse_code', 'w.barcode'])
           .where('w.level = :level', { level: '2' });
-        if (warehouse_code && barcode) {
-          level2CheckQuery
-            .andWhere('w.warehouse_code = :warehouse_code', { warehouse_code })
-            .andWhere('w.barcode = :barcode', { barcode });
-        } else if (warehouse_code) {
-          level2CheckQuery.andWhere('w.warehouse_code = :warehouse_code', {
-            warehouse_code,
-          });
-        } else if (barcode) {
-          level2CheckQuery.andWhere('w.barcode = :barcode', { barcode });
-        }
+
+        if (warehouse_code)
+          level2CheckQuery.andWhere('w.warehouse_code = :warehouse_code', { warehouse_code });
+        if (barcode) level2CheckQuery.andWhere('w.barcode = :barcode', { barcode });
 
         const existingLevel2 = await level2CheckQuery.getMany();
 
         if (existingLevel2.length > 0) {
-          const errorWarehouses = [
-            ...new Set(existingLevel2.map((record) => record.warehouse_code)),
-          ];
-          const errorBarcodes = [...new Set(existingLevel2.map((record) => record.barcode))];
+          const errorWarehouses = [...new Set(existingLevel2.map((r) => r.warehouse_code))];
+          const errorBarcodes = [...new Set(existingLevel2.map((r) => r.barcode))];
 
           return {
             statusCode: 404,
@@ -400,45 +391,28 @@ export class WholesaleService {
         }
       }
 
+      if (!warehouse_code && !barcode) {
+        return { statusCode: 400, message: 'barcode or warehouse_code is required' };
+      }
+
       const deleteQuery = this.wholesaleRepository
         .createQueryBuilder()
         .delete()
         .where('level = :level', { level });
 
-      if (warehouse_code) {
+      if (warehouse_code)
         deleteQuery.andWhere('warehouse_code = :warehouse_code', { warehouse_code });
-      }
-
-      if (barcode) {
-        deleteQuery.andWhere('barcode = :barcode', { barcode });
-      }
-
-      if (!warehouse_code && !barcode) {
-        return {
-          statusCode: 400,
-          message: 'barcode or warehouse_code is required',
-        };
-      }
+      if (barcode) deleteQuery.andWhere('barcode = :barcode', { barcode });
 
       const result = await deleteQuery.execute();
 
       if (result.affected === 0) {
-        return {
-          statusCode: 404,
-          message: 'not found',
-        };
+        return { statusCode: 404, message: 'not found' };
       }
 
-      return {
-        statusCode: 200,
-        message: 'delete success',
-      };
+      return { statusCode: 200, message: 'delete success' };
     } catch (error) {
-      return {
-        statusCode: 500,
-        message: 'delete failed',
-        error: error.message,
-      };
+      return { statusCode: 500, message: 'delete failed', error: error.message };
     }
   }
 }
