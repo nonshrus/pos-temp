@@ -155,7 +155,6 @@ export class OrdersService {
           );
         }
         if (itemSale.solinetype === 'Q') {
-          console.log(itemSale.solinetype, 'Q');
           await this.summaryBillBuffet(foundOrder, itemSale, queryRunner);
         }
       }
@@ -274,9 +273,11 @@ export class OrdersService {
       });
 
       if (existBillBuffet) {
-        existBillBuffet.count += Number(itemSale.soqty);
-        existBillBuffet.price += parseFloat(itemSale.sopricunit);
-        existBillBuffet.discount += parseFloat(itemSale.sopricdisc);
+        existBillBuffet.count = Number(existBillBuffet.count) + Number(itemSale.soqty);
+        existBillBuffet.price =
+          parseFloat(String(existBillBuffet.price)) + parseFloat(String(itemSale.sopricunit));
+        existBillBuffet.discount =
+          parseFloat(String(existBillBuffet.discount)) + parseFloat(String(itemSale.sopricdisc));
         await queryRunner.manager.save(BillBuffetEntity, existBillBuffet);
       } else {
         // เพิ่มใหม่
@@ -288,8 +289,8 @@ export class OrdersService {
         billBuffet.total_sets = foundBuffet.total_sets;
         billBuffet.set_price = parseFloat(foundBuffet.set_price);
         billBuffet.count = Number(itemSale.soqty);
-        billBuffet.price = parseFloat(itemSale.sopricunit);
-        billBuffet.discount = parseFloat(itemSale.sopricdisc);
+        billBuffet.price = parseFloat(String(itemSale.sopricunit));
+        billBuffet.discount = parseFloat(String(itemSale.sopricdisc));
         billBuffet.state = 'Y';
         billBuffet.created_at = new Date();
         await queryRunner.manager.save(BillBuffetEntity, billBuffet);
