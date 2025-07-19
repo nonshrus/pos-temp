@@ -1478,6 +1478,7 @@ export class OrderSalesService {
         SELECT
           bh.hwmwhs AS warehouse,
           bh.hseqno AS seq,
+          bh.hproname AS pro_name,
           bh.hqty AS total_sets,
           bh.hprice AS set_price,
           bd.bbarcode AS barcode,
@@ -1494,6 +1495,7 @@ export class OrderSalesService {
         `)) as {
           warehouse: string;
           seq: string;
+          pro_name: string;
           total_sets: number;
           set_price: number;
           barcode: string;
@@ -1509,6 +1511,7 @@ export class OrderSalesService {
               acc[key] = {
                 warehouse: curr.warehouse || '',
                 seq: curr.seq || '',
+                pro_name: curr.pro_name || '',
                 total_sets: curr.total_sets || 0,
                 set_price: curr.set_price || 0,
                 barcode: [],
@@ -1522,6 +1525,7 @@ export class OrderSalesService {
             {
               warehouse: string;
               seq: string;
+              pro_name: string;
               total_sets: number;
               set_price: number;
               barcode: string[];
@@ -1608,6 +1612,16 @@ export class OrderSalesService {
 
             existing.qty = totalQty;
             existing.soqty = totalSoQty;
+            existing.solineamt = NumberHelper.numberFormat2digit(
+              Number(existing.solineamt) + Number(item.solineamt)
+            );
+            existing.sopricamt = NumberHelper.numberFormat2digit(
+              Number(existing.sopricamt) + Number(item.sopricamt)
+            );
+            existing.sodiscamt =
+              NumberHelper.numberFormat2digit(
+                Number(existing.sodiscamt) + Number(item.sodiscamt)
+              ) || '0.00';
           } else {
             groupedFItemsMap.set(key, { ...item });
           }
