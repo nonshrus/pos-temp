@@ -24,9 +24,9 @@ import { PromotionsItemSetService } from '../../promotions/services/promotions-i
 import { OrdersItemsFreeService } from './orders-items-free.service';
 import { OrderItemRepository } from '../repositories/order-item.repository';
 import { OrdersItemsHelper } from '../helpers/orders-items.helper';
-import { ItemUnitEntity } from 'src/modules/items/entities/item-unit.entity';
 import { UnitEntity } from 'src/modules/items/entities/unit.entity';
 import { ItemBarcodeEntity } from 'src/modules/items/entities/item-barcode.entity';
+import { WholesaleService } from 'src/modules/whole-sale/whole-sale.service';
 
 @Injectable()
 export class OrdersItemsService {
@@ -37,6 +37,7 @@ export class OrdersItemsService {
     private readonly promotionsItemFreeService: PromotionsItemFreeService,
     private readonly productsService: ProductsService,
     private readonly orderSalesService: OrderSalesService,
+    private readonly wholesaleService: WholesaleService,
     private readonly promotionsItemMemberService: PromotionsItemMemberService,
     private readonly promotionsItemStepDiscountService: PromotionsItemStepDiscountService,
     private readonly promotionsItemExchangeService: PromotionsItemExchangeService,
@@ -305,7 +306,21 @@ export class OrdersItemsService {
       if (unitCode) {
         updateParam.untcode = unitCode;
         if (line_type === 'W') {
-          updateParam.sopricunit = itemUnit.unitp1.toString();
+          const wholesale = await this.wholesaleService.findOne(
+            foundOrder.sotowhs,
+            foundOrderItem.iprod
+          );
+          let max = 0;
+          let price = 0;
+          if (Array.isArray(wholesale.data) && wholesale.data.length > 0) {
+            wholesale.data.forEach((item) => {
+              if (+sale_qty >= item.qty && item.qty >= max) {
+                max = item.qty;
+                price = item.price;
+              }
+            });
+          }
+          updateParam.sopricunit = price.toString();
         } else {
           updateParam.sopricunit = itemUnit.unitp3.toString();
         }

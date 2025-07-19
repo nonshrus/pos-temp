@@ -226,6 +226,15 @@ export class WholesaleService {
       .getMany();
   }
 
+  async getWarehousesByCodes(codes: string[]) {
+    return this.warehouseRepository
+      .createQueryBuilder('w')
+      .select(['w.wmwhs as code, w.wmdesc as name'])
+      .where('w.wmactive = :active', { active: 'Y' })
+      .andWhere('w.wmwhs IN (:...codes)', { codes })
+      .getRawMany();
+  }
+
   async createOrUpdate(createWholesaleDto: CreateWholesaleDto) {
     const { qty, barcode, level, price, wholesale_state, created_by } = createWholesaleDto;
     let { warehouse_code } = createWholesaleDto;
@@ -342,10 +351,11 @@ export class WholesaleService {
       }
 
       if (level === '2' && warehousesWithoutLevel1.length > 0) {
+        const errorWarehouseDetails = await this.getWarehousesByCodes(warehousesWithoutLevel1);
         return {
           statusCode: 200,
           message: 'some warehouse not have state 1',
-          error_list: [warehousesWithoutLevel1],
+          error_warehouse_list: errorWarehouseDetails,
         };
       }
 
@@ -381,11 +391,11 @@ export class WholesaleService {
         if (existingLevel2.length > 0) {
           const errorWarehouses = [...new Set(existingLevel2.map((r) => r.warehouse_code))];
           const errorBarcodes = [...new Set(existingLevel2.map((r) => r.barcode))];
-
+          const errorWarehouseDetails = await this.getWarehousesByCodes(errorWarehouses);
           return {
             statusCode: 404,
             message: 'cannot delete level 1 while level 2 exists',
-            error_warehouse_list: errorWarehouses,
+            error_warehouse_list: errorWarehouseDetails,
             error_barcode_list: errorBarcodes,
           };
         }

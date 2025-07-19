@@ -22,5 +22,6 @@ import { ItemRepository } from '../items/repositories/item.repository';
       ItemRepository,
     ]),
   ],
+  exports: [WholesaleService],
 })
 export class WholesaleModule {}
