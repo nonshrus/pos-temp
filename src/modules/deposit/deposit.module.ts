@@ -7,6 +7,7 @@ import { DepositDetailRepository } from './repositories/deposit-detail.repositor
 import { CustomerRepository } from '../customers/repositories/customer.repository';
 import { OrderSalesModule } from '../order-sales/order-sales.module';
 import { ItemsModule } from '../items/items.module';
+import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
 
 @Module({
   controllers: [DepositController],
@@ -16,6 +17,7 @@ import { ItemsModule } from '../items/items.module';
       DepositHeaderRepository,
       DepositDetailRepository,
       CustomerRepository,
+      BlHeaderRepository,
     ]),
     OrderSalesModule,
     ItemsModule,

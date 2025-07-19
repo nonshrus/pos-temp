@@ -17,13 +17,14 @@ import { BlHeaderEntity } from '../bills/entities/bl-header.entity';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { NumberHelper } from 'src/helpers/number.helper';
 import { UpdateOrderItemDto } from '../order-sales/dto/update-sale-order-item.dto';
+import { BlHeaderRepository } from '../bills/repositories/bl-header.repository';
 
 @Injectable()
 export class DepositService {
   constructor(
     private readonly depositHeaderRepository: DepositHeaderRepository,
     private readonly depositDetailRepository: DepositDetailRepository,
-    private readonly customerRepository: CustomerRepository,
+    private readonly blHeaderRepository: BlHeaderRepository,
     private readonly myposConnection: Connection,
     private readonly orderSalesService: OrderSalesService,
     private readonly itemsService: ItemsService,
@@ -159,7 +160,7 @@ export class DepositService {
     const queryRunner = this.myposConnection.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
-
+    let billNo = '';
     try {
       const depositHeader = await queryRunner.manager.getRepository(DepositHeader).findOne({
         where: { deposit_no: updateDepositDto.deposit_no, deposit_state: 'N' },
@@ -177,17 +178,15 @@ export class DepositService {
       await queryRunner.manager.getRepository(DepositHeader).save(depositHeader);
 
       // create bill header
-      const billHeader = await this.orderSalesService.createOrder(
-        {
-          username: depositHeader.created_by,
-          warehouse_code: depositHeader.warehouse_no,
-          pos_no: '1',
-          customer_code: depositHeader.customer_no,
-          flag: 'H', // ประเภทการขาย (H=wholesale , P=retailsale/piece)
-          customer_branch_code: '00000',
-        },
-        queryRunner.manager
-      );
+      const billHeader = await this.orderSalesService.createOrder({
+        username: depositHeader.created_by,
+        warehouse_code: depositHeader.warehouse_no,
+        pos_no: '1',
+        customer_code: depositHeader.customer_no,
+        flag: 'H', // ประเภทการขาย (H=wholesale , P=retailsale/piece)
+        customer_branch_code: '00000',
+      });
+      billNo = billHeader.sono;
       // create bill detail
       let sequence = 1;
       for (const item of depositHeader.items) {
@@ -245,8 +244,8 @@ export class DepositService {
         bill: completeBill,
       };
     } catch (error) {
-      console.log(error);
       await queryRunner.rollbackTransaction();
+      await this.blHeaderRepository.delete({ sono: billNo });
       return { status: 400, message: 'Deposit updated fail' };
     } finally {
       await queryRunner.release();

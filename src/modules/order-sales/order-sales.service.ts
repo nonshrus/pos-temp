@@ -581,7 +581,7 @@ export class OrderSalesService {
     return bills;
   }
 
-  async createOrder(createSaleOrderDto: CreateSaleOrderDto, manager?: EntityManager) {
+  async createOrder(createSaleOrderDto: CreateSaleOrderDto) {
     const { username, warehouse_code, pos_no, flag, customer_code, customer_branch_code } =
       createSaleOrderDto;
 
@@ -614,11 +614,8 @@ export class OrderSalesService {
       order.sotowhs = warehouse_code;
       order.soposno = pos_no;
 
-      const repo = manager ? manager.getRepository(BlHeaderEntity) : this.blHeaderRepository;
-
-      await repo.insert(order);
-
-      const response = await repo.findOne({ where: { sono: order.sono } });
+      const createdOrder = await this.blHeaderRepository.insert(order);
+      const response = await this.blHeaderRepository.findOne({ sono: order.sono });
 
       return response;
     } catch (error) {
