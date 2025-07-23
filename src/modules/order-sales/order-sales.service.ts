@@ -1214,7 +1214,7 @@ export class OrderSalesService {
       const formatItemsBuffet = formatItemsBuffetRaw as BlDetailEntity[];
       const nBarcodes = new Set(
         formatItemsBuffet
-          .filter((i: BlDetailEntity) => i.solinetype === 'N')
+          .filter((i: BlDetailEntity) => ['N', 'Q'].includes(i.solinetype))
           .map((i: BlDetailEntity) => i.iprod)
       );
       const itemsToConvert = [
@@ -1224,14 +1224,34 @@ export class OrderSalesService {
             item.solinetype !== 'Q' && (item.solinetype !== 'N' || !nBarcodes.has(item.iprod))
         ),
       ];
-      const itemConvert = await this.convertTypeItems(itemsToConvert);
+      const summaryItemsMap = new Map<string, BlDetailEntity>();
+
+      itemsToConvert.forEach((item) => {
+        const key = `${item.solinetype}_${item.iprod}`;
+        if (summaryItemsMap.has(key)) {
+          const exist = summaryItemsMap.get(key)!;
+          exist.soqty = NumberHelper.numberFormat2digit(Number(exist.soqty) + Number(item.soqty));
+          exist.qty = NumberHelper.numberFormat2digit(Number(exist.soqty) + Number(item.untconv));
+          exist.solineamt = NumberHelper.numberFormat2digit(
+            Number(exist.solineamt) + Number(item.solineamt)
+          );
+          exist.sopricamt = NumberHelper.numberFormat2digit(
+            Number(exist.sopricamt) + Number(item.sopricamt)
+          );
+          exist.sodiscamt = (Number(exist.sodiscamt) + Number(item.sodiscamt)).toLocaleString();
+        } else {
+          summaryItemsMap.set(key, { ...item });
+        }
+      });
+
+      const summaryItems = Array.from(summaryItemsMap.values());
+      const itemConvert = await this.convertTypeItems(summaryItems);
       const newItems = this.combindItemTypeV2(itemConvert);
 
       await this.deleteItemsByOrderNo(orderNo, queryRunner);
 
       await queryRunner.manager.save(BlDetailEntity, newItems);
 
-      // update new total Amount
       const itemsOnlyActive = await this.getItemsOnlyActive(orderNo, queryRunner);
       const itemsOnlyActiveToSumSoline = [...itemsOnlyActive];
       let nextTotalAmount = itemsOnlyActiveToSumSoline.reduce(
@@ -1445,7 +1465,7 @@ export class OrderSalesService {
       if (count <= 0) return arr;
       arr.push({
         ...item,
-        qty: NumberHelper.numberFormat2digit(Number(item.soqty) * Number(item.untconv)),
+        qty: NumberHelper.numberFormat2digit(1 * Number(item.untconv)),
         soqty: NumberHelper.numberFormat2digit(1),
         solineamt:
           NumberHelper.numberFormat2digit(Number(item.sopricunit) - Number(item.sopricdisc)) ||
@@ -1462,7 +1482,6 @@ export class OrderSalesService {
     try {
       let setNewItems: BlDetailEntity[] = this.createSetNewItemsRecursive(items);
       const setBuffetItems = [];
-
       setNewItems.forEach((el) => {
         if (el.solinetype === 'Q') {
           el.solinetype = 'N';
@@ -1598,9 +1617,6 @@ export class OrderSalesService {
         });
       // await this.insertItemsBuffet(setBuffetItems);
       const groupedFItemsMap = new Map();
-      console.log('totalPrice', totalPrice);
-      console.log('totalSetPrice', totalSetPrice);
-      console.log('totalDiscount', totalDiscount);
       setNewItems = setNewItems.reduce((acc, item) => {
         if (item.solinetype === 'Q') {
           const key = item.iprod;
