@@ -278,8 +278,9 @@ export class OrdersService {
         existBillBuffet.count = Number(existBillBuffet.count) + Number(itemSale.soqty);
         existBillBuffet.price =
           parseFloat(String(existBillBuffet.price)) + parseFloat(String(itemSale.sopricunit));
+        existBillBuffet.discount =
+          parseFloat(String(existBillBuffet.price)) - parseFloat(String(foundBuffet.set_price));
         await queryRunner.manager.save(BillBuffetEntity, existBillBuffet);
-        await this.updateDiscount(foundOrder.sotowhs, foundOrder.sono, foundBuffet.seq);
       } else {
         // เพิ่มใหม่
         const billBuffet = new BillBuffetEntity();
@@ -293,10 +294,12 @@ export class OrdersService {
         billBuffet.price = parseFloat(String(itemSale.sopricunit));
         billBuffet.state = 'Y';
         billBuffet.created_at = new Date();
+        billBuffet.discount =
+          parseFloat(String(billBuffet.price)) - parseFloat(String(billBuffet.set_price));
         await queryRunner.manager.save(BillBuffetEntity, billBuffet);
-        await this.updateDiscount(foundOrder.sotowhs, foundOrder.sono, foundBuffet.seq);
       }
     } catch (error) {
+      console.log(error);
       throw new InternalServerErrorException(
         `Error in summaryBillBuffet for order ${foundOrder.sono} and item ${itemSale.iprod}: ${error.message}`
       );
