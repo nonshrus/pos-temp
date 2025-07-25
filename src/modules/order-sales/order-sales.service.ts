@@ -1269,7 +1269,7 @@ export class OrderSalesService {
 
       nextTotalItemPrice += Number(totalPrice);
       nextTotalAmount += Number(totalSetPrice);
-      nextTotalItemDiscout += Number(totalDiscount);
+      nextTotalItemDiscout += Math.abs(Number(totalDiscount));
 
       await this.updateSumItemsTotalPriceToOrder(orderNo, nextTotalItemPrice, queryRunner);
       await this.updateSumItemsTotalDiscountToOrder(orderNo, nextTotalItemDiscout, queryRunner);
