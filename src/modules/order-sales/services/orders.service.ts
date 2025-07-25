@@ -277,9 +277,10 @@ export class OrdersService {
       if (existBillBuffet) {
         existBillBuffet.count = Number(existBillBuffet.count) + Number(itemSale.soqty);
         existBillBuffet.price =
-          parseFloat(String(existBillBuffet.price)) + parseFloat(String(itemSale.sopricunit));
-        existBillBuffet.discount =
-          parseFloat(String(existBillBuffet.price)) - parseFloat(String(foundBuffet.set_price));
+          parseFloat(String(existBillBuffet.price)) + parseFloat(String(itemSale.sopricamt));
+        existBillBuffet.discount = Math.abs(
+          parseFloat(String(existBillBuffet.price)) - parseFloat(String(foundBuffet.set_price))
+        );
         await queryRunner.manager.save(BillBuffetEntity, existBillBuffet);
       } else {
         // เพิ่มใหม่
@@ -291,11 +292,12 @@ export class OrdersService {
         billBuffet.total_sets = foundBuffet.total_sets;
         billBuffet.set_price = parseFloat(foundBuffet.set_price);
         billBuffet.count = Number(itemSale.soqty);
-        billBuffet.price = parseFloat(String(itemSale.sopricunit));
+        billBuffet.price = parseFloat(String(itemSale.sopricamt));
         billBuffet.state = 'Y';
         billBuffet.created_at = new Date();
-        billBuffet.discount =
-          parseFloat(String(billBuffet.price)) - parseFloat(String(billBuffet.set_price));
+        billBuffet.discount = Math.abs(
+          parseFloat(String(billBuffet.price)) - parseFloat(String(billBuffet.set_price))
+        );
         await queryRunner.manager.save(BillBuffetEntity, billBuffet);
       }
     } catch (error) {
