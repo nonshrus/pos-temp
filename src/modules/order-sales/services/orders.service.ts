@@ -278,8 +278,10 @@ export class OrdersService {
         existBillBuffet.count = Number(existBillBuffet.count) + Number(itemSale.soqty);
         existBillBuffet.price =
           parseFloat(String(existBillBuffet.price)) + parseFloat(String(itemSale.sopricamt));
+        const qtySet = existBillBuffet.count / existBillBuffet.total_sets;
         existBillBuffet.discount = Math.abs(
-          parseFloat(String(existBillBuffet.price)) - parseFloat(String(foundBuffet.set_price))
+          parseFloat(String(existBillBuffet.price)) -
+            parseFloat(String(qtySet * existBillBuffet.set_price))
         );
         await queryRunner.manager.save(BillBuffetEntity, existBillBuffet);
       } else {
@@ -295,8 +297,9 @@ export class OrdersService {
         billBuffet.price = parseFloat(String(itemSale.sopricamt));
         billBuffet.state = 'Y';
         billBuffet.created_at = new Date();
+        const qtySet = billBuffet.count / billBuffet.total_sets;
         billBuffet.discount = Math.abs(
-          parseFloat(String(billBuffet.price)) - parseFloat(String(billBuffet.set_price))
+          parseFloat(String(billBuffet.price)) - parseFloat(String(qtySet * billBuffet.set_price))
         );
         await queryRunner.manager.save(BillBuffetEntity, billBuffet);
       }
