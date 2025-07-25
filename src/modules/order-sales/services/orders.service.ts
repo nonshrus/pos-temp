@@ -244,26 +244,28 @@ export class OrdersService {
     queryRunner: QueryRunner
   ) {
     try {
-      const foundBuffetArr = await this.myposConnection.query(`
-                SELECT
-                  bh.hwmwhs AS warehouse,
-                  bh.hseqno AS seq,
-                  bh.hproname AS pro_name,
-                  bh.hqty AS total_sets,
-                  bh.hprice AS set_price,
-                  bd.bbarcode AS barcode,
-                  bd.bpunit3 AS price_unit_3
-                FROM item_buffet_header AS bh
-                JOIN item_buffet_detail AS bd 
-                  ON bd.bwmwhs = bh.hwmwhs AND bd.bseqno = bh.hseqno
-                WHERE bh.hwmwhs = '${foundOrder.sotowhs}'
-                  AND (bh.hwmwhs, bh.hseqno) IN (
-                    SELECT bwmwhs, bseqno
-                    FROM item_buffet_detail
-                    WHERE bwmwhs = '${foundOrder.sotowhs}' AND bbarcode = '${itemSale.iprod}'
-                  )`);
+      const foundBuffetArr = await this.myposConnection.query(
+        `
+          SELECT
+            ibh.hwmwhs AS warehouse,
+            ibh.hseqno AS seq,
+            ibh.hproname AS pro_name,
+            ibh.hqty AS total_sets,
+            ibh.hprice AS set_price
+          FROM item_buffet_detail as ibd
+          JOIN item_buffet_header as ibh on ibh.hseqno = ibd.bseqno
+          WHERE ibd.bwmwhs = ? AND ibd.bbarcode = ?
+        `,
+        [foundOrder.sotowhs, itemSale.iprod]
+      );
 
       const foundBuffet = foundBuffetArr[0];
+      if (!foundBuffet) {
+        throw new NotFoundException(
+          `No buffet info found for warehouse ${foundOrder.sotowhs} and product ${itemSale.iprod}`
+        );
+      }
+
       const existBillBuffet = await queryRunner.manager.findOne(BillBuffetEntity, {
         where: {
           no: foundOrder.sono,
@@ -275,9 +277,12 @@ export class OrdersService {
       if (existBillBuffet) {
         existBillBuffet.count = Number(existBillBuffet.count) + Number(itemSale.soqty);
         existBillBuffet.price =
-          parseFloat(String(existBillBuffet.price)) + parseFloat(String(itemSale.sopricunit));
-        existBillBuffet.discount =
-          parseFloat(String(existBillBuffet.discount)) + parseFloat(String(itemSale.sopricdisc));
+          parseFloat(String(existBillBuffet.price)) + parseFloat(String(itemSale.sopricamt));
+        const qtySet = existBillBuffet.count / existBillBuffet.total_sets;
+        existBillBuffet.discount = Math.abs(
+          parseFloat(String(existBillBuffet.price)) -
+            parseFloat(String(qtySet * existBillBuffet.set_price))
+        );
         await queryRunner.manager.save(BillBuffetEntity, existBillBuffet);
       } else {
         // เพิ่มใหม่
@@ -289,17 +294,28 @@ export class OrdersService {
         billBuffet.total_sets = foundBuffet.total_sets;
         billBuffet.set_price = parseFloat(foundBuffet.set_price);
         billBuffet.count = Number(itemSale.soqty);
-        billBuffet.price = parseFloat(String(itemSale.sopricunit));
-        billBuffet.discount = parseFloat(String(itemSale.sopricdisc));
+        billBuffet.price = parseFloat(String(itemSale.sopricamt));
         billBuffet.state = 'Y';
         billBuffet.created_at = new Date();
+        const qtySet = billBuffet.count / billBuffet.total_sets;
+        billBuffet.discount = Math.abs(
+          parseFloat(String(billBuffet.price)) - parseFloat(String(qtySet * billBuffet.set_price))
+        );
         await queryRunner.manager.save(BillBuffetEntity, billBuffet);
       }
     } catch (error) {
+      console.log(error);
       throw new InternalServerErrorException(
         `Error in summaryBillBuffet for order ${foundOrder.sono} and item ${itemSale.iprod}: ${error.message}`
       );
     }
+  }
+
+  async updateDiscount(warehouse: string, no: string, seq: string | number) {
+    await this.myposConnection.query(
+      `UPDATE bill_buffet SET discount = price - set_price WHERE warehouse = ? AND no = ? AND seq = ?`,
+      [warehouse, no, seq]
+    );
   }
 
   async updateSummaryAmountToOrder(
