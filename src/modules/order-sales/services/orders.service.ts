@@ -287,7 +287,8 @@ export class OrdersService {
 
       if (existBillBuffet) {
         existBillBuffet.count = Number(existBillBuffet.count) + Number(itemSale.soqty);
-        existBillBuffet.price += parseFloat(String(itemSale.sopricunit));
+        existBillBuffet.price =
+          parseFloat(String(existBillBuffet.price)) + parseFloat(String(itemSale.sopricunit));
         await queryRunner.manager.save(BillBuffetEntity, existBillBuffet);
         await this.updateDiscount(foundOrder.sotowhs, foundOrder.sono, foundBuffet.seq);
       } else {
