@@ -154,13 +154,10 @@ export class OrdersService {
             [sopricdisc, sopricdisc, foundOrder.sotowhs, itemSale.solinetype]
           );
         }
+        if (itemSale.solinetype === 'Q') {
+          await this.summaryBillBuffet(foundOrder, itemSale, queryRunner);
+        }
       }
-
-      const buffetPromises = foundOrderDetail
-        .filter((item) => item.solinetype === 'Q')
-        .map((itemSale) => this.summaryBillBuffet(foundOrder, itemSale, queryRunner));
-
-      await Promise.all(buffetPromises);
 
       // Application should
       const customerCode = foundOrder.cstcode;
