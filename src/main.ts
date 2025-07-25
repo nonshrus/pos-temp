@@ -52,6 +52,7 @@ async function bootstrap() {
     'https://api.tjinternal.com',
     'https://tms.tjinternal.com',
     'http://service_pos_api:3000',
+    'https://erp-tj.tjinternal.com',
   ];
   const isProduction = process.env.NODE_ENV === 'production';
   app.enableCors({
