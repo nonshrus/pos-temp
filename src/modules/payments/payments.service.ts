@@ -168,7 +168,20 @@ export class PaymentsService {
     );
     return result;
   }
-
+  async generateBillPaymentWithNoOrder(amount: string, customerNo: string) {
+    const account = this.configService.get('ACCOUNT_BILL_PAYMENT');
+    if (!account) {
+      throw new Error('Invalid Not Found Account for bill payment');
+    }
+    const billerAccountId = account;
+    const result = this.promptpayService.generateBillPaymentQrCode(
+      billerAccountId,
+      amount,
+      '0000000000', // case default
+      customerNo
+    );
+    return result;
+  }
   async getSaleOrderByNo(order_no: string) {
     // this.httpService.axiosRef.defaults.baseURL = '/';
 

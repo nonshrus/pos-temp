@@ -19,4 +19,20 @@ export class PaymentsController {
       },
     };
   }
+
+  @Post('promptpay/no-order')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async generateBillPaymentWithNoOrder(@Body() body: { amount: string; customer_no: string }) {
+    const promptpay = await this.paymentsService.generateBillPaymentWithNoOrder(
+      body.amount,
+      body.customer_no
+    );
+
+    return {
+      success: true,
+      data: {
+        qrcode_string: promptpay,
+      },
+    };
+  }
 }
