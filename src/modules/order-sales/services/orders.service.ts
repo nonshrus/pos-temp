@@ -155,6 +155,7 @@ export class OrdersService {
           );
         }
         if (itemSale.solinetype === 'Q') {
+          console.log(itemSale.iprod);
           await this.summaryBillBuffet(foundOrder, itemSale, queryRunner);
         }
       }
@@ -247,25 +248,19 @@ export class OrdersService {
       const foundBuffetArr = await this.myposConnection.query(
         `
           SELECT
-            bh.hwmwhs AS warehouse,
-            bh.hseqno AS seq,
-            bh.hproname AS pro_name,
-            bh.hqty AS total_sets,
-            bh.hprice AS set_price,
-            bd.bbarcode AS barcode,
-            bd.bpunit3 AS price_unit_3
-          FROM item_buffet_header AS bh
-          JOIN item_buffet_detail AS bd 
-            ON bd.bwmwhs = bh.hwmwhs AND bd.bseqno = bh.hseqno
-          WHERE bh.hwmwhs = ?
-            AND (bh.hwmwhs, bh.hseqno) IN (
-              SELECT bwmwhs, bseqno
-              FROM item_buffet_detail
-              WHERE bwmwhs = ? AND bbarcode = ?
-            )
-          `,
-        [foundOrder.sotowhs, foundOrder.sotowhs, itemSale.iprod]
+            ibh.hwmwhs AS warehouse,
+            ibh.hseqno AS seq,
+            ibh.hproname AS pro_name,
+            ibh.hqty AS total_sets,
+            ibh.hprice AS set_price
+          FROM item_buffet_detail as ibd
+          JOIN item_buffet_header as ibh on ibh.hseqno = ibd.bseqno
+          WHERE ibd.bwmwhs = ? AND ibd.bbarcode = ?
+        `,
+        [foundOrder.sotowhs, itemSale.iprod]
       );
+
+      console.log(foundBuffetArr);
 
       const foundBuffet = foundBuffetArr[0];
       if (!foundBuffet) {
@@ -311,7 +306,7 @@ export class OrdersService {
     }
   }
 
-  private async updateDiscount(warehouse: string, no: string, seq: string | number) {
+  async updateDiscount(warehouse: string, no: string, seq: string | number) {
     await this.myposConnection.query(
       `UPDATE bill_buffet SET discount = price - set_price WHERE warehouse = ? AND no = ? AND seq = ?`,
       [warehouse, no, seq]
