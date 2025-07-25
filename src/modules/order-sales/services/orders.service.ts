@@ -155,7 +155,6 @@ export class OrdersService {
           );
         }
         if (itemSale.solinetype === 'Q') {
-          console.log(itemSale.iprod);
           await this.summaryBillBuffet(foundOrder, itemSale, queryRunner);
         }
       }
@@ -259,8 +258,6 @@ export class OrdersService {
         `,
         [foundOrder.sotowhs, itemSale.iprod]
       );
-
-      console.log(foundBuffetArr);
 
       const foundBuffet = foundBuffetArr[0];
       if (!foundBuffet) {
