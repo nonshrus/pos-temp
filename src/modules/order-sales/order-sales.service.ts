@@ -62,6 +62,7 @@ import { BlDetailHistoryEntity } from './entities/bld-acc.entity';
 import { OrdersItemsService } from './services/orders-items.service';
 import { OrdersItemsHelper } from './helpers/orders-items.helper';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
+import { BillBuffetEntity } from './entities/bill-buffet.entity';
 @Injectable()
 export class OrderSalesService {
   private logger = new Logger(OrderSalesService.name);
@@ -173,9 +174,11 @@ export class OrderSalesService {
   }
 
   async getOrderAndItems(orderNo: string, queryRunner?: QueryRunner) {
-    const [order, items] = await Promise.all([
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const [order, items, buffet] = await Promise.all([
       this.getOrder(orderNo, queryRunner),
       this.getOrderItems(orderNo, queryRunner),
+      queryBuilder.find(BillBuffetEntity, { where: { no: orderNo } }),
     ]);
     this.logger.log('11Get order and items ' + orderNo);
     if (!order) {
@@ -198,7 +201,7 @@ export class OrderSalesService {
     this.logger.log('Get order and items ' + orderNo);
     const coupon_member = couponMember;
     const customer_branch = customerBranch;
-    return { ...order, customer, customer_branch, coupon_member, items: items };
+    return { ...order, buffet, customer, customer_branch, coupon_member, items: items };
   }
   async getOrderAndItem(orderNo: string, barcode: string, queryRunner?: QueryRunner) {
     const [order, items] = await Promise.all([
