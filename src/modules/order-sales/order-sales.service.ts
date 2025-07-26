@@ -1224,11 +1224,18 @@ export class OrderSalesService {
             item.solinetype !== 'Q' && (item.solinetype !== 'N' || !nBarcodes.has(item.iprod))
         ),
       ];
+      console.log(
+        foundOrderItems.filter((item) => {
+          console.log(
+            item.solinetype !== 'Q',
+            item.solinetype !== 'N' || !nBarcodes.has(item.iprod)
+          );
+        })
+      );
       const summaryItemsMap = new Map<string, BlDetailEntity>();
-
       itemsToConvert.forEach((item) => {
         const key = `${item.solinetype}_${item.iprod}`;
-        if (summaryItemsMap.has(key)) {
+        if (summaryItemsMap.has(key) && Number(item.soqty) > 0) {
           const exist = summaryItemsMap.get(key)!;
           exist.soqty = NumberHelper.numberFormat2digit(Number(exist.soqty) + Number(item.soqty));
           exist.qty = NumberHelper.numberFormat2digit(Number(exist.soqty) + Number(item.untconv));
@@ -1243,6 +1250,8 @@ export class OrderSalesService {
           summaryItemsMap.set(key, { ...item });
         }
       });
+
+      // console.log(itemsToConvert.filter((item) => item.soqty === ''));
 
       const summaryItems = Array.from(summaryItemsMap.values());
       const itemConvert = await this.convertTypeItems(summaryItems);
@@ -1284,6 +1293,7 @@ export class OrderSalesService {
       return responseSummaryOrder;
     } catch (error) {
       this.logger.error(error);
+      // console.log(error);
       await queryRunner.rollbackTransaction();
       if (error.status === 400) {
         throw new BadRequestException(error.message);
