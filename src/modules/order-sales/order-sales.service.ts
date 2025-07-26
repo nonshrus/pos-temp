@@ -1225,10 +1225,9 @@ export class OrderSalesService {
         ),
       ];
       const summaryItemsMap = new Map<string, BlDetailEntity>();
-
       itemsToConvert.forEach((item) => {
         const key = `${item.solinetype}_${item.iprod}`;
-        if (summaryItemsMap.has(key)) {
+        if (summaryItemsMap.has(key) && item.solinetype !== 'C') {
           const exist = summaryItemsMap.get(key)!;
           exist.soqty = NumberHelper.numberFormat2digit(Number(exist.soqty) + Number(item.soqty));
           exist.qty = NumberHelper.numberFormat2digit(Number(exist.soqty) + Number(item.untconv));
