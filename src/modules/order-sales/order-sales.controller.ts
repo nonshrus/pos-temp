@@ -44,6 +44,11 @@ export class OrderSalesController {
     private readonly configurationService: ConfigurationService
   ) {}
 
+  @Get('/test')
+  async combindItemBuffet(@Body() body: any) {
+    return await this.orderSaleService.convertTypeItems(body);
+  }
+
   @Get('/')
   @UsePipes(new ValidationPipe({ transform: true }))
   async getAllOrder(@Query('page') page: number, @Query('pageSize') pageSize: number) {
