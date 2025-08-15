@@ -62,6 +62,7 @@ import { BlDetailHistoryEntity } from './entities/bld-acc.entity';
 import { OrdersItemsService } from './services/orders-items.service';
 import { OrdersItemsHelper } from './helpers/orders-items.helper';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
+import { BillBuffetEntity } from './entities/bill-buffet.entity';
 @Injectable()
 export class OrderSalesService {
   private logger = new Logger(OrderSalesService.name);
@@ -173,9 +174,11 @@ export class OrderSalesService {
   }
 
   async getOrderAndItems(orderNo: string, queryRunner?: QueryRunner) {
-    const [order, items] = await Promise.all([
+    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const [order, items, buffet] = await Promise.all([
       this.getOrder(orderNo, queryRunner),
       this.getOrderItems(orderNo, queryRunner),
+      queryBuilder.find(BillBuffetEntity, { where: { no: orderNo } }),
     ]);
     this.logger.log('11Get order and items ' + orderNo);
     if (!order) {
@@ -198,7 +201,7 @@ export class OrderSalesService {
     this.logger.log('Get order and items ' + orderNo);
     const coupon_member = couponMember;
     const customer_branch = customerBranch;
-    return { ...order, customer, customer_branch, coupon_member, items: items };
+    return { ...order, buffet, customer, customer_branch, coupon_member, items: items };
   }
   async getOrderAndItem(orderNo: string, barcode: string, queryRunner?: QueryRunner) {
     const [order, items] = await Promise.all([
@@ -225,7 +228,6 @@ export class OrderSalesService {
     const finalItem = [];
     for (const item of items) {
       if (item.iprod === barcode) {
-        console.log(item);
         finalItem.push(item);
       }
     }
@@ -1207,10 +1209,10 @@ export class OrderSalesService {
           );
         }
       }
-      const [formatItemsBuffetRaw, totalPrice, totalSetPrice, totalDiscount] =
-        await this.combindItemBuffet(
-          foundOrderItems.filter((item) => ['N', 'Q'].includes(item.solinetype))
-        );
+      const itemConvert = await this.convertTypeItems(foundOrderItems);
+      const formatItemsBuffetRaw = await this.combindItemBuffet(
+        itemConvert.filter((item) => ['N', 'Q'].includes(item.solinetype))
+      );
       const formatItemsBuffet = formatItemsBuffetRaw as BlDetailEntity[];
       const nBarcodes = new Set(
         formatItemsBuffet
@@ -1219,7 +1221,7 @@ export class OrderSalesService {
       );
       const itemsToConvert = [
         ...formatItemsBuffet,
-        ...foundOrderItems.filter(
+        ...itemConvert.filter(
           (item) =>
             item.solinetype !== 'Q' && (item.solinetype !== 'N' || !nBarcodes.has(item.iprod))
         ),
@@ -1244,8 +1246,7 @@ export class OrderSalesService {
       });
 
       const summaryItems = Array.from(summaryItemsMap.values());
-      const itemConvert = await this.convertTypeItems(summaryItems);
-      const newItems = this.combindItemTypeV2(itemConvert);
+      const newItems = this.combindItemTypeV2(summaryItems);
 
       await this.deleteItemsByOrderNo(orderNo, queryRunner);
 
@@ -1253,22 +1254,18 @@ export class OrderSalesService {
 
       const itemsOnlyActive = await this.getItemsOnlyActive(orderNo, queryRunner);
       const itemsOnlyActiveToSumSoline = [...itemsOnlyActive];
-      let nextTotalAmount = itemsOnlyActiveToSumSoline.reduce(
+      const nextTotalAmount = itemsOnlyActiveToSumSoline.reduce(
         (sum, d) => parseFloat(d.solineamt) + sum,
         0.0
       );
-      let nextTotalItemPrice = itemsOnlyActiveToSumSoline.reduce(
+      const nextTotalItemPrice = itemsOnlyActiveToSumSoline.reduce(
         (sum, d) => parseFloat(d.sopricamt) + sum,
         0.0
       );
-      let nextTotalItemDiscout = itemsOnlyActiveToSumSoline.reduce(
+      const nextTotalItemDiscout = itemsOnlyActiveToSumSoline.reduce(
         (sum, d) => parseFloat(d.sodiscamt) + sum,
         0.0
       );
-
-      nextTotalItemPrice += Number(totalPrice);
-      nextTotalAmount += Number(totalSetPrice);
-      nextTotalItemDiscout += Math.abs(Number(totalDiscount));
 
       await this.updateSumItemsTotalPriceToOrder(orderNo, nextTotalItemPrice, queryRunner);
       await this.updateSumItemsTotalDiscountToOrder(orderNo, nextTotalItemDiscout, queryRunner);
@@ -1308,7 +1305,7 @@ export class OrderSalesService {
     const items = await queryBuilder.find(BlDetailEntity, {
       where: {
         sono: orderNo,
-        solinetype: Not(In(['C', 'Q'])),
+        solinetype: Not(In(['C'])),
       },
     });
 
@@ -1526,12 +1523,24 @@ export class OrderSalesService {
           (acc, curr) => {
             const key = `${curr.warehouse}-${curr.seq}`;
             if (!acc[key]) {
+              const avgPrice =
+                curr.set_price % curr.total_sets !== 0
+                  ? (curr.set_price / curr.total_sets).toString().split('.')
+                  : [curr.set_price / curr.total_sets, '00'];
+              const convertAvg = Number(
+                avgPrice[0] + '.' + (avgPrice[1].toString().slice(0, 2) || '00')
+              );
               acc[key] = {
                 warehouse: curr.warehouse || '',
                 seq: curr.seq || '',
                 pro_name: curr.pro_name || '',
                 total_sets: curr.total_sets || 0,
                 set_price: curr.set_price || 0,
+                avg_price: convertAvg,
+                remainder:
+                  convertAvg * Number(curr.total_sets) === Number(curr.set_price)
+                    ? 0
+                    : (curr.set_price % curr.total_sets) / 100,
                 barcode: [],
               };
             }
@@ -1546,6 +1555,8 @@ export class OrderSalesService {
               pro_name: string;
               total_sets: number;
               set_price: number;
+              avg_price: number;
+              remainder: number;
               barcode: string[];
             }
           >
@@ -1569,12 +1580,15 @@ export class OrderSalesService {
           if (existingCheck) {
             existingCheck.qty += Number(item.soqty);
           } else {
-            matchedSet.check.push({ barcode: item.iprod, qty: Number(item.soqty) });
+            matchedSet.check.push({
+              barcode: item.iprod,
+              qty: Number(item.soqty),
+            });
           }
 
           matchedSet.count += Number(item.soqty);
           matchedSet.price += itemPrice;
-          matchedSet.discount = Number(matchedSet.set_price || 0) - matchedSet.price;
+          matchedSet.discount = (matchedSet.price - Number(matchedSet.set_price || 0)).toFixed(2);
           continue;
         }
 
@@ -1589,20 +1603,13 @@ export class OrderSalesService {
           ],
           count: Number(item.soqty),
           price: Number(item.sopricunit),
-          discount: Number(selectedBuffetSet.set_price || 0) - Number(item.sopricunit),
+          discount: (Number(item.sopricunit) - Number(selectedBuffetSet.set_price || 0)).toFixed(2),
         });
       }
-
-      let totalPrice = 0;
-      let totalSetPrice = 0;
-      let totalDiscount = 0;
 
       setBuffetItems
         .filter((i) => Number(i.total_sets) === Number(i.count))
         .forEach((item) => {
-          totalSetPrice += Number(item.set_price);
-          totalPrice += Number(item.price);
-          totalDiscount += Number(item.discount);
           item.check.forEach((checkItem) => {
             for (let k = 0; k < checkItem.qty; k++) {
               const findItem = setNewItems.find(
@@ -1610,15 +1617,26 @@ export class OrderSalesService {
               );
               if (findItem) {
                 findItem.solinetype = 'Q';
+                findItem.sopricdisc = (
+                  Number(findItem.sopricunit) -
+                  (item.avg_price + item.remainder)
+                )
+                  .toFixed(2)
+                  .toString();
+                item.remainder -= item.remainder;
+                findItem.solineamt = NumberHelper.numberFormat2digit(
+                  Number(findItem.sopricunit) - Number(findItem.sopricdisc)
+                );
+                findItem.sopricamt = findItem.sopricunit;
+                findItem.sodiscamt = findItem.sopricdisc;
               }
             }
           });
         });
-      // await this.insertItemsBuffet(setBuffetItems);
       const groupedFItemsMap = new Map();
       setNewItems = setNewItems.reduce((acc, item) => {
         if (item.solinetype === 'Q') {
-          const key = item.iprod;
+          const key = `${item.iprod}_${item.sopricdisc}`;
           const existing = groupedFItemsMap.get(key);
 
           if (existing) {
@@ -1631,11 +1649,11 @@ export class OrderSalesService {
               Number(existing.solineamt) + Number(item.solineamt)
             );
             existing.sopricamt = NumberHelper.numberFormat2digit(
-              Number(existing.sopricamt) + Number(item.sopricamt)
+              Number(existing.sopricamt) + Number(item.sopricunit)
             );
             existing.sodiscamt =
               NumberHelper.numberFormat2digit(
-                Number(existing.sodiscamt) + Number(item.sodiscamt)
+                Number(existing.sodiscamt) + Number(item.sopricdisc)
               ) || '0.00';
           } else {
             groupedFItemsMap.set(key, { ...item });
@@ -1649,18 +1667,57 @@ export class OrderSalesService {
       }, []);
 
       setNewItems.push(...Array.from(groupedFItemsMap.values()));
-      return [setNewItems, totalPrice, totalSetPrice, totalDiscount];
+      return setNewItems;
     } catch (error) {
       console.log(error);
     }
   }
 
   async convertTypeItems(items: BlDetailEntity[]): Promise<BlDetailEntity[]> {
+    for (const item of items) {
+      if (item.solinetype === 'J') {
+        item.solinetype = 'N';
+      }
+    }
+    const sumByBarcode = items
+      .filter((i) => i.solinetype === 'N')
+      .reduce((acc, curr) => {
+        const qty = Number(curr.soqty) || 0;
+        acc[curr.iprod] = (acc[curr.iprod] || 0) + qty;
+        return acc;
+      }, {} as Record<string, number>);
+
+    const result = Object.entries(sumByBarcode).map(([iprod, qty]) => ({ iprod, qty }));
+    for (const item of result) {
+      const foundUnit = await this.myposConnection.query(
+        `SELECT iprod, untcode, unitconv, unitp3 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 1 ORDER BY unitconv DESC`,
+        [item.iprod, item.qty]
+      );
+      if (!foundUnit || foundUnit.length === 0) continue;
+      const foundItem = items.find((i) => i.iprod === item.iprod && i.solinetype === 'N');
+      if (!foundItem) continue;
+
+      const soqty = Number(foundItem.soqty);
+      const sopricunit = Number(foundUnit[0].unitp3);
+      const sopricdisc = Number(foundItem.sopricdisc);
+
+      foundItem.solinetype = 'J';
+      foundItem.sopricunit = NumberHelper.numberFormat2digit(sopricunit);
+      foundItem.untcode = foundUnit[0].untcode;
+      foundItem.untconv = foundUnit[0].unitconv;
+      foundItem.sopricdisc = foundItem.sopricdisc;
+      foundItem.solineamt = NumberHelper.numberFormat2digit(
+        soqty * sopricunit - sopricdisc * soqty
+      );
+      foundItem.sopricamt = NumberHelper.numberFormat2digit(soqty * sopricunit);
+      foundItem.sodiscamt = NumberHelper.numberFormat2digit(soqty * sopricdisc);
+    }
     const filterItemsJ = Array.from(
       new Map(
         items.filter((el) => el.solinetype === 'J').map((item) => [item.iprod, item])
       ).values()
     );
+
     for (const item of filterItemsJ) {
       items
         .filter((i) => i.iprod === item.iprod && i.solinetype === 'N')
@@ -3242,7 +3299,6 @@ export class OrderSalesService {
     const discountBill = parseFloat(order.sodisc_bill) || 0.0;
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
     const totalDiscount = discountBill + discountScore;
-    console.log(totalAmount, totalDiscount);
     const afterDiscountToAmount = totalAmount - totalDiscount;
     const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
