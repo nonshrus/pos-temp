@@ -1228,7 +1228,9 @@ export class OrderSalesService {
       ];
       const summaryItemsMap = new Map<string, BlDetailEntity>();
       itemsToConvert.forEach((item) => {
-        const key = `${item.solinetype}_${item.iprod}`;
+        const key = `${item.solinetype}_${item.iprod}_${
+          Number(item.sopricunit) - Number(item.sopricdisc)
+        }`;
         if (summaryItemsMap.has(key) && item.solinetype !== 'C') {
           const exist = summaryItemsMap.get(key)!;
           exist.soqty = NumberHelper.numberFormat2digit(Number(exist.soqty) + Number(item.soqty));
@@ -1249,7 +1251,6 @@ export class OrderSalesService {
       const newItems = this.combindItemTypeV2(summaryItems);
 
       await this.deleteItemsByOrderNo(orderNo, queryRunner);
-
       await queryRunner.manager.save(BlDetailEntity, newItems);
 
       const itemsOnlyActive = await this.getItemsOnlyActive(orderNo, queryRunner);
