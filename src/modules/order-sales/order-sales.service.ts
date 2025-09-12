@@ -1495,17 +1495,17 @@ export class OrderSalesService {
           bh.hwmwhs AS warehouse,
           bh.hseqno AS seq,
           bh.hproname AS pro_name,
-          bh.hqty AS total_sets,
-          bh.hprice AS set_price,
+          bh.hprounitpset AS total_sets,
+          bh.hpropriceunit AS set_price,
           bd.bbarcode AS barcode,
           bd.bpunit3 AS price_unit_3
-        FROM item_buffet_header AS bh
-        JOIN item_buffet_detail AS bd 
+        FROM item_buff_header AS bh
+        JOIN item_buff_detail AS bd 
           ON bd.bwmwhs = bh.hwmwhs AND bd.bseqno = bh.hseqno
         WHERE bh.hwmwhs = '${warehouse}'
           AND (bh.hwmwhs, bh.hseqno) IN (
             SELECT bwmwhs, bseqno
-            FROM item_buffet_detail
+            FROM item_buff_detail
             WHERE bwmwhs = '${warehouse}' AND bbarcode = '${item.iprod}'
           )
         `)) as {
@@ -1524,24 +1524,26 @@ export class OrderSalesService {
           (acc, curr) => {
             const key = `${curr.warehouse}-${curr.seq}`;
             if (!acc[key]) {
-              const avgPrice =
-                curr.set_price % curr.total_sets !== 0
-                  ? (curr.set_price / curr.total_sets).toString().split('.')
-                  : [curr.set_price / curr.total_sets, '00'];
-              const convertAvg = Number(
-                avgPrice[0] + '.' + (avgPrice[1].toString().slice(0, 2) || '00')
-              );
+              // const avgPrice =
+              //   curr.set_price % curr.total_sets !== 0
+              //     ? (curr.set_price / curr.total_sets).toString().split('.')
+              //     : [curr.set_price / curr.total_sets, '00'];
+              // const convertAvg = Number(
+              //   avgPrice[0] + '.' + (avgPrice[1].toString().slice(0, 2) || '00')
+              // );
               acc[key] = {
                 warehouse: curr.warehouse || '',
                 seq: curr.seq || '',
                 pro_name: curr.pro_name || '',
                 total_sets: curr.total_sets || 0,
                 set_price: curr.set_price || 0,
-                avg_price: convertAvg,
-                remainder:
-                  convertAvg * Number(curr.total_sets) === Number(curr.set_price)
-                    ? 0
-                    : (curr.set_price % curr.total_sets) / 100,
+                // avg_price: convertAvg,
+                avg_price: 0,
+                remainder: 0,
+                // remainder:
+                //   convertAvg * Number(curr.total_sets) === Number(curr.set_price)
+                //     ? 0
+                //     : (curr.set_price % curr.total_sets) / 100,
                 barcode: [],
               };
             }
@@ -1565,8 +1567,39 @@ export class OrderSalesService {
 
         const resultArray = Object.values(grouped);
         resultArray.sort((a, b) => Number(a.seq) - Number(b.seq));
-
         const selectedBuffetSet = resultArray[0];
+
+        //คำนวนราคาขั้นบันได
+        let totalQty = 0;
+        const foundItem = setNewItems.filter((i) => selectedBuffetSet.barcode.includes(i.iprod));
+        foundItem.map((i) => (totalQty += Number(i.soqty)));
+        const qtyItem = Math.floor(totalQty / selectedBuffetSet.total_sets);
+        const itemBuffetStep = await this.myposConnection.query(
+          `
+          SELECT *
+          FROM item_buff_header_step
+          WHERE hswmwhs = ?
+            AND hsseqno = ?
+            AND ? BETWEEN hsfrqty AND hstoqty
+          ORDER BY hsstepno ASC
+          `,
+          [
+            selectedBuffetSet.warehouse,
+            selectedBuffetSet.seq,
+            qtyItem * selectedBuffetSet.total_sets,
+          ]
+        );
+        selectedBuffetSet.set_price = itemBuffetStep[0].hsprice || 0;
+        const avgPrice =
+          selectedBuffetSet.set_price % selectedBuffetSet.total_sets !== 0
+            ? (selectedBuffetSet.set_price / selectedBuffetSet.total_sets).toString().split('.')
+            : [selectedBuffetSet.set_price / selectedBuffetSet.total_sets, '00'];
+        const convertAvg = Number(avgPrice[0] + '.' + (avgPrice[1].toString().slice(0, 2) || '00'));
+        selectedBuffetSet.avg_price = convertAvg;
+        selectedBuffetSet.remainder =
+          convertAvg * Number(selectedBuffetSet.total_sets) === Number(selectedBuffetSet.set_price)
+            ? 0
+            : (selectedBuffetSet.set_price % selectedBuffetSet.total_sets) / 100;
 
         const matchedSet = setBuffetItems.find(
           (buffet) =>

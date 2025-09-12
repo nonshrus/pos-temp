@@ -44,9 +44,11 @@ export class OrderSalesController {
     private readonly configurationService: ConfigurationService
   ) {}
 
-  @Get('/test')
+  @Post('/test')
   async combindItemBuffet(@Body() body: any) {
-    return await this.orderSaleService.convertTypeItems(body);
+    return await this.orderSaleService.combindItemBuffet(
+      body.filter((item) => ['N', 'Q'].includes(item.solinetype))
+    );
   }
 
   @Get('/')
