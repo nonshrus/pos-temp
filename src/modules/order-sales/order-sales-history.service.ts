@@ -123,6 +123,7 @@ export class OrderSalesHistoryService {
       .select(['iprod', 'untcode', 'ipunit3', 'iacst', 'idesc'])
       .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
       .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .getRawOne();
   }
 

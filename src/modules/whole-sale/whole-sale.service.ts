@@ -181,6 +181,7 @@ export class WholesaleService {
         .createQueryBuilder('ib')
         .select('ib.parcode')
         .where('ib.barcode = :barcode', { barcode })
+        .andWhere('ib.baractive = :active', { active: 'Y' })
         .getOne();
 
       if (!itemBarcode) {
