@@ -11,13 +11,14 @@ export class DomainCheckMiddleware implements NestMiddleware {
       'https://tjppos.com',
       'https://api.tjinternal.com',
       'https://tms.tjinternal.com',
+      'http://203.154.83.170',
     ];
 
     const origin = req.headers.origin || req.headers.referer;
     const isProdEnv = process.env.NODE_ENV === 'production';
 
     const trustedSource = req.headers['x-trusted-source'] === 'internal-backend-service';
-    console.log(req.ip);
+    return next();
     if (!isProdEnv || (!origin && trustedSource)) {
       return next();
     }
