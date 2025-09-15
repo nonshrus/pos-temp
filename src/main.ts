@@ -16,20 +16,20 @@ async function bootstrap() {
 
   if (process.env.NODE_ENV === 'production') {
     app.set('trust proxy', 1);
-    app.use(
-      helmet({
-        contentSecurityPolicy: {
-          directives: {
-            defaultSrc: ["'self'"],
-            styleSrc: ["'self'", 'https:', "'unsafe-inline'"],
-            scriptSrc: ["'self'", 'https:', "'unsafe-inline'"],
-            imgSrc: ["'self'", 'data:', 'https:'],
-            connectSrc: ["'self'", 'https:'],
-          },
-        },
-        crossOriginEmbedderPolicy: false,
-      })
-    );
+    // app.use(
+    //   helmet({
+    //     contentSecurityPolicy: {
+    //       directives: {
+    //         defaultSrc: ["'self'"],
+    //         styleSrc: ["'self'", 'https:', "'unsafe-inline'"],
+    //         scriptSrc: ["'self'", 'https:', "'unsafe-inline'"],
+    //         imgSrc: ["'self'", 'data:', 'https:'],
+    //         connectSrc: ["'self'", 'https:'],
+    //       },
+    //     },
+    //     crossOriginEmbedderPolicy: false,
+    //   })
+    // );
   }
 
   // Add health check middleware before CORS
