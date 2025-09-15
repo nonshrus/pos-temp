@@ -132,7 +132,7 @@ const transport = {
     BurnpointModule,
     WholesaleModule,
     DepositModule,
-    MetricsModule,
+    // MetricsModule,
   ],
   controllers: [HealthController],
 })
