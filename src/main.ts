@@ -72,11 +72,7 @@ async function bootstrap() {
   //   credentials: true,
   // });
 
-  app.enableCors({
-    origin: '*',
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-    credentials: false,
-  });
+  app.enableCors();
 
   const config = app.get(ConfigService);
   const port = +config.get('PORT') || 3000;
