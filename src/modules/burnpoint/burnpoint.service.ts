@@ -109,6 +109,7 @@ export class BurnpointService {
     for (const item of items) {
       const currentDate = new Date();
       const utcPlus7Time = new Date(currentDate.getTime() + 7 * 60 * 60 * 1000);
+      /// ตัด stock ผ่านการขายปกติ like deposit service
       const data: StockWMS = {
         itd_parcode: item.barcode,
         itd_desc: 'แลกแต้มสินค้า',

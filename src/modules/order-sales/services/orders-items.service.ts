@@ -230,7 +230,7 @@ export class OrdersItemsService {
       const ERROR_CODE = {
         ER_DUP_ENTRY: new HttpException('duplicate id', HttpStatus.CONFLICT),
       };
-
+      // console.log(ERROR_CODE);
       throw (
         ERROR_CODE[error?.code || error.status] ??
         new HttpException(
