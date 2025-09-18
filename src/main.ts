@@ -76,7 +76,7 @@ async function bootstrap() {
   const port = +config.get('PORT') || 3000;
   app.enableCors({
   origin: '*',
-  methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+  methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
   credentials: false, // ต้องเป็น false เมื่อใช้ origin: '*'
   });
   await app.listen(port);
