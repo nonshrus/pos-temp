@@ -15,7 +15,7 @@ async function bootstrap() {
   app.useGlobalInterceptors(new LoggerErrorInterceptor());
 
   if (process.env.NODE_ENV === 'production') {
-    app.set('trust proxy', 1);
+    // app.set('trust proxy', 1);
     // app.use(
     //   helmet({
     //     contentSecurityPolicy: {
@@ -74,7 +74,11 @@ async function bootstrap() {
 
   const config = app.get(ConfigService);
   const port = +config.get('PORT') || 3000;
-
+  app.enableCors({
+  origin: '*',
+  methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+  credentials: false, // ต้องเป็น false เมื่อใช้ origin: '*'
+  });
   await app.listen(port);
 
   logger.log(`listening on port ${await app.getUrl()}`);
