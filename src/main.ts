@@ -77,7 +77,9 @@ async function bootstrap() {
   app.enableCors({
   origin: '*',
   methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-  credentials: false, // ต้องเป็น false เมื่อใช้ origin: '*'
+  credentials: false,
+  preflightContinue: false,
+  optionsSuccessStatus: 204,
   });
   await app.listen(port);
 
