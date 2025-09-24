@@ -11,7 +11,7 @@ export class CreateSaleOrderItemDto {
   items?: string[];
   @IsString()
   @IsOptional()
-  price_discount: '0.00';
+  price_discount: string;
   // @IsNotEmpty()
   // customer_code: string;
   unit_code: string;

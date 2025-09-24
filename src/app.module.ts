@@ -39,7 +39,6 @@ import { ExchangeLogModule } from './modules/exchange-log/exchange-log.module';
 import { BurnpointModule } from './modules/burnpoint/burnpoint.module';
 import { WholesaleModule } from './modules/whole-sale/whole-sale.module';
 import { DepositModule } from './modules/deposit/deposit.module';
-import { MetricsModule } from './modules/metrics/metrics.module';
 import { LoginMobileModule } from './modules/login-mobile/login-mobile.module';
 
 const transport = {
