@@ -16,7 +16,7 @@ export class UpdateOrderItemDto {
   unit_conversion: string;
   @IsString()
   @IsOptional()
-  price_discount: '0.00';
+  price_discount: string;
 
   @IsOptional()
   barcode?: string;

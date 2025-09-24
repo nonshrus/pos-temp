@@ -38,7 +38,7 @@ export class BillsService {
     private blDetailRepository: BlDetailRepository,
     private rtHeaderRepository: RtHeaderRepository,
     private rtDetailRepository: RtDetailRepository,
-    private runningService: RunningService,
+    private runningService: RunningService
   ) {}
 
   async getAllBlHeaderByWHSCode(sotowhs: string) {
@@ -303,7 +303,7 @@ export class BillsService {
       .leftJoinAndSelect(
         'bl_header.customer_branch',
         'customer_branch',
-        'bl_header.cstcode = customer_branch.cstcode',
+        'bl_header.cstcode = customer_branch.cstcode'
       )
       .where('bl_header.sono LIKE :sono', { sono })
       .getOne();
@@ -440,7 +440,7 @@ export class BillsService {
   async prepareCreateRtHeader(
     createRtHeaderDto: CreateRTHeaderDto,
     saleOrderHeader,
-    saleOrderChildren,
+    saleOrderChildren
   ) {
     const posNo = createRtHeaderDto.pos_no || '1';
     const warehouseCode = createRtHeaderDto.warehouse_code || saleOrderHeader.sotowhs;
@@ -593,7 +593,7 @@ export class BillsService {
   async getOrderSaleRunningNo(
     warehouseCode: string,
     posNo?: string,
-    runningType = 'BL',
+    runningType = 'BL'
   ): Promise<{ '@sdccurrun': string; '@mdcresetdte': string }> {
     if (!warehouseCode) throw new NotFoundException(`warehouse code ${warehouseCode} not found`);
     if (!posNo) throw new NotFoundException(`pos no ${posNo} not found`);
@@ -602,7 +602,7 @@ export class BillsService {
       this.logger.log('get running online from db');
       const getRunningOnline = await this.myposConnection.query(
         `SELECT dccurrun, dcresetdte, dccode FROM running_online WHERE dcwhs = ? AND dccode = ? AND dcposno = ?`,
-        [warehouseCode, runningType, posNo],
+        [warehouseCode, runningType, posNo]
       );
 
       const runningOnline = getRunningOnline[0];
@@ -630,7 +630,7 @@ export class BillsService {
         this.logger.log('date not today,  update date is today');
         await this.myposConnection.query(
           `UPDATE running_online SET dccurrun = ?, dcresetdte = ? WHERE dcwhs = ? AND dccode = ? AND dcposno = ?`,
-          ['0', todayDateTime, warehouseCode, runningType, posNo],
+          ['0', todayDateTime, warehouseCode, runningType, posNo]
         );
       }
 

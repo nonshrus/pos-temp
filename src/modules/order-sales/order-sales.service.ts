@@ -180,6 +180,31 @@ export class OrderSalesService {
       this.getOrderItems(orderNo, queryRunner),
       queryBuilder.find(BillBuffetEntity, { where: { no: orderNo } }),
     ]);
+    const { discountList, totalDiscount } = items.reduce(
+      (acc, i) => {
+        if (i.sopricdisc && Number(i.sopricdisc) > 0) {
+          const productName = i?.product?.idesc ? i?.product?.idesc : i?.item?.idesc;
+          const discountAmount = +i.sopricdisc * +i.soqty;
+          acc.discountList.push({
+            discountQty: Number(i.soqty).toFixed(2),
+            discount: Number(i.sopricdisc).toFixed(2),
+            discountMessage: `ส่วนลด ${productName}`,
+            discountAmount: Math.round(discountAmount).toFixed(2),
+          });
+          acc.totalDiscount += discountAmount;
+        }
+        return acc;
+      },
+      {
+        discountList: [] as {
+          discountQty: string;
+          discountMessage: string;
+          discount: string;
+          discountAmount: string;
+        }[],
+        totalDiscount: 0,
+      }
+    );
     this.logger.log('11Get order and items ' + orderNo);
     if (!order) {
       const history = await this.orderSalesHistoryService.getOrderAndItems(orderNo, queryRunner);
@@ -201,7 +226,16 @@ export class OrderSalesService {
     this.logger.log('Get order and items ' + orderNo);
     const coupon_member = couponMember;
     const customer_branch = customerBranch;
-    return { ...order, buffet, customer, customer_branch, coupon_member, items: items };
+    return {
+      ...order,
+      buffet,
+      customer,
+      customer_branch,
+      coupon_member,
+      items: items,
+      discount: discountList,
+      total_discount: totalDiscount.toFixed(2),
+    };
   }
   async getOrderAndItem(orderNo: string, barcode: string, queryRunner?: QueryRunner) {
     const [order, items] = await Promise.all([
@@ -3344,14 +3378,27 @@ export class OrderSalesService {
     totalPrice: number,
     queryRunner?: QueryRunner
   ) {
-    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
-    await queryBuilder.update(
-      BlHeaderEntity,
-      { sono: orderNo },
-      {
-        sototpric: totalPrice.toString(),
-      }
-    );
+    try {
+      console.log(orderNo, totalPrice);
+      const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+      const result = await queryBuilder.update(
+        BlHeaderEntity,
+        { sono: orderNo },
+        {
+          sototpric: totalPrice.toString(),
+        }
+      );
+      // await queryBuilder
+      //   .createQueryBuilder()
+      //   .update(BlHeaderEntity)
+      //   .set({ sototpric: totalPrice.toString() })
+      //   .where('sono = :sono', { sono: orderNo })
+      //   .execute();
+      // console.log(result);
+    } catch (error) {
+      console.log('error updateSumItemsTotalPriceToOrder');
+      console.log(error);
+    }
   }
   async updateSumItemsTotalDiscountToOrder(
     orderNo: string,

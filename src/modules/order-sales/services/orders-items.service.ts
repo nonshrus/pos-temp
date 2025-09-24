@@ -230,7 +230,7 @@ export class OrdersItemsService {
       const ERROR_CODE = {
         ER_DUP_ENTRY: new HttpException('duplicate id', HttpStatus.CONFLICT),
       };
-
+      // console.log(ERROR_CODE);
       throw (
         ERROR_CODE[error?.code || error.status] ??
         new HttpException(
@@ -511,7 +511,7 @@ export class OrdersItemsService {
           -- "P"= สินค้าลดพิเศษ
           -- "Z"= สินค้าแจก
           -- "Y"= ลดราคาเปลีี่ยนแปลง
-
+          -- "T"= สินค้าแลกแต้ม
           -- "C"= ยกเลิกสินค้า
     **/
     const { sale_qty, unit_conversion, line_type, items, price_discount } = orderItemDto;
@@ -802,7 +802,16 @@ export class OrdersItemsService {
 
       this.logger.warn(`Promotion free with product ${barcode} not found`);
     }
-
+    if (lineType === 'T') {
+      this.logger.log(`Product Burnpoint ${barcode}`);
+      // const oldOrderItem = orderItems.find((i) => i.soserlno === _newOrderItem.soserlno);
+      const discountPriice = orderItemDto.price_discount || '0.00';
+      _newOrderItem.solinetype = 'T';
+      _newOrderItem.sopricdisc = NumberHelper.numberFormat2digit(+discountPriice) || '0.00';
+      _newOrderItem.sodiscamt =
+        NumberHelper.numberFormat2digit(+discountPriice * +saleQty) || '0.00';
+    }
+    console.log(_newOrderItem);
     _newOrderItems.push(_newOrderItem);
     return _newOrderItems;
   }
