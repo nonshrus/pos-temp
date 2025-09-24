@@ -537,8 +537,11 @@ export class OrdersService {
 
     // real amount 466.60 but can next with math floor to 466.00
     const isPaymented = paymentValueNumber >= Math.floor(saleAmouneValueNumber);
-
-    if (!isPaymented) {
+    const blDetails = await this.myposConnection.manager.find(BlDetailEntity, {
+      where: { sono: orderNo },
+    });
+    const checkDetailItem = blDetails.every((item) => item.solinetype === 'T');
+    if (!isPaymented && !checkDetailItem) {
       throw new OrderPaymentNotCorrectException(
         orderNo,
         paymentValueNumber.toString(),
@@ -549,7 +552,11 @@ export class OrdersService {
 
   async isOrderAmountLessThenOne(order: BlHeaderEntity) {
     const { sono: orderNo, sonetamt: netAmount } = order;
-    if (parseFloat(netAmount) < 1) {
+    const blDetails = await this.myposConnection.manager.find(BlDetailEntity, {
+      where: { sono: orderNo },
+    });
+    const checkDetailItem = blDetails.every((item) => item.solinetype === 'T');
+    if (parseFloat(netAmount) < 1 && !checkDetailItem) {
       throw new OrderAmountLessThenOneException(orderNo);
     }
   }
