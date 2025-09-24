@@ -56,14 +56,14 @@ export class LoginMobileService {
             uname: uname,
             last_login: date,
             uwhs: warehouse.code,
-            pos_no: '5',
+            pos_no: pos_no ? pos_no : '5',
           });
           await this.loginMobileRepository.save(newLogin);
           return {
             warehouse_code: warehouse.code,
             warehouse_name: warehouse.name,
             username: user.uname,
-            pos_no: '5',
+            pos_no: pos_no ? pos_no : '5',
             date,
           };
         } else {
