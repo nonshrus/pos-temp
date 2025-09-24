@@ -226,16 +226,6 @@ export class OrderSalesService {
     this.logger.log('Get order and items ' + orderNo);
     const coupon_member = couponMember;
     const customer_branch = customerBranch;
-    console.log({
-      ...order,
-      buffet,
-      customer,
-      customer_branch,
-      coupon_member,
-      items: items,
-      discount: discountList,
-      total_discount: totalDiscount.toFixed(2),
-    });
     return {
       ...order,
       buffet,
