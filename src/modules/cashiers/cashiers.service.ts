@@ -33,6 +33,7 @@ import { CreateShiftSurveyDto } from './dto/create-shift-survey.dto';
 import NumberUtils from 'src/utils/number';
 import { DateHelper } from 'src/helpers/date.helper';
 import { NotFoundError } from 'rxjs';
+import { LoginMobileRepository } from '../login-mobile/repositories/login-mobile.repository';
 
 @Injectable()
 export class CashiersService {
@@ -44,7 +45,8 @@ export class CashiersService {
     private cashierReceiveRepository: CashierReceiveRepository,
     private cashierHeaderRepository: CashierHeaderRepository,
     private cashierDetailRepository: CashierDetailRepository,
-    private cashierShiftSurveyRepository: CashierShiftSurveyRepository
+    private cashierShiftSurveyRepository: CashierShiftSurveyRepository,
+    private loginMobileRepository: LoginMobileRepository
   ) {}
 
   async getDateCashierReceiveByWHSCodeAndDate(
@@ -327,11 +329,25 @@ export class CashiersService {
       await queryRunner.startTransaction();
       let sumCash = 0;
       let subCash = 0;
+
       if (createShiftSurvey.shsrystatus == 'U') {
+        const mainCashier = createShiftSurvey.shsrycashno.slice(0, 1);
+        const ln = await this.loginMobileRepository.find({
+          last_login: getDateTimeTZAsiaBangkok0(),
+          pos_id: mainCashier,
+        });
+        const cashierPosNo = [mainCashier];
+        if (Array.isArray(ln) && ln.length > 0) {
+          ln.forEach((item) => {
+            if (item.pos_no) {
+              cashierPosNo.push(item.pos_no);
+            }
+          });
+        }
         const queryBillToDate = queryRunner.manager.find(BlHeaderEntity, {
           where: {
             sotowhs: createShiftSurvey.shsrywhs,
-            soposno: createShiftSurvey.shsrycashno.slice(0, 1),
+            soposno: In(cashierPosNo),
             sostatus: 'U',
             uname: uid,
             sodate: getDateTimeTZAsiaBangkok0(),
@@ -446,10 +462,23 @@ export class CashiersService {
       await queryRunner.connect();
       await queryRunner.startTransaction();
       const date = cashierHeaderDto.ccfhdate.split('-');
+      const mainCashier = cashierHeaderDto.ccfhcashno.slice(0, 1);
+      const ln = await this.loginMobileRepository.find({
+        last_login: getDateTimeTZAsiaBangkok0(),
+        pos_id: mainCashier,
+      });
+      const cashierPosNo = [mainCashier];
+      if (Array.isArray(ln) && ln.length > 0) {
+        ln.forEach((item) => {
+          if (item.pos_no) {
+            cashierPosNo.push(item.pos_no);
+          }
+        });
+      }
       const queryBillClose = queryRunner.manager.find(BlHeaderEntity, {
         where: {
           sotowhs: cashierHeaderDto.ccfhwhs,
-          soposno: cashierHeaderDto.ccfhcashno.slice(0, 1),
+          soposno: In(cashierPosNo),
           sostatus: 'U',
           uname: cashierHeaderDto.ccfhuid,
           sodate: cashierHeaderDto.ccfhdate + ' 00:00:00',
