@@ -28,9 +28,14 @@ export class LoginMobileService {
       WHERE wmwhs = ?`,
       [user.uwhs]
     );
+    const dateSplit = date.split('-');
+    const yyyy = dateSplit[0];
+    const mm = dateSplit[1];
+    const dd = dateSplit[2];
+
     const warehouse = whs.length > 0 ? whs[0] : null;
     if (!warehouse) {
-      throw new Error('Warehouse not found');
+      return 'Warehouse not found';
     }
     if (user) {
       const ln = await this.loginMobileRepository.findOne({
@@ -43,6 +48,7 @@ export class LoginMobileService {
           warehouse_code: warehouse.code,
           warehouse_name: warehouse ? warehouse['name'] : '',
           username: user.uname,
+          pos_id: ln.pos_id,
           pos_no: ln.pos_no,
           date: ln.last_login.toString().split(' ')[0],
         };
@@ -51,12 +57,22 @@ export class LoginMobileService {
           `SELECT * FROM ln_mb WHERE uname = ? AND last_login = ? AND uwhs = ? ORDER BY pos_no ASC`,
           [uname, date, warehouse.code]
         );
+        const posMain = await this.posConn.query(
+          `
+          SELECT * FROM whsdd_ccfh WHERE ccfhwhs = ? AND ccfhyyyy = ? AND ccfhmm = ? AND ccfhdd = ? AND ccfhuid = ?`,
+          [user.uwhs, yyyy, mm, dd, user.uname]
+        );
+        if (posMain.length === 0) {
+          return 'no cashier data';
+        }
+        const posMainId = posMain.length > 0 ? posMain[0].ccfhcashno.slice(0, 1) : null;
         if (!seq || seq.length === 0) {
           const newLogin = this.loginMobileRepository.create({
             uname: uname,
             last_login: date,
             uwhs: warehouse.code,
             pos_no: pos_no ? pos_no : '5',
+            pos_id: posMainId,
           });
           await this.loginMobileRepository.save(newLogin);
           return {
@@ -64,6 +80,7 @@ export class LoginMobileService {
             warehouse_name: warehouse.name,
             username: user.uname,
             pos_no: pos_no ? pos_no : '5',
+            pos_id: posMainId,
             date,
           };
         } else {
@@ -86,6 +103,7 @@ export class LoginMobileService {
             last_login: date,
             uwhs: warehouse.code,
             pos_no: assignedPos,
+            pos_id: posMainId,
           });
           await this.loginMobileRepository.save(newLogin);
 
@@ -94,6 +112,7 @@ export class LoginMobileService {
             warehouse_name: warehouse.name,
             username: user.uname,
             pos_no: assignedPos,
+            pos_id: posMainId,
             date,
           };
         }

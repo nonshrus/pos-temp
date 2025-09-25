@@ -3,6 +3,9 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 @Entity('ln_mb')
 export class LoginMobileEntity {
   @PrimaryColumn({ length: 1 })
+  pos_id: string;
+
+  @PrimaryColumn({ length: 1 })
   pos_no: string;
 
   @PrimaryColumn({ type: 'timestamp' })
