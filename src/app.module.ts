@@ -131,12 +131,11 @@ const transport = {
     BurnpointModule,
     WholesaleModule,
     DepositModule,
-    // MetricsModule,
   ],
   controllers: [HealthController],
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(LoggerMiddleware).forRoutes('*');
+    consumer.apply(DomainCheckMiddleware).forRoutes('*');
   }
 }
