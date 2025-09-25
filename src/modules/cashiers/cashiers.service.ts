@@ -464,7 +464,7 @@ export class CashiersService {
       const date = cashierHeaderDto.ccfhdate.split('-');
       const mainCashier = cashierHeaderDto.ccfhcashno.slice(0, 1);
       const ln = await this.loginMobileRepository.find({
-        last_login: getDateTimeTZAsiaBangkok0(),
+        last_login: cashierHeaderDto.ccfhdate + ' 00:00:00',
         pos_id: mainCashier,
       });
       const cashierPosNo = [mainCashier];
