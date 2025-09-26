@@ -3378,14 +3378,27 @@ export class OrderSalesService {
     totalPrice: number,
     queryRunner?: QueryRunner
   ) {
-    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
-    await queryBuilder.update(
-      BlHeaderEntity,
-      { sono: orderNo },
-      {
-        sototpric: totalPrice.toString(),
-      }
-    );
+    try {
+      console.log(orderNo, totalPrice);
+      const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+      const result = await queryBuilder.update(
+        BlHeaderEntity,
+        { sono: orderNo },
+        {
+          sototpric: totalPrice.toString(),
+        }
+      );
+      // await queryBuilder
+      //   .createQueryBuilder()
+      //   .update(BlHeaderEntity)
+      //   .set({ sototpric: totalPrice.toString() })
+      //   .where('sono = :sono', { sono: orderNo })
+      //   .execute();
+      // console.log(result);
+    } catch (error) {
+      console.log('error updateSumItemsTotalPriceToOrder');
+      console.log(error);
+    }
   }
   async updateSumItemsTotalDiscountToOrder(
     orderNo: string,

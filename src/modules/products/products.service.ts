@@ -425,6 +425,7 @@ export class ProductsService {
       .where('item_barcode.barcode = :barcode', {
         barcode: barcode,
       })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .getOne();
     return search;
   }

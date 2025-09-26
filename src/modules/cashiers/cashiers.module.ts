@@ -17,6 +17,7 @@ import { RtDetailRepository } from '../order-returns/repositories/rt-detail.repo
 import { RunningOnlineRepository } from '../running/repositories/running-online.repository';
 import { RunningModule } from '../running/running.module';
 import { OrderSalesModule } from '../order-sales/order-sales.module';
+import { LoginMobileRepository } from '../login-mobile/repositories/login-mobile.repository';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -29,6 +30,7 @@ import { OrderSalesModule } from '../order-sales/order-sales.module';
       RtHeaderRepository,
       RtDetailRepository,
       RunningOnlineRepository,
+      LoginMobileRepository
     ]),
     UsersModule,
     BillsModule,
