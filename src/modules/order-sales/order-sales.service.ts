@@ -759,10 +759,9 @@ export class OrderSalesService {
             ]);
 
             const foundUnit = await this.myposConnection.query(
-              `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 1 ORDER BY unitconv DESC`,
+              `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 0 ORDER BY unitconv DESC`,
               [barcode, saleQty]
             );
-
             foundOrderItem.sopricunit =
               customer_code === '0000' ? foundUnit[0].unitp3 : foundUnit[0].unitp6;
 
