@@ -343,8 +343,14 @@ export class OrdersService {
     const checkAmount = (amount = 0) => {
       return amount;
     };
+
     const totalAmount = checkAmount(amount);
-    const discountBill = parseFloat(order.sodisc_bill) || 0.0;
+    const amountInt = Math.floor(totalAmount ?? 0);
+    const amountDecimal = ((totalAmount ?? 0) - amountInt).toFixed(2);
+
+    let discountBill = parseFloat(order.sodisc_bill) || 0.0;
+    discountBill += parseFloat(amountDecimal);
+
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
     const totalDiscount = discountBill + discountScore;
 
@@ -367,7 +373,7 @@ export class OrdersService {
       (totalDiscount && totalDiscount > 0 && NumberHelper.numberFormat2digit(totalDiscount)) ||
       '0.00';
     order.soamount = (totalAmount && NumberHelper.numberFormat2digit(totalAmount)) || '0.00';
-
+    order.sodisc_bath += parseFloat(amountDecimal);
     order.soafterdisc =
       (afterDiscountToAmount && NumberHelper.numberFormat2digit(afterDiscountToAmount)) || '0.00';
     order.soprodamt = (productAmount && NumberHelper.numberFormat2digit(productAmount)) || '0.00';
