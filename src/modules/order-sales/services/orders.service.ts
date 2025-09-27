@@ -195,12 +195,12 @@ export class OrdersService {
       const totalAmount = parseFloat(foundOrder.soamount);
       const amountInt = Math.floor(totalAmount ?? 0);
       const amountDecimal = ((totalAmount ?? 0) - amountInt).toFixed(2);
-      const sodisc_bath = foundOrder.sodisc_bath + parseFloat(amountDecimal);
-      const sodisc_bill = foundOrder.sodisc_bill + parseFloat(amountDecimal);
+      const sodisc_bath = parseFloat(foundOrder.sodisc_bath || '0') + parseFloat(amountDecimal);
+      const sodisc_bill = parseFloat(foundOrder.sodisc_bill || '0') + parseFloat(amountDecimal);
       // Order uplink U
       const updateOrderParam: Partial<BlHeaderEntity> = {
-        sodisc_bath,
-        sodisc_bill,
+        sodisc_bath: sodisc_bath.toString(),
+        sodisc_bill: sodisc_bill.toString(),
         sostatus: 'U',
         blh_link: 'U',
         soclosetime: DateHelper.getTime(),
