@@ -1734,9 +1734,7 @@ export class OrderSalesService {
       if (!foundItem) continue;
 
       const soqty = Number(foundItem.soqty);
-      const sopricunit = Number(
-        cstcode !== '0000' && cstcode.length === 10 ? foundUnit[0].unitp6 : foundUnit[0].unitp3
-      );
+      const sopricunit = Number(cstcode !== '0000' ? foundUnit[0].unitp6 : foundUnit[0].unitp3);
       const sopricdisc = Number(foundItem.sopricdisc);
 
       foundItem.solinetype = 'J';
@@ -3333,7 +3331,7 @@ export class OrderSalesService {
     const checkAmount = (amount = 0) => {
       return amount;
     };
-        const totalAmount = checkAmount(amount);
+    const totalAmount = checkAmount(amount);
     const amountInt = Math.floor(totalAmount ?? 0);
     const amountDecimal = ((totalAmount ?? 0) - amountInt).toFixed(2);
 

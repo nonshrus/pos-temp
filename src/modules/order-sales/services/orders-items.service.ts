@@ -322,7 +322,7 @@ export class OrdersItemsService {
             });
           }
           updateParam.sopricunit = price.toString();
-        } else if (cstCode !== '0000' && cstCode.length === 10) {
+        } else if (cstCode !== '0000') {
           updateParam.sopricunit = itemUnit.unitp6.toString();
         } else {
           updateParam.sopricunit = itemUnit.unitp3.toString();
