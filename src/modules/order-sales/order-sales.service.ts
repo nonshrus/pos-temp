@@ -1244,7 +1244,7 @@ export class OrderSalesService {
           );
         }
       }
-      const itemConvert = await this.convertTypeItems(foundOrderItems);
+      const itemConvert = await this.convertTypeItems(foundOrderItems, foundOrder.cstcode);
       const formatItemsBuffetRaw = await this.combindItemBuffet(
         itemConvert.filter((item) => ['N', 'Q'].includes(item.solinetype))
       );
@@ -1709,7 +1709,7 @@ export class OrderSalesService {
     }
   }
 
-  async convertTypeItems(items: BlDetailEntity[]): Promise<BlDetailEntity[]> {
+  async convertTypeItems(items: BlDetailEntity[], cstcode: string): Promise<BlDetailEntity[]> {
     for (const item of items) {
       if (item.solinetype === 'J') {
         item.solinetype = 'N';
@@ -1726,7 +1726,7 @@ export class OrderSalesService {
     const result = Object.entries(sumByBarcode).map(([iprod, qty]) => ({ iprod, qty }));
     for (const item of result) {
       const foundUnit = await this.myposConnection.query(
-        `SELECT iprod, untcode, unitconv, unitp3 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 1 ORDER BY unitconv DESC`,
+        `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 1 ORDER BY unitconv DESC`,
         [item.iprod, item.qty]
       );
       if (!foundUnit || foundUnit.length === 0) continue;
@@ -1734,7 +1734,9 @@ export class OrderSalesService {
       if (!foundItem) continue;
 
       const soqty = Number(foundItem.soqty);
-      const sopricunit = Number(foundUnit[0].unitp3);
+      const sopricunit = Number(
+        cstcode !== '0000' && cstcode.length === 10 ? foundUnit[0].unitp6 : foundUnit[0].unitp3
+      );
       const sopricdisc = Number(foundItem.sopricdisc);
 
       foundItem.solinetype = 'J';

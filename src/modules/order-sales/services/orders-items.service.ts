@@ -294,6 +294,7 @@ export class OrdersItemsService {
       const unitOfConversion = unit_conversion;
       const discount = price_discount;
       const unitCode = unit_code;
+      const cstCode = foundOrder.cstcode || '0000';
 
       if (saleQty) {
         this.orderSalesService.checkLimitQty(orderNo, parseFloat(saleQty));
@@ -321,6 +322,8 @@ export class OrdersItemsService {
             });
           }
           updateParam.sopricunit = price.toString();
+        } else if (cstCode !== '0000' && cstCode.length === 10) {
+          updateParam.sopricunit = itemUnit.unitp6.toString();
         } else {
           updateParam.sopricunit = itemUnit.unitp3.toString();
         }

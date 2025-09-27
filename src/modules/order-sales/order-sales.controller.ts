@@ -44,10 +44,10 @@ export class OrderSalesController {
     private readonly configurationService: ConfigurationService
   ) {}
 
-  @Get('/test')
-  async combindItemBuffet(@Body() body: any) {
-    return await this.orderSaleService.convertTypeItems(body);
-  }
+  // @Get('/test')
+  // async combindItemBuffet(@Body() body: any) {
+  //   return await this.orderSaleService.convertTypeItems(body, '0000');
+  // }
 
   @Get('/')
   @UsePipes(new ValidationPipe({ transform: true }))
