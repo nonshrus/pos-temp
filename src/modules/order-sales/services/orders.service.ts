@@ -192,9 +192,15 @@ export class OrdersService {
       );
       if (newCostomerCoupon) await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
       // }
-
+      const totalAmount = parseFloat(foundOrder.soamount);
+      const amountInt = Math.floor(totalAmount ?? 0);
+      const amountDecimal = ((totalAmount ?? 0) - amountInt).toFixed(2);
+      const sodisc_bath = foundOrder.sodisc_bath + parseFloat(amountDecimal);
+      const sodisc_bill = foundOrder.sodisc_bill + parseFloat(amountDecimal);
       // Order uplink U
       const updateOrderParam: Partial<BlHeaderEntity> = {
+        sodisc_bath,
+        sodisc_bill,
         sostatus: 'U',
         blh_link: 'U',
         soclosetime: DateHelper.getTime(),
@@ -343,11 +349,16 @@ export class OrdersService {
     const checkAmount = (amount = 0) => {
       return amount;
     };
+
     const totalAmount = checkAmount(amount);
-    const discountBill = parseFloat(order.sodisc_bill) || 0.0;
+    const amountInt = Math.floor(totalAmount ?? 0);
+    const amountDecimal = ((totalAmount ?? 0) - amountInt).toFixed(2);
+
+    let discountBill = parseFloat(order.sodisc_bill) || 0.0;
+    discountBill += parseFloat(amountDecimal);
+
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
     const totalDiscount = discountBill + discountScore;
-
     const afterDiscountToAmount = totalAmount - totalDiscount;
     const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
@@ -367,7 +378,7 @@ export class OrdersService {
       (totalDiscount && totalDiscount > 0 && NumberHelper.numberFormat2digit(totalDiscount)) ||
       '0.00';
     order.soamount = (totalAmount && NumberHelper.numberFormat2digit(totalAmount)) || '0.00';
-
+    // order.sodisc_bath += parseFloat(amountDecimal);
     order.soafterdisc =
       (afterDiscountToAmount && NumberHelper.numberFormat2digit(afterDiscountToAmount)) || '0.00';
     order.soprodamt = (productAmount && NumberHelper.numberFormat2digit(productAmount)) || '0.00';
