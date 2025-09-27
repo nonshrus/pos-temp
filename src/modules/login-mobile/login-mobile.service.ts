@@ -20,6 +20,9 @@ export class LoginMobileService {
       upword: upword,
       uactive: 'Y',
     });
+    if (!user) {
+      return { status: 401, message: 'Invalid credentials' };
+    }
     const whs = await this.posConn.query(
       `
       SELECT wmwhs as code ,
@@ -35,7 +38,10 @@ export class LoginMobileService {
 
     const warehouse = whs.length > 0 ? whs[0] : null;
     if (!warehouse) {
-      return 'Warehouse not found';
+      return {
+        status: 404,
+        message: 'Warehouse not found',
+      };
     }
     if (user) {
       const ln = await this.loginMobileRepository.findOne({
@@ -45,12 +51,14 @@ export class LoginMobileService {
       });
       if (ln) {
         return {
-          warehouse_code: warehouse.code,
-          warehouse_name: warehouse ? warehouse['name'] : '',
-          username: user.uname,
-          pos_id: ln.pos_id,
-          pos_no: ln.pos_no,
-          date: ln.last_login.toString().split(' ')[0],
+          data: {
+            warehouse_code: warehouse.code,
+            warehouse_name: warehouse ? warehouse['name'] : '',
+            username: user.uname,
+            pos_id: ln.pos_id,
+            pos_no: ln.pos_no,
+            date: ln.last_login.toString().split(' ')[0],
+          },
         };
       } else {
         const seq = await this.loginMobileRepository.query(
@@ -63,7 +71,10 @@ export class LoginMobileService {
           [user.uwhs, yyyy, mm, dd, user.uname]
         );
         if (posMain.length === 0) {
-          return 'no cashier data';
+          return {
+            status: 400,
+            message: 'no cashier data',
+          };
         }
         const posMainId = posMain.length > 0 ? posMain[0].ccfhcashno.slice(0, 1) : null;
         if (!seq || seq.length === 0) {
@@ -76,12 +87,14 @@ export class LoginMobileService {
           });
           await this.loginMobileRepository.save(newLogin);
           return {
-            warehouse_code: warehouse.code,
-            warehouse_name: warehouse.name,
-            username: user.uname,
-            pos_no: pos_no ? pos_no : '5',
-            pos_id: posMainId,
-            date,
+            data: {
+              warehouse_code: warehouse.code,
+              warehouse_name: warehouse.name,
+              username: user.uname,
+              pos_no: pos_no ? pos_no : '5',
+              pos_id: posMainId,
+              date,
+            },
           };
         } else {
           const used = new Set(seq.map((s) => parseInt(s.pos_no, 10)));
@@ -95,7 +108,7 @@ export class LoginMobileService {
           }
 
           if (!assignedPos) {
-            return 'max pos no';
+            return { status: 400, message: 'max pos no' };
           }
 
           const newLogin = this.loginMobileRepository.create({
@@ -108,12 +121,14 @@ export class LoginMobileService {
           await this.loginMobileRepository.save(newLogin);
 
           return {
-            warehouse_code: warehouse.code,
-            warehouse_name: warehouse.name,
-            username: user.uname,
-            pos_no: assignedPos,
-            pos_id: posMainId,
-            date,
+            data: {
+              warehouse_code: warehouse.code,
+              warehouse_name: warehouse.name,
+              username: user.uname,
+              pos_no: assignedPos,
+              pos_id: posMainId,
+              date,
+            },
           };
         }
       }
