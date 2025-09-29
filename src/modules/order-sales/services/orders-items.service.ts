@@ -83,7 +83,12 @@ export class OrdersItemsService {
       const { sono, sotowhs, cstcode } = foundOrder;
       const { untcode, ipunit3, iacst } = product;
 
-      const price = +ipunit3;
+      const foundUnit = await this.myposConnection.query(
+        `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 0 ORDER BY unitconv DESC`,
+        [barcode, 1]
+      );
+
+      const price = cstcode === '0000' ? +ipunit3 : +foundUnit[0]?.unitp6;
       const cost = +iacst;
       const unitCode = untcode;
       const saleQty = sale_qty;
