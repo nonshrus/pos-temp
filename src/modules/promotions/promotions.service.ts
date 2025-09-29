@@ -159,7 +159,7 @@ export class PromotionsService {
         item.idesc as idesc,
         ibd.bseqno as seq,
         ibh.hproname AS pro_name,
-        ibh.hqty as total_sets,
+        ibh.hprounitpset as total_sets,
         ibh.hprice as set_price
         FROM item_buff_detail as ibd
         LEFT JOIN item_buff_header as ibh on ibh.hwmwhs = ibd.bwmwhs AND ibh.hseqno = ibd.bseqno

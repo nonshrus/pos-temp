@@ -256,7 +256,7 @@ export class OrdersService {
             ibh.hwmwhs AS warehouse,
             ibh.hseqno AS seq,
             ibh.hproname AS pro_name,
-            ibh.hqty AS total_sets,
+            ibh.hprounitpset AS total_sets,
             ibh.hprice AS set_price
           FROM item_buff_detail as ibd
           JOIN item_buff_header as ibh on ibh.hseqno = ibd.bseqno
