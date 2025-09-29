@@ -1,6 +1,6 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
-@Entity('item_buffet_header')
+@Entity('item_buff_header')
 export class BuffetHeaderEntity {
   @PrimaryColumn({ type: 'varchar', length: 4 })
   hwmwhs: string;

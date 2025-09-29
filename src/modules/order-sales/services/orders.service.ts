@@ -258,8 +258,8 @@ export class OrdersService {
             ibh.hproname AS pro_name,
             ibh.hqty AS total_sets,
             ibh.hprice AS set_price
-          FROM item_buffet_detail as ibd
-          JOIN item_buffet_header as ibh on ibh.hseqno = ibd.bseqno
+          FROM item_buff_detail as ibd
+          JOIN item_buff_header as ibh on ibh.hseqno = ibd.bseqno
           WHERE ibd.bwmwhs = ? AND ibd.bbarcode = ?
         `,
         [foundOrder.sotowhs, itemSale.iprod]
