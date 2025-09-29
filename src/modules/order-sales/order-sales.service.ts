@@ -747,6 +747,7 @@ export class OrderSalesService {
           foundOrderItems.map(async (foundOrderItem) => {
             const barcode = foundOrderItem.iprod;
             const saleQty = foundOrderItem.soqty;
+            let lineType = foundOrderItem.solinetype;
 
             const queryCustomer = queryRunner.manager.findOne(CustomerEntity, {
               where: {
@@ -757,24 +758,27 @@ export class OrderSalesService {
               this.getProductForMemberActive(barcode, foundOrder.sotowhs),
               queryCustomer,
             ]);
-            const foundBarcode = await this.myposConnection.query(
-              `SELECT parcode FROM item_barcode WHERE barcode = ? and baractive = 'Y' LIMIT 1`,
-              [barcode]
-            );
-            const foundUnit = await this.myposConnection.query(
-              `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 0 ORDER BY unitconv DESC`,
-              [foundBarcode[0].parcode, saleQty]
-            );
-            foundOrderItem.sopricunit =
-              customer_code === '0000'
-                ? foundUnit[0].unitp3
-                : foundUnit[0].unitp6 !== undefined && foundUnit[0].unitp6 !== null
-                ? foundUnit[0].unitp6
-                : foundUnit[0].unitp3;
+            if (lineType !== 'C') {
+              const foundBarcode = await this.myposConnection.query(
+                `SELECT parcode FROM item_barcode WHERE barcode = ? and baractive = 'Y' LIMIT 1`,
+                [barcode]
+              );
+              const foundUnit = await this.myposConnection.query(
+                `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 0 ORDER BY unitconv DESC`,
+                [foundBarcode[0].parcode, saleQty]
+              );
+              if (foundUnit) {
+                foundOrderItem.sopricunit =
+                  customer_code === '0000'
+                    ? foundUnit[0].unitp3
+                    : foundUnit[0].unitp6 !== undefined && foundUnit[0].unitp6 !== null
+                    ? foundUnit[0].unitp6
+                    : foundUnit[0].unitp3;
+              }
+            }
 
             const price = foundOrderItem.sopricunit;
             const currentDiscount = foundOrderItem.sopricdisc;
-            let lineType = foundOrderItem.solinetype;
 
             // Customer checking
             const customerCode = foundCustomer?.cstcode;
@@ -891,6 +895,7 @@ export class OrderSalesService {
 
       return responseSummaryOrder;
     } catch (error) {
+      console.log(error);
       this.logger.error(error);
       if (error.status === 403) {
         throw new ForbiddenException(error.message);

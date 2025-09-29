@@ -83,9 +83,16 @@ export class OrdersItemsService {
       const { sono, sotowhs, cstcode } = foundOrder;
       const { untcode, ipunit3, iacst } = product;
 
+      const result = await this.myposConnection.query(
+        `SELECT parcode FROM item_barcode WHERE barcode = ? and baractive = 'Y' LIMIT 1`,
+        [barcode]
+      );
+
+      const parcode = result?.length > 0 ? result[0]?.parcode : barcode;
+
       const foundUnit = await this.myposConnection.query(
         `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 0 ORDER BY unitconv DESC`,
-        [barcode, 1]
+        [parcode, 1]
       );
 
       const price = cstcode === '0000' ? +ipunit3 : +foundUnit[0]?.unitp6;
