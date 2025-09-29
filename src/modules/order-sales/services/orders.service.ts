@@ -256,8 +256,7 @@ export class OrdersService {
             ibh.hwmwhs AS warehouse,
             ibh.hseqno AS seq,
             ibh.hproname AS pro_name,
-            ibh.hprounitpset AS total_sets,
-            ibh.hpropriceunit AS set_price
+            ibh.hprounitpset AS total_sets
           FROM item_buff_detail as ibd
           JOIN item_buff_header as ibh on ibh.hseqno = ibd.bseqno
           WHERE ibd.bwmwhs = ? AND ibd.bbarcode = ?
@@ -284,11 +283,8 @@ export class OrdersService {
         existBillBuffet.count = Number(existBillBuffet.count) + Number(itemSale.soqty);
         existBillBuffet.price =
           parseFloat(String(existBillBuffet.price)) + parseFloat(String(itemSale.sopricamt));
-        const qtySet = existBillBuffet.count / existBillBuffet.total_sets;
-        existBillBuffet.discount = Math.abs(
-          parseFloat(String(existBillBuffet.price)) -
-            parseFloat(String(qtySet * existBillBuffet.set_price))
-        );
+        existBillBuffet.discount =
+          parseFloat(String(existBillBuffet.discount)) + parseFloat(String(itemSale.sopricdisc));
         await queryRunner.manager.save(BillBuffetEntity, existBillBuffet);
       } else {
         // เพิ่มใหม่
@@ -298,15 +294,12 @@ export class OrdersService {
         billBuffet.seq = foundBuffet.seq;
         billBuffet.pro_name = foundBuffet.pro_name;
         billBuffet.total_sets = foundBuffet.total_sets;
-        billBuffet.set_price = parseFloat(foundBuffet.set_price);
+        billBuffet.set_price = 0;
         billBuffet.count = Number(itemSale.soqty);
         billBuffet.price = parseFloat(String(itemSale.sopricamt));
         billBuffet.state = 'Y';
         billBuffet.created_at = new Date();
-        const qtySet = billBuffet.count / billBuffet.total_sets;
-        billBuffet.discount = Math.abs(
-          parseFloat(String(billBuffet.price)) - parseFloat(String(qtySet * billBuffet.set_price))
-        );
+        billBuffet.discount = parseFloat(String(itemSale.sopricdisc));
         await queryRunner.manager.save(BillBuffetEntity, billBuffet);
       }
     } catch (error) {

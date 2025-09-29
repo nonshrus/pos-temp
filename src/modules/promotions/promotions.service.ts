@@ -159,8 +159,7 @@ export class PromotionsService {
         item.idesc as idesc,
         ibd.bseqno as seq,
         ibh.hproname AS pro_name,
-        ibh.hprounitpset as total_sets,
-        ibh.hpropriceunit as set_price
+        ibh.hprounitpset as total_sets
         FROM item_buff_detail as ibd
         LEFT JOIN item_buff_header as ibh on ibh.hwmwhs = ibd.bwmwhs AND ibh.hseqno = ibd.bseqno
         LEFT JOIN item_barcode as ib on ib.barcode = ibd.bbarcode AND ib.baractive = 'Y'
@@ -178,7 +177,6 @@ export class PromotionsService {
       seq: string;
       pro_name: string;
       total_sets: string;
-      set_price: string;
     }[];
 
     const grouped = res.reduce(
@@ -190,7 +188,7 @@ export class PromotionsService {
             seq: curr.seq || '',
             pro_name: curr.pro_name || '',
             total_sets: curr.total_sets || '0.00',
-            set_price: curr.set_price || '0.00',
+            set_price: '0.00',
             items: [],
           };
         }
