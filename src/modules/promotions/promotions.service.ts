@@ -160,7 +160,7 @@ export class PromotionsService {
         ibd.bseqno as seq,
         ibh.hproname AS pro_name,
         ibh.hprounitpset as total_sets,
-        ibh.hprice as set_price
+        ibh.hpropriceunit as set_price
         FROM item_buff_detail as ibd
         LEFT JOIN item_buff_header as ibh on ibh.hwmwhs = ibd.bwmwhs AND ibh.hseqno = ibd.bseqno
         LEFT JOIN item_barcode as ib on ib.barcode = ibd.bbarcode AND ib.baractive = 'Y'
