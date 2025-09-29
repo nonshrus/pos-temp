@@ -1545,7 +1545,6 @@ export class OrderSalesService {
           bh.hseqno AS seq,
           bh.hproname AS pro_name,
           bh.hprounitpset AS total_sets,
-          bh.hpropriceunit AS set_price,
           bd.bbarcode AS barcode,
           bd.bpunit3 AS price_unit_3
         FROM item_buff_header AS bh
@@ -1562,13 +1561,11 @@ export class OrderSalesService {
           seq: string;
           pro_name: string;
           total_sets: number;
-          set_price: number;
           barcode: string;
           price_unit_3: string;
         }[];
 
         if (rawResults.length === 0) continue;
-
         const grouped = rawResults.reduce(
           (acc, curr) => {
             const key = `${curr.warehouse}-${curr.seq}`;
@@ -1585,7 +1582,7 @@ export class OrderSalesService {
                 seq: curr.seq || '',
                 pro_name: curr.pro_name || '',
                 total_sets: curr.total_sets || 0,
-                set_price: curr.set_price || 0,
+                set_price: 0,
                 // avg_price: convertAvg,
                 avg_price: 0,
                 remainder: 0,
@@ -1617,7 +1614,7 @@ export class OrderSalesService {
         const resultArray = Object.values(grouped);
         resultArray.sort((a, b) => Number(a.seq) - Number(b.seq));
         const selectedBuffetSet = resultArray[0];
-
+        // console.log(selectedBuffetSet);
         //คำนวนราคาขั้นบันได
         let totalQty = 0;
         const foundItem = setNewItems.filter((i) => selectedBuffetSet.barcode.includes(i.iprod));
@@ -1638,7 +1635,9 @@ export class OrderSalesService {
             qtyItem * selectedBuffetSet.total_sets,
           ]
         );
-        selectedBuffetSet.set_price = itemBuffetStep[0].hsprice || 0;
+        selectedBuffetSet.set_price = Math.floor(
+          Number(itemBuffetStep[0].hsprice) * Number(selectedBuffetSet.total_sets)
+        );
         const avgPrice =
           selectedBuffetSet.set_price % selectedBuffetSet.total_sets !== 0
             ? (selectedBuffetSet.set_price / selectedBuffetSet.total_sets).toString().split('.')
