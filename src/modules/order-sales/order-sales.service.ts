@@ -757,13 +757,20 @@ export class OrderSalesService {
               this.getProductForMemberActive(barcode, foundOrder.sotowhs),
               queryCustomer,
             ]);
-
+            const foundBarcode = await this.myposConnection.query(
+              `SELECT parcode FROM item_barcode WHERE barcode = ? and baractive = 'Y' LIMIT 1`,
+              [barcode]
+            );
             const foundUnit = await this.myposConnection.query(
               `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 0 ORDER BY unitconv DESC`,
-              [barcode, saleQty]
+              [foundBarcode[0].parcode, saleQty]
             );
             foundOrderItem.sopricunit =
-              customer_code === '0000' ? foundUnit[0].unitp3 : foundUnit[0].unitp6;
+              customer_code === '0000'
+                ? foundUnit[0].unitp3
+                : foundUnit[0].unitp6 !== undefined && foundUnit[0].unitp6 !== null
+                ? foundUnit[0].unitp6
+                : foundUnit[0].unitp3;
 
             const price = foundOrderItem.sopricunit;
             const currentDiscount = foundOrderItem.sopricdisc;
@@ -892,7 +899,7 @@ export class OrderSalesService {
         throw new NotFoundException(error.message);
       }
       await queryRunner.rollbackTransaction();
-
+      console.log(error);
       throw new InternalServerErrorException('Something wrong');
     } finally {
       this.logger.log(`--> end process <-- Update Order ${orderNo}`);
