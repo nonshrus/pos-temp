@@ -763,18 +763,28 @@ export class OrderSalesService {
                 `SELECT parcode FROM item_barcode WHERE barcode = ? and baractive = 'Y' LIMIT 1`,
                 [barcode]
               );
+              const foundProduct = await this.myposConnection.query(
+                `SELECT ipunit3 FROM item WHERE iprod = ? and iactive = 'Y' LIMIT 1`,
+                [foundBarcode[0].parcode]
+              );
+
               const foundUnit = await this.myposConnection.query(
                 `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 0 ORDER BY unitconv DESC`,
                 [foundBarcode[0].parcode, saleQty]
               );
+              let discount = 0;
               if (foundUnit) {
-                foundOrderItem.sopricunit =
+                discount =
                   customer_code === '0000'
                     ? foundUnit[0].unitp3
                     : foundUnit[0].unitp6 !== undefined && foundUnit[0].unitp6 !== null
                     ? foundUnit[0].unitp6
                     : foundUnit[0].unitp3;
+                foundOrderItem.sopricunit = NumberHelper.numberFormat2digit(discount);
               }
+              foundOrderItem.sopricdisc = NumberHelper.numberFormat2digit(
+                foundProduct[0].ipunit3 - discount
+              );
             }
 
             const price = foundOrderItem.sopricunit;
@@ -816,6 +826,9 @@ export class OrderSalesService {
                 if (lineType === 'H') {
                   lineType = 'N';
                   priceDiscount = '0.00';
+                } else if (lineType === 'J') {
+                  lineType = 'J';
+                  priceDiscount = priceDiscount;
                 }
               }
             }
@@ -1766,6 +1779,7 @@ export class OrderSalesService {
         item.solinetype = 'N';
       }
     }
+
     const sumByBarcode = items
       .filter((i) => i.solinetype === 'N')
       .reduce((acc, curr) => {
@@ -1776,6 +1790,15 @@ export class OrderSalesService {
 
     const result = Object.entries(sumByBarcode).map(([iprod, qty]) => ({ iprod, qty }));
     for (const item of result) {
+       const foundBarcode = await this.myposConnection.query(
+          `SELECT parcode FROM item_barcode WHERE barcode = ? and baractive = 'Y' LIMIT 1`,
+          [item.iprod]
+        );
+        const foundProduct = await this.myposConnection.query(
+          `SELECT ipunit3 FROM item WHERE iprod = ? and iactive = 'Y' LIMIT 1`,
+          [foundBarcode[0].parcode]
+        );
+       
       const foundUnit = await this.myposConnection.query(
         `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 1 ORDER BY unitconv DESC`,
         [item.iprod, item.qty]
@@ -1785,9 +1808,10 @@ export class OrderSalesService {
       if (!foundItem) continue;
 
       const soqty = Number(foundItem.soqty);
-      const sopricunit = Number(cstcode !== '0000' ? foundUnit[0].unitp6 : foundUnit[0].unitp3);
-      const sopricdisc = Number(foundItem.sopricdisc);
-
+      // const sopricunit = Number(cstcode !== '0000' ? foundUnit[0].unitp6 : foundUnit[0].unitp3);
+      // const sopricdisc = Number(foundItem.sopricdisc);
+  const sopricunit = Number(foundProduct.length > 0 ? foundProduct[0].ipunit3 : 0);
+        const sopricdisc = sopricunit - Number(cstcode !== '0000' ? foundUnit[0].unitp6 : foundUnit[0].unitp3);
       foundItem.solinetype = 'J';
       foundItem.sopricunit = NumberHelper.numberFormat2digit(sopricunit);
       foundItem.untcode = foundUnit[0].untcode;
@@ -1806,22 +1830,29 @@ export class OrderSalesService {
     );
 
     for (const item of filterItemsJ) {
-      items
-        .filter((i) => i.iprod === item.iprod && i.solinetype === 'N')
-        .forEach((i) => {
-          const soqty = Number(i.soqty);
-          const sopricunit = Number(item.sopricunit);
-          const sopricdisc = Number(item.sopricdisc);
+      for (const i of items.filter((i) => i.iprod === item.iprod && i.solinetype === 'N')) {
+        const foundBarcode = await this.myposConnection.query(
+          `SELECT parcode FROM item_barcode WHERE barcode = ? and baractive = 'Y' LIMIT 1`,
+          [item.iprod]
+        );
+        const foundProduct = await this.myposConnection.query(
+          `SELECT ipunit3 FROM item WHERE iprod = ? and iactive = 'Y' LIMIT 1`,
+          [foundBarcode[0].parcode]
+        );
+ 
+        const soqty = Number(i.soqty);
+        const sopricunit = Number(foundProduct.length > 0 ? foundProduct[0].ipunit3 : 0);
+        const sopricdisc = sopricunit - parseFloat(item.sopricdisc);
 
-          i.solinetype = 'J';
-          i.sopricunit = item.sopricunit;
-          i.sopricdisc = item.sopricdisc;
-          i.solineamt = NumberHelper.numberFormat2digit(soqty * sopricunit - sopricdisc * soqty);
-          i.sopricamt = NumberHelper.numberFormat2digit(soqty * sopricunit);
-          i.sodiscamt = NumberHelper.numberFormat2digit(soqty * sopricdisc);
-          i.untcode = item.untcode;
-          i.untconv = item.untconv;
-        });
+        i.solinetype = 'J';
+        i.sopricunit = item.sopricunit;
+        i.sopricdisc = item.sopricdisc;
+        i.solineamt = NumberHelper.numberFormat2digit(soqty * sopricunit - sopricdisc * soqty);
+        i.sopricamt = NumberHelper.numberFormat2digit(soqty * sopricunit);
+        i.sodiscamt = NumberHelper.numberFormat2digit(soqty * sopricdisc);
+        i.untcode = item.untcode;
+        i.untconv = item.untconv;
+      }
     }
 
     return items;
