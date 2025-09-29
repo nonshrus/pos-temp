@@ -59,6 +59,7 @@ export class ProductsService {
       ])
       .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
       .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .getRawOne();
   }
 
@@ -178,6 +179,7 @@ export class ProductsService {
       .addSelect('item.istatus', 'status')
       .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
       .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .getRawOne();
   }
 
@@ -291,6 +293,7 @@ export class ProductsService {
         .innerJoin(ItemMember, 'item_member', 'item_member.memprod = item_barcode.barcode')
         .where('item_member.memwhs = :warehouseCode', { warehouseCode: warehouseCode })
         .andWhere('item_member.memprod LIKE :barcode', { barcode: `%${querySearch.trim()}` })
+        .andWhere('item_barcode.baractive = :active', { active: 'Y' })
         .take(20)
         .getRawMany();
 
@@ -360,6 +363,7 @@ export class ProductsService {
       .addSelect('item.istatus', 'status')
       .innerJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
       .andWhere('item_barcode.barcode LIKE :barcode', { barcode: `%${querySearch}` })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .take(20)
       .getRawMany();
 
@@ -421,6 +425,7 @@ export class ProductsService {
       .where('item_barcode.barcode = :barcode', {
         barcode: barcode,
       })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .getOne();
     return search;
   }

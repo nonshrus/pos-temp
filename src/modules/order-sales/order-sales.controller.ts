@@ -44,12 +44,10 @@ export class OrderSalesController {
     private readonly configurationService: ConfigurationService
   ) {}
 
-  @Post('/test')
-  async combindItemBuffet(@Body() body: any) {
-    return await this.orderSaleService.combindItemBuffet(
-      body.filter((item) => ['N', 'Q'].includes(item.solinetype))
-    );
-  }
+  // @Get('/test')
+  // async combindItemBuffet(@Body() body: any) {
+  //   return await this.orderSaleService.convertTypeItems(body, '0000');
+  // }
 
   @Get('/')
   @UsePipes(new ValidationPipe({ transform: true }))

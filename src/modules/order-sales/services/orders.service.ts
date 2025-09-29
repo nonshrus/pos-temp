@@ -192,9 +192,15 @@ export class OrdersService {
       );
       if (newCostomerCoupon) await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
       // }
-
+      const totalAmount = parseFloat(foundOrder.soamount);
+      const amountInt = Math.floor(totalAmount ?? 0);
+      const amountDecimal = ((totalAmount ?? 0) - amountInt).toFixed(2);
+      const sodisc_bath = parseFloat(foundOrder.sodisc_bath || '0') + parseFloat(amountDecimal);
+      const sodisc_bill = parseFloat(foundOrder.sodisc_bill || '0') + parseFloat(amountDecimal);
       // Order uplink U
       const updateOrderParam: Partial<BlHeaderEntity> = {
+        sodisc_bath: sodisc_bath.toString(),
+        sodisc_bill: sodisc_bill.toString(),
         sostatus: 'U',
         blh_link: 'U',
         soclosetime: DateHelper.getTime(),
@@ -343,11 +349,16 @@ export class OrdersService {
     const checkAmount = (amount = 0) => {
       return amount;
     };
+
     const totalAmount = checkAmount(amount);
-    const discountBill = parseFloat(order.sodisc_bill) || 0.0;
+    const amountInt = Math.floor(totalAmount ?? 0);
+    const amountDecimal = ((totalAmount ?? 0) - amountInt).toFixed(2);
+
+    let discountBill = parseFloat(order.sodisc_bill) || 0.0;
+    discountBill += parseFloat(amountDecimal);
+
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
     const totalDiscount = discountBill + discountScore;
-
     const afterDiscountToAmount = totalAmount - totalDiscount;
     const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
@@ -367,7 +378,7 @@ export class OrdersService {
       (totalDiscount && totalDiscount > 0 && NumberHelper.numberFormat2digit(totalDiscount)) ||
       '0.00';
     order.soamount = (totalAmount && NumberHelper.numberFormat2digit(totalAmount)) || '0.00';
-
+    // order.sodisc_bath += parseFloat(amountDecimal);
     order.soafterdisc =
       (afterDiscountToAmount && NumberHelper.numberFormat2digit(afterDiscountToAmount)) || '0.00';
     order.soprodamt = (productAmount && NumberHelper.numberFormat2digit(productAmount)) || '0.00';
@@ -434,6 +445,7 @@ export class OrdersService {
       .select(['iprod', 'untcode', 'ipunit3', 'iacst', 'idesc'])
       .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
       .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .getRawOne();
   }
 
@@ -537,8 +549,11 @@ export class OrdersService {
 
     // real amount 466.60 but can next with math floor to 466.00
     const isPaymented = paymentValueNumber >= Math.floor(saleAmouneValueNumber);
-
-    if (!isPaymented) {
+    const blDetails = await this.myposConnection.manager.find(BlDetailEntity, {
+      where: { sono: orderNo },
+    });
+    const checkDetailItem = blDetails.every((item) => item.solinetype === 'T');
+    if (!isPaymented && !checkDetailItem) {
       throw new OrderPaymentNotCorrectException(
         orderNo,
         paymentValueNumber.toString(),
@@ -549,7 +564,11 @@ export class OrdersService {
 
   async isOrderAmountLessThenOne(order: BlHeaderEntity) {
     const { sono: orderNo, sonetamt: netAmount } = order;
-    if (parseFloat(netAmount) < 1) {
+    const blDetails = await this.myposConnection.manager.find(BlDetailEntity, {
+      where: { sono: orderNo },
+    });
+    const checkDetailItem = blDetails.every((item) => item.solinetype === 'T');
+    if (parseFloat(netAmount) < 1 && !checkDetailItem) {
       throw new OrderAmountLessThenOneException(orderNo);
     }
   }

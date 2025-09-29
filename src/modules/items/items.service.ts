@@ -208,6 +208,7 @@ export class ItemsService {
       .where('item_barcode.barcode = :barcode', {
         barcode: barcode,
       })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .getOne();
     return search;
   }
@@ -230,6 +231,7 @@ export class ItemsService {
       .where('item_barcode.barcode = :barcode', {
         barcode: barcode,
       })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .groupBy('item_barcode.parcode')
       // .addOrderBy('item.idesc', 'ASC')
       // .take(option.take)
@@ -282,6 +284,7 @@ export class ItemsService {
         barcode: '%' + barcode + '%',
         product_name: '%' + productName + '%',
       })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .addOrderBy('item.idesc', 'ASC')
       .limit(option.limit)
       .offset(option.offset)
@@ -310,6 +313,7 @@ export class ItemsService {
       .where('item_barcode.barcode like :barcode', {
         barcode: '%' + barcode + '%',
       })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .addOrderBy('item.idesc', 'ASC')
       .limit(option.limit)
       .offset(option.offset)
@@ -338,6 +342,7 @@ export class ItemsService {
       .where('item.idesc like :product_name', {
         product_name: '%' + productName + '%',
       })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .groupBy('item_barcode.parcode')
       .addOrderBy('item.idesc', 'ASC')
       .limit(option.limit)
@@ -479,6 +484,7 @@ export class ItemsService {
       .addSelect('ib.parcode', 'parcode')
       .leftJoin('item_barcode', 'ib', 'ib.parcode = i.iprod')
       .where('ib.barcode = :barcode', { barcode: barcode })
+      .andWhere('ib.baractive = :active', { active: 'Y' })
       .groupBy('ib.parcode')
       .execute();
   }
@@ -492,6 +498,7 @@ export class ItemsService {
       .addSelect('idesc')
       .leftJoin('item', 'i', 'ib.parcode = i.iprod')
       .where('ib.barcode in (:list_barcode)', { list_barcode: list_barcode })
+      .andWhere('ib.baractive = :active', { active: 'Y' })
       .execute();
   }
 

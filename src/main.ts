@@ -16,35 +16,35 @@ async function bootstrap() {
 
   if (process.env.NODE_ENV === 'production') {
     app.set('trust proxy', 1);
-    app.use(
-      helmet({
-        contentSecurityPolicy: {
-          directives: {
-            defaultSrc: ["'self'"],
-            styleSrc: ["'self'", 'https:', "'unsafe-inline'"],
-            scriptSrc: ["'self'", 'https:', "'unsafe-inline'"],
-            imgSrc: ["'self'", 'data:', 'https:'],
-            connectSrc: ["'self'", 'https:'],
-          },
-        },
-        crossOriginEmbedderPolicy: false,
-      })
-    );
+    // app.use(
+    //   helmet({
+    //     contentSecurityPolicy: {
+    //       directives: {
+    //         defaultSrc: ["'self'"],
+    //         styleSrc: ["'self'", 'https:', "'unsafe-inline'"],
+    //         scriptSrc: ["'self'", 'https:', "'unsafe-inline'"],
+    //         imgSrc: ["'self'", 'data:', 'https:'],
+    //         connectSrc: ["'self'", 'https:'],
+    //       },
+    //     },
+    //     crossOriginEmbedderPolicy: false,
+    //   })
+    // );
   }
 
   // Add health check middleware before CORS
-  app.use((req, res, next) => {
-    if (req.originalUrl === '/health') {
-      res.header('Access-Control-Allow-Origin', '*');
-      res.header('Access-Control-Allow-Methods', 'GET');
-      res.header('Access-Control-Allow-Headers', 'Content-Type, Accept');
+  // app.use((req, res, next) => {
+  //   if (req.originalUrl === '/health') {
+  //     res.header('Access-Control-Allow-Origin', '*');
+  //     res.header('Access-Control-Allow-Methods', 'GET');
+  //     res.header('Access-Control-Allow-Headers', 'Content-Type, Accept');
 
-      if (req.method === 'OPTIONS') {
-        return res.status(200).end();
-      }
-    }
-    next();
-  });
+  //     if (req.method === 'OPTIONS') {
+  //       return res.status(200).end();
+  //     }
+  //   }
+  //   next();
+  // });
 
   const allowedOrigins = [
     'https://tjppos.com',
@@ -54,22 +54,25 @@ async function bootstrap() {
     'http://service_pos_api:3000',
     'https://erp-tj.tjinternal.com',
   ];
+
   const isProduction = process.env.NODE_ENV === 'production';
-  app.enableCors({
-    origin: (origin, callback) => {
-      if (isProduction) {
-        if (!origin || allowedOrigins.includes(origin)) {
-          callback(null, true);
-        } else {
-          callback(new Error('Not allowed by CORS'));
-        }
-      } else {
-        callback(null, true);
-      }
-    },
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-    credentials: true,
-  });
+  // app.enableCors({
+  //   origin: (origin, callback) => {
+  //     if (isProduction) {
+  //       if (!origin || allowedOrigins.includes(origin)) {
+  //         callback(null, true);
+  //       } else {
+  //         callback(new Error('Not allowed by CORS'));
+  //       }
+  //     } else {
+  //       callback(null, true);
+  //     }
+  //   },
+  //   methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+  //   credentials: true,
+  // });
+
+  app.enableCors();
 
   const config = app.get(ConfigService);
   const port = +config.get('PORT') || 3000;

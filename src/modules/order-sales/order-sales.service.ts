@@ -180,6 +180,31 @@ export class OrderSalesService {
       this.getOrderItems(orderNo, queryRunner),
       queryBuilder.find(BillBuffetEntity, { where: { no: orderNo } }),
     ]);
+    const { discountList, totalDiscount } = items.reduce(
+      (acc, i) => {
+        if (i.sopricdisc && Number(i.sopricdisc) > 0) {
+          const productName = i?.product?.idesc ? i?.product?.idesc : i?.item?.idesc;
+          const discountAmount = +i.sopricdisc * +i.soqty;
+          acc.discountList.push({
+            discountQty: Number(i.soqty).toFixed(2),
+            discount: Number(i.sopricdisc).toFixed(2),
+            discountMessage: `ส่วนลด ${productName}`,
+            discountAmount: Math.round(discountAmount).toFixed(2),
+          });
+          acc.totalDiscount += discountAmount;
+        }
+        return acc;
+      },
+      {
+        discountList: [] as {
+          discountQty: string;
+          discountMessage: string;
+          discount: string;
+          discountAmount: string;
+        }[],
+        totalDiscount: 0,
+      }
+    );
     this.logger.log('11Get order and items ' + orderNo);
     if (!order) {
       const history = await this.orderSalesHistoryService.getOrderAndItems(orderNo, queryRunner);
@@ -201,7 +226,16 @@ export class OrderSalesService {
     this.logger.log('Get order and items ' + orderNo);
     const coupon_member = couponMember;
     const customer_branch = customerBranch;
-    return { ...order, buffet, customer, customer_branch, coupon_member, items: items };
+    return {
+      ...order,
+      buffet,
+      customer,
+      customer_branch,
+      coupon_member,
+      items: items,
+      discount: discountList,
+      total_discount: totalDiscount.toFixed(2),
+    };
   }
   async getOrderAndItem(orderNo: string, barcode: string, queryRunner?: QueryRunner) {
     const [order, items] = await Promise.all([
@@ -347,6 +381,7 @@ export class OrderSalesService {
       .select(['iprod', 'untcode', 'ipunit3', 'iacst', 'idesc'])
       .leftJoin(ItemBarcodeEntity, 'item_barcode', 'item.iprod = item_barcode.parcode')
       .andWhere('item_barcode.barcode = :barcode', { barcode: barcode })
+      .andWhere('item_barcode.baractive = :active', { active: 'Y' })
       .getRawOne();
   }
 
@@ -722,6 +757,13 @@ export class OrderSalesService {
               this.getProductForMemberActive(barcode, foundOrder.sotowhs),
               queryCustomer,
             ]);
+
+            const foundUnit = await this.myposConnection.query(
+              `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 0 ORDER BY unitconv DESC`,
+              [barcode, saleQty]
+            );
+            foundOrderItem.sopricunit =
+              customer_code === '0000' ? foundUnit[0].unitp3 : foundUnit[0].unitp6;
 
             const price = foundOrderItem.sopricunit;
             const currentDiscount = foundOrderItem.sopricdisc;
@@ -1209,7 +1251,7 @@ export class OrderSalesService {
           );
         }
       }
-      const itemConvert = await this.convertTypeItems(foundOrderItems);
+      const itemConvert = await this.convertTypeItems(foundOrderItems, foundOrder.cstcode);
       const formatItemsBuffetRaw = await this.combindItemBuffet(
         itemConvert.filter((item) => ['N', 'Q'].includes(item.solinetype))
       );
@@ -1707,7 +1749,7 @@ export class OrderSalesService {
     }
   }
 
-  async convertTypeItems(items: BlDetailEntity[]): Promise<BlDetailEntity[]> {
+  async convertTypeItems(items: BlDetailEntity[], cstcode: string): Promise<BlDetailEntity[]> {
     for (const item of items) {
       if (item.solinetype === 'J') {
         item.solinetype = 'N';
@@ -1724,7 +1766,7 @@ export class OrderSalesService {
     const result = Object.entries(sumByBarcode).map(([iprod, qty]) => ({ iprod, qty }));
     for (const item of result) {
       const foundUnit = await this.myposConnection.query(
-        `SELECT iprod, untcode, unitconv, unitp3 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 1 ORDER BY unitconv DESC`,
+        `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 1 ORDER BY unitconv DESC`,
         [item.iprod, item.qty]
       );
       if (!foundUnit || foundUnit.length === 0) continue;
@@ -1732,7 +1774,7 @@ export class OrderSalesService {
       if (!foundItem) continue;
 
       const soqty = Number(foundItem.soqty);
-      const sopricunit = Number(foundUnit[0].unitp3);
+      const sopricunit = Number(cstcode !== '0000' ? foundUnit[0].unitp6 : foundUnit[0].unitp3);
       const sopricdisc = Number(foundItem.sopricdisc);
 
       foundItem.solinetype = 'J';
@@ -3330,7 +3372,11 @@ export class OrderSalesService {
       return amount;
     };
     const totalAmount = checkAmount(amount);
-    const discountBill = parseFloat(order.sodisc_bill) || 0.0;
+    const amountInt = Math.floor(totalAmount ?? 0);
+    const amountDecimal = ((totalAmount ?? 0) - amountInt).toFixed(2);
+
+    let discountBill = parseFloat(order.sodisc_bill) || 0.0;
+    discountBill += parseFloat(amountDecimal);
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
     const totalDiscount = discountBill + discountScore;
     const afterDiscountToAmount = totalAmount - totalDiscount;
@@ -3376,14 +3422,27 @@ export class OrderSalesService {
     totalPrice: number,
     queryRunner?: QueryRunner
   ) {
-    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
-    await queryBuilder.update(
-      BlHeaderEntity,
-      { sono: orderNo },
-      {
-        sototpric: totalPrice.toString(),
-      }
-    );
+    try {
+      console.log(orderNo, totalPrice);
+      const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+      const result = await queryBuilder.update(
+        BlHeaderEntity,
+        { sono: orderNo },
+        {
+          sototpric: totalPrice.toString(),
+        }
+      );
+      // await queryBuilder
+      //   .createQueryBuilder()
+      //   .update(BlHeaderEntity)
+      //   .set({ sototpric: totalPrice.toString() })
+      //   .where('sono = :sono', { sono: orderNo })
+      //   .execute();
+      // console.log(result);
+    } catch (error) {
+      console.log('error updateSumItemsTotalPriceToOrder');
+      console.log(error);
+    }
   }
   async updateSumItemsTotalDiscountToOrder(
     orderNo: string,

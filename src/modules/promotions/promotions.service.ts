@@ -163,7 +163,7 @@ export class PromotionsService {
         ibh.hprice as set_price
         FROM item_buffet_detail as ibd
         LEFT JOIN item_buffet_header as ibh on ibh.hwmwhs = ibd.bwmwhs AND ibh.hseqno = ibd.bseqno
-        LEFT JOIN item_barcode as ib on ib.barcode = ibd.bbarcode
+        LEFT JOIN item_barcode as ib on ib.barcode = ibd.bbarcode AND ib.baractive = 'Y'
         LEFT JOIN item on item.iprod = ib.parcode
         WHERE ibd.bwmwhs = '${warehouse_code}'
         AND (ibh.hwmwhs, ibh.hseqno) IN (
