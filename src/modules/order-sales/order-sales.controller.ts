@@ -46,7 +46,7 @@ export class OrderSalesController {
 
   @Post('/test')
   async combindItemBuffet(@Body() body: any) {
-    return await this.orderSaleService.combindItemBuffet(body);
+    // return await this.ordersService.summaryBillBuffet();
   }
 
   @Get('/')

@@ -278,15 +278,24 @@ export class OrdersService {
           seq: foundBuffet.seq,
         },
       });
-
       if (existBillBuffet) {
         existBillBuffet.count = Number(existBillBuffet.count) + Number(itemSale.soqty);
+        const countSets = existBillBuffet.count / existBillBuffet.total_sets;
+        const existStepPrice = await this.myposConnection.query(
+          `SELECT * FROM item_buff_header_step WHERE hswmwhs = ? AND hsseqno = ? AND ? BETWEEN hsfrqty AND hstoqty ORDER BY hsprice DESC LIMIT 1`,
+          [foundOrder.sotowhs, foundBuffet.seq, countSets]
+        );
+        existBillBuffet.set_price = existStepPrice[0]?.hsprice || 0;
         existBillBuffet.price =
           parseFloat(String(existBillBuffet.price)) + parseFloat(String(itemSale.sopricamt));
         existBillBuffet.discount =
           parseFloat(String(existBillBuffet.discount)) + parseFloat(String(itemSale.sopricdisc));
         await queryRunner.manager.save(BillBuffetEntity, existBillBuffet);
       } else {
+        const existStepPrice = await this.myposConnection.query(
+          `SELECT * FROM item_buff_header_step WHERE hswmwhs = ? AND hsseqno = ? ORDER BY hsprice DESC LIMIT 1`,
+          [foundOrder.sotowhs, foundBuffet.seq]
+        );
         // เพิ่มใหม่
         const billBuffet = new BillBuffetEntity();
         billBuffet.warehouse = foundOrder.sotowhs;
@@ -294,7 +303,7 @@ export class OrdersService {
         billBuffet.seq = foundBuffet.seq;
         billBuffet.pro_name = foundBuffet.pro_name;
         billBuffet.total_sets = foundBuffet.total_sets;
-        billBuffet.set_price = 0;
+        billBuffet.set_price = existStepPrice[0]?.hsprice || 0;
         billBuffet.count = Number(itemSale.soqty);
         billBuffet.price = parseFloat(String(itemSale.sopricamt));
         billBuffet.state = 'Y';
