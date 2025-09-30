@@ -179,37 +179,39 @@ export class PromotionsService {
       total_sets: string;
     }[];
 
-    const grouped = res.reduce(
-      (acc, curr) => {
-        const key = `${curr.warehouse}-${curr.seq}`;
-        if (!acc[key]) {
-          acc[key] = {
-            warehouse: curr.warehouse || '',
-            seq: curr.seq || '',
-            pro_name: curr.pro_name || '',
-            total_sets: curr.total_sets || '0.00',
-            set_price: '0.00',
-            items: [],
-          };
-        }
-        acc[key].items.push({ barcode: curr.barcode, name: curr.idesc });
-        return acc;
-      },
-      {} as Record<
-        string,
-        {
-          warehouse: string;
-          seq: string;
-          pro_name: string;
-          total_sets: string;
-          set_price: string;
-          items: Array<{
-            barcode: string;
-            name: string;
-          }>;
-        }
-      >
-    );
+    const grouped: Record<
+      string,
+      {
+        warehouse: string;
+        seq: string;
+        pro_name: string;
+        total_sets: string;
+        step_price: Array<{ form_set: number; to_set: number; price_set: string }>;
+        items: Array<{ barcode: string; name: string }>;
+      }
+    > = {};
+
+    for (const curr of res) {
+      const key = `${curr.warehouse}-${curr.seq}`;
+      if (!grouped[key]) {
+        const stepPrice = await this.posConn.query(
+          `SELECT hsfrqty AS form_set, hstoqty AS to_set, hsprice AS price_set 
+            FROM item_buff_header_step 
+            WHERE hswmwhs = ? AND hsseqno = ? 
+            ORDER BY hsprice DESC`,
+          [curr.warehouse, curr.seq]
+        );
+        grouped[key] = {
+          warehouse: curr.warehouse || '',
+          seq: curr.seq || '',
+          pro_name: curr.pro_name || '',
+          total_sets: curr.total_sets || '0.00',
+          step_price: stepPrice,
+          items: [],
+        };
+      }
+      grouped[key].items.push({ barcode: curr.barcode, name: curr.idesc });
+    }
 
     const resultArray = Object.values(grouped);
 
