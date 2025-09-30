@@ -96,7 +96,11 @@ export class OrdersItemsService {
         [parcode, 1]
       );
 
-      const price = cstcode === '0000' ? +ipunit3 : +foundUnit[0]?.unitp6;
+      const price = +ipunit3;
+      const discount =
+        cstcode !== '0000' && Number(foundUnit[0]?.unitp6) > 0
+          ? Math.abs(Number(ipunit3) - Number(foundUnit[0]?.unitp6))
+          : 0;
       const cost = +iacst;
       const unitCode = untcode;
       const saleQty = sale_qty;
@@ -112,7 +116,7 @@ export class OrdersItemsService {
         sono: sono,
         soserlno: nextSeqNo,
         sopricunit: NumberHelper.numberFormat2digit(price) || '0.00',
-        sopricdisc: '0.00',
+        sopricdisc: NumberHelper.numberFormat2digit(discount) || '0.00',
         socstunit: NumberHelper.numberFormat2digit(cost) || '0.00',
         untcode: unitCode,
         untconv: NumberHelper.numberFormat2digit(unitConversion),
@@ -344,7 +348,7 @@ export class OrdersItemsService {
             });
           }
           updateParam.sopricunit = price.toString();
-        } else if (cstCode !== '0000') {
+        } else if (cstCode !== '0000' && Number(itemUnit.unitp6) > 0) {
           updateParam.sopricunit = foundProduct[0]?.ipunit3;
           updateParam.sopricdisc =
             NumberHelper.numberFormat2digit(foundProduct[0]?.ipunit3 - itemUnit.unitp6) || '0.00';

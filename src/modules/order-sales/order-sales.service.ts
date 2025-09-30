@@ -777,7 +777,9 @@ export class OrderSalesService {
                 discount =
                   customer_code === '0000'
                     ? foundUnit[0].unitp3
-                    : foundUnit[0].unitp6 !== undefined && foundUnit[0].unitp6 !== null
+                    : foundUnit[0].unitp6 !== undefined &&
+                      foundUnit[0].unitp6 !== null &&
+                      Number(foundUnit[0].unitp6) > 0
                     ? foundUnit[0].unitp6
                     : foundUnit[0].unitp3;
                 foundOrderItem.sopricunit = NumberHelper.numberFormat2digit(discount);
@@ -1647,14 +1649,11 @@ export class OrderSalesService {
             AND ? BETWEEN hsfrqty AND hstoqty
           ORDER BY hsstepno ASC
           `,
-          [
-            selectedBuffetSet.warehouse,
-            selectedBuffetSet.seq,
-            qtyItem * selectedBuffetSet.total_sets,
-          ]
+          [selectedBuffetSet.warehouse, selectedBuffetSet.seq, qtyItem]
         );
+        if (itemBuffetStep.length === 0) continue;
         selectedBuffetSet.set_price = Math.floor(
-          Number(itemBuffetStep[0].hsprice) * Number(selectedBuffetSet.total_sets)
+          Number(itemBuffetStep[0].hsprice || 0) * Number(selectedBuffetSet.total_sets)
         );
         const avgPrice =
           selectedBuffetSet.set_price % selectedBuffetSet.total_sets !== 0
@@ -1790,15 +1789,15 @@ export class OrderSalesService {
 
     const result = Object.entries(sumByBarcode).map(([iprod, qty]) => ({ iprod, qty }));
     for (const item of result) {
-       const foundBarcode = await this.myposConnection.query(
-          `SELECT parcode FROM item_barcode WHERE barcode = ? and baractive = 'Y' LIMIT 1`,
-          [item.iprod]
-        );
-        const foundProduct = await this.myposConnection.query(
-          `SELECT ipunit3 FROM item WHERE iprod = ? and iactive = 'Y' LIMIT 1`,
-          [foundBarcode[0].parcode]
-        );
-       
+      const foundBarcode = await this.myposConnection.query(
+        `SELECT parcode FROM item_barcode WHERE barcode = ? and baractive = 'Y' LIMIT 1`,
+        [item.iprod]
+      );
+      const foundProduct = await this.myposConnection.query(
+        `SELECT ipunit3 FROM item WHERE iprod = ? and iactive = 'Y' LIMIT 1`,
+        [foundBarcode[0].parcode]
+      );
+
       const foundUnit = await this.myposConnection.query(
         `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 1 ORDER BY unitconv DESC`,
         [item.iprod, item.qty]
@@ -1810,13 +1809,20 @@ export class OrderSalesService {
       const soqty = Number(foundItem.soqty);
       // const sopricunit = Number(cstcode !== '0000' ? foundUnit[0].unitp6 : foundUnit[0].unitp3);
       // const sopricdisc = Number(foundItem.sopricdisc);
-  const sopricunit = Number(foundProduct.length > 0 ? foundProduct[0].ipunit3 : 0);
-        const sopricdisc = sopricunit - Number(cstcode !== '0000' ? foundUnit[0].unitp6 : foundUnit[0].unitp3);
+      const sopricunit = Number(foundProduct.length > 0 ? foundProduct[0].ipunit3 : 0);
+      const sopricdisc = Math.abs(
+        sopricunit -
+          Number(
+            cstcode !== '0000' && Number(foundUnit[0].unitp6 > 0)
+              ? Number(foundUnit[0]?.unitp6)
+              : Number(foundProduct[0]?.ipunit3)
+          )
+      );
       foundItem.solinetype = 'J';
       foundItem.sopricunit = NumberHelper.numberFormat2digit(sopricunit);
       foundItem.untcode = foundUnit[0].untcode;
       foundItem.untconv = foundUnit[0].unitconv;
-      foundItem.sopricdisc = foundItem.sopricdisc;
+      foundItem.sopricdisc = NumberHelper.numberFormat2digit(sopricdisc);
       foundItem.solineamt = NumberHelper.numberFormat2digit(
         soqty * sopricunit - sopricdisc * soqty
       );
@@ -1839,7 +1845,7 @@ export class OrderSalesService {
           `SELECT ipunit3 FROM item WHERE iprod = ? and iactive = 'Y' LIMIT 1`,
           [foundBarcode[0].parcode]
         );
- 
+
         const soqty = Number(i.soqty);
         const sopricunit = Number(foundProduct.length > 0 ? foundProduct[0].ipunit3 : 0);
         const sopricdisc = sopricunit - parseFloat(item.sopricdisc);
