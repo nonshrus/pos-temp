@@ -199,6 +199,7 @@ export class OrdersService {
       const sodisc_bill = parseFloat(foundOrder.sodisc_bill || '0') + parseFloat(amountDecimal);
       // Order uplink U
       const updateOrderParam: Partial<BlHeaderEntity> = {
+        sodisc: foundOrder.sodisc + parseFloat(amountDecimal),
         sodisc_bath: sodisc_bath.toString(),
         sodisc_bill: sodisc_bill.toString(),
         sostatus: 'U',
@@ -347,8 +348,8 @@ export class OrdersService {
     const amountInt = Math.floor(totalAmount ?? 0);
     const amountDecimal = ((totalAmount ?? 0) - amountInt).toFixed(2);
 
-    let discountBill = parseFloat(order.sodisc_bill) || 0.0;
-    discountBill += parseFloat(amountDecimal);
+    const discountBill = parseFloat(order.sodisc_bill) || 0.0;
+    // discountBill += parseFloat(amountDecimal);
 
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
     const totalDiscount = discountBill + discountScore;
@@ -362,6 +363,7 @@ export class OrdersService {
       order.sodisc_score = NumberHelper.numberFormat2digit(discountScore) || '0.00';
 
       if (canUseDiscountForBill) {
+        
         order.sodisc_bill =
           (discountBill > 0 && NumberHelper.numberFormat2digit(discountBill)) || '0.00';
       }
