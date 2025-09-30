@@ -768,7 +768,9 @@ export class OrderSalesService {
             foundOrderItem.sopricunit =
               customer_code === '0000'
                 ? foundUnit[0].unitp3
-                : foundUnit[0].unitp6 !== undefined && foundUnit[0].unitp6 !== null
+                : foundUnit[0].unitp6 !== undefined &&
+                  foundUnit[0].unitp6 !== null &&
+                  Number(foundUnit[0].unitp6) !== 0
                 ? foundUnit[0].unitp6
                 : foundUnit[0].unitp3;
 
@@ -1629,14 +1631,11 @@ export class OrderSalesService {
             AND ? BETWEEN hsfrqty AND hstoqty
           ORDER BY hsstepno ASC
           `,
-          [
-            selectedBuffetSet.warehouse,
-            selectedBuffetSet.seq,
-            qtyItem * selectedBuffetSet.total_sets,
-          ]
+          [selectedBuffetSet.warehouse, selectedBuffetSet.seq, qtyItem]
         );
+        if (itemBuffetStep.length === 0) continue;
         selectedBuffetSet.set_price = Math.floor(
-          Number(itemBuffetStep[0].hsprice) * Number(selectedBuffetSet.total_sets)
+          Number(itemBuffetStep[0].hsprice || 0) * Number(selectedBuffetSet.total_sets)
         );
         const avgPrice =
           selectedBuffetSet.set_price % selectedBuffetSet.total_sets !== 0
@@ -1780,7 +1779,11 @@ export class OrderSalesService {
       if (!foundItem) continue;
 
       const soqty = Number(foundItem.soqty);
-      const sopricunit = Number(cstcode !== '0000' ? foundUnit[0].unitp6 : foundUnit[0].unitp3);
+      const sopricunit = Number(
+        cstcode !== '0000' && Number(foundUnit[0].unitp6) !== 0
+          ? foundUnit[0].unitp6
+          : foundUnit[0].unitp3
+      );
       const sopricdisc = Number(foundItem.sopricdisc);
 
       foundItem.solinetype = 'J';

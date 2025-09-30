@@ -88,7 +88,8 @@ export class OrdersItemsService {
         [barcode, 1]
       );
 
-      const price = cstcode === '0000' ? +ipunit3 : +foundUnit[0]?.unitp6;
+      const price =
+        cstcode !== '0000' && Number(foundUnit[0]?.unitp6) !== 0 ? +foundUnit[0]?.unitp6 : +ipunit3;
       const cost = +iacst;
       const unitCode = untcode;
       const saleQty = sale_qty;
@@ -327,7 +328,7 @@ export class OrdersItemsService {
             });
           }
           updateParam.sopricunit = price.toString();
-        } else if (cstCode !== '0000') {
+        } else if (cstCode !== '0000' && Number(itemUnit.unitp6) !== 0) {
           updateParam.sopricunit = itemUnit.unitp6.toString();
         } else {
           updateParam.sopricunit = itemUnit.unitp3.toString();
