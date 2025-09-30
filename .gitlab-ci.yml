@@ -26,7 +26,7 @@ build:
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
   services:
-    - docker:28.0.4-cli-alpine3.21
+    - docker:28.5.0-rc.1-cli-alpine3.22
   before_script:
     - echo "login docker gitlab registry"
     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
@@ -63,7 +63,7 @@ build_production:
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
   services:
-    - docker:28.0.4-cli-alpine3.21
+    - docker:28.5.0-rc.1-cli-alpine3.22
   before_script:
     - echo "login docker gitlab registry"
     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
@@ -117,7 +117,7 @@ deploy_production_y:
 #   variables:
 #     DOCKER_TLS_CERTDIR: "/certs"
 #   services:
-#     - docker:28.0.4-cli-alpine3.21
+#     - docker:28.5.0-rc.1-cli-alpine3.22
 #   before_script:
 #     - echo "login docker gitlab registry"
 #     - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY
@@ -151,7 +151,7 @@ deploy_production_aws:
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
   services:
-    - docker:28.0.4-cli-alpine3.21
+    - docker:28.5.0-rc.1-cli-alpine3.22
   before_script:
     - apk add --no-cache aws-cli jq
   script:
