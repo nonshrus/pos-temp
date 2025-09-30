@@ -167,8 +167,8 @@ export class OrdersItemsService {
         return _item;
       });
 
-      // this.logger.debug(`After check Promotion`, { ...paramsNewItems });
-
+      // this.logger.debug(`After check Promotion`, { orderSaleDetails });
+      console.log('_newOrderItem', orderSaleDetails);
       // const newSoLineAmount = this.sumItemsNetAmount(paramsNewItems);
       const sumItemsPrice = this.ordersItemsHelper.sumItemsTotalPrice(
         orderSaleDetails,
@@ -840,6 +840,7 @@ export class OrdersItemsService {
       _newOrderItem.sodiscamt =
         NumberHelper.numberFormat2digit(+discountPriice * +saleQty) || '0.00';
     }
+    console.log('_newOrderItem');
     console.log(_newOrderItem);
     _newOrderItems.push(_newOrderItem);
     return _newOrderItems;

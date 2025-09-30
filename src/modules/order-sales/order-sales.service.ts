@@ -3417,14 +3417,16 @@ export class OrderSalesService {
     const amountInt = Math.floor(totalAmount ?? 0);
     const amountDecimal = ((totalAmount ?? 0) - amountInt).toFixed(2);
 
-    let discountBill = parseFloat(order.sodisc_bill) || 0.0;
-    discountBill += parseFloat(amountDecimal);
+    const discountBill = parseFloat(order.sodisc_bill) || 0.0;
+    // discountBill += parseFloat(amountDecimal);
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
     const totalDiscount = discountBill + discountScore;
     const afterDiscountToAmount = totalAmount - totalDiscount;
+ 
     const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
     const netAmount = productAmount + taxAmount;
+    
     const netAmountReceive = Math.floor(netAmount);
     const netAmountRemain = netAmount - netAmountReceive;
     if (isCustomerMember) {
