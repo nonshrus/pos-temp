@@ -189,7 +189,7 @@ export class OrderSalesService {
             discountQty: Number(i.soqty).toFixed(2),
             discount: Number(i.sopricdisc).toFixed(2),
             discountMessage: `ส่วนลด ${productName}`,
-            discountAmount: Math.round(discountAmount).toFixed(2),
+            discountAmount: discountAmount.toFixed(2),
           });
           acc.totalDiscount += discountAmount;
         }
