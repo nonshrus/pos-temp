@@ -289,7 +289,7 @@ export class OrdersService {
         existBillBuffet.price =
           parseFloat(String(existBillBuffet.price)) + parseFloat(String(itemSale.sopricamt));
         existBillBuffet.discount =
-          parseFloat(String(existBillBuffet.discount)) + parseFloat(String(itemSale.sopricdisc));
+          parseFloat(String(existBillBuffet.discount)) + parseFloat(String(itemSale.sodiscamt));
         await queryRunner.manager.save(BillBuffetEntity, existBillBuffet);
       } else {
         const existStepPrice = await this.myposConnection.query(
@@ -308,7 +308,7 @@ export class OrdersService {
         billBuffet.price = parseFloat(String(itemSale.sopricamt));
         billBuffet.state = 'Y';
         billBuffet.created_at = new Date();
-        billBuffet.discount = parseFloat(String(itemSale.sopricdisc));
+        billBuffet.discount = parseFloat(String(itemSale.sodiscamt));
         await queryRunner.manager.save(BillBuffetEntity, billBuffet);
       }
     } catch (error) {
@@ -371,7 +371,6 @@ export class OrdersService {
       order.sodisc_score = NumberHelper.numberFormat2digit(discountScore) || '0.00';
 
       if (canUseDiscountForBill) {
-        
         order.sodisc_bill =
           (discountBill > 0 && NumberHelper.numberFormat2digit(discountBill)) || '0.00';
       }
@@ -379,7 +378,7 @@ export class OrdersService {
 
     order.sodisc =
       (totalDiscount && totalDiscount > 0 && NumberHelper.numberFormat2digit(totalDiscount)) ||
-      '0.00' ;
+      '0.00';
     order.soamount = (totalAmount && NumberHelper.numberFormat2digit(totalAmount)) || '0.00';
     // order.sodisc_bath += parseFloat(amountDecimal);
     order.soafterdisc =
