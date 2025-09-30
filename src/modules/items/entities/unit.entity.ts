@@ -34,6 +34,8 @@ export class UnitEntity {
   unitp4: number; //		numeric(10,2)	null default 0.00,	-- [NEW]ราคาขายปลีก4
   @Column({ default: 0.0 })
   unitp5: number; //		numeric(10,2)	null default 0.00,	-- [NEW]ราคาขายปลีก5
+  @Column({ default: 0.0 })
+  unitp6: number; //		numeric(10,2)	null default 0.00,	-- [NEW]ราคาขายสมาชิก
 
   @ManyToOne((type) => ItemUnitEntity)
   @JoinColumn({ name: 'untcode', referencedColumnName: 'untcode' })

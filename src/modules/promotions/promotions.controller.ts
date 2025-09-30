@@ -14,6 +14,11 @@ export class PromotionsController {
     private readonly promotionsItemFreeService: PromotionsItemFreeService
   ) {}
 
+  @Get('test')
+  async test() {
+    return await this.promotionService.getItemsBuffet('0900300014', '999');
+  }
+
   @Get('/product/:barcode/warehouse/:warehouse_code')
   async searchOnePromotion(
     @Param('barcode') barcode: string,

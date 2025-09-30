@@ -192,9 +192,15 @@ export class OrdersService {
       );
       if (newCostomerCoupon) await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
       // }
-
+      const totalAmount = parseFloat(foundOrder.soamount);
+      const amountInt = Math.floor(totalAmount ?? 0);
+      const amountDecimal = ((totalAmount ?? 0) - amountInt).toFixed(2);
+      const sodisc_bath = parseFloat(foundOrder.sodisc_bath || '0') + parseFloat(amountDecimal);
+      const sodisc_bill = parseFloat(foundOrder.sodisc_bill || '0') + parseFloat(amountDecimal);
       // Order uplink U
       const updateOrderParam: Partial<BlHeaderEntity> = {
+        sodisc_bath: sodisc_bath.toString(),
+        sodisc_bill: sodisc_bill.toString(),
         sostatus: 'U',
         blh_link: 'U',
         soclosetime: DateHelper.getTime(),
@@ -250,10 +256,9 @@ export class OrdersService {
             ibh.hwmwhs AS warehouse,
             ibh.hseqno AS seq,
             ibh.hproname AS pro_name,
-            ibh.hqty AS total_sets,
-            ibh.hprice AS set_price
-          FROM item_buffet_detail as ibd
-          JOIN item_buffet_header as ibh on ibh.hseqno = ibd.bseqno
+            ibh.hprounitpset AS total_sets
+          FROM item_buff_detail as ibd
+          JOIN item_buff_header as ibh on ibh.hseqno = ibd.bseqno
           WHERE ibd.bwmwhs = ? AND ibd.bbarcode = ?
         `,
         [foundOrder.sotowhs, itemSale.iprod]
@@ -273,18 +278,24 @@ export class OrdersService {
           seq: foundBuffet.seq,
         },
       });
-
       if (existBillBuffet) {
         existBillBuffet.count = Number(existBillBuffet.count) + Number(itemSale.soqty);
+        const countSets = existBillBuffet.count / existBillBuffet.total_sets;
+        const existStepPrice = await this.myposConnection.query(
+          `SELECT * FROM item_buff_header_step WHERE hswmwhs = ? AND hsseqno = ? AND ? BETWEEN hsfrqty AND hstoqty ORDER BY hsprice DESC LIMIT 1`,
+          [foundOrder.sotowhs, foundBuffet.seq, countSets]
+        );
+        existBillBuffet.set_price = existStepPrice[0]?.hsprice || 0;
         existBillBuffet.price =
           parseFloat(String(existBillBuffet.price)) + parseFloat(String(itemSale.sopricamt));
-        const qtySet = existBillBuffet.count / existBillBuffet.total_sets;
-        existBillBuffet.discount = Math.abs(
-          parseFloat(String(existBillBuffet.price)) -
-            parseFloat(String(qtySet * existBillBuffet.set_price))
-        );
+        existBillBuffet.discount =
+          parseFloat(String(existBillBuffet.discount)) + parseFloat(String(itemSale.sodiscamt));
         await queryRunner.manager.save(BillBuffetEntity, existBillBuffet);
       } else {
+        const existStepPrice = await this.myposConnection.query(
+          `SELECT * FROM item_buff_header_step WHERE hswmwhs = ? AND hsseqno = ? ORDER BY hsprice DESC LIMIT 1`,
+          [foundOrder.sotowhs, foundBuffet.seq]
+        );
         // เพิ่มใหม่
         const billBuffet = new BillBuffetEntity();
         billBuffet.warehouse = foundOrder.sotowhs;
@@ -292,15 +303,12 @@ export class OrdersService {
         billBuffet.seq = foundBuffet.seq;
         billBuffet.pro_name = foundBuffet.pro_name;
         billBuffet.total_sets = foundBuffet.total_sets;
-        billBuffet.set_price = parseFloat(foundBuffet.set_price);
+        billBuffet.set_price = existStepPrice[0]?.hsprice || 0;
         billBuffet.count = Number(itemSale.soqty);
         billBuffet.price = parseFloat(String(itemSale.sopricamt));
         billBuffet.state = 'Y';
         billBuffet.created_at = new Date();
-        const qtySet = billBuffet.count / billBuffet.total_sets;
-        billBuffet.discount = Math.abs(
-          parseFloat(String(billBuffet.price)) - parseFloat(String(qtySet * billBuffet.set_price))
-        );
+        billBuffet.discount = parseFloat(String(itemSale.sodiscamt));
         await queryRunner.manager.save(BillBuffetEntity, billBuffet);
       }
     } catch (error) {
@@ -343,11 +351,16 @@ export class OrdersService {
     const checkAmount = (amount = 0) => {
       return amount;
     };
-    const totalAmount = checkAmount(amount);
-    const discountBill = parseFloat(order.sodisc_bill) || 0.0;
-    const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
-    const totalDiscount = discountBill + discountScore;
 
+    const totalAmount = checkAmount(amount);
+    const amountInt = Math.floor(totalAmount ?? 0);
+    const amountDecimal = ((totalAmount ?? 0) - amountInt).toFixed(2);
+
+    const discountBill = parseFloat(order.sodisc_bill) || 0.0;
+    // discountBill += parseFloat(amountDecimal);
+
+    const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
+    const totalDiscount = discountBill + discountScore + parseFloat(amountDecimal);
     const afterDiscountToAmount = totalAmount - totalDiscount;
     const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
@@ -367,7 +380,7 @@ export class OrdersService {
       (totalDiscount && totalDiscount > 0 && NumberHelper.numberFormat2digit(totalDiscount)) ||
       '0.00';
     order.soamount = (totalAmount && NumberHelper.numberFormat2digit(totalAmount)) || '0.00';
-
+    // order.sodisc_bath += parseFloat(amountDecimal);
     order.soafterdisc =
       (afterDiscountToAmount && NumberHelper.numberFormat2digit(afterDiscountToAmount)) || '0.00';
     order.soprodamt = (productAmount && NumberHelper.numberFormat2digit(productAmount)) || '0.00';

@@ -27,6 +27,7 @@ import { OrdersItemsHelper } from '../helpers/orders-items.helper';
 import { UnitEntity } from 'src/modules/items/entities/unit.entity';
 import { ItemBarcodeEntity } from 'src/modules/items/entities/item-barcode.entity';
 import { WholesaleService } from 'src/modules/whole-sale/whole-sale.service';
+import { ItemEntity } from 'src/modules/items/entities/item.entity';
 
 @Injectable()
 export class OrdersItemsService {
@@ -65,7 +66,7 @@ export class OrdersItemsService {
         this.orderSalesService.getOrderNew(orderNo, queryRunner),
         this.orderSalesService.getOrderItemsNew(orderNo, queryRunner),
         this.productsService.getProductWithBarcodeOnlyActive(barcode),
-        this.orderSalesService.checkOrderCompleted(orderNo),
+        // this.orderSalesService.checkOrderCompleted(orderNo),
       ]);
 
       if (!foundOrder) {
@@ -83,7 +84,23 @@ export class OrdersItemsService {
       const { sono, sotowhs, cstcode } = foundOrder;
       const { untcode, ipunit3, iacst } = product;
 
+      const result = await this.myposConnection.query(
+        `SELECT parcode FROM item_barcode WHERE barcode = ? and baractive = 'Y' LIMIT 1`,
+        [barcode]
+      );
+
+      const parcode = result?.length > 0 ? result[0]?.parcode : barcode;
+
+      const foundUnit = await this.myposConnection.query(
+        `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 0 ORDER BY unitconv DESC`,
+        [parcode, 1]
+      );
+
       const price = +ipunit3;
+      const discount =
+        cstcode !== '0000' && Number(foundUnit[0]?.unitp6) > 0
+          ? Math.abs(Number(ipunit3) - Number(foundUnit[0]?.unitp6))
+          : 0;
       const cost = +iacst;
       const unitCode = untcode;
       const saleQty = sale_qty;
@@ -99,7 +116,7 @@ export class OrdersItemsService {
         sono: sono,
         soserlno: nextSeqNo,
         sopricunit: NumberHelper.numberFormat2digit(price) || '0.00',
-        sopricdisc: '0.00',
+        sopricdisc: NumberHelper.numberFormat2digit(discount) || '0.00',
         socstunit: NumberHelper.numberFormat2digit(cost) || '0.00',
         untcode: unitCode,
         untconv: NumberHelper.numberFormat2digit(unitConversion),
@@ -154,8 +171,8 @@ export class OrdersItemsService {
         return _item;
       });
 
-      // this.logger.debug(`After check Promotion`, { ...paramsNewItems });
-
+      // this.logger.debug(`After check Promotion`, { orderSaleDetails });
+      console.log('_newOrderItem', orderSaleDetails);
       // const newSoLineAmount = this.sumItemsNetAmount(paramsNewItems);
       const sumItemsPrice = this.ordersItemsHelper.sumItemsTotalPrice(
         orderSaleDetails,
@@ -294,6 +311,7 @@ export class OrdersItemsService {
       const unitOfConversion = unit_conversion;
       const discount = price_discount;
       const unitCode = unit_code;
+      const cstCode = foundOrder.cstcode || '0000';
 
       if (saleQty) {
         this.orderSalesService.checkLimitQty(orderNo, parseFloat(saleQty));
@@ -302,6 +320,15 @@ export class OrdersItemsService {
       const updateParam: Partial<BlDetailEntity> = {
         ...foundOrderItem,
       };
+
+      const foundBarcode = await this.myposConnection.query(
+        `SELECT parcode FROM item_barcode WHERE barcode = ? and baractive = 'Y' LIMIT 1`,
+        [foundOrderItem.iprod]
+      );
+      const foundProduct = await this.myposConnection.query(
+        `SELECT ipunit3 FROM item WHERE iprod = ? and iactive = 'Y' LIMIT 1`,
+        [foundBarcode[0].parcode]
+      );
 
       if (unitCode) {
         updateParam.untcode = unitCode;
@@ -321,8 +348,14 @@ export class OrdersItemsService {
             });
           }
           updateParam.sopricunit = price.toString();
+        } else if (cstCode !== '0000' && Number(itemUnit.unitp6) > 0) {
+          updateParam.sopricunit = foundProduct[0]?.ipunit3;
+          updateParam.sopricdisc =
+            NumberHelper.numberFormat2digit(foundProduct[0]?.ipunit3 - itemUnit.unitp6) || '0.00';
         } else {
-          updateParam.sopricunit = itemUnit.unitp3.toString();
+          updateParam.sopricunit = foundProduct[0]?.ipunit3;
+          updateParam.sopricdisc =
+            NumberHelper.numberFormat2digit(foundProduct[0]?.ipunit3 - itemUnit.unitp3) || '0.00';
         }
         // updateParam.socstunit = itemUnit.unitp1.toString();
       }
@@ -403,18 +436,16 @@ export class OrdersItemsService {
         this.logger.debug(`To Update`, { toUpdate });
       }
 
-      await Promise.all(
-        toUpdate.map(async (item: BlDetailEntity) => {
-          const updated = await queryRunner.manager.update(
-            BlDetailEntity,
-            { sono: orderNo, soserlno: item?.soserlno },
-            item
-          );
-          if (updated?.raw?.affectedRows < 1) {
-            // throw new InternalServerErrorException('something wrong create item detail');
-          }
-        })
-      );
+      for (const item of toUpdate) {
+        const updated = await queryRunner.manager.update(
+          BlDetailEntity,
+          { sono: orderNo, soserlno: item?.soserlno },
+          item
+        );
+        if (updated?.raw?.affectedRows < 1) {
+          // throw new InternalServerErrorException('something wrong create item detail');
+        }
+      }
 
       await this.orderSalesService.updateSumItemsTotalPriceToOrder(
         orderNo,
@@ -811,6 +842,7 @@ export class OrdersItemsService {
       _newOrderItem.sodiscamt =
         NumberHelper.numberFormat2digit(+discountPriice * +saleQty) || '0.00';
     }
+    console.log('_newOrderItem');
     console.log(_newOrderItem);
     _newOrderItems.push(_newOrderItem);
     return _newOrderItems;

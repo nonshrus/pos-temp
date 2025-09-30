@@ -159,16 +159,15 @@ export class PromotionsService {
         item.idesc as idesc,
         ibd.bseqno as seq,
         ibh.hproname AS pro_name,
-        ibh.hqty as total_sets,
-        ibh.hprice as set_price
-        FROM item_buffet_detail as ibd
-        LEFT JOIN item_buffet_header as ibh on ibh.hwmwhs = ibd.bwmwhs AND ibh.hseqno = ibd.bseqno
+        ibh.hprounitpset as total_sets
+        FROM item_buff_detail as ibd
+        LEFT JOIN item_buff_header as ibh on ibh.hwmwhs = ibd.bwmwhs AND ibh.hseqno = ibd.bseqno
         LEFT JOIN item_barcode as ib on ib.barcode = ibd.bbarcode AND ib.baractive = 'Y'
         LEFT JOIN item on item.iprod = ib.parcode
         WHERE ibd.bwmwhs = '${warehouse_code}'
         AND (ibh.hwmwhs, ibh.hseqno) IN (
               SELECT bwmwhs, bseqno
-              FROM item_buffet_detail
+              FROM item_buff_detail
               WHERE bwmwhs = '${warehouse_code}' AND bbarcode = '${barcode}'
             )
       `)) as {
@@ -178,40 +177,41 @@ export class PromotionsService {
       seq: string;
       pro_name: string;
       total_sets: string;
-      set_price: string;
     }[];
 
-    const grouped = res.reduce(
-      (acc, curr) => {
-        const key = `${curr.warehouse}-${curr.seq}`;
-        if (!acc[key]) {
-          acc[key] = {
-            warehouse: curr.warehouse || '',
-            seq: curr.seq || '',
-            pro_name: curr.pro_name || '',
-            total_sets: curr.total_sets || '0.00',
-            set_price: curr.set_price || '0.00',
-            items: [],
-          };
-        }
-        acc[key].items.push({ barcode: curr.barcode, name: curr.idesc });
-        return acc;
-      },
-      {} as Record<
-        string,
-        {
-          warehouse: string;
-          seq: string;
-          pro_name: string;
-          total_sets: string;
-          set_price: string;
-          items: Array<{
-            barcode: string;
-            name: string;
-          }>;
-        }
-      >
-    );
+    const grouped: Record<
+      string,
+      {
+        warehouse: string;
+        seq: string;
+        pro_name: string;
+        total_sets: string;
+        step_price: Array<{ form_set: number; to_set: number; price_set: string }>;
+        items: Array<{ barcode: string; name: string }>;
+      }
+    > = {};
+
+    for (const curr of res) {
+      const key = `${curr.warehouse}-${curr.seq}`;
+      if (!grouped[key]) {
+        const stepPrice = await this.posConn.query(
+          `SELECT hsfrqty AS form_set, hstoqty AS to_set, hsprice AS price_set 
+            FROM item_buff_header_step 
+            WHERE hswmwhs = ? AND hsseqno = ? 
+            ORDER BY hsprice DESC`,
+          [curr.warehouse, curr.seq]
+        );
+        grouped[key] = {
+          warehouse: curr.warehouse || '',
+          seq: curr.seq || '',
+          pro_name: curr.pro_name || '',
+          total_sets: curr.total_sets || '0.00',
+          step_price: stepPrice,
+          items: [],
+        };
+      }
+      grouped[key].items.push({ barcode: curr.barcode, name: curr.idesc });
+    }
 
     const resultArray = Object.values(grouped);
 

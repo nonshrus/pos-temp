@@ -1,6 +1,6 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
-@Entity('item_buffet_header')
+@Entity('item_buff_header')
 export class BuffetHeaderEntity {
   @PrimaryColumn({ type: 'varchar', length: 4 })
   hwmwhs: string;
@@ -12,10 +12,7 @@ export class BuffetHeaderEntity {
   hproname: string;
 
   @Column({ type: 'decimal', precision: 8, scale: 2, default: '0.00' })
-  hqty: number;
-
-  @Column({ type: 'decimal', precision: 8, scale: 2, default: '0.00' })
-  hprice: number;
+  hprounitpset: number;
 
   @Column({ type: 'decimal', precision: 8, scale: 2, default: '0.00' })
   hprocostunit: number;
