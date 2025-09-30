@@ -767,7 +767,6 @@ export class OrderSalesService {
                 `SELECT ipunit3 FROM item WHERE iprod = ? and iactive = 'Y' LIMIT 1`,
                 [foundBarcode[0].parcode]
               );
-
               const foundUnit = await this.myposConnection.query(
                 `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 0 ORDER BY unitconv DESC`,
                 [foundBarcode[0].parcode, saleQty]
@@ -1815,7 +1814,7 @@ export class OrderSalesService {
           Number(
             cstcode !== '0000' && Number(foundUnit[0]?.unitp6) > 0
               ? Number(foundUnit[0]?.unitp6)
-              : Number(foundProduct[0]?.ipunit3)
+              : Number(foundUnit[0]?.unitp3)
           )
       );
       foundItem.solinetype = 'J';
