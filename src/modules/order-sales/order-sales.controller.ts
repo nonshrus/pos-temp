@@ -219,9 +219,12 @@ export class OrderSalesController {
       this.orderSaleService.getOrderAndItems(orderNo),
       this.customerCouponsService.getOrderCouponUsed(orderNo, customerCode),
     ]);
+    const amountInt = Math.floor(parseFloat(order.soamount) || 0);
+    const amountDecimal = ((parseFloat(order.soamount) || 0) - amountInt).toFixed(2);
+    const sodisc_remain = (parseFloat(order.sodisc || '0') + parseFloat(amountDecimal)).toFixed(2);
 
     const response = {
-      data: { ...order, coupon_member_used: orderCouponUsed },
+      data: { ...order, coupon_member_used: orderCouponUsed, sodisc_remain: sodisc_remain },
     };
     return response;
   }
