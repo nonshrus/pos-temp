@@ -1813,7 +1813,7 @@ export class OrderSalesService {
       const sopricdisc = Math.abs(
         sopricunit -
           Number(
-            cstcode !== '0000' && Number(foundUnit[0].unitp6 > 0)
+            cstcode !== '0000' && Number(foundUnit[0]?.unitp6) > 0
               ? Number(foundUnit[0]?.unitp6)
               : Number(foundProduct[0]?.ipunit3)
           )
@@ -3428,11 +3428,11 @@ export class OrderSalesService {
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
     const totalDiscount = discountBill + discountScore;
     const afterDiscountToAmount = totalAmount - totalDiscount;
- 
+
     const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
     const netAmount = productAmount + taxAmount;
-    
+
     const netAmountReceive = Math.floor(netAmount);
     const netAmountRemain = netAmount - netAmountReceive;
     if (isCustomerMember) {
