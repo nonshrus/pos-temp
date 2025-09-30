@@ -66,7 +66,7 @@ export class OrdersItemsService {
         this.orderSalesService.getOrderNew(orderNo, queryRunner),
         this.orderSalesService.getOrderItemsNew(orderNo, queryRunner),
         this.productsService.getProductWithBarcodeOnlyActive(barcode),
-        this.orderSalesService.checkOrderCompleted(orderNo),
+        // this.orderSalesService.checkOrderCompleted(orderNo),
       ]);
 
       if (!foundOrder) {
@@ -436,18 +436,16 @@ export class OrdersItemsService {
         this.logger.debug(`To Update`, { toUpdate });
       }
 
-      await Promise.all(
-        toUpdate.map(async (item: BlDetailEntity) => {
-          const updated = await queryRunner.manager.update(
-            BlDetailEntity,
-            { sono: orderNo, soserlno: item?.soserlno },
-            item
-          );
-          if (updated?.raw?.affectedRows < 1) {
-            // throw new InternalServerErrorException('something wrong create item detail');
-          }
-        })
-      );
+      for (const item of toUpdate) {
+        const updated = await queryRunner.manager.update(
+          BlDetailEntity,
+          { sono: orderNo, soserlno: item?.soserlno },
+          item
+        );
+        if (updated?.raw?.affectedRows < 1) {
+          // throw new InternalServerErrorException('something wrong create item detail');
+        }
+      }
 
       await this.orderSalesService.updateSumItemsTotalPriceToOrder(
         orderNo,

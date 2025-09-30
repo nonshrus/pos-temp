@@ -3439,7 +3439,6 @@ export class OrderSalesService {
     order.sodisc =
       (totalDiscount && totalDiscount > 0 && NumberHelper.numberFormat2digit(totalDiscount)) ||
       '0.00';
-    console.log(`can use discount for bill ${order.sodisc}`);
     order.soamount = (totalAmount && NumberHelper.numberFormat2digit(totalAmount)) || '0.00';
 
     order.soafterdisc =
@@ -3466,7 +3465,6 @@ export class OrderSalesService {
     queryRunner?: QueryRunner
   ) {
     try {
-      console.log(orderNo, totalPrice);
       const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
       const result = await queryBuilder.update(
         BlHeaderEntity,
