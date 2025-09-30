@@ -199,7 +199,6 @@ export class OrdersService {
       const sodisc_bill = parseFloat(foundOrder.sodisc_bill || '0') + parseFloat(amountDecimal);
       // Order uplink U
       const updateOrderParam: Partial<BlHeaderEntity> = {
-        sodisc: foundOrder.sodisc + parseFloat(amountDecimal),
         sodisc_bath: sodisc_bath.toString(),
         sodisc_bill: sodisc_bill.toString(),
         sostatus: 'U',
@@ -352,7 +351,7 @@ export class OrdersService {
     // discountBill += parseFloat(amountDecimal);
 
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
-    const totalDiscount = discountBill + discountScore;
+    const totalDiscount = discountBill + discountScore + parseFloat(amountDecimal);
     const afterDiscountToAmount = totalAmount - totalDiscount;
     const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
@@ -371,7 +370,7 @@ export class OrdersService {
 
     order.sodisc =
       (totalDiscount && totalDiscount > 0 && NumberHelper.numberFormat2digit(totalDiscount)) ||
-      '0.00';
+      '0.00' ;
     order.soamount = (totalAmount && NumberHelper.numberFormat2digit(totalAmount)) || '0.00';
     // order.sodisc_bath += parseFloat(amountDecimal);
     order.soafterdisc =

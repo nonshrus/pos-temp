@@ -3418,14 +3418,14 @@ export class OrderSalesService {
     const discountBill = parseFloat(order.sodisc_bill) || 0.0;
     // discountBill += parseFloat(amountDecimal);
     const discountScore = (isCustomerMember && parseFloat(order.sodisc_score)) || 0.0;
-    const totalDiscount = discountBill + discountScore;
+    const totalDiscount = discountBill + discountScore  + parseFloat(amountDecimal);
     const afterDiscountToAmount = totalAmount - totalDiscount;
 
     const taxAmount = this.vatService.calculateIncludeTax(afterDiscountToAmount);
     const productAmount = this.vatService.calculateAmountWithoutVat(afterDiscountToAmount);
     const netAmount = productAmount + taxAmount;
 
-    console.log(`can use discount for bill ${discountBill}`);
+   
 
     const netAmountReceive = Math.floor(netAmount);
     const netAmountRemain = netAmount - netAmountReceive;
@@ -3439,8 +3439,9 @@ export class OrderSalesService {
     }
 
     order.sodisc =
-      (totalDiscount && totalDiscount > 0 && NumberHelper.numberFormat2digit(totalDiscount)) ||
-      '0.00';
+      ((totalDiscount && totalDiscount > 0 && NumberHelper.numberFormat2digit(totalDiscount)) ||
+      '0.00');
+       console.log(`can use discount for bill ${order.sodisc}`);
     order.soamount = (totalAmount && NumberHelper.numberFormat2digit(totalAmount)) || '0.00';
 
     order.soafterdisc =
