@@ -768,7 +768,7 @@ export class OrderSalesService {
             );
             const foundUnit = await this.myposConnection.query(
               `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 0 ORDER BY unitconv DESC`,
-              [foundBarcode[0].parcode, saleQty]
+              [foundBarcode[0].parcode || barcode, saleQty]
             );
             let discount = 0;
             if (foundUnit) {
@@ -836,7 +836,7 @@ export class OrderSalesService {
           // Param To Update Item
           const paramsToUpdateItem: Partial<BlDetailEntity> = {
             sopricunit: NumberHelper.numberFormat2digit(parseFloat(price)),
-            sopricdisc: priceDiscount,
+            sopricdisc: NumberHelper.numberFormat2digit(Math.abs(Number(priceDiscount))),
             solinetype: lineType,
           };
 
@@ -1424,7 +1424,7 @@ export class OrderSalesService {
 
           const qty = saleQty * parseFloat(newItem.untconv);
           const productPrice = parseFloat(newItem.sopricunit);
-          const productDiscount = parseFloat(newItem.sopricdisc);
+          const productDiscount = Math.abs(parseFloat(newItem.sopricdisc));
           const lineAmount = saleQty * productPrice - saleQty * productDiscount;
 
           this.logger.log(`barcode ${barcode} type ${type} qty ${saleQty} combind items type set`);
@@ -1448,7 +1448,7 @@ export class OrderSalesService {
 
         const qty = saleQty * parseFloat(newItem.untconv);
         const productPrice = parseFloat(newItem.sopricunit);
-        const productDiscount = parseFloat(newItem.sopricdisc);
+        const productDiscount = Math.abs(parseFloat(newItem.sopricdisc));
         const lineAmount = saleQty * productPrice - saleQty * productDiscount;
 
         this.logger.log(`barcode ${barcode} type ${type} qty ${saleQty} combind items`);
@@ -1694,7 +1694,9 @@ export class OrderSalesService {
           ],
           count: Number(item.soqty),
           price: Number(item.sopricunit),
-          discount: (Number(item.sopricunit) - Number(selectedBuffetSet.set_price || 0)).toFixed(2),
+          discount: Math.abs(
+            Number(item.sopricunit) - Number(selectedBuffetSet.set_price || 0)
+          ).toFixed(2),
         });
       }
 
@@ -1708,9 +1710,8 @@ export class OrderSalesService {
               );
               if (findItem) {
                 findItem.solinetype = 'Q';
-                findItem.sopricdisc = (
-                  Number(findItem.sopricunit) -
-                  (item.avg_price + item.remainder)
+                findItem.sopricdisc = Math.abs(
+                  Number(findItem.sopricunit) - (item.avg_price + item.remainder)
                 )
                   .toFixed(2)
                   .toString();
@@ -1719,7 +1720,9 @@ export class OrderSalesService {
                   Number(findItem.sopricunit) - Number(findItem.sopricdisc)
                 );
                 findItem.sopricamt = findItem.sopricunit;
-                findItem.sodiscamt = findItem.sopricdisc;
+                findItem.sodiscamt = NumberHelper.numberFormat2digit(
+                  Math.abs(Number(findItem.sopricdisc))
+                );
               }
             }
           });
@@ -1792,7 +1795,7 @@ export class OrderSalesService {
 
       const foundUnit = await this.myposConnection.query(
         `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 1 ORDER BY unitconv DESC`,
-        [item.iprod, item.qty]
+        [foundBarcode[0].parcode, item.qty]
       );
       if (!foundUnit || foundUnit.length === 0) continue;
       const foundItem = items.find((i) => i.iprod === item.iprod && i.solinetype === 'N');
@@ -1992,7 +1995,7 @@ export class OrderSalesService {
 
         const qty = saleQty * parseFloat(newItem.untconv);
         const productPrice = parseFloat(newItem.sopricunit);
-        const productDiscount = parseFloat(newItem.sopricdisc);
+        const productDiscount = Math.abs(parseFloat(newItem.sopricdisc));
         const lineAmount = saleQty * productPrice - saleQty * productDiscount;
 
         // this.logger.log(`barcode ${barcode} type ${type} qty ${saleQty} combind items type set`);
@@ -3495,7 +3498,7 @@ export class OrderSalesService {
       BlHeaderEntity,
       { sono: orderNo },
       {
-        sototdisc: totalDiscount.toString(),
+        sototdisc: Math.abs(totalDiscount).toString(),
       }
     );
   }
