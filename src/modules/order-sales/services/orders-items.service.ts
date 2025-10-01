@@ -135,7 +135,7 @@ export class OrdersItemsService {
         '0.00';
       paramsNewItem.sodiscamt =
         NumberHelper.numberFormat2digit(
-          this.ordersItemsHelper.sumItemTotalDiscount(paramsNewItem)
+          Math.abs(this.ordersItemsHelper.sumItemTotalDiscount(paramsNewItem))
         ) || '0.00';
       paramsNewItem.solineamt =
         NumberHelper.numberFormat2digit(this.ordersItemsHelper.sumItemAmount(paramsNewItem)) ||
@@ -373,8 +373,9 @@ export class OrdersItemsService {
         NumberHelper.numberFormat2digit(this.ordersItemsHelper.sumItemTotalPrice(updateParam)) ||
         '0.00';
       updateParam.sodiscamt =
-        NumberHelper.numberFormat2digit(this.ordersItemsHelper.sumItemTotalDiscount(updateParam)) ||
-        '0.00';
+        NumberHelper.numberFormat2digit(
+          Math.abs(this.ordersItemsHelper.sumItemTotalDiscount(updateParam))
+        ) || '0.00';
       updateParam.solineamt =
         NumberHelper.numberFormat2digit(this.ordersItemsHelper.sumItemAmount(updateParam)) ||
         '0.00';
@@ -840,7 +841,7 @@ export class OrdersItemsService {
       _newOrderItem.solinetype = 'T';
       _newOrderItem.sopricdisc = NumberHelper.numberFormat2digit(+discountPriice) || '0.00';
       _newOrderItem.sodiscamt =
-        NumberHelper.numberFormat2digit(+discountPriice * +saleQty) || '0.00';
+        NumberHelper.numberFormat2digit(Math.abs(+discountPriice * +saleQty)) || '0.00';
     }
     console.log('_newOrderItem');
     console.log(_newOrderItem);

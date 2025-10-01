@@ -289,7 +289,8 @@ export class OrdersService {
         existBillBuffet.price =
           parseFloat(String(existBillBuffet.price)) + parseFloat(String(itemSale.sopricamt));
         existBillBuffet.discount =
-          parseFloat(String(existBillBuffet.discount)) + parseFloat(String(itemSale.sodiscamt));
+          parseFloat(String(existBillBuffet.discount)) +
+          Math.abs(parseFloat(String(itemSale.sodiscamt)));
         await queryRunner.manager.save(BillBuffetEntity, existBillBuffet);
       } else {
         const existStepPrice = await this.myposConnection.query(
@@ -308,7 +309,7 @@ export class OrdersService {
         billBuffet.price = parseFloat(String(itemSale.sopricamt));
         billBuffet.state = 'Y';
         billBuffet.created_at = new Date();
-        billBuffet.discount = parseFloat(String(itemSale.sodiscamt));
+        billBuffet.discount = Math.abs(parseFloat(String(itemSale.sodiscamt)));
         await queryRunner.manager.save(BillBuffetEntity, billBuffet);
       }
     } catch (error) {
