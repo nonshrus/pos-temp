@@ -757,7 +757,7 @@ export class OrderSalesService {
             this.getProductForMemberActive(barcode, foundOrder.sotowhs),
             queryCustomer,
           ]);
-          if (lineType !== 'C') {
+          if (!['C', 'D'].includes(lineType)) {
             const foundBarcode = await this.myposConnection.query(
               `SELECT parcode FROM item_barcode WHERE barcode = ? and baractive = 'Y' LIMIT 1`,
               [barcode]
