@@ -86,11 +86,7 @@ export class BurnpointService {
     if (customerData.score_aval < totalPoint) {
       throw new BadRequestException('point not enough');
     }
-
-    console.log('customerData', customerData);
     customerData.score_aval -= totalPoint;
-    console.log('totalPoint', totalPoint);
-    console.log('customerData', customerData);
     await this.customerRepository.save(customerData);
     const result = await this.sendDatatoWMS(
       items,
