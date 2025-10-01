@@ -77,7 +77,7 @@ export class BurnpointService {
     const customerData = await this.customerRepository.findOne({
       cstcode: customer,
     });
-    if (!customer) {
+    if (!customerData) {
       throw new NotFoundException('customer not found');
     }
     for (const item of items) {
@@ -86,7 +86,11 @@ export class BurnpointService {
     if (customerData.score_aval < totalPoint) {
       throw new BadRequestException('point not enough');
     }
+
+    console.log('customerData', customerData);
     customerData.score_aval -= totalPoint;
+    console.log('totalPoint', totalPoint);
+    console.log('customerData', customerData);
     await this.customerRepository.save(customerData);
     const result = await this.sendDatatoWMS(
       items,
