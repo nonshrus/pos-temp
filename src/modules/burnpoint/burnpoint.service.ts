@@ -77,7 +77,7 @@ export class BurnpointService {
     const customerData = await this.customerRepository.findOne({
       cstcode: customer,
     });
-    if (!customer) {
+    if (!customerData) {
       throw new NotFoundException('customer not found');
     }
     for (const item of items) {
