@@ -87,18 +87,19 @@ export class BurnpointService {
       throw new BadRequestException('point not enough');
     }
     customerData.score_aval -= totalPoint;
-    await this.customerRepository.save(customerData);
-    const result = await this.sendDatatoWMS(
+
+    const result = this.sendDatatoWMS(
       items,
       warehouseCode,
       customerData,
       cashier_code,
       cashier_name
     );
+
     return {
       message: 'Customer points updated',
       score_aval: customerData.score_aval,
-      bill: result?.bill,
+      // bill: result?.bill,
     };
   }
   async findCustomerPoint(customer: string) {
@@ -202,7 +203,7 @@ export class BurnpointService {
         if (completeBill) {
           await this.exchangePointLogRepository.insert(exchangePointLogData);
         }
-
+        await this.customerRepository.save(customer);
         return {
           status: 200,
           message: 'burn point successfully',

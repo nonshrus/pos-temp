@@ -621,7 +621,6 @@ export class OrderSalesService {
   async createOrder(createSaleOrderDto: CreateSaleOrderDto) {
     const { username, warehouse_code, pos_no, flag, customer_code, customer_branch_code } =
       createSaleOrderDto;
-
     try {
       const dateFormat = DateHelper.getDateFormatYYMMDD();
       const whsCodeFormat = warehouse_code;
@@ -650,7 +649,6 @@ export class OrderSalesService {
       order.soflag = flag || soFlag;
       order.sotowhs = warehouse_code;
       order.soposno = pos_no;
-
       const createdOrder = await this.blHeaderRepository.insert(order);
       const response = await this.blHeaderRepository.findOne({ sono: order.sono });
 
