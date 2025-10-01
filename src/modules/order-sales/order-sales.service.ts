@@ -768,7 +768,7 @@ export class OrderSalesService {
             );
             const foundUnit = await this.myposConnection.query(
               `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 0 ORDER BY unitconv DESC`,
-              [foundBarcode[0].parcode, saleQty]
+              [foundBarcode[0].parcode || barcode, saleQty]
             );
             let discount = 0;
             if (foundUnit) {
@@ -1792,7 +1792,7 @@ export class OrderSalesService {
 
       const foundUnit = await this.myposConnection.query(
         `SELECT iprod, untcode, unitconv, unitp3 , unitp6 FROM unit WHERE iprod = ? AND unitconv <= ? AND unitconv > 1 ORDER BY unitconv DESC`,
-        [item.iprod, item.qty]
+        [foundBarcode[0].parcode, item.qty]
       );
       if (!foundUnit || foundUnit.length === 0) continue;
       const foundItem = items.find((i) => i.iprod === item.iprod && i.solinetype === 'N');
