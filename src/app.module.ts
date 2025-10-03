@@ -1,7 +1,7 @@
 import { MiddlewareConsumer, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import configuration from './config/configuration';
+import configuration, { getEnvNumber, requireEnv } from './config/configuration';
 import { ItemsModule } from './modules/items/items.module';
 import { WarehousesModule } from './modules/warehouses/warehouses.module';
 import { CustomersModule } from './modules/customers/customers.module';
@@ -89,11 +89,11 @@ const transport = {
       useFactory: (config: ConfigService) => {
         return {
           type: 'mysql',
-          username: config.get<string>('MYWMS_MYSQL_DB_USERNAME'),
-          password: config.get<string>('MYWMS_MYSQL_DB_PASSWORD'),
-          host: config.get<string>('MYWMS_MYSQL_DB_HOST'),
-          port: parseInt(config.get<string>('MYWMS_MYSQL_DB_PORT')) || 13306,
-          database: config.get<string>('MYWMS_MYSQL_DB_NAME'),
+          username: requireEnv('MYWMS_MYSQL_DB_USERNAME'),
+          password: requireEnv('MYWMS_MYSQL_DB_PASSWORD'),
+          host: requireEnv('MYWMS_MYSQL_DB_HOST'),
+          port: getEnvNumber('MYWMS_MYSQL_DB_PORT', 13306),
+          database: requireEnv('MYWMS_MYSQL_DB_NAME'),
           entities: [],
           synchronize: false,
         };
