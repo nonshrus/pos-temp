@@ -98,7 +98,9 @@ export class OrdersItemsService {
 
       const price = +ipunit3;
       const discount =
-        cstcode !== '0000' && Number(foundUnit[0]?.unitp6) > 0
+        cstcode !== '0000' &&
+        Number(foundUnit[0]?.unitp6) > 0 &&
+        Number(foundUnit[0]?.unitp6) > Number(foundUnit[0]?.unitp3)
           ? Math.abs(Number(ipunit3) - Number(foundUnit[0]?.unitp6))
           : 0;
       const cost = +iacst;
@@ -348,7 +350,11 @@ export class OrdersItemsService {
             });
           }
           updateParam.sopricunit = price.toString();
-        } else if (cstCode !== '0000' && Number(itemUnit.unitp6) > 0) {
+        } else if (
+          cstCode !== '0000' &&
+          Number(itemUnit.unitp6) > 0 &&
+          Number(itemUnit.unitp6) > Number(itemUnit.unitp3)
+        ) {
           updateParam.sopricunit = foundProduct[0]?.ipunit3;
           updateParam.sopricdisc =
             NumberHelper.numberFormat2digit(foundProduct[0]?.ipunit3 - itemUnit.unitp6) || '0.00';
