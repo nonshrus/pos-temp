@@ -3425,6 +3425,15 @@ export class OrderSalesService {
   ) {
     // this.logger.log(`Summary Amount To Order ${orderNo} amount to ${amount}`);
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    
+    // ใช้ SELECT FOR UPDATE เพื่อป้องกัน Deadlock
+    if (queryRunner) {
+      await queryRunner.manager.query(
+        `SELECT * FROM bl_header WHERE sono = ? FOR UPDATE`,
+        [orderNo]
+      );
+    }
+    
     const order = await queryBuilder.findOne(BlHeaderEntity, { sono: orderNo });
 
     const [checkCustomer, canUseDiscountForBill] = await Promise.all([

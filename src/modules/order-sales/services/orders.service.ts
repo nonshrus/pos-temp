@@ -123,7 +123,9 @@ export class OrdersService {
     try {
       await queryRunner.connect();
       await queryRunner.startTransaction();
-
+      await queryRunner.manager.query(`SELECT * FROM bl_detail WHERE sono = ? FOR UPDATE`, [
+        orderNo,
+      ]);
       const [foundOrder, foundOrderDetail] = await Promise.all([
         queryRunner.manager.findOne(BlHeaderEntity, { where: { sono: orderNo } }),
         queryRunner.manager.find(BlDetailEntity, { where: { sono: orderNo } }),
