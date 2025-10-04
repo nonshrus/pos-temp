@@ -1237,10 +1237,10 @@ export class OrderSalesService {
       ]);
 
       if (isOrderCouponUsed) {
-        const [configMinBuy, checkCouponMinBuy, couponUsed] = await Promise.all([
+        const [configMinBuy, checkCouponMinBuy] = await Promise.all([
           this.customerCouponsService.getConfigMinBuy(),
           this.customerCouponsService.checkCouponMinBuy(orderNo, queryRunner),
-          this.customerCouponsService.getOrderCouponUsed(orderNo, customerCode, queryRunner),
+          // this.customerCouponsService.getOrderCouponUsed(orderNo, customerCode, queryRunner),
         ]);
 
         if (!checkCouponMinBuy) {
@@ -2090,11 +2090,39 @@ export class OrderSalesService {
   }
 
   async deleteItemsByOrderNo(orderNo: string, queryRunner?: QueryRunner) {
-    const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    // const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
+    const runner = queryRunner ?? this.myposConnection.createQueryRunner();
+      const isExternalRunner = !!queryRunner;
+      try {
+        if (!isExternalRunner) {
+          await runner.connect();
+          await runner.startTransaction();
+        }
 
-    const deleted = await queryBuilder.delete(BlDetailEntity, {
-      sono: orderNo,
-    });
+        await runner.manager.query(
+          `SELECT * FROM bl_detail WHERE sono = ? FOR UPDATE`,
+          [orderNo]
+        );
+
+        const deleted = await runner.manager.delete(BlDetailEntity, { sono: orderNo });
+        this.logger.log(`Order ${orderNo} Delete items ${deleted.affected} item`);
+
+        if (!isExternalRunner) {
+          await runner.commitTransaction();
+        }
+      } catch (error) {
+        if (!isExternalRunner) {
+          await runner.rollbackTransaction();
+        }
+        throw error;
+      } finally {
+        if (!isExternalRunner) {
+          await runner.release();
+        }
+      }
+    // const deleted = await queryBuilder.delete(BlDetailEntity, {
+    //   sono: orderNo,
+    // });
     // if(deleted.affected)
     this.logger.log(`Order ${orderNo} Delete items ${deleted.affected} item`);
   }
