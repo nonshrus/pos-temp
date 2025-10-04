@@ -775,7 +775,8 @@ export class OrderSalesService {
                   ? foundUnit[0].unitp3
                   : foundUnit[0].unitp6 !== undefined &&
                     foundUnit[0].unitp6 !== null &&
-                    Number(foundUnit[0].unitp6) > 0
+                    Number(foundUnit[0].unitp6) > 0 &&
+                    Number(foundUnit[0].unitp6) > Number(foundUnit[0].unitp3)
                   ? foundUnit[0].unitp6
                   : foundUnit[0].unitp3;
               foundOrderItem.sopricunit = foundProduct[0].ipunit3;
@@ -1806,7 +1807,9 @@ export class OrderSalesService {
       const sopricdisc = Math.abs(
         sopricunit -
           Number(
-            cstcode !== '0000' && Number(foundUnit[0]?.unitp6) > 0
+            cstcode !== '0000' &&
+              Number(foundUnit[0]?.unitp6) > 0 &&
+              Number(foundUnit[0]?.unitp6) > Number(foundUnit[0]?.unitp3)
               ? Number(foundUnit[0]?.unitp6)
               : Number(foundUnit[0]?.unitp3)
           )
