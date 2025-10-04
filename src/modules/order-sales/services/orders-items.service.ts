@@ -269,17 +269,22 @@ export class OrdersItemsService {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
-      const [foundOrder, foundOrderItem, foundOrderItems] = await Promise.all([
-        queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { sono: orderNo },
-        }),
-        queryRunner.manager.findOne(BlDetailEntity, {
-          where: { sono: orderNo, soserlno: seqNo },
-        }),
-        queryRunner.manager.find(BlDetailEntity, {
-          where: { sono: orderNo },
-        }),
-      ]);
+      // 1. Lock Header ก่อน
+      const foundOrder = await queryRunner.manager.findOne(BlHeaderEntity, {
+        where: { sono: orderNo },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      // 2. Lock Detail (แถวเฉพาะที่กำลังจะอัปเดต)
+      const foundOrderItem = await queryRunner.manager.findOne(BlDetailEntity, {
+        where: { sono: orderNo, soserlno: seqNo },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      // 3. ดึง Detail ที่เหลือ (หากจำเป็น)
+      const foundOrderItems = await queryRunner.manager.find(BlDetailEntity, {
+        where: { sono: orderNo },
+      });
 
       if (!foundOrder) {
         throw new NotFoundException(`Update Order ${orderNo} is wrong`);
