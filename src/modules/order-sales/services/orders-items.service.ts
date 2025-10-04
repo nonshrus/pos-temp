@@ -98,7 +98,9 @@ export class OrdersItemsService {
 
       const price = +ipunit3;
       const discount =
-        cstcode !== '0000' && Number(foundUnit[0]?.unitp6) > 0
+        cstcode !== '0000' &&
+        Number(foundUnit[0]?.unitp6) > 0 &&
+        Number(foundUnit[0]?.unitp6) > Number(foundUnit[0]?.unitp3)
           ? Math.abs(Number(ipunit3) - Number(foundUnit[0]?.unitp6))
           : 0;
       const cost = +iacst;
@@ -269,17 +271,22 @@ export class OrdersItemsService {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
-      const [foundOrder, foundOrderItem, foundOrderItems] = await Promise.all([
-        queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { sono: orderNo },
-        }),
-        queryRunner.manager.findOne(BlDetailEntity, {
-          where: { sono: orderNo, soserlno: seqNo },
-        }),
-        queryRunner.manager.find(BlDetailEntity, {
-          where: { sono: orderNo },
-        }),
-      ]);
+      // 1. Lock Header ก่อน
+      const foundOrder = await queryRunner.manager.findOne(BlHeaderEntity, {
+        where: { sono: orderNo },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      // 2. Lock Detail (แถวเฉพาะที่กำลังจะอัปเดต)
+      const foundOrderItem = await queryRunner.manager.findOne(BlDetailEntity, {
+        where: { sono: orderNo, soserlno: seqNo },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      // 3. ดึง Detail ที่เหลือ (หากจำเป็น)
+      const foundOrderItems = await queryRunner.manager.find(BlDetailEntity, {
+        where: { sono: orderNo },
+      });
 
       if (!foundOrder) {
         throw new NotFoundException(`Update Order ${orderNo} is wrong`);
@@ -348,7 +355,11 @@ export class OrdersItemsService {
             });
           }
           updateParam.sopricunit = price.toString();
-        } else if (cstCode !== '0000' && Number(itemUnit.unitp6) > 0) {
+        } else if (
+          cstCode !== '0000' &&
+          Number(itemUnit.unitp6) > 0 &&
+          Number(itemUnit.unitp6) > Number(itemUnit.unitp3)
+        ) {
           updateParam.sopricunit = foundProduct[0]?.ipunit3;
           updateParam.sopricdisc =
             NumberHelper.numberFormat2digit(foundProduct[0]?.ipunit3 - itemUnit.unitp6) || '0.00';
