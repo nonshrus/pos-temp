@@ -2127,7 +2127,7 @@ export class OrderSalesService {
     //   sono: orderNo,
     // });
     // if(deleted.affected)
-    this.logger.log(`Order ${orderNo} Delete items ${deleted.affected} item`);
+    // this.logger.log(`Order ${orderNo} Delete items ${deleted.affected} item`);
   }
 
   // ! Delicated Replace With OrdersItemsService.summaryOrder()
