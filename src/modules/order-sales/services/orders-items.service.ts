@@ -274,13 +274,13 @@ export class OrdersItemsService {
       // 1. Lock Header ก่อน
       const foundOrder = await queryRunner.manager.findOne(BlHeaderEntity, {
         where: { sono: orderNo },
-        lock: { mode: 'pessimistic_write' },
+        // lock: { mode: 'pessimistic_write' },
       });
 
       // 2. Lock Detail (แถวเฉพาะที่กำลังจะอัปเดต)
       const foundOrderItem = await queryRunner.manager.findOne(BlDetailEntity, {
         where: { sono: orderNo, soserlno: seqNo },
-        lock: { mode: 'pessimistic_write' },
+        // lock: { mode: 'pessimistic_write' },
       });
 
       // 3. ดึง Detail ที่เหลือ (หากจำเป็น)
