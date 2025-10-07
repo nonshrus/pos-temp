@@ -78,7 +78,15 @@ const transport = {
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (config: ConfigService) => {
-        return config.get('databaseMypos');
+        return {
+          ...config.get('databaseMypos'),
+          extra: {
+            idleTimeoutMillis: 30000,
+            connectionTimeoutMillis: 10000, 
+            max: 50, 
+            min: 2, 
+          },
+        };
       },
       inject: [ConfigService],
     }),
