@@ -298,7 +298,7 @@ export class OrderSalesService {
   async getOrderNew(orderNo: string, queryRunner?: QueryRunner) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
 
-    let order = await queryBuilder.findOne(BlHeaderEntity, { sono: orderNo });
+    let order = await queryBuilder.findOne(BlHeaderEntity, { sono: orderNo, blh_link: 'N' });
     if (!order) {
       order = await queryBuilder.findOne(BlHeaderHistoryEntity, { sono: orderNo });
     }
@@ -2095,34 +2095,31 @@ export class OrderSalesService {
   async deleteItemsByOrderNo(orderNo: string, queryRunner?: QueryRunner) {
     // const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
     const runner = queryRunner ?? this.myposConnection.createQueryRunner();
-      const isExternalRunner = !!queryRunner;
-      try {
-        if (!isExternalRunner) {
-          await runner.connect();
-          await runner.startTransaction();
-        }
-
-        await runner.manager.query(
-          `SELECT * FROM bl_detail WHERE sono = ? FOR UPDATE`,
-          [orderNo]
-        );
-
-        const deleted = await runner.manager.delete(BlDetailEntity, { sono: orderNo });
-        this.logger.log(`Order ${orderNo} Delete items ${deleted.affected} item`);
-
-        if (!isExternalRunner) {
-          await runner.commitTransaction();
-        }
-      } catch (error) {
-        if (!isExternalRunner) {
-          await runner.rollbackTransaction();
-        }
-        throw error;
-      } finally {
-        if (!isExternalRunner) {
-          await runner.release();
-        }
+    const isExternalRunner = !!queryRunner;
+    try {
+      if (!isExternalRunner) {
+        await runner.connect();
+        await runner.startTransaction();
       }
+
+      await runner.manager.query(`SELECT * FROM bl_detail WHERE sono = ? FOR UPDATE`, [orderNo]);
+
+      const deleted = await runner.manager.delete(BlDetailEntity, { sono: orderNo });
+      this.logger.log(`Order ${orderNo} Delete items ${deleted.affected} item`);
+
+      if (!isExternalRunner) {
+        await runner.commitTransaction();
+      }
+    } catch (error) {
+      if (!isExternalRunner) {
+        await runner.rollbackTransaction();
+      }
+      throw error;
+    } finally {
+      if (!isExternalRunner) {
+        await runner.release();
+      }
+    }
     // const deleted = await queryBuilder.delete(BlDetailEntity, {
     //   sono: orderNo,
     // });
@@ -3425,15 +3422,14 @@ export class OrderSalesService {
   ) {
     // this.logger.log(`Summary Amount To Order ${orderNo} amount to ${amount}`);
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
-    
+
     // ใช้ SELECT FOR UPDATE เพื่อป้องกัน Deadlock
     if (queryRunner) {
-      await queryRunner.manager.query(
-        `SELECT * FROM bl_header WHERE sono = ? FOR UPDATE`,
-        [orderNo]
-      );
+      await queryRunner.manager.query(`SELECT * FROM bl_header WHERE sono = ? FOR UPDATE`, [
+        orderNo,
+      ]);
     }
-    
+
     const order = await queryBuilder.findOne(BlHeaderEntity, { sono: orderNo });
 
     const [checkCustomer, canUseDiscountForBill] = await Promise.all([
@@ -4127,5 +4123,29 @@ export class OrderSalesService {
     const oldTotal = lastAmount - oldAmount;
     const nextAmount = oldTotal + newAmount;
     return nextAmount;
+  }
+
+  async changeBillOrder() {
+    const queryRunner = this.myposConnection.createQueryRunner();
+    try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      const orders = await queryRunner.manager.find(BlHeaderEntity, {
+        where: {
+          status: 'U',
+          sodate: new Date('2025-10-06'),
+        },
+      });
+
+      const orderNo = 'BL999-20251006-00001';
+      await queryRunner.commitTransaction();
+    } catch (error) {
+      this.logger.error(error);
+      await queryRunner.rollbackTransaction();
+    } finally {
+      await queryRunner.release();
+      this.logger.log('--> end process <-- Discout on order ');
+    }
   }
 }
