@@ -1219,7 +1219,7 @@ export class OrderSalesService {
 
       const [foundOrder, foundOrderItems] = await Promise.all([
         queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { sono: orderNo },
+          where: { sono: orderNo, blh_link: 'N' },
         }),
         queryRunner.manager.find(BlDetailEntity, {
           where: { sono: orderNo },
