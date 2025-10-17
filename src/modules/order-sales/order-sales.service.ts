@@ -298,10 +298,10 @@ export class OrderSalesService {
   async getOrderNew(orderNo: string, queryRunner?: QueryRunner) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
 
-    let order = await queryBuilder.findOne(BlHeaderEntity, { sono: orderNo, blh_link: 'N' });
-    if (!order) {
-      order = await queryBuilder.findOne(BlHeaderHistoryEntity, { sono: orderNo });
-    }
+    const order = await queryBuilder.findOne(BlHeaderEntity, { sono: orderNo, blh_link: 'N' });
+    // if (!order) {
+    //   order = await queryBuilder.findOne(BlHeaderHistoryEntity, { sono: orderNo });
+    // }
 
     if (!order) {
       throw new HttpException(`Order ${orderNo} Not found`, HttpStatus.NOT_FOUND);
@@ -1219,7 +1219,7 @@ export class OrderSalesService {
 
       const [foundOrder, foundOrderItems] = await Promise.all([
         queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { sono: orderNo },
+          where: { sono: orderNo, blh_link: 'N' },
         }),
         queryRunner.manager.find(BlDetailEntity, {
           where: { sono: orderNo },
