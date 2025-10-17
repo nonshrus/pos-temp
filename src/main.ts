@@ -39,9 +39,9 @@ async function bootstrap() {
       res.header('Access-Control-Allow-Methods', 'GET');
       res.header('Access-Control-Allow-Headers', 'Content-Type, Accept');
 
-      if (req.method === 'OPTIONS') {
+    
         return res.status(200).end();
-      }
+    
     }
     next();
   });
