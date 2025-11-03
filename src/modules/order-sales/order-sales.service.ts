@@ -1271,7 +1271,9 @@ export class OrderSalesService {
       }
       const itemConvert = await this.convertTypeItems(foundOrderItems, foundOrder.cstcode);
       const formatItemsBuffetRaw = await this.combindItemBuffet(
-        itemConvert.filter((item) => ['N', 'Q'].includes(item.solinetype))
+        itemConvert.filter(
+          (item) => ['N', 'Q'].includes(item.solinetype) && Number(item.soqty) % 1 === 0
+        )
       );
       const formatItemsBuffet = formatItemsBuffetRaw as BlDetailEntity[];
       const nBarcodes = new Set(
@@ -1283,7 +1285,8 @@ export class OrderSalesService {
         ...formatItemsBuffet,
         ...itemConvert.filter(
           (item) =>
-            item.solinetype !== 'Q' && (item.solinetype !== 'N' || !nBarcodes.has(item.iprod))
+            item.solinetype !== 'Q' &&
+            (item.solinetype !== 'N' || !nBarcodes.has(item.iprod) || Number(item.soqty) % 1 !== 0)
         ),
       ];
       const summaryItemsMap = new Map<string, BlDetailEntity>();
@@ -1782,6 +1785,7 @@ export class OrderSalesService {
       }, {} as Record<string, number>);
 
     const result = Object.entries(sumByBarcode).map(([iprod, qty]) => ({ iprod, qty }));
+
     for (const item of result) {
       const foundBarcode = await this.myposConnection.query(
         `SELECT parcode FROM item_barcode WHERE barcode = ? and baractive = 'Y' LIMIT 1`,
@@ -1822,6 +1826,7 @@ export class OrderSalesService {
       foundItem.solineamt = NumberHelper.numberFormat2digit(
         soqty * sopricunit - sopricdisc * soqty
       );
+      console.log(foundItem.solineamt);
       foundItem.sopricamt = NumberHelper.numberFormat2digit(soqty * sopricunit);
       foundItem.sodiscamt = NumberHelper.numberFormat2digit(soqty * sopricdisc);
     }
