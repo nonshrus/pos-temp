@@ -12,7 +12,7 @@ export class ItemFreeEntity {
   ifdesc: string;
 
   @Column({ type: 'varchar', length: 10 })
-  ifbcreateby: string;
+  ifcreateby: string;
 
   @Column({ type: 'date' })
   ifupdate: Date;

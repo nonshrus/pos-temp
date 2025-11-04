@@ -83,6 +83,16 @@ export class ItemFreeService {
 
   async createItemFree(createItemFreeDto: CreateItemFreeDto) {
     try {
+      if (createItemFreeDto.ifbwhs[0] === 'all') {
+        const warehouses = await this.myposConnection.query(`
+        SELECT wmwhs
+        FROM warehouse
+        WHERE wmwhs < 500 
+          AND wmactive = 'Y' 
+          AND wmwhs NOT IN ('WBT','WHC','WPT')
+      `);
+        createItemFreeDto.ifbwhs = warehouses.map((wh) => wh.wmwhs);
+      }
       await this.myposConnection.transaction(async (manager) => {
         for (const whs of createItemFreeDto.ifbwhs) {
           const existing = await manager
@@ -100,12 +110,25 @@ export class ItemFreeService {
                 .getOne();
 
               if (!findItemFree) {
+                const findItemName = await this.myposConnection.query(
+                  `
+                    SELECT idesc
+                    FROM item
+                    WHERE iprod = ?
+                  `,
+                  [barcode]
+                );
+                console.log(findItemFree);
+                if (!findItemName || findItemName.length === 0) {
+                  continue;
+                }
                 await this.itemFreeRepository
                   .createQueryBuilder()
                   .insert()
                   .into('item_free')
                   .values({
                     ifbarcode: barcode,
+                    ifdesc: findItemName[0].idesc,
                     ifwhs: whs,
                     ifcreateby: createItemFreeDto.ifbcreateby,
                     ifcreate: new Date(),
@@ -126,6 +149,38 @@ export class ItemFreeService {
       };
     } catch (error) {
       throw new Error('Failed to create item free records: ' + error.message);
+    }
+  }
+
+  async updateItemFreeStatus(updateItemFreeDto: CreateItemFreeDto) {
+    try {
+      if (updateItemFreeDto.ifbwhs[0] === 'all') {
+        const warehouses = await this.myposConnection.query(`
+        SELECT wmwhs
+        FROM warehouse
+        WHERE wmwhs < 500 
+          AND wmactive = 'Y' 
+          AND wmwhs NOT IN ('WBT','WHC','WPT')
+      `);
+        updateItemFreeDto.ifbwhs = warehouses.map((wh) => wh.wmwhs);
+      }
+      const updatedAt = new Date();
+      await this.itemFreeBranchRepository
+        .createQueryBuilder()
+        .update('item_free_branch')
+        .set({
+          ifbstatus: updateItemFreeDto.ifbstatus,
+          ifbupdate: updatedAt,
+          ifbcreateby: updateItemFreeDto.ifbcreateby,
+        })
+        .where('ifbwhs IN (:...whs)', { whs: updateItemFreeDto.ifbwhs })
+        .execute();
+      return {
+        status: 200,
+        message: 'Item free branches updated status successfully',
+      };
+    } catch (error) {
+      throw new Error('Failed to update item free records: ' + error.message);
     }
   }
 
@@ -171,7 +226,7 @@ export class ItemFreeService {
       page: number;
       limit: number;
       search: string;
-      branch: string | string[];
+      branch: string;
       filter: string;
     },
     skip: number
@@ -179,10 +234,10 @@ export class ItemFreeService {
     if (query.filter === 'branch') {
       const qb = this.itemFreeBranchRepository
         .createQueryBuilder('ifb')
-        .select(['ifb.ifwhs', 'ifb.ifbstatus', 'ifb.ifbamount']);
+        .select(['ifb.ifbwhs', 'ifb.ifbstatus', 'ifb.ifbamount']);
 
       if (query.branch && query.branch !== 'all') {
-        const branches = Array.isArray(query.branch) ? query.branch : [query.branch];
+        const branches = query.branch.split(',');
         qb.where('ifb.ifwhs IN (:...branches)', { branches });
       }
 
@@ -191,16 +246,16 @@ export class ItemFreeService {
       if (existing.length === 0) {
         return {
           paging: { page: query.page, limit: query.limit, total: 0 },
-          data: { item_free_branch: [] },
+          data: [],
         };
       }
 
       const getNames = await this.myposConnection.query(
         `
-      SELECT wmwhs AS code, wmdesc AS name
-      FROM warehouse
-      WHERE wmwhs IN (?)
-    `,
+        SELECT wmwhs AS code, wmdesc AS name
+        FROM warehouse
+        WHERE wmwhs IN (?)
+        `,
         [existing.map((e) => e.ifbwhs)]
       );
 
@@ -220,15 +275,13 @@ export class ItemFreeService {
           limit: query.limit,
           total: await this.itemFreeBranchRepository.count(),
         },
-        data: {
-          item_free_branch: result,
-        },
+        data: result,
       };
     } else {
       const qb = this.itemFreeRepository.createQueryBuilder('if');
 
       if (query.branch && query.branch !== 'all') {
-        const branches = Array.isArray(query.branch) ? query.branch : [query.branch];
+        const branches = query.branch.split(',');
         qb.where('if.ifwhs IN (:...branches)', { branches });
       }
 
@@ -250,9 +303,7 @@ export class ItemFreeService {
           limit: query.limit,
           total,
         },
-        data: {
-          item_free: data,
-        },
+        data: data,
       };
     }
   }

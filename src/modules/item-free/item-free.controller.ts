@@ -17,6 +17,11 @@ export class ItemFreeController {
     return this.itemFreeService.createItemFree(createItemFreeDto);
   }
 
+  @Patch('update-status')
+  async updateItemFreeStatus(@Body() updateItemFreeDto: CreateItemFreeDto) {
+    return this.itemFreeService.updateItemFreeStatus(updateItemFreeDto);
+  }
+
   @Get('branch')
   async findWarehouses(@Query('is_created_branch') isCreatedBranch: string) {
     return this.itemFreeService.findAllWarehouses(isCreatedBranch);
@@ -27,7 +32,7 @@ export class ItemFreeController {
     @Query() query: { page: number; limit: number; search: string; branch: string; filter: string }
   ) {
     const page = query.page ? Number(query.page) : 1;
-    const limit = query.limit ? Number(query.limit) : 10;
+    const limit = query.limit ? Number(query.limit) : 20;
     const skip = (page - 1) * limit;
     query.page = page;
     query.limit = limit;
