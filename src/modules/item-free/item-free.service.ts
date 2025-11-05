@@ -85,7 +85,6 @@ export class ItemFreeService {
           const existing = await manager
             .createQueryBuilder('item_free_branch', 'ifb')
             .where('ifb.ifbwhs = :ifbwhs', { ifbwhs: whs })
-            .andWhere('ifb.ifbstatus = :ifbstatus', { ifbstatus: 'true' })
             .getOne();
 
           if (existing) {
@@ -105,7 +104,6 @@ export class ItemFreeService {
                   `,
                   [barcode]
                 );
-                console.log(findItemFree);
                 if (!findItemName || findItemName.length === 0) {
                   continue;
                 }
