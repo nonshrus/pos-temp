@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Delete, Injectable } from '@nestjs/common';
 import { ItemFreeRepository } from './repositories/item-free.repository';
 import { ItemFreeBranchRepository } from './repositories/item-free-branch.repository';
 import { CreateItemFreeDto } from './dto/create-item-free.dto';
@@ -289,13 +289,33 @@ export class ItemFreeService {
 
       const [data, total] = await qb.limit(query.limit).offset(skip).getManyAndCount();
 
+      const getNames = await this.myposConnection.query(
+        `
+        SELECT wmwhs AS code, wmdesc AS name
+        FROM warehouse
+        WHERE wmwhs IN (?)
+        `,
+        [data.map((e) => e.ifwhs)]
+      );
+
+      const result = data.map((e) => {
+        const warehouse = getNames.find((w) => w.code === e.ifwhs);
+        const code = e.ifwhs;
+        delete e.ifwhs;
+        return {
+          ifbwhs: code,
+          ifbwname: warehouse ? warehouse.name : null,
+          ...e,
+        };
+      });
+
       return {
         paging: {
           page: query.page,
           limit: query.limit,
           total,
         },
-        data: data,
+        data: result,
       };
     }
   }
