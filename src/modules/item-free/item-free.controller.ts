@@ -29,7 +29,15 @@ export class ItemFreeController {
 
   @Get('')
   async findItemFree(
-    @Query() query: { page: number; limit: number; search: string; branch: string; filter: string }
+    @Query()
+    query: {
+      page: number;
+      limit: number;
+      search: string;
+      branch: string;
+      filter: string;
+      status: string;
+    }
   ) {
     const page = query.page ? Number(query.page) : 1;
     const limit = query.limit ? Number(query.limit) : 20;

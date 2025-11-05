@@ -32,30 +32,17 @@ export class ItemFreeService {
           .getOne();
 
         if (existing) {
-          if (existing.ifbstatus === 'false') {
-            await this.itemFreeBranchRepository
-              .createQueryBuilder()
-              .update('item_free_branch')
-              .set({
-                ifbstatus: 'true',
-                ifbamount: createItemFreeDto.ifbamount,
-                ifbupdate: new Date(),
-                ifbcreateby: createItemFreeDto.ifbcreateby,
-              })
-              .where('ifbwhs = :ifbwhs', { ifbwhs: warehouse })
-              .execute();
-          } else {
-            await this.itemFreeBranchRepository
-              .createQueryBuilder()
-              .update('item_free_branch')
-              .set({
-                ifbamount: createItemFreeDto.ifbamount,
-                ifbupdate: new Date(),
-                ifbcreateby: createItemFreeDto.ifbcreateby,
-              })
-              .where('ifbwhs = :ifbwhs', { ifbwhs: warehouse })
-              .execute();
-          }
+          await this.itemFreeBranchRepository
+            .createQueryBuilder()
+            .update('item_free_branch')
+            .set({
+              ifbstatus: createItemFreeDto.ifbstatus,
+              ifbamount: createItemFreeDto.ifbamount,
+              ifbupdate: new Date(),
+              ifbcreateby: createItemFreeDto.ifbcreateby,
+            })
+            .where('ifbwhs = :ifbwhs', { ifbwhs: warehouse })
+            .execute();
         } else {
           await this.itemFreeBranchRepository
             .createQueryBuilder()
@@ -228,6 +215,7 @@ export class ItemFreeService {
       search: string;
       branch: string;
       filter: string;
+      status: string;
     },
     skip: number
   ) {
@@ -239,6 +227,10 @@ export class ItemFreeService {
       if (query.branch && query.branch !== 'all') {
         const branches = query.branch.split(',');
         qb.where('ifb.ifwhs IN (:...branches)', { branches });
+      }
+
+      if (query.status) {
+        qb.andWhere('ifb.ifbstatus = :status', { status: query.status });
       }
 
       const existing = await qb.limit(query.limit).offset(skip).getMany();
