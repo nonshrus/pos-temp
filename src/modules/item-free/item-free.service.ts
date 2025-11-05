@@ -50,7 +50,7 @@ export class ItemFreeService {
             .into('item_free_branch')
             .values({
               ifbwhs: warehouse,
-              ifbstatus: 'true',
+              ifbstatus: createItemFreeDto.ifbstatus,
               ifbamount: createItemFreeDto.ifbamount,
               ifbcreateby: createItemFreeDto.ifbcreateby,
               ifbupdate: new Date(),
@@ -287,7 +287,14 @@ export class ItemFreeService {
         }
       }
 
-      const [data, total] = await qb.limit(query.limit).offset(skip).getManyAndCount();
+      const data = await qb.limit(query.limit).offset(skip).getMany();
+
+      if (data.length === 0) {
+        return {
+          paging: { page: query.page, limit: query.limit, total: 0 },
+          data: [],
+        };
+      }
 
       const getNames = await this.myposConnection.query(
         `
@@ -313,7 +320,7 @@ export class ItemFreeService {
         paging: {
           page: query.page,
           limit: query.limit,
-          total,
+          total: await this.itemFreeRepository.count(),
         },
         data: result,
       };
