@@ -179,6 +179,26 @@ export class ItemFreeService {
         query = query.where('ifb.ifbstatus = :status', { status: 'true' });
       } else if (isCreatedBranch === 'false') {
         query = query.where('ifb.ifbstatus = :status', { status: 'false' });
+      } else {
+        const warehouse = await this.itemFreeBranchRepository
+          .createQueryBuilder('ifb')
+          .select(['ifb.ifbwhs AS code'])
+          .getRawMany();
+
+        const codes = warehouse.map((w) => `'${w.code}'`).join(',');
+        const allWarehouses = await this.myposConnection.query(`
+            SELECT wmwhs AS code, wmdesc AS name
+            FROM warehouse
+            WHERE wmwhs NOT IN (${codes || "''"})
+              AND wmwhs < 500
+              AND wmactive = 'Y'
+              AND wmwhs NOT IN ('WBT','WHC','WPT')
+          `);
+
+        return {
+          status: 200,
+          data: allWarehouses,
+        };
       }
 
       const warehouses = await query.getRawMany(); // ใช้ getRawMany เพราะ select alias
@@ -192,7 +212,7 @@ export class ItemFreeService {
         `
         SELECT wmwhs AS code, wmdesc AS name
         FROM warehouse
-        WHERE wmwhs IN (?)
+        WHERE wmwhs IN (?) AND wmactive = 'Y'
       `,
         [codes]
       );
