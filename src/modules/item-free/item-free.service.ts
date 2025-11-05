@@ -226,7 +226,7 @@ export class ItemFreeService {
 
       if (query.branch && query.branch !== 'all') {
         const branches = query.branch.split(',');
-        qb.where('ifb.ifwhs IN (:...branches)', { branches });
+        qb.where('ifb.ifbwhs IN (:...branches)', { branches });
       }
 
       if (query.status) {
