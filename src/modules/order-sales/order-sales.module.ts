@@ -34,6 +34,7 @@ import { OrderItemRepository } from './repositories/order-item.repository';
 import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { PromptpayService } from '../payments/services/promptpay.service';
 import { WholesaleModule } from '../whole-sale/whole-sale.module';
+import { ItemFreeBranchRepository } from '../item-free/repositories/item-free-branch.repository';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { WholesaleModule } from '../whole-sale/whole-sale.module';
       BlHeaderHistoryEntity,
       OrderRepository,
       BlDetailEntity,
+      ItemFreeBranchRepository,
     ]),
     WholesaleModule,
     RunningModule,

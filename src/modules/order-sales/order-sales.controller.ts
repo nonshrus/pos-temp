@@ -75,6 +75,12 @@ export class OrderSalesController {
     };
   }
 
+  @Get('is-check-price')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async findIsCheckPrice(@Query('order_no') orderNo: string) {
+    return this.orderSaleService.findIsCheckPrice(orderNo);
+  }
+
   @Get('/new')
   @UsePipes(new ValidationPipe({ transform: true }))
   async listOrderNew(

@@ -63,6 +63,7 @@ import { OrdersItemsService } from './services/orders-items.service';
 import { OrdersItemsHelper } from './helpers/orders-items.helper';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { BillBuffetEntity } from './entities/bill-buffet.entity';
+import { ItemFreeBranchRepository } from '../item-free/repositories/item-free-branch.repository';
 @Injectable()
 export class OrderSalesService {
   private logger = new Logger(OrderSalesService.name);
@@ -83,7 +84,8 @@ export class OrderSalesService {
     private readonly paymentsService: PaymentsService,
     private readonly discountBillsService: DiscountBillsService,
     private readonly saleCheckingService: SaleCheckingService,
-    private readonly ordersItemsHelper: OrdersItemsHelper
+    private readonly ordersItemsHelper: OrdersItemsHelper,
+    private readonly itemFreeBranchRepository: ItemFreeBranchRepository
   ) {}
 
   async getAllOrders(page = 1, pageSize = 20) {
@@ -4151,6 +4153,24 @@ export class OrderSalesService {
     } finally {
       await queryRunner.release();
       this.logger.log('--> end process <-- Discout on order ');
+    }
+  }
+
+  async findIsCheckPrice(orderNo: string) {
+    try {
+      const order = await this.summaryOrderV2(orderNo);
+      const branch = order.sotowhs;
+      const price = order.sonetamt;
+      const result = await this.itemFreeBranchRepository
+        .createQueryBuilder('ifb')
+        .where('ifb.ifbwhs = :branch', { branch })
+        .andWhere('ifb.ifbamount >= :price', { price: Number(price) })
+        .andWhere('ifb.ifbstatus = :status', { status: 'true' })
+        .getOne();
+      if (result) return { status: 200, isCheckPrice: true };
+      else return { status: 200, isCheckPrice: false };
+    } catch (error) {
+      throw new Error('Failed to retrieve is check price: ' + error.message);
     }
   }
 }

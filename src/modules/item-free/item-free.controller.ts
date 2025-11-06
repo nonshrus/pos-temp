@@ -1,7 +1,6 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Delete, Query } from '@nestjs/common';
 import { ItemFreeService } from './item-free.service';
 import { CreateItemFreeDto } from './dto/create-item-free.dto';
-import { UpdateItemFreeDto } from './dto/update-item-free.dto';
 
 @Controller('item-free')
 export class ItemFreeController {
@@ -25,11 +24,6 @@ export class ItemFreeController {
   @Get('branch')
   async findWarehouses(@Query('is_created_branch') isCreatedBranch: string) {
     return this.itemFreeService.findAllWarehouses(isCreatedBranch);
-  }
-
-  @Get('is-check-price')
-  async findIsCheckPrice(@Query('branch') branch: string, @Query('price') price: string) {
-    return this.itemFreeService.findIsCheckPrice(branch, price);
   }
 
   @Get('')
