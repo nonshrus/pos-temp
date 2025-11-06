@@ -176,10 +176,8 @@ export class ItemFreeService {
         .select(['ifb.ifbwhs AS code']);
 
       if (isCreatedBranch === 'true') {
-        query = query.where('ifb.ifbstatus = :status', { status: 'true' });
+        query = query.where('ifb.ifbstatus IN (:...status)', { status: ['true', 'false'] });
       } else if (isCreatedBranch === 'false') {
-        query = query.where('ifb.ifbstatus = :status', { status: 'false' });
-      } else {
         const warehouse = await this.itemFreeBranchRepository
           .createQueryBuilder('ifb')
           .select(['ifb.ifbwhs AS code'])
@@ -191,6 +189,19 @@ export class ItemFreeService {
             FROM warehouse
             WHERE wmwhs NOT IN (${codes || "''"})
               AND wmwhs < 500
+              AND wmactive = 'Y'
+              AND wmwhs NOT IN ('WBT','WHC','WPT')
+          `);
+
+        return {
+          status: 200,
+          data: allWarehouses,
+        };
+      } else {
+        const allWarehouses = await this.myposConnection.query(`
+            SELECT wmwhs AS code, wmdesc AS name
+            FROM warehouse
+            WHERE wmwhs < 500
               AND wmactive = 'Y'
               AND wmwhs NOT IN ('WBT','WHC','WPT')
           `);
