@@ -237,6 +237,21 @@ export class ItemFreeService {
     }
   }
 
+  async findIsCheckPrice(branch: string, price: string) {
+    try {
+      const result = await this.itemFreeBranchRepository
+        .createQueryBuilder('ifb')
+        .where('ifb.ifbwhs = :branch', { branch })
+        .andWhere('ifb.ifbamount >= :price', { price: Number(price) })
+        .andWhere('ifb.ifbstatus = :status', { status: 'true' })
+        .getOne();
+      if (result) return { status: 200, isCheckPrice: true };
+      else return { status: 200, isCheckPrice: false };
+    } catch (error) {
+      throw new Error('Failed to retrieve is check price: ' + error.message);
+    }
+  }
+
   async findItemFree(
     query: {
       page: number;

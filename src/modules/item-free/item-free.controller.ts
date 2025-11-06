@@ -27,6 +27,11 @@ export class ItemFreeController {
     return this.itemFreeService.findAllWarehouses(isCreatedBranch);
   }
 
+  @Get('is-check-price')
+  async findIsCheckPrice(@Query('branch') branch: string, @Query('price') price: string) {
+    return this.itemFreeService.findIsCheckPrice(branch, price);
+  }
+
   @Get('')
   async findItemFree(
     @Query()
