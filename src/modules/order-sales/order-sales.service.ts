@@ -4161,14 +4161,19 @@ export class OrderSalesService {
       const order = await this.summaryOrderV2(orderNo);
       const branch = order.sotowhs;
       const price = order.sonetamt;
+      const hasTypeF = await this.myposConnection.manager.findOne(BlDetailEntity, {
+        where: { sono: orderNo, solinetype: 'F' },
+      });
+      if (hasTypeF) {
+        return { status: 200, isCheckPrice: false };
+      }
       const result = await this.itemFreeBranchRepository
         .createQueryBuilder('ifb')
         .where('ifb.ifbwhs = :branch', { branch: branch })
         .andWhere('ifb.ifbamount <= :price', { price: Number(price) })
         .andWhere('ifb.ifbstatus = :status', { status: 'true' })
         .getOne();
-      if (result) return { status: 200, isCheckPrice: true };
-      else return { status: 200, isCheckPrice: false };
+      return { status: 200, isCheckPrice: !!result };
     } catch (error) {
       throw new Error('Failed to retrieve is check price: ' + error.message);
     }
