@@ -23,6 +23,10 @@ export class LoginMobileService {
     if (!user) {
       return { status: 401, message: 'Invalid credentials' };
     }
+    const currDate = new Date().toISOString().split('T')[0];
+    if (date !== currDate) {
+      return { status: 400, message: 'Date mismatch' };
+    }
     const whs = await this.posConn.query(
       `
       SELECT wmwhs as code ,
