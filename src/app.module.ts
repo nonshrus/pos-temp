@@ -40,6 +40,7 @@ import { BurnpointModule } from './modules/burnpoint/burnpoint.module';
 import { WholesaleModule } from './modules/whole-sale/whole-sale.module';
 import { DepositModule } from './modules/deposit/deposit.module';
 import { LoginMobileModule } from './modules/login-mobile/login-mobile.module';
+import { ItemFreeModule } from './modules/item-free/item-free.module';
 
 const transport = {
   target: 'pino-pretty',
@@ -82,9 +83,9 @@ const transport = {
           ...config.get('databaseMypos'),
           extra: {
             idleTimeoutMillis: 30000,
-            connectionTimeoutMillis: 10000, 
-            max: 50, 
-            min: 2, 
+            connectionTimeoutMillis: 10000,
+            max: 50,
+            min: 2,
           },
         };
       },
@@ -141,6 +142,7 @@ const transport = {
     WholesaleModule,
     DepositModule,
     LoginMobileModule,
+    ItemFreeModule,
     // MetricsModule,
   ],
   controllers: [HealthController],

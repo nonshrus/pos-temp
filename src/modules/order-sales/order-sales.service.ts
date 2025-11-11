@@ -63,6 +63,7 @@ import { OrdersItemsService } from './services/orders-items.service';
 import { OrdersItemsHelper } from './helpers/orders-items.helper';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { BillBuffetEntity } from './entities/bill-buffet.entity';
+import { ItemFreeBranchRepository } from '../item-free/repositories/item-free-branch.repository';
 @Injectable()
 export class OrderSalesService {
   private logger = new Logger(OrderSalesService.name);
@@ -83,7 +84,8 @@ export class OrderSalesService {
     private readonly paymentsService: PaymentsService,
     private readonly discountBillsService: DiscountBillsService,
     private readonly saleCheckingService: SaleCheckingService,
-    private readonly ordersItemsHelper: OrdersItemsHelper
+    private readonly ordersItemsHelper: OrdersItemsHelper,
+    private readonly itemFreeBranchRepository: ItemFreeBranchRepository
   ) {}
 
   async getAllOrders(page = 1, pageSize = 20) {
@@ -298,10 +300,10 @@ export class OrderSalesService {
   async getOrderNew(orderNo: string, queryRunner?: QueryRunner) {
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
 
-    let order = await queryBuilder.findOne(BlHeaderEntity, { sono: orderNo, blh_link: 'N' });
-    if (!order) {
-      order = await queryBuilder.findOne(BlHeaderHistoryEntity, { sono: orderNo });
-    }
+    const order = await queryBuilder.findOne(BlHeaderEntity, { sono: orderNo, blh_link: 'N' });
+    // if (!order) {
+    //   order = await queryBuilder.findOne(BlHeaderHistoryEntity, { sono: orderNo });
+    // }
 
     if (!order) {
       throw new HttpException(`Order ${orderNo} Not found`, HttpStatus.NOT_FOUND);
@@ -1271,7 +1273,9 @@ export class OrderSalesService {
       }
       const itemConvert = await this.convertTypeItems(foundOrderItems, foundOrder.cstcode);
       const formatItemsBuffetRaw = await this.combindItemBuffet(
-        itemConvert.filter((item) => ['N', 'Q'].includes(item.solinetype))
+        itemConvert.filter(
+          (item) => ['N', 'Q'].includes(item.solinetype) && Number(item.soqty) % 1 === 0
+        )
       );
       const formatItemsBuffet = formatItemsBuffetRaw as BlDetailEntity[];
       const nBarcodes = new Set(
@@ -1283,7 +1287,8 @@ export class OrderSalesService {
         ...formatItemsBuffet,
         ...itemConvert.filter(
           (item) =>
-            item.solinetype !== 'Q' && (item.solinetype !== 'N' || !nBarcodes.has(item.iprod))
+            item.solinetype !== 'Q' &&
+            (item.solinetype !== 'N' || !nBarcodes.has(item.iprod) || Number(item.soqty) % 1 !== 0)
         ),
       ];
       const summaryItemsMap = new Map<string, BlDetailEntity>();
@@ -1782,6 +1787,7 @@ export class OrderSalesService {
       }, {} as Record<string, number>);
 
     const result = Object.entries(sumByBarcode).map(([iprod, qty]) => ({ iprod, qty }));
+
     for (const item of result) {
       const foundBarcode = await this.myposConnection.query(
         `SELECT parcode FROM item_barcode WHERE barcode = ? and baractive = 'Y' LIMIT 1`,
@@ -1822,6 +1828,7 @@ export class OrderSalesService {
       foundItem.solineamt = NumberHelper.numberFormat2digit(
         soqty * sopricunit - sopricdisc * soqty
       );
+      console.log(foundItem.solineamt);
       foundItem.sopricamt = NumberHelper.numberFormat2digit(soqty * sopricunit);
       foundItem.sodiscamt = NumberHelper.numberFormat2digit(soqty * sopricdisc);
     }
@@ -4149,6 +4156,29 @@ export class OrderSalesService {
     } finally {
       await queryRunner.release();
       this.logger.log('--> end process <-- Discout on order ');
+    }
+  }
+
+  async findIsCheckPrice(orderNo: string) {
+    try {
+      const order = await this.summaryOrderV2(orderNo);
+      const branch = order.sotowhs;
+      const price = order.sonetamt;
+      const hasTypeF = await this.myposConnection.manager.findOne(BlDetailEntity, {
+        where: { sono: orderNo, solinetype: 'F' },
+      });
+      if (hasTypeF) {
+        return { status: 200, isCheckPrice: false };
+      }
+      const result = await this.itemFreeBranchRepository
+        .createQueryBuilder('ifb')
+        .where('ifb.ifbwhs = :branch', { branch: branch })
+        .andWhere('ifb.ifbamount <= :price', { price: Number(price) })
+        .andWhere('ifb.ifbstatus = :status', { status: 'true' })
+        .getOne();
+      return { status: 200, isCheckPrice: !!result };
+    } catch (error) {
+      throw new Error('Failed to retrieve is check price: ' + error.message);
     }
   }
 }

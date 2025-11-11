@@ -1,3 +1,6 @@
+import { ItemFreeBranchEntity } from 'src/modules/item-free/entities/item-free-branch.entity';
+import { ItemFreeEntity } from 'src/modules/item-free/entities/item-free.entity';
+
 export function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
@@ -35,6 +38,8 @@ export default () => ({
     dateStrings: true,
     logging: NODE_ENV !== 'production' ? ['error', 'schema'] : false,
     // debugger: true,
+    // entities: [ItemFreeEntity, ItemFreeBranchEntity],
+    // synchronize: true,
   },
   accountBillPayment: requireEnv('ACCOUNT_BILL_PAYMENT'),
 });

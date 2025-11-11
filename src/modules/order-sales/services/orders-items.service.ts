@@ -652,6 +652,13 @@ export class OrdersItemsService {
       }
     }
 
+    // "F"= สินค้าฟรี
+    if (lineType === 'F') {
+      this.logger.log(`Product Free ${barcode}`);
+      _newOrderItem.solinetype = 'F';
+      _newOrderItem.sopricdisc = NumberHelper.numberFormat2digit(price) || '0.00';
+    }
+
     // "D"= สินค้าลดราคา
     if (lineType === 'D') {
       this.logger.log(`Product Discount ${barcode}`);
