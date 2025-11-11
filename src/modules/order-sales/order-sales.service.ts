@@ -1219,7 +1219,7 @@ export class OrderSalesService {
 
       const [foundOrder, foundOrderItems] = await Promise.all([
         queryRunner.manager.findOne(BlHeaderEntity, {
-          where: { sono: orderNo },
+          where: { sono: orderNo, blh_link: 'N' },
         }),
         queryRunner.manager.find(BlDetailEntity, {
           where: { sono: orderNo },
@@ -2936,81 +2936,84 @@ export class OrderSalesService {
       }
       if (discountOrderDto?.event_type === 'coupon') {
         // cancel discount order coupon
-
-        const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
-          orderNo,
-          customerCode,
-          queryRunner
+        const checkWarehouseUsedCoupon = await this.warehousesService.getOneWarehouse(
+          order.sotowhs
         );
+        if (checkWarehouseUsedCoupon && checkWarehouseUsedCoupon.wmiscoupon === 'Y') {
+          const couponUsed = await this.customerCouponsService.getOrderCouponUsed(
+            orderNo,
+            customerCode,
+            queryRunner
+          );
 
-        if (couponUsed) {
-          const discountToOrder = '0.00';
+          if (couponUsed) {
+            const discountToOrder = '0.00';
+            const orderUpdated = await this.updateDiscountCouponToOrder(
+              orderNo,
+              parseFloat(discountToOrder),
+              queryRunner
+            );
+
+            await this.customerCouponsService.clearCustomerCoupon(
+              orderNo,
+              customerCode,
+              couponUsed.coupon_no,
+              queryRunner
+            );
+
+            await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
+
+            // remark = 'COUPON'
+            await this.changeOrderRemark(orderNo, 'COUPON CANCEL', queryRunner);
+            const response = await this.getOrder(orderNo, queryRunner);
+
+            const discountOrderResponse = response;
+
+            await queryRunner.commitTransaction();
+
+            return discountOrderResponse;
+          }
+
+          const couponAvailable = await this.customerCouponsService.getCouponAvailable(
+            discountOrderDto.coupon,
+            order.cstcode,
+            queryRunner
+          );
+
+          const canUseCoupon = !!couponAvailable;
+          if (!canUseCoupon) {
+            throw new ForbiddenException(`Coupon not correct`);
+          }
+
+          const canUseDiscountForBill = await this.customerCouponsService.canUseDiscountForBill(
+            order.sono,
+            queryRunner
+          );
+          if (!canUseDiscountForBill) {
+            const configMinBuy = await this.customerCouponsService.getConfigMinBuy();
+            const priceCondition = parseFloat(configMinBuy.toString()) || 150.0;
+            throw new ForbiddenException(
+              `Coupon not condition, current price ${order.soamount} < ${priceCondition}`
+            );
+          }
+
+          const discountToOrder = couponAvailable.discount;
           const orderUpdated = await this.updateDiscountCouponToOrder(
             orderNo,
             parseFloat(discountToOrder),
             queryRunner
           );
 
-          await this.customerCouponsService.clearCustomerCoupon(
-            orderNo,
-            customerCode,
-            couponUsed.coupon_no,
+          // remark = 'COUPON'
+          await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
+
+          await this.customerCouponsService.useCustomerCoupon(
+            order.sono,
+            order.cstcode,
+            discountOrderDto.coupon,
             queryRunner
           );
-
-          await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
-
-          // remark = 'COUPON'
-          await this.changeOrderRemark(orderNo, 'COUPON CANCEL', queryRunner);
-          const response = await this.getOrder(orderNo, queryRunner);
-
-          const discountOrderResponse = response;
-
-          await queryRunner.commitTransaction();
-
-          return discountOrderResponse;
         }
-
-        const couponAvailable = await this.customerCouponsService.getCouponAvailable(
-          discountOrderDto.coupon,
-          order.cstcode,
-          queryRunner
-        );
-
-        const canUseCoupon = !!couponAvailable;
-        if (!canUseCoupon) {
-          throw new ForbiddenException(`Coupon not correct`);
-        }
-
-        const canUseDiscountForBill = await this.customerCouponsService.canUseDiscountForBill(
-          order.sono,
-          queryRunner
-        );
-        if (!canUseDiscountForBill) {
-          const configMinBuy = await this.customerCouponsService.getConfigMinBuy();
-          const priceCondition = parseFloat(configMinBuy.toString()) || 150.0;
-          throw new ForbiddenException(
-            `Coupon not condition, current price ${order.soamount} < ${priceCondition}`
-          );
-        }
-
-        const discountToOrder = couponAvailable.discount;
-        const orderUpdated = await this.updateDiscountCouponToOrder(
-          orderNo,
-          parseFloat(discountToOrder),
-          queryRunner
-        );
-
-        // remark = 'COUPON'
-        await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
-
-        await this.customerCouponsService.useCustomerCoupon(
-          order.sono,
-          order.cstcode,
-          discountOrderDto.coupon,
-          queryRunner
-        );
-
         await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
 
         const response = await this.getOrder(orderNo, queryRunner);

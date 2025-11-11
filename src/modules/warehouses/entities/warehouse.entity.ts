@@ -56,6 +56,8 @@ export class WarehouseEntity {
   wmdownlinkallow?: string; //	char (1)	null default '1',		--
   @Column()
   wmuplinkallow?: string; //	char (1)	null default '1',		--
+  @Column()
+  wmiscoupon?: string; //		char (1)	null default 'N',		-- ใช้คูปองส่วนลดได้
 
   @Column()
   wmdiscount_item?: string; //	char (1)	null default 'N'		-- ส่วนลด สินค้า
