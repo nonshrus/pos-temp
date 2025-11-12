@@ -32,6 +32,7 @@ import { BillPaymentEntity } from '../entities/bill-payment.entity';
 import { BillDeliveryEntity, MethodState } from '../entities/bill-delivery.entity';
 import { ItemLineDiscountEntity } from 'src/modules/items/entities/item-line-discount.entity';
 import { BillBuffetEntity } from '../entities/bill-buffet.entity';
+import { WarehousesService } from 'src/modules/warehouses/warehouses.service';
 
 @Injectable()
 export class OrdersService {
@@ -47,7 +48,8 @@ export class OrdersService {
     private readonly orderSalesHistoryService: OrderSalesHistoryService,
     private readonly paymentsService: PaymentsService,
     private readonly saleCheckingService: SaleCheckingService,
-    private readonly promptpayService: PromptpayService
+    private readonly promptpayService: PromptpayService,
+    private readonly warehousesService: WarehousesService
   ) {}
 
   // Command the order
@@ -185,15 +187,20 @@ export class OrdersService {
 
       // not have coupon used can create new coupon
       // const canCreateNewCounpon = await this.customerCouponsService.canCreateNewCoupon(foundOrder);
-
-      // if (canCreateNewCounpon) {
-      const newCostomerCoupon = await this.customerCouponsService.newCustomerCoupon(
-        orderNo,
-        customerCode,
-        queryRunner
+      const checkWarehouseUsedCoupon = await this.warehousesService.getOneWarehouse(
+        foundOrder.sotowhs
       );
-      if (newCostomerCoupon) await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
-      // }
+      // if (canCreateNewCounpon) {
+      if (checkWarehouseUsedCoupon && checkWarehouseUsedCoupon.wmiscoupon === 'Y') {
+        const newCostomerCoupon = await this.customerCouponsService.newCustomerCoupon(
+          orderNo,
+          customerCode,
+          queryRunner
+        );
+
+        if (newCostomerCoupon) await this.changeOrderRemark(orderNo, 'COUPON', queryRunner);
+        // }
+      }
       const totalAmount = parseFloat(foundOrder.soamount);
       const amountInt = Math.floor(totalAmount ?? 0);
       const amountDecimal = ((totalAmount ?? 0) - amountInt).toFixed(2);
