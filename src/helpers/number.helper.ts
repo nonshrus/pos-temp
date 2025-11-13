@@ -8,6 +8,9 @@ export class NumberHelper {
   static numberFormat2digit(number: number) {
     return numberFormat2digit(number);
   }
+  static numberFormat2digitV2(number: number) {
+    return numberFormat('00.00', number);
+  }
   static numberFormatPrefix000(number: number) {
     return numberFormat('00#', number);
   }
