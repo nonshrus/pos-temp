@@ -1630,7 +1630,7 @@ export class OrderSalesService {
         const resultArray = Object.values(grouped);
         resultArray.sort((a, b) => Number(a.seq) - Number(b.seq));
         const selectedBuffetSet = resultArray[0];
-        // console.log(selectedBuffetSet);
+
         //คำนวนราคาขั้นบันได
         let totalQty = 0;
         const foundItem = setNewItems.filter((i) => selectedBuffetSet.barcode.includes(i.iprod));
@@ -1743,7 +1743,7 @@ export class OrderSalesService {
 
             existing.qty = totalQty;
             existing.soqty = totalSoQty;
-            existing.solineamt = NumberHelper.numberFormat2digit(
+            existing.solineamt = NumberHelper.numberFormat2digitV2(
               Number(existing.solineamt) + Number(item.solineamt)
             );
             existing.sopricamt = NumberHelper.numberFormat2digit(
@@ -1828,7 +1828,6 @@ export class OrderSalesService {
       foundItem.solineamt = NumberHelper.numberFormat2digit(
         soqty * sopricunit - sopricdisc * soqty
       );
-      console.log(foundItem.solineamt);
       foundItem.sopricamt = NumberHelper.numberFormat2digit(soqty * sopricunit);
       foundItem.sodiscamt = NumberHelper.numberFormat2digit(soqty * sopricdisc);
     }
