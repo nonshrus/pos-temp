@@ -521,9 +521,7 @@ export class OrderSalesService {
       query.where({ sostatus: filters?.status });
     }
     if (filters?.date) {
-      // console.debug('Date Filter', filters?.date);
       const date = DateHelper.getDateTimeFormat00(new Date(filters?.date));
-      // console.debug('Date', date);
       query.andWhere({ sodate: date });
     }
     if (filters?.warehouse_code) {
@@ -840,7 +838,6 @@ export class OrderSalesService {
             sopricdisc: NumberHelper.numberFormat2digit(Math.abs(Number(priceDiscount))),
             solinetype: lineType,
           };
-
           paramsToUpdateItem.sopricamt =
             NumberHelper.numberFormat2digit(
               this.sumItemTotalPrice({ ...foundOrderItem, ...paramsToUpdateItem })
@@ -1298,6 +1295,7 @@ export class OrderSalesService {
         }`;
         if (summaryItemsMap.has(key) && item.solinetype !== 'C') {
           const exist = summaryItemsMap.get(key)!;
+
           exist.soqty = NumberHelper.numberFormat2digit(Number(exist.soqty) + Number(item.soqty));
           exist.qty = NumberHelper.numberFormat2digit(Number(exist.soqty) + Number(item.untconv));
           exist.solineamt = NumberHelper.numberFormat2digit(
@@ -1750,7 +1748,7 @@ export class OrderSalesService {
               Number(existing.sopricamt) + Number(item.sopricunit)
             );
             existing.sodiscamt =
-              NumberHelper.numberFormat2digit(
+              NumberHelper.numberFormat2digitV2(
                 Number(existing.sodiscamt) + Number(item.sopricdisc)
               ) || '0.00';
           } else {
