@@ -38,7 +38,7 @@ export class OrdersItemsHelper {
   sumItemTotalDiscount(orderItem: Partial<BlDetailEntity>): number {
     // return parseFloat(orderItem.soqty) * parseFloat(orderItem.sopricdisc) || 0;
     return (
-      +NumberHelper.numberFormat2digit(
+      +NumberHelper.numberFormat2digitV2(
         parseFloat(orderItem.soqty) * parseFloat(orderItem.sopricdisc)
       ) || 0
     );
