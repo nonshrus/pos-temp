@@ -1331,9 +1331,21 @@ export class OrderSalesService {
         0.0
       );
 
-      await this.updateSumItemsTotalPriceToOrder(orderNo, nextTotalItemPrice, queryRunner);
-      await this.updateSumItemsTotalDiscountToOrder(orderNo, nextTotalItemDiscout, queryRunner);
-      await this.updateSummaryAmountToOrder(orderNo, nextTotalAmount, queryRunner);
+      await this.updateSumItemsTotalPriceToOrder(
+        orderNo,
+        Number(NumberHelper.numberFormat2digit(nextTotalItemPrice)),
+        queryRunner
+      );
+      await this.updateSumItemsTotalDiscountToOrder(
+        orderNo,
+        Number(NumberHelper.numberFormat2digit(nextTotalItemDiscout)),
+        queryRunner
+      );
+      await this.updateSummaryAmountToOrder(
+        orderNo,
+        Number(NumberHelper.numberFormat2digit(nextTotalAmount)),
+        queryRunner
+      );
       await this.customerScoresService.newCustomerScore(orderNo, customerCode, queryRunner);
       await this.updateTotalSummaryToOrder(orderNo, queryRunner);
 
@@ -3427,6 +3439,7 @@ export class OrderSalesService {
     amount: number | null | undefined,
     queryRunner?: QueryRunner
   ) {
+    console.log(amount);
     // this.logger.log(`Summary Amount To Order ${orderNo} amount to ${amount}`);
     const queryBuilder = queryRunner ? queryRunner.manager : this.myposConnection.manager;
 
@@ -3480,8 +3493,9 @@ export class OrderSalesService {
       }
     }
 
+    console.log(totalDiscount);
     order.sodisc =
-      (totalDiscount && totalDiscount > 0 && NumberHelper.numberFormat2digit(totalDiscount)) ||
+      (totalDiscount && totalDiscount > 0 && NumberHelper.numberFormat2digitV2(totalDiscount)) ||
       '0.00';
     order.soamount = (totalAmount && NumberHelper.numberFormat2digit(totalAmount)) || '0.00';
 
