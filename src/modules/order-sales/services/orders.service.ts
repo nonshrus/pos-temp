@@ -393,8 +393,8 @@ export class OrdersService {
     // order.sodisc_bath += parseFloat(amountDecimal);
     order.soafterdisc =
       (afterDiscountToAmount && NumberHelper.numberFormat2digit(afterDiscountToAmount)) || '0.00';
-    order.soprodamt = (productAmount && NumberHelper.numberFormat2digit(productAmount)) || '0.00';
-    order.sotax = (taxAmount && NumberHelper.numberFormat2digit(taxAmount)) || '0.00';
+    order.soprodamt = (productAmount && NumberHelper.numberFormat2digitV2(productAmount)) || '0.00';
+    order.sotax = (taxAmount && NumberHelper.numberFormat2digitV2(taxAmount)) || '0.00';
     order.sonetamt = (netAmount && NumberHelper.numberFormat2digit(netAmount)) || '0.00';
     order.sonetamt_receive =
       (netAmountReceive && NumberHelper.numberFormat2digit(netAmountReceive)) || '0.00';

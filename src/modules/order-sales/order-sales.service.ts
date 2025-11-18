@@ -521,9 +521,7 @@ export class OrderSalesService {
       query.where({ sostatus: filters?.status });
     }
     if (filters?.date) {
-      // console.debug('Date Filter', filters?.date);
       const date = DateHelper.getDateTimeFormat00(new Date(filters?.date));
-      // console.debug('Date', date);
       query.andWhere({ sodate: date });
     }
     if (filters?.warehouse_code) {
@@ -840,7 +838,6 @@ export class OrderSalesService {
             sopricdisc: NumberHelper.numberFormat2digit(Math.abs(Number(priceDiscount))),
             solinetype: lineType,
           };
-
           paramsToUpdateItem.sopricamt =
             NumberHelper.numberFormat2digit(
               this.sumItemTotalPrice({ ...foundOrderItem, ...paramsToUpdateItem })
@@ -1298,6 +1295,7 @@ export class OrderSalesService {
         }`;
         if (summaryItemsMap.has(key) && item.solinetype !== 'C') {
           const exist = summaryItemsMap.get(key)!;
+
           exist.soqty = NumberHelper.numberFormat2digit(Number(exist.soqty) + Number(item.soqty));
           exist.qty = NumberHelper.numberFormat2digit(Number(exist.soqty) + Number(item.untconv));
           exist.solineamt = NumberHelper.numberFormat2digit(
@@ -1630,7 +1628,7 @@ export class OrderSalesService {
         const resultArray = Object.values(grouped);
         resultArray.sort((a, b) => Number(a.seq) - Number(b.seq));
         const selectedBuffetSet = resultArray[0];
-        // console.log(selectedBuffetSet);
+
         //คำนวนราคาขั้นบันได
         let totalQty = 0;
         const foundItem = setNewItems.filter((i) => selectedBuffetSet.barcode.includes(i.iprod));
@@ -1743,14 +1741,14 @@ export class OrderSalesService {
 
             existing.qty = totalQty;
             existing.soqty = totalSoQty;
-            existing.solineamt = NumberHelper.numberFormat2digit(
+            existing.solineamt = NumberHelper.numberFormat2digitV2(
               Number(existing.solineamt) + Number(item.solineamt)
             );
             existing.sopricamt = NumberHelper.numberFormat2digit(
               Number(existing.sopricamt) + Number(item.sopricunit)
             );
             existing.sodiscamt =
-              NumberHelper.numberFormat2digit(
+              NumberHelper.numberFormat2digitV2(
                 Number(existing.sodiscamt) + Number(item.sopricdisc)
               ) || '0.00';
           } else {
@@ -1828,7 +1826,6 @@ export class OrderSalesService {
       foundItem.solineamt = NumberHelper.numberFormat2digit(
         soqty * sopricunit - sopricdisc * soqty
       );
-      console.log(foundItem.solineamt);
       foundItem.sopricamt = NumberHelper.numberFormat2digit(soqty * sopricunit);
       foundItem.sodiscamt = NumberHelper.numberFormat2digit(soqty * sopricdisc);
     }
@@ -3329,8 +3326,8 @@ export class OrderSalesService {
     order.sodisc_bill = NumberHelper.numberFormat2digit(discountToOrder) || '0.0';
     order.sodisc = NumberHelper.numberFormat2digit(totalDiscount) || '0.0';
     order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount) || '0.0';
-    order.soprodamt = NumberHelper.numberFormat2digit(productAmount) || '0.0';
-    order.sotax = NumberHelper.numberFormat2digit(taxAmount) || '0.0';
+    order.soprodamt = NumberHelper.numberFormat2digitV2(productAmount) || '0.0';
+    order.sotax = NumberHelper.numberFormat2digitV2(taxAmount) || '0.0';
     order.sonetamt = NumberHelper.numberFormat2digit(netAmount) || '0.0';
     order.sodisc_coupon = '0.0';
     order.sodisc_bath = '0.0';
@@ -3359,8 +3356,8 @@ export class OrderSalesService {
     order.sodisc_coupon = NumberHelper.numberFormat2digit(discountToOrder) || '0.0';
     order.sodisc = NumberHelper.numberFormat2digit(totalDiscount) || '0.0';
     order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount) || '0.0';
-    order.soprodamt = NumberHelper.numberFormat2digit(productAmount) || '0.0';
-    order.sotax = NumberHelper.numberFormat2digit(taxAmount) || '0.0';
+    order.soprodamt = NumberHelper.numberFormat2digitV2(productAmount) || '0.0';
+    order.sotax = NumberHelper.numberFormat2digitV2(taxAmount) || '0.0';
     order.sonetamt = NumberHelper.numberFormat2digit(netAmount) || '0.0';
 
     // เพิ่มส่วนลด
@@ -3386,8 +3383,8 @@ export class OrderSalesService {
     order.sodisc_perc = NumberHelper.numberFormat2digit(discountToOrder) || '0.0';
     order.sodisc = NumberHelper.numberFormat2digit(totalDiscount) || '0.0';
     order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount) || '0.0';
-    order.soprodamt = NumberHelper.numberFormat2digit(productAmount) || '0.0';
-    order.sotax = NumberHelper.numberFormat2digit(taxAmount) || '0.0';
+    order.soprodamt = NumberHelper.numberFormat2digitV2(productAmount) || '0.0';
+    order.sotax = NumberHelper.numberFormat2digitV2(taxAmount) || '0.0';
     order.sonetamt = NumberHelper.numberFormat2digit(netAmount) || '0.0';
 
     // เพิ่มส่วนลด
@@ -3413,8 +3410,8 @@ export class OrderSalesService {
     order.sodisc_bath = NumberHelper.numberFormat2digit(discountToOrder) || '0.0';
     order.sodisc = NumberHelper.numberFormat2digit(totalDiscount) || '0.0';
     order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount) || '0.0';
-    order.soprodamt = NumberHelper.numberFormat2digit(productAmount) || '0.0';
-    order.sotax = NumberHelper.numberFormat2digit(taxAmount) || '0.0';
+    order.soprodamt = NumberHelper.numberFormat2digitV2(productAmount) || '0.0';
+    order.sotax = NumberHelper.numberFormat2digitV2(taxAmount) || '0.0';
     order.sonetamt = NumberHelper.numberFormat2digit(netAmount) || '0.0';
 
     // เพิ่มส่วนลด
@@ -3490,8 +3487,8 @@ export class OrderSalesService {
 
     order.soafterdisc =
       (afterDiscountToAmount && NumberHelper.numberFormat2digit(afterDiscountToAmount)) || '0.00';
-    order.soprodamt = (productAmount && NumberHelper.numberFormat2digit(productAmount)) || '0.00';
-    order.sotax = (taxAmount && NumberHelper.numberFormat2digit(taxAmount)) || '0.00';
+    order.soprodamt = (productAmount && NumberHelper.numberFormat2digitV2(productAmount)) || '0.00';
+    order.sotax = (taxAmount && NumberHelper.numberFormat2digitV2(taxAmount)) || '0.00';
     order.sonetamt = (netAmount && NumberHelper.numberFormat2digit(netAmount)) || '0.00';
     order.sonetamt_receive =
       (netAmountReceive && NumberHelper.numberFormat2digit(netAmountReceive)) || '0.00';
