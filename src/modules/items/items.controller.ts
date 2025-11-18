@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Get, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Get, HttpStatus, Post, Query } from '@nestjs/common';
 import { Controller, Logger, Param } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { QueryAllItems, QuerySearchItem } from './dto/request.dto';
@@ -18,6 +18,15 @@ export class ItemsController {
     const [items] = await Promise.all([this.itemsService.getAllItems(option)]);
 
     return { items: items };
+  }
+
+  @Get('/price-change-history')
+  async getItemPriceChangeHistory() {
+    const [status, data] = await this.itemsService.getItemPriceChangeHistory();
+    return {
+      status: status,
+      data: data,
+    };
   }
 
   @Get('/info')

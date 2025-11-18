@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { BaseOptionParam } from 'src/common/query';
 import { Connection } from 'typeorm';
 import { ItemEntity } from './entities/item.entity';
@@ -551,5 +551,18 @@ export class ItemsService {
       ...item,
       unit: unit,
     };
+  }
+
+  async getItemPriceChangeHistory() {
+    const sql = `
+      SELECT * 
+      FROM item_price_change_history
+      WHERE ipch_new_price > ipch_old_price
+      ORDER BY ipch_update DESC
+      LIMIT 1
+    `;
+
+    const result = await this.myposConnection.query(sql);
+    return result.length > 0 ? [HttpStatus.OK, result[0]] : [HttpStatus.NOT_FOUND, null];
   }
 }
