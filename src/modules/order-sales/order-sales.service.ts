@@ -1741,14 +1741,14 @@ export class OrderSalesService {
 
             existing.qty = totalQty;
             existing.soqty = totalSoQty;
-            existing.solineamt = NumberHelper.numberFormat2digitV2(
+            existing.solineamt = NumberHelper.numberFormat2digit(
               Number(existing.solineamt) + Number(item.solineamt)
             );
             existing.sopricamt = NumberHelper.numberFormat2digit(
               Number(existing.sopricamt) + Number(item.sopricunit)
             );
             existing.sodiscamt =
-              NumberHelper.numberFormat2digitV2(
+              NumberHelper.numberFormat2digit(
                 Number(existing.sodiscamt) + Number(item.sopricdisc)
               ) || '0.00';
           } else {
@@ -3326,8 +3326,8 @@ export class OrderSalesService {
     order.sodisc_bill = NumberHelper.numberFormat2digit(discountToOrder) || '0.0';
     order.sodisc = NumberHelper.numberFormat2digit(totalDiscount) || '0.0';
     order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount) || '0.0';
-    order.soprodamt = NumberHelper.numberFormat2digitV2(productAmount) || '0.0';
-    order.sotax = NumberHelper.numberFormat2digitV2(taxAmount) || '0.0';
+    order.soprodamt = NumberHelper.numberFormat2digit(productAmount) || '0.0';
+    order.sotax = NumberHelper.numberFormat2digit(taxAmount) || '0.0';
     order.sonetamt = NumberHelper.numberFormat2digit(netAmount) || '0.0';
     order.sodisc_coupon = '0.0';
     order.sodisc_bath = '0.0';
@@ -3356,8 +3356,8 @@ export class OrderSalesService {
     order.sodisc_coupon = NumberHelper.numberFormat2digit(discountToOrder) || '0.0';
     order.sodisc = NumberHelper.numberFormat2digit(totalDiscount) || '0.0';
     order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount) || '0.0';
-    order.soprodamt = NumberHelper.numberFormat2digitV2(productAmount) || '0.0';
-    order.sotax = NumberHelper.numberFormat2digitV2(taxAmount) || '0.0';
+    order.soprodamt = NumberHelper.numberFormat2digit(productAmount) || '0.0';
+    order.sotax = NumberHelper.numberFormat2digit(taxAmount) || '0.0';
     order.sonetamt = NumberHelper.numberFormat2digit(netAmount) || '0.0';
 
     // เพิ่มส่วนลด
@@ -3383,8 +3383,8 @@ export class OrderSalesService {
     order.sodisc_perc = NumberHelper.numberFormat2digit(discountToOrder) || '0.0';
     order.sodisc = NumberHelper.numberFormat2digit(totalDiscount) || '0.0';
     order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount) || '0.0';
-    order.soprodamt = NumberHelper.numberFormat2digitV2(productAmount) || '0.0';
-    order.sotax = NumberHelper.numberFormat2digitV2(taxAmount) || '0.0';
+    order.soprodamt = NumberHelper.numberFormat2digit(productAmount) || '0.0';
+    order.sotax = NumberHelper.numberFormat2digit(taxAmount) || '0.0';
     order.sonetamt = NumberHelper.numberFormat2digit(netAmount) || '0.0';
 
     // เพิ่มส่วนลด
@@ -3410,8 +3410,8 @@ export class OrderSalesService {
     order.sodisc_bath = NumberHelper.numberFormat2digit(discountToOrder) || '0.0';
     order.sodisc = NumberHelper.numberFormat2digit(totalDiscount) || '0.0';
     order.soafterdisc = NumberHelper.numberFormat2digit(afterDiscountToAmount) || '0.0';
-    order.soprodamt = NumberHelper.numberFormat2digitV2(productAmount) || '0.0';
-    order.sotax = NumberHelper.numberFormat2digitV2(taxAmount) || '0.0';
+    order.soprodamt = NumberHelper.numberFormat2digit(productAmount) || '0.0';
+    order.sotax = NumberHelper.numberFormat2digit(taxAmount) || '0.0';
     order.sonetamt = NumberHelper.numberFormat2digit(netAmount) || '0.0';
 
     // เพิ่มส่วนลด
@@ -3487,8 +3487,8 @@ export class OrderSalesService {
 
     order.soafterdisc =
       (afterDiscountToAmount && NumberHelper.numberFormat2digit(afterDiscountToAmount)) || '0.00';
-    order.soprodamt = (productAmount && NumberHelper.numberFormat2digitV2(productAmount)) || '0.00';
-    order.sotax = (taxAmount && NumberHelper.numberFormat2digitV2(taxAmount)) || '0.00';
+    order.soprodamt = (productAmount && NumberHelper.numberFormat2digit(productAmount)) || '0.00';
+    order.sotax = (taxAmount && NumberHelper.numberFormat2digit(taxAmount)) || '0.00';
     order.sonetamt = (netAmount && NumberHelper.numberFormat2digit(netAmount)) || '0.00';
     order.sonetamt_receive =
       (netAmountReceive && NumberHelper.numberFormat2digit(netAmountReceive)) || '0.00';
