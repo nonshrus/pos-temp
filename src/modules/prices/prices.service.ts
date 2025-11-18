@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DateHelper } from 'src/helpers/date.helper';
 import { LessThanOrEqual, MoreThanOrEqual, Repository } from 'typeorm';
@@ -86,6 +86,7 @@ export class PricesService {
     return productWithUnit;
   }
   async createPriceOverlineLog(createPriceOverlineLogDto: CreatePriceOverlineLogDto) {
+    this.validatePriceOverlineLogDto(createPriceOverlineLogDto);
     createPriceOverlineLogDto.create_at = DateHelper.getDateTimeFormat();
     createPriceOverlineLogDto.update_at = DateHelper.getDateTimeFormat();
     console.log('createPriceOverlineLogDto', createPriceOverlineLogDto);
@@ -94,6 +95,45 @@ export class PricesService {
       return { status: 400, message: 'Create Price Overline Log Failed' };
     } else {
       return { status: 201, message: 'Create Price Overline Log Success' };
+    }
+  }
+  validatePriceOverlineLogDto(dto: CreatePriceOverlineLogDto) {
+    const requiredFields = [
+      'bill_no',
+      'barcode',
+      'normal_price',
+      'reduce_price',
+      'type',
+      'reason',
+      'username',
+      'warehouse',
+    ];
+    const missingFields: string[] = [];
+
+    for (const field of requiredFields) {
+      if (
+        dto[field] === undefined ||
+        dto[field] === null ||
+        (typeof dto[field] === 'string' && dto[field].trim() === '')
+      ) {
+        missingFields.push(field);
+      }
+    }
+    const numberFields = ['normal_price', 'reduce_price'];
+    for (const field of numberFields) {
+      if (dto[field] !== undefined && isNaN(Number(dto[field]))) {
+        missingFields.push(field);
+      }
+    }
+    if (missingFields.length > 0) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.BAD_REQUEST,
+          errorCode: 'invalid_price_overline_log_dto',
+          message: `Missing or invalid fields: ${missingFields.join(', ')}`,
+        },
+        HttpStatus.BAD_REQUEST
+      );
     }
   }
 }
