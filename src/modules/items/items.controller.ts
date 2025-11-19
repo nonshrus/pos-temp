@@ -20,9 +20,9 @@ export class ItemsController {
     return { items: items };
   }
 
-  @Get('/price-change-history')
-  async getItemPriceChangeHistory() {
-    const [status, data] = await this.itemsService.getItemPriceChangeHistory();
+  @Get('/price-change-history/barcode/:barcode')
+  async getItemPriceChangeHistory(@Param('barcode') barcode: string): Promise<any> {
+    const [status, data] = await this.itemsService.getItemPriceChangeHistory(barcode);
     return {
       status: status,
       data: data,

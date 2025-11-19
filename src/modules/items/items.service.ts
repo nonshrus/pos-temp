@@ -553,11 +553,11 @@ export class ItemsService {
     };
   }
 
-  async getItemPriceChangeHistory() {
+  async getItemPriceChangeHistory(barcode: string) {
     const sql = `
       SELECT * 
       FROM item_price_change_history
-      WHERE ipch_new_price > ipch_old_price
+      WHERE ipch_new_price > ipch_old_price AND ipch_iprod = '${barcode}'
       ORDER BY ipch_update DESC
       LIMIT 1
     `;
