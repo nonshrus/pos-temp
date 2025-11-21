@@ -107,8 +107,8 @@ export class WarehousesService {
     try {
       const qb = this.warehousesRepository.createQueryBuilder('warehouse');
 
-      qb.where('warehouse.wmwhs < 500');
-      qb.andWhere('warehouse.wmwhs NOT IN (:...excludedCodes)', {
+      // qb.where('warehouse.wmwhs < 500');
+      qb.where('warehouse.wmwhs NOT IN (:...excludedCodes)', {
         excludedCodes: [/* '999', */ '991', 'WBT', 'WHC', 'WPT'],
       });
       qb.andWhere('warehouse.wmactive = :active', { active: 'Y' });
@@ -176,8 +176,8 @@ export class WarehousesService {
       if (warehouseCodes[0] === 'all') {
         const warehouseCodeExits = await this.warehousesRepository
           .createQueryBuilder('warehouse')
-          .where(`warehouse.wmwhs < 500`)
-          .andWhere('warehouse.wmwhs NOT IN (:...excludedCodes)', {
+          // .where(`warehouse.wmwhs < 500`)
+          .where('warehouse.wmwhs NOT IN (:...excludedCodes)', {
             excludedCodes: [/* '999', */ '991', 'WBT', 'WHC', 'WPT'],
           })
           .andWhere('warehouse.wmactive = :active', { active: 'Y' })
