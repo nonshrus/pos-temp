@@ -109,7 +109,7 @@ export class WarehousesService {
 
       qb.where('warehouse.wmwhs < 500');
       qb.andWhere('warehouse.wmwhs NOT IN (:...excludedCodes)', {
-        excludedCodes: ['999', '991', 'WBT', 'WHC', 'WPT'],
+        excludedCodes: [/* '999', */ '991', 'WBT', 'WHC', 'WPT'],
       });
       qb.andWhere('warehouse.wmactive = :active', { active: 'Y' });
 
@@ -178,7 +178,7 @@ export class WarehousesService {
           .createQueryBuilder('warehouse')
           .where(`warehouse.wmwhs < 500`)
           .andWhere('warehouse.wmwhs NOT IN (:...excludedCodes)', {
-            excludedCodes: ['999', '991', 'WBT', 'WHC', 'WPT'],
+            excludedCodes: [/* '999', */ '991', 'WBT', 'WHC', 'WPT'],
           })
           .andWhere('warehouse.wmactive = :active', { active: 'Y' })
           .getMany();
