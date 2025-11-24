@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
-import { Connection, Repository } from 'typeorm';
+import { Connection, In, Repository } from 'typeorm';
 import { WarehouseEntity } from './entities/warehouse.entity';
 
 @Injectable()
@@ -28,7 +28,12 @@ export class WarehousesService {
     });
     return branchs;
   }
-
+  async getAllwarehouseCodeAndName(warehouseCode: string[]): Promise<WarehouseEntity[]> {
+    return this.warehousesRepository.find({
+      where: { wmwhs: In(warehouseCode) },
+      select: ['wmwhs', 'wmdesc'],
+    });
+  }
   async getOneWarehouse(warehouseCode: string): Promise<WarehouseEntity> {
     return this.warehousesRepository.findOne({ wmwhs: warehouseCode });
   }

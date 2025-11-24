@@ -1,10 +1,11 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ItemPremium } from '../entities/item-premium.entity';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { ItemPremiumRate } from '../entities/item-premium-rate.entity';
 import { CreatePremiumRateDto } from '../dto/create-premium-rate.dto';
 import { WarehousesService } from 'src/modules/warehouses/warehouses.service';
+import { ItemEntity } from 'src/modules/items/entities/item.entity';
 
 @Injectable()
 export class ItemPremiumService {
@@ -13,7 +14,9 @@ export class ItemPremiumService {
     private readonly itemPremiumRepository: Repository<ItemPremium>,
     @InjectRepository(ItemPremiumRate)
     private readonly itemPremiumRateRepository: Repository<ItemPremiumRate>,
-    private warehouseservice: WarehousesService
+    private warehouseservice: WarehousesService,
+    @InjectRepository(ItemEntity)
+    private readonly itemRepository: Repository<ItemEntity>
   ) {}
   async getRateBySequence() {
     try {
@@ -25,7 +28,7 @@ export class ItemPremiumService {
         .getRawMany();
       return { data: result };
     } catch (error) {
-      throw error;
+      throw new BadRequestException(error.message || 'Get item premium rate failed');
     }
   }
   async createItemPremiumRate(data: CreatePremiumRateDto) {
@@ -50,7 +53,7 @@ export class ItemPremiumService {
         .orUpdate(['pfamt', 'ptamt'], ['warehouseCode', 'seq'])
         .execute();
 
-      return { message: 'Upsert item premium rate success' };
+      return { message: 'Upsert item premium rate success', status: 201 };
     } catch (error) {
       throw new BadRequestException(error.message || 'Upsert item premium rate failed');
     }
@@ -84,7 +87,7 @@ export class ItemPremiumService {
       // }));
       return { data: result };
     } catch (error) {
-      throw error;
+      throw new BadRequestException(error.message || 'Get item premium rate failed');
     }
   }
   async getRateByOneSequence(seq: string) {
@@ -103,7 +106,71 @@ export class ItemPremiumService {
         .getRawMany();
       return { data: result };
     } catch (error) {
-      throw error;
+      throw new BadRequestException(error.message || 'Get item premium rate failed');
     }
   }
+  async getAllRate(
+    query: { page: number; limit: number; filter: string; branch: string; search: string },
+    skip: number
+  ) {
+    try {
+      if (query.filter === 'branch') {
+        const queryBuilder = this.itemPremiumRateRepository
+          .createQueryBuilder('ipr')
+          .select(['ipr.seq', 'ipr.warehouseCode', 'ipr.priceStart', 'ipr.priceEnd']);
+        if (query.branch && query.branch !== 'all') {
+          queryBuilder.where('ipr.warehouseCode = :branch', { branch: query.branch });
+        }
+        const [data, total] = await queryBuilder.skip(skip).take(query.limit).getManyAndCount();
+        const listwarehouse = data.map((item) => item.warehouseCode);
+        const warehouseData = await this.warehouseservice.getAllwarehouseCodeAndName(listwarehouse);
+        const finalData = data.map((item) => {
+          const warehouse = warehouseData.find((wh) => wh.wmwhs === item.warehouseCode);
+          return {
+            ...item,
+            warehouseName: warehouse ? warehouse.wmdesc : '',
+          };
+        });
+        return {
+          paging: {
+            page: query.page,
+            limit: query.limit,
+            total: total,
+          },
+          data: finalData,
+        };
+      } else {
+        const queryBuilder = this.itemPremiumRepository
+          .createQueryBuilder('ip')
+          .select(['ip.seq', 'ip.warehouseCode', 'ip.barcode', 'ip.qty']);
+        if (query.search) {
+          queryBuilder.where('ip.barcode LIKE :barcode', { barcode: `%${query.search}%` });
+        }
+        const [data, total] = await queryBuilder.skip(skip).take(query.limit).getManyAndCount();
+        const listBarcode = data.map((item) => item.barcode);
+        const itemData = await this.itemRepository.find({
+          where: { iprod: In(listBarcode) },
+          select: ['iprod', 'idesc'],
+        });
+        const finalData = data.map((item) => {
+          const itemInfo = itemData.find((it) => it.iprod === item.barcode);
+          return {
+            ...item,
+            itemName: itemInfo ? itemInfo.idesc : '',
+          };
+        });
+        return {
+          paging: {
+            page: query.page,
+            limit: query.limit,
+            total: total,
+          },
+          data: finalData,
+        };
+      }
+    } catch (error) {
+      throw new BadRequestException(error.message || 'Get all item premium rate failed');
+    }
+  }
+  async;
 }
