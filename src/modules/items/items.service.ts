@@ -553,7 +553,7 @@ export class ItemsService {
     };
   }
 
-  async getItemPriceChangeHistory(barcode: string) {
+  async getItemPriceChangeHistory(barcode: string): Promise<[number, any]> {
     const sql = `
       SELECT * 
       FROM item_price_change_history

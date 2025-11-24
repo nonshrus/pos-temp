@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Patch, Delete, Query } from '@nestjs/common';
-import { ItemFreeService } from './item-free.service';
-import { CreateItemFreeDto } from './dto/create-item-free.dto';
+import { CreateItemFreeDto } from '../dto/create-item-free.dto';
+import { ItemFreeService } from '../services/item-free.service';
 
 @Controller('item-free')
 export class ItemFreeController {

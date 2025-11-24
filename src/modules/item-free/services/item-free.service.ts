@@ -1,7 +1,7 @@
 import { Delete, Injectable } from '@nestjs/common';
-import { ItemFreeRepository } from './repositories/item-free.repository';
-import { ItemFreeBranchRepository } from './repositories/item-free-branch.repository';
-import { CreateItemFreeDto } from './dto/create-item-free.dto';
+import { ItemFreeRepository } from '../repositories/item-free.repository';
+import { ItemFreeBranchRepository } from '../repositories/item-free-branch.repository';
+import { CreateItemFreeDto } from '../dto/create-item-free.dto';
 import { Connection } from 'typeorm';
 
 @Injectable()

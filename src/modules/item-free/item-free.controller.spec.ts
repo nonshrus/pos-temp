@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ItemFreeController } from './item-free.controller';
-import { ItemFreeService } from './item-free.service';
+import { ItemFreeController } from './controllers/item-free.controller';
+import { ItemFreeService } from './services/item-free.service';
 
 describe('ItemFreeController', () => {
   let controller: ItemFreeController;

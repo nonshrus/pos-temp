@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ItemFreeService } from './item-free.service';
+import { ItemFreeService } from './services/item-free.service';
 
 describe('ItemFreeService', () => {
   let service: ItemFreeService;
