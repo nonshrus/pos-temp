@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/common';
 import { ItemPremiumService } from '../services/item-premium.service';
 import { create } from 'domain';
 import { CreatePremiumRateDto } from '../dto/create-premium-rate.dto';
@@ -45,5 +45,17 @@ export class ItemPremiumController {
     } catch (error) {
       throw error;
     }
+  }
+
+  @Delete('delete/rate')
+  async deletePremiumRateByWarehouse(@Body() body: { warehouse_code: string[]; seq: string }) {
+    return this.itemPremiumService.deletePremiumRateByWarehouse(body);
+  }
+
+  @Delete('delete/items')
+  async deleteItemsPremium(
+    @Body() body: { warehouse_code: string[]; seq: string; barcode: string[] }
+  ) {
+    return this.itemPremiumService.deleteItemsPremium(body);
   }
 }
