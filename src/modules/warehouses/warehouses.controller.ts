@@ -33,6 +33,18 @@ export class WarehousesController {
     return { data: warehouses };
   }
 
+  @Get('all/coupon')
+  async getAllWarehousesForCoupon(
+    @Query() query: { page: number; limit: number; status: string; warehouse_code: string }
+  ) {
+    return await this.warehousesService.getAllWarehousesForCoupon(query);
+  }
+
+  @Get('coupon/:warehouse_code')
+  async getWarehouseCodesForCoupon(@Param('warehouse_code') warehouseCode: string) {
+    return await this.warehousesService.getWarehouseCodesForCoupon(warehouseCode);
+  }
+
   @Get('/:warehouse_code')
   async getOneWarehouses(@Param('warehouse_code') warehouse_code: string) {
     this.logger.log('get warehouse code ' + warehouse_code);
@@ -60,5 +72,15 @@ export class WarehousesController {
   @Patch('/active')
   async updateActiveWarehouse(@Body() body: any) {
     this.logger.log('update active warehouse ' + JSON.stringify(body));
+  }
+
+  @Patch('coupon/update-status')
+  async updateCouponStatusByWarehouseCode(
+    @Body() body: { warehouse_code: string[]; coupon_status: string }
+  ) {
+    return await this.warehousesService.updateCouponStatusByWarehouseCode(
+      body.warehouse_code,
+      body.coupon_status
+    );
   }
 }

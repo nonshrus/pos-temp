@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseOptionParam } from 'src/common/query';
 import { Connection, Repository } from 'typeorm';
@@ -96,5 +96,115 @@ export class WarehousesService {
       code: warehouse.wmwhs,
       name: warehouse.wmdesc,
     };
+  }
+
+  async getAllWarehousesForCoupon(query: {
+    page: number;
+    limit: number;
+    status: string;
+    warehouse_code: string;
+  }) {
+    try {
+      const qb = this.warehousesRepository.createQueryBuilder('warehouse');
+
+      // qb.where('warehouse.wmwhs < 500');
+      qb.where('warehouse.wmwhs NOT IN (:...excludedCodes)', {
+        excludedCodes: [/* '999', */ '991', 'WBT', 'WHC', 'WPT'],
+      });
+      qb.andWhere('warehouse.wmactive = :active', { active: 'Y' });
+
+      if (query.status && query.status !== 'all') {
+        qb.andWhere('warehouse.wmiscoupon = :status', { status: query.status });
+      }
+
+      if (query.warehouse_code && query.warehouse_code !== 'all') {
+        qb.andWhere('warehouse.wmwhs IN (:...warehouse_code)', {
+          warehouse_code: query.warehouse_code.split(','),
+        });
+      }
+      const total = await qb.getCount();
+      const data = await qb
+        .select([
+          'warehouse.wmwhs as code',
+          'warehouse.wmdesc as name',
+          'warehouse.wmiscoupon as coupon_status',
+        ])
+        .skip(Number(query.page - 1) * Number(query.limit))
+        .take(query.limit)
+        .getRawMany();
+
+      return {
+        paging: {
+          page: query.page,
+          limit: query.limit,
+          total: total,
+        },
+        data: data,
+      };
+    } catch (error) {
+      throw new Error(error);
+    }
+  }
+
+  async getWarehouseCodesForCoupon(warehouseCode: string) {
+    try {
+      const warehouse = await this.warehousesRepository.findOne({
+        where: { wmwhs: warehouseCode },
+        select: ['wmwhs', 'wmdesc', 'wmiscoupon'],
+      });
+      if (!warehouse) {
+        return {
+          status: HttpStatus.NOT_FOUND,
+          data: {},
+        };
+      }
+      return {
+        status: HttpStatus.OK,
+        data: {
+          code: warehouse.wmwhs,
+          name: warehouse.wmdesc,
+          coupon_status: warehouse.wmiscoupon,
+        },
+      };
+    } catch (error) {
+      throw new Error(error);
+    }
+  }
+
+  async updateCouponStatusByWarehouseCode(warehouseCodes: string[], couponStatus: string) {
+    try {
+      if (warehouseCodes[0] === 'all') {
+        const warehouseCodeExits = await this.warehousesRepository
+          .createQueryBuilder('warehouse')
+          // .where(`warehouse.wmwhs < 500`)
+          .where('warehouse.wmwhs NOT IN (:...excludedCodes)', {
+            excludedCodes: [/* '999', */ '991', 'WBT', 'WHC', 'WPT'],
+          })
+          .andWhere('warehouse.wmactive = :active', { active: 'Y' })
+          .getMany();
+
+        warehouseCodes = warehouseCodeExits.map((wh) => wh.wmwhs);
+      }
+
+      const result = await this.warehousesRepository
+        .createQueryBuilder()
+        .update(WarehouseEntity)
+        .set({ wmiscoupon: couponStatus })
+        .where('wmwhs IN (:...warehouseCodes)', { warehouseCodes })
+        .execute();
+
+      if (result.affected === 0) {
+        return {
+          status: HttpStatus.NOT_FOUND,
+          message: 'No warehouses were updated',
+        };
+      }
+      return {
+        status: HttpStatus.OK,
+        message: 'Coupon status updated successfully',
+      };
+    } catch (error) {
+      throw new Error(error);
+    }
   }
 }
