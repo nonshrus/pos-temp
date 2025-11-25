@@ -5,6 +5,7 @@ import { Repository } from 'typeorm';
 import { ItemPremiumRate } from '../entities/item-premium-rate.entity';
 import { CreatePremiumRateDto } from '../dto/create-premium-rate.dto';
 import { WarehousesService } from 'src/modules/warehouses/warehouses.service';
+import { CreateItemPremiumDto } from '../dto/create-item-premium.dto';
 
 @Injectable()
 export class ItemPremiumService {
@@ -87,6 +88,7 @@ export class ItemPremiumService {
       throw error;
     }
   }
+
   async getRateByOneSequence(seq: string) {
     try {
       const result = await this.itemPremiumRateRepository
@@ -104,6 +106,39 @@ export class ItemPremiumService {
       return { data: result };
     } catch (error) {
       throw error;
+    }
+  }
+
+  async createItemPremium(data: CreateItemPremiumDto) {
+    try {
+      const selectedWarehouses =
+        data.branch[0]?.toLowerCase() === 'all'
+          ? (await this.warehouseservice.getAllWarehousesActive()).map((w) => w.wmwhs)
+          : data.branch;
+
+      const values = selectedWarehouses.flatMap((whs) =>
+        data.items.map((item) => ({
+          warehouseCode: whs,
+          seq: data.seq,
+          barcode: item.barcode,
+          qty: item.qty,
+        }))
+      );
+
+      await this.itemPremiumRepository
+        .createQueryBuilder()
+        .insert()
+        .into('item_premium')
+        .values(values)
+        .orUpdate(['piqty'], ['piwhs', 'piprono', 'pibarcode'])
+        .execute();
+
+      return {
+        status: 200,
+        message: 'Upsert item premium success',
+      };
+    } catch (error) {
+      throw new BadRequestException(error.message || 'Upsert item premium failed');
     }
   }
 }

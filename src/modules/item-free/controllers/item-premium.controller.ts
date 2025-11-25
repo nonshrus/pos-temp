@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ItemPremiumService } from '../services/item-premium.service';
 import { create } from 'domain';
 import { CreatePremiumRateDto } from '../dto/create-premium-rate.dto';
+import { CreateItemPremiumDto } from '../dto/create-item-premium.dto';
 
 @Controller('item-premium')
 export class ItemPremiumController {
@@ -9,6 +10,10 @@ export class ItemPremiumController {
   @Post('create-rate')
   async createItemPremiumRate(@Body() createPremiumRateDto: CreatePremiumRateDto) {
     return this.itemPremiumService.createItemPremiumRate(createPremiumRateDto);
+  }
+  @Post('create/item-premium')
+  async createItemPremium(@Body() createItemPremium: CreateItemPremiumDto) {
+    return this.itemPremiumService.createItemPremium(createItemPremium);
   }
   @Get('seq')
   async getRateBySequence() {
