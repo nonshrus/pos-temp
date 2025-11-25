@@ -172,15 +172,26 @@ export class ItemPremiumService {
         }
         const [data, total] = await queryBuilder.skip(skip).take(query.limit).getManyAndCount();
         const listBarcode = data.map((item) => item.barcode);
+        const listWarehouse = data
+          .map((item) => item.warehouseCode)
+          .reduce((acc, curr) => {
+            if (!acc.includes(curr)) {
+              acc.push(curr);
+            }
+            return acc;
+          }, []);
+        const warehouseData = await this.warehouseservice.getAllwarehouseCodeAndName(listWarehouse);
         const itemData = await this.itemRepository.find({
           where: { iprod: In(listBarcode) },
           select: ['iprod', 'idesc'],
         });
         const finalData = data.map((item) => {
           const itemInfo = itemData.find((it) => it.iprod === item.barcode);
+          const warehouse = warehouseData.find((wh) => wh.wmwhs === item.warehouseCode);
           return {
             ...item,
             itemName: itemInfo ? itemInfo.idesc : '',
+            warehouseName: warehouse ? warehouse.wmdesc : '',
           };
         });
         return {
