@@ -28,7 +28,7 @@ export class ItemPremiumService {
         .orderBy('ipr.seq', 'ASC')
         .getRawMany();
       return {
-        status: 200,
+        statusCode: 200,
         data: result,
       };
     } catch (error) {
@@ -57,7 +57,7 @@ export class ItemPremiumService {
         .orUpdate(['pfamt', 'ptamt'], ['warehouseCode', 'seq'])
         .execute();
 
-      return { message: 'Upsert item premium rate success', status: 201 };
+      return { message: 'Upsert item premium rate success', statusCode: 201 };
     } catch (error) {
       throw new BadRequestException(error.message || 'Upsert item premium rate failed');
     }
@@ -90,7 +90,7 @@ export class ItemPremiumService {
       //   priceEnd: item.priceEnd,
       // }));
       return {
-        status: 200,
+        statusCode: 200,
         data: result,
       };
     } catch (error) {
@@ -113,7 +113,7 @@ export class ItemPremiumService {
         .orderBy('ipr.seq', 'ASC')
         .getRawMany();
       return {
-        status: 200,
+        statusCode: 200,
         data: result,
       };
     } catch (error) {
@@ -200,7 +200,7 @@ export class ItemPremiumService {
         .where('pwhs IN (:...warehouse_code)', { warehouse_code: listWarehouse })
         .andWhere('pprono = :seq', { seq: body.seq })
         .execute();
-      return { status: 200, message: 'Delete premium rate by warehouse success' };
+      return { statusCode: 200, message: 'Delete premium rate by warehouse success' };
     } catch (error) {
       throw new BadRequestException(error.message || 'Delete premium rate by warehouse failed');
     }
@@ -223,7 +223,7 @@ export class ItemPremiumService {
         .andWhere('piprono = :seq', { seq: body.seq })
         .andWhere('pibarcode IN (:...barcode)', { barcode: body.barcode })
         .execute();
-      return { status: 200, message: 'Delete items premium success' };
+      return { statusCode: 200, message: 'Delete items premium success' };
     } catch (error) {
       throw new BadRequestException(error.message || 'Delete items premium failed');
     }
@@ -254,7 +254,7 @@ export class ItemPremiumService {
         .execute();
 
       return {
-        status: 200,
+        statusCode: 200,
         message: 'Upsert item premium success',
       };
     } catch (error) {
