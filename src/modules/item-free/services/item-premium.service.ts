@@ -57,7 +57,7 @@ export class ItemPremiumService {
         .orUpdate(['pfamt', 'ptamt'], ['warehouseCode', 'seq'])
         .execute();
 
-      return { message: 'Upsert item premium rate success', statusCode: 201 };
+      return { message: 'Upsert item premium rate success', statusCode: 200 };
     } catch (error) {
       throw new BadRequestException(error.message || 'Upsert item premium rate failed');
     }
@@ -208,28 +208,28 @@ export class ItemPremiumService {
     }
   }
 
-  async deletePremiumRateByWarehouse(body: { warehouse_code: string[]; seq: string }) {
+  async deletePremiumRateByWarehouse(body: { warehouseCode: string[]; seq: string }) {
     try {
       let listWarehouse;
-      if (body.warehouse_code[0] === 'all') {
+      if (body.warehouseCode[0] === 'all') {
         const warehouses = await this.warehouseservice.getAllWarehousesActive();
         listWarehouse = warehouses.map((item) => item.wmwhs);
       } else {
-        listWarehouse = body.warehouse_code;
+        listWarehouse = body.warehouseCode;
       }
       if (body.seq !== 'all') {
         await this.itemPremiumRepository
           .createQueryBuilder()
           .delete()
           .from(ItemPremium)
-          .where('piwhs IN (:...warehouse_code)', { warehouse_code: listWarehouse })
+          .where('piwhs IN (:...warehouseCode)', { warehouseCode: listWarehouse })
           .andWhere('piprono = :seq', { seq: body.seq })
           .execute();
         await this.itemPremiumRateRepository
           .createQueryBuilder()
           .delete()
           .from(ItemPremiumRate)
-          .where('pwhs IN (:...warehouse_code)', { warehouse_code: listWarehouse })
+          .where('pwhs IN (:...warehouseCode)', { warehouseCode: listWarehouse })
           .andWhere('pprono = :seq', { seq: body.seq })
           .execute();
         return { statusCode: 200, message: 'Delete premium rate by warehouse success' };
@@ -238,13 +238,13 @@ export class ItemPremiumService {
           .createQueryBuilder()
           .delete()
           .from(ItemPremium)
-          .where('piwhs IN (:...warehouse_code)', { warehouse_code: listWarehouse })
+          .where('piwhs IN (:...warehouseCode)', { warehouseCode: listWarehouse })
           .execute();
         await this.itemPremiumRateRepository
           .createQueryBuilder()
           .delete()
           .from(ItemPremiumRate)
-          .where('pwhs IN (:...warehouse_code)', { warehouse_code: listWarehouse })
+          .where('pwhs IN (:...warehouseCode)', { warehouseCode: listWarehouse })
           .execute();
         return { statusCode: 200, message: 'Delete premium rate by warehouse success' };
       }
@@ -253,21 +253,21 @@ export class ItemPremiumService {
     }
   }
 
-  async deleteItemsPremium(body: { warehouse_code: string[]; seq: string; barcode: string[] }) {
+  async deleteItemsPremium(body: { warehouseCode: string[]; seq: string; barcode: string[] }) {
     try {
       let listWarehouse;
-      if (body.warehouse_code[0] === 'all') {
+      if (body.warehouseCode[0] === 'all') {
         const warehouses = await this.warehouseservice.getAllWarehousesActive();
         listWarehouse = warehouses.map((item) => item.wmwhs);
       } else {
-        listWarehouse = body.warehouse_code;
+        listWarehouse = body.warehouseCode;
       }
       if (body.seq !== 'all') {
         await this.itemPremiumRepository
           .createQueryBuilder()
           .delete()
           .from(ItemPremium)
-          .where('piwhs IN (:...warehouse_code)', { warehouse_code: listWarehouse })
+          .where('piwhs IN (:...warehouseCode)', { warehouseCode: listWarehouse })
           .andWhere('piprono = :seq', { seq: body.seq })
           .andWhere('pibarcode IN (:...barcode)', { barcode: body.barcode })
           .execute();
@@ -278,7 +278,7 @@ export class ItemPremiumService {
             .createQueryBuilder()
             .delete()
             .from(ItemPremium)
-            .where('piwhs IN (:...warehouse_code)', { warehouse_code: listWarehouse })
+            .where('piwhs IN (:...warehouseCode)', { warehouseCode: listWarehouse })
             .andWhere('pibarcode IN (:...barcode)', { barcode: body.barcode })
             .execute();
         } else {
@@ -286,7 +286,7 @@ export class ItemPremiumService {
             .createQueryBuilder()
             .delete()
             .from(ItemPremium)
-            .where('piwhs IN (:...warehouse_code)', { warehouse_code: listWarehouse })
+            .where('piwhs IN (:...warehouseCode)', { warehouseCode: listWarehouse })
             .execute();
         }
         return { statusCode: 200, message: 'Delete items premium success' };

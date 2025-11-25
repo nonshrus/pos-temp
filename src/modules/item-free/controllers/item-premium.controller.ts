@@ -61,13 +61,13 @@ export class ItemPremiumController {
   }
 
   @Delete('delete/rate')
-  async deletePremiumRateByWarehouse(@Body() body: { warehouse_code: string[]; seq: string }) {
+  async deletePremiumRateByWarehouse(@Body() body: { warehouseCode: string[]; seq: string }) {
     return this.itemPremiumService.deletePremiumRateByWarehouse(body);
   }
 
   @Delete('delete/items')
   async deleteItemsPremium(
-    @Body() body: { warehouse_code: string[]; seq: string; barcode: string[] }
+    @Body() body: { warehouseCode: string[]; seq: string; barcode: string[] }
   ) {
     return this.itemPremiumService.deleteItemsPremium(body);
   }
