@@ -10,6 +10,7 @@ import { ItemPremiumService } from './services/item-premium.service';
 import { ItemPremiumRate } from './entities/item-premium-rate.entity';
 import { WarehousesService } from '../warehouses/warehouses.service';
 import { WarehouseEntity } from '../warehouses/entities/warehouse.entity';
+import { ItemEntity } from '../items/entities/item.entity';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { WarehouseEntity } from '../warehouses/entities/warehouse.entity';
       ItemPremium,
       ItemPremiumRate,
       WarehouseEntity,
+      ItemEntity,
     ]),
   ],
   controllers: [ItemFreeController, ItemPremiumController],

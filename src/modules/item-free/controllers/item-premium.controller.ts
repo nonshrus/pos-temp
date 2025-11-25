@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/common';
 import { ItemPremiumService } from '../services/item-premium.service';
 import { create } from 'domain';
 import { CreatePremiumRateDto } from '../dto/create-premium-rate.dto';
@@ -19,7 +19,20 @@ export class ItemPremiumController {
   async getRateBySequence() {
     return this.itemPremiumService.getRateBySequence();
   }
-
+  @Get('all')
+  async getAllRate(
+    @Query() query: { page: number; limit: number; filter: string; branch: string; search: string }
+  ) {
+    try {
+      const page = query.page ? Number(query.page) : 1;
+      const limit = query.limit ? Number(query.limit) : 20;
+      const skip = (page - 1) * limit;
+      query.page = page;
+      query.limit = limit;
+      const result = await this.itemPremiumService.getAllRate(query, skip);
+      return result;
+    } catch (error) {}
+  }
   @Get('rate/warehouse')
   async getSequenceByWarehouseCode(@Query('warehouseCode') warehouseCode: string) {
     try {
@@ -37,5 +50,17 @@ export class ItemPremiumController {
     } catch (error) {
       throw error;
     }
+  }
+
+  @Delete('delete/rate')
+  async deletePremiumRateByWarehouse(@Body() body: { warehouse_code: string[]; seq: string }) {
+    return this.itemPremiumService.deletePremiumRateByWarehouse(body);
+  }
+
+  @Delete('delete/items')
+  async deleteItemsPremium(
+    @Body() body: { warehouse_code: string[]; seq: string; barcode: string[] }
+  ) {
+    return this.itemPremiumService.deleteItemsPremium(body);
   }
 }
