@@ -21,7 +21,15 @@ export class ItemPremiumController {
   }
   @Get('all')
   async getAllRate(
-    @Query() query: { page: number; limit: number; filter: string; branch: string; search: string }
+    @Query()
+    query: {
+      page: number;
+      limit: number;
+      filter: string;
+      branch: string;
+      search: string;
+      seq: string;
+    }
   ) {
     try {
       const page = query.page ? Number(query.page) : 1;
