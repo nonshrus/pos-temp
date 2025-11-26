@@ -1,4 +1,5 @@
-import { Entity, Column, PrimaryColumn } from 'typeorm';
+import { Entity, Column, PrimaryColumn, OneToMany } from 'typeorm';
+import { ItemPremiumRate } from './item-premium-rate.entity';
 
 @Entity('item_premium')
 export class ItemPremium {
@@ -13,4 +14,7 @@ export class ItemPremium {
 
   @Column({ type: 'decimal', precision: 8, scale: 2, default: 1.0, nullable: true, name: 'piqty' })
   qty: number; // มูลค่าจำนวน
+
+  @OneToMany(() => ItemPremiumRate, (rate) => rate.itemPremium)
+  rates: ItemPremiumRate[];
 }

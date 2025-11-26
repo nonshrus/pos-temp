@@ -1,4 +1,5 @@
-import { Entity, Column, PrimaryColumn } from 'typeorm';
+import { Entity, Column, PrimaryColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { ItemPremium } from './item-premium.entity';
 
 @Entity('item_premium_rate')
 export class ItemPremiumRate {
@@ -29,4 +30,11 @@ export class ItemPremiumRate {
     name: 'ptamt',
   })
   priceEnd: number;
+
+  @ManyToOne(() => ItemPremium, (premium) => premium.rates)
+  @JoinColumn([
+    { name: 'pwhs', referencedColumnName: 'warehouseCode' },
+    { name: 'pprono', referencedColumnName: 'seq' },
+  ])
+  itemPremium: ItemPremium;
 }

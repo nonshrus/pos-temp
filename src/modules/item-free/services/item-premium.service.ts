@@ -164,11 +164,11 @@ export class ItemPremiumService {
       } else {
         const queryBuilder = this.itemPremiumRepository
           .createQueryBuilder('ip')
-          .select(['ip.seq', 'ip.warehouseCode', 'ip.barcode', 'ip.qty']);
+          .leftJoinAndSelect('ip.rates', 'ipr');
         if (query.search) {
           queryBuilder.where('ip.barcode LIKE :barcode', { barcode: `%${query.search}%` });
         }
-        if (query.seq) {
+        if (query.seq && query.seq !== 'all') {
           queryBuilder.andWhere('ip.seq = :seq', { seq: query.seq });
         }
         const [data, total] = await queryBuilder.skip(skip).take(query.limit).getManyAndCount();
@@ -190,9 +190,14 @@ export class ItemPremiumService {
           const itemInfo = itemData.find((it) => it.iprod === item.barcode);
           const warehouse = warehouseData.find((wh) => wh.wmwhs === item.warehouseCode);
           return {
-            ...item,
+            warehouseCode: item.warehouseCode,
+            seq: item.seq,
+            barcode: item.barcode,
+            qty: item.qty,
             itemName: itemInfo ? itemInfo.idesc : '',
             warehouseName: warehouse ? warehouse.wmdesc : '',
+            priceStart: item.rates.length > 0 ? item.rates[0].priceStart : null,
+            priceEnd: item.rates.length > 0 ? item.rates[0].priceEnd : null,
           };
         });
         return {
