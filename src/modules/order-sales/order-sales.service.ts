@@ -64,6 +64,10 @@ import { OrdersItemsHelper } from './helpers/orders-items.helper';
 import { CouponConfigEntity } from '../coupons/entities/coupon-config.entity';
 import { BillBuffetEntity } from './entities/bill-buffet.entity';
 import { ItemFreeBranchRepository } from '../item-free/repositories/item-free-branch.repository';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm/index.js';
+import { ItemPremiumRate } from '../item-free/entities/item-premium-rate.entity';
+import { ItemPremium } from '../item-free/entities/item-premium.entity';
 @Injectable()
 export class OrderSalesService {
   private logger = new Logger(OrderSalesService.name);
@@ -85,7 +89,11 @@ export class OrderSalesService {
     private readonly discountBillsService: DiscountBillsService,
     private readonly saleCheckingService: SaleCheckingService,
     private readonly ordersItemsHelper: OrdersItemsHelper,
-    private readonly itemFreeBranchRepository: ItemFreeBranchRepository
+    private readonly itemFreeBranchRepository: ItemFreeBranchRepository,
+    @InjectRepository(ItemPremium)
+    private readonly itemPremiumRepository: Repository<ItemPremium>,
+    @InjectRepository(ItemPremiumRate)
+    private readonly itemPremiumRateRepository: Repository<ItemPremiumRate>
   ) {}
 
   async getAllOrders(page = 1, pageSize = 20) {
@@ -4179,15 +4187,35 @@ export class OrderSalesService {
         where: { sono: orderNo, solinetype: 'F' },
       });
       if (hasTypeF) {
-        return { status: 200, isCheckPrice: false };
+        return { status: 200, isCheckPrice: false, items: [] };
       }
-      const result = await this.itemFreeBranchRepository
-        .createQueryBuilder('ifb')
-        .where('ifb.ifbwhs = :branch', { branch: branch })
-        .andWhere('ifb.ifbamount <= :price', { price: Number(price) })
-        .andWhere('ifb.ifbstatus = :status', { status: 'true' })
+      const result = await this.itemPremiumRateRepository
+        .createQueryBuilder('ipr')
+        .where('ipr.pwhs = :branch', { branch: branch })
+        .andWhere(':price BETWEEN ipr.pfamt AND ipr.ptamt', { price: Number(price) })
         .getOne();
-      return { status: 200, isCheckPrice: !!result };
+
+      if (!result) {
+        return { status: 200, isCheckPrice: false, items: [] };
+      } else {
+        const items = await this.itemPremiumRepository
+          .createQueryBuilder('ip')
+          .select(['ip.pibarcode as barcode', 'ip.piqty as qty'])
+          .where('ip.piwhs = :branch', { branch: branch })
+          .andWhere('ip.piprono = :seq', { seq: result.seq })
+          .getRawMany();
+
+        const getNameItems = await Promise.all(
+          items.map(async (item) => {
+            const itemInfo = await this.itemsService.getItemByBarcode(item.barcode);
+            return {
+              ...item,
+              name: itemInfo.item.idesc || '',
+            };
+          })
+        );
+        return { status: 200, isCheckPrice: true, items: getNameItems };
+      }
     } catch (error) {
       throw new Error('Failed to retrieve is check price: ' + error.message);
     }

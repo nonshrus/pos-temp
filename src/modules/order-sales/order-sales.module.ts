@@ -35,6 +35,8 @@ import { BlDetailEntity } from '../bills/entities/bl-detail.entity';
 import { PromptpayService } from '../payments/services/promptpay.service';
 import { WholesaleModule } from '../whole-sale/whole-sale.module';
 import { ItemFreeBranchRepository } from '../item-free/repositories/item-free-branch.repository';
+import { ItemPremium } from '../item-free/entities/item-premium.entity';
+import { ItemPremiumRate } from '../item-free/entities/item-premium-rate.entity';
 
 @Module({
   imports: [
@@ -44,6 +46,8 @@ import { ItemFreeBranchRepository } from '../item-free/repositories/item-free-br
       OrderRepository,
       BlDetailEntity,
       ItemFreeBranchRepository,
+      ItemPremiumRate,
+      ItemPremium,
     ]),
     WholesaleModule,
     RunningModule,
