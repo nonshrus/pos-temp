@@ -1,7 +1,7 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ItemPremium } from '../entities/item-premium.entity';
-import { In, Repository } from 'typeorm';
+import { Connection, In, Repository } from 'typeorm';
 import { ItemPremiumRate } from '../entities/item-premium-rate.entity';
 import { CreatePremiumRateDto } from '../dto/create-premium-rate.dto';
 import { WarehousesService } from 'src/modules/warehouses/warehouses.service';
@@ -17,7 +17,8 @@ export class ItemPremiumService {
     private readonly itemPremiumRateRepository: Repository<ItemPremiumRate>,
     private warehouseservice: WarehousesService,
     @InjectRepository(ItemEntity)
-    private readonly itemRepository: Repository<ItemEntity>
+    private readonly itemRepository: Repository<ItemEntity>,
+    private readonly myposConnection: Connection
   ) {}
   async getRateBySequence() {
     try {
@@ -139,7 +140,7 @@ export class ItemPremiumService {
         if (query.branch && query.branch !== 'all') {
           queryBuilder.where('ipr.warehouseCode = :branch', { branch: query.branch });
         }
-        if (query.seq) {
+        if (query.seq && query.seq !== 'all') {
           queryBuilder.andWhere('ipr.seq = :seq', { seq: query.seq });
         }
         const [data, total] = await queryBuilder.skip(skip).take(query.limit).getManyAndCount();
@@ -208,7 +209,16 @@ export class ItemPremiumService {
     }
   }
 
-  async deletePremiumRateByWarehouse(body: { warehouseCode: string[]; seq: string }) {
+  async deletePremiumRateByWarehouse(body: {
+    warehouseCode: string[];
+    seq: string;
+    priceStart: number;
+    priceEnd: number;
+  }) {
+    const queryRunner = this.myposConnection.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
     try {
       let listWarehouse;
       if (body.warehouseCode[0] === 'all') {
@@ -217,43 +227,64 @@ export class ItemPremiumService {
       } else {
         listWarehouse = body.warehouseCode;
       }
+
       if (body.seq !== 'all') {
-        await this.itemPremiumRepository
+        await queryRunner.manager
           .createQueryBuilder()
           .delete()
           .from(ItemPremium)
           .where('piwhs IN (:...warehouseCode)', { warehouseCode: listWarehouse })
           .andWhere('piprono = :seq', { seq: body.seq })
           .execute();
-        await this.itemPremiumRateRepository
+
+        await queryRunner.manager
           .createQueryBuilder()
           .delete()
           .from(ItemPremiumRate)
           .where('pwhs IN (:...warehouseCode)', { warehouseCode: listWarehouse })
           .andWhere('pprono = :seq', { seq: body.seq })
+          .andWhere('priceStart = :priceStart', { priceStart: body.priceStart })
+          .andWhere('priceEnd = :priceEnd', { priceEnd: body.priceEnd })
           .execute();
-        return { statusCode: 200, message: 'Delete premium rate by warehouse success' };
       } else {
-        await this.itemPremiumRepository
+        await queryRunner.manager
           .createQueryBuilder()
           .delete()
           .from(ItemPremium)
           .where('piwhs IN (:...warehouseCode)', { warehouseCode: listWarehouse })
           .execute();
-        await this.itemPremiumRateRepository
+
+        await queryRunner.manager
           .createQueryBuilder()
           .delete()
           .from(ItemPremiumRate)
-          .where('pwhs IN (:...warehouseCode)', { warehouseCode: listWarehouse })
+          .where('warehouseCode IN (:...warehouseCode)', { warehouseCode: listWarehouse })
+          .andWhere('priceStart = :priceStart', { priceStart: body.priceStart })
+          .andWhere('priceEnd = :priceEnd', { priceEnd: body.priceEnd })
           .execute();
-        return { statusCode: 200, message: 'Delete premium rate by warehouse success' };
       }
+
+      await queryRunner.commitTransaction();
+
+      return {
+        statusCode: 200,
+        message: 'Delete premium rate by warehouse success',
+      };
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       throw new BadRequestException(error.message || 'Delete premium rate by warehouse failed');
+    } finally {
+      await queryRunner.release();
     }
   }
 
-  async deleteItemsPremium(body: { warehouseCode: string[]; seq: string; barcode: string[] }) {
+  async deleteItemsPremium(body: {
+    warehouseCode: string[];
+    seq: string;
+    barcode: string[];
+    priceStart: number;
+    priceEnd: number;
+  }) {
     try {
       let listWarehouse;
       if (body.warehouseCode[0] === 'all') {
@@ -262,6 +293,18 @@ export class ItemPremiumService {
       } else {
         listWarehouse = body.warehouseCode;
       }
+      const filterRange = await this.itemPremiumRateRepository.find({
+        where: {
+          seq: body.seq,
+          warehouseCode: In(listWarehouse),
+          priceStart: body.priceStart,
+          priceEnd: body.priceEnd,
+        },
+      });
+      if (!filterRange || filterRange.length === 0) {
+        throw new BadRequestException('No premium rate found for the given criteria');
+      }
+      listWarehouse = filterRange.map((wh) => wh.warehouseCode);
       if (body.seq !== 'all') {
         if (body.barcode.length > 0) {
           await this.itemPremiumRepository
@@ -314,15 +357,22 @@ export class ItemPremiumService {
           ? (await this.warehouseservice.getAllWarehousesActive()).map((w) => w.wmwhs)
           : data.branch;
 
-      const values = selectedWarehouses.flatMap((whs) =>
+      const filterRange = await this.itemPremiumRateRepository.find({
+        where: {
+          seq: data.seq,
+          warehouseCode: In(selectedWarehouses),
+          priceStart: data.priceStart,
+          priceEnd: data.priceEnd,
+        },
+      });
+      const values = filterRange.flatMap((warehouse) =>
         data.items.map((item) => ({
-          warehouseCode: whs,
+          warehouseCode: warehouse.warehouseCode,
           seq: data.seq,
           barcode: item.barcode,
           qty: item.qty,
         }))
       );
-
       await this.itemPremiumRepository
         .createQueryBuilder()
         .insert()
