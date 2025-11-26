@@ -165,6 +165,9 @@ export class ItemPremiumService {
         const queryBuilder = this.itemPremiumRepository
           .createQueryBuilder('ip')
           .leftJoinAndSelect('ip.rates', 'ipr');
+        if (query.branch && query.branch !== 'all') {
+          queryBuilder.where('ipr.warehouseCode = :branch', { branch: query.branch });
+        }
         if (query.search) {
           queryBuilder.where('ip.barcode LIKE :barcode', { barcode: `%${query.search}%` });
         }
