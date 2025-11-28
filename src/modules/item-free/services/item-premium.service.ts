@@ -43,50 +43,61 @@ export class ItemPremiumService {
           ? (await this.warehouseservice.getAllWarehousesActive()).map((w) => w.wmwhs)
           : data.warehouseCode;
 
+      const priceStart = Number(data.priceStart);
+      const priceEnd = Number(data.priceEnd);
+
       const overlappedRows = await this.itemPremiumRateRepository
         .createQueryBuilder('ipr')
         .where('ipr.seq = :seq', { seq: data.seq })
         .andWhere('ipr.warehouseCode IN (:...listWarehouse)', { listWarehouse })
         .andWhere(
           `
-        (:priceStart <= ipr.priceEnd)
-        AND
-        (:priceEnd >= ipr.priceStart)
-        `,
-          {
-            priceStart: data.priceStart,
-            priceEnd: data.priceEnd,
-          }
+        :priceStart <= ipr.priceEnd 
+        AND 
+        :priceEnd >= ipr.priceStart
+      `
         )
+        .andWhere(
+          `
+        NOT (
+          ipr.warehouseCode IN (:...listWarehouse)
+          AND ipr.seq = :seq
+        )
+      `
+        )
+        .setParameters({ priceStart, priceEnd })
         .getMany();
 
       const overlappedWarehouse = overlappedRows.map((r) => r.warehouseCode);
 
-      const canInsertWarehouse = listWarehouse.filter((w) => !overlappedWarehouse.includes(w));
+      const canCreateOrUpdate = listWarehouse.filter((w) => !overlappedWarehouse.includes(w));
 
-      if (canInsertWarehouse.length === 0) {
-        throw new BadRequestException('cannot insert any warehouse due to overlapping ranges');
+      if (canCreateOrUpdate.length === 0) {
+        return {
+          message: 'cant create or update any warehouse due to overlapping ranges',
+          skippedWarehouses: overlappedWarehouse,
+          statusCode: 200,
+        };
       }
 
-      // 🟩 3. Insert เฉพาะ warehouse ที่ไม่ทับ
+      const values = canCreateOrUpdate.map((warehouseCode) => ({
+        warehouseCode,
+        seq: data.seq,
+        priceStart,
+        priceEnd,
+      }));
+
       await this.itemPremiumRateRepository
         .createQueryBuilder()
         .insert()
         .into('item_premium_rate')
-        .values(
-          canInsertWarehouse.map((warehouseCode) => ({
-            warehouseCode,
-            seq: data.seq,
-            priceStart: data.priceStart,
-            priceEnd: data.priceEnd,
-          }))
-        )
+        .values(values)
         .orUpdate(['pfamt', 'ptamt'], ['warehouseCode', 'seq'])
         .execute();
 
       return {
-        message: `created ${canInsertWarehouse.length} warehouse`,
-        // createdWarehouses: canInsertWarehouse,
+        message: 'success',
+        // updatedWarehouses: canCreateOrUpdate,
         // skippedWarehouses: overlappedWarehouse,
         statusCode: 200,
       };
@@ -276,15 +287,25 @@ export class ItemPremiumService {
           .andWhere('piprono = :seq', { seq: body.seq })
           .execute();
 
-        await queryRunner.manager
-          .createQueryBuilder()
-          .delete()
-          .from(ItemPremiumRate)
-          .where('pwhs IN (:...warehouseCode)', { warehouseCode: listWarehouse })
-          .andWhere('pprono = :seq', { seq: body.seq })
-          .andWhere('priceStart = :priceStart', { priceStart: body.priceStart })
-          .andWhere('priceEnd = :priceEnd', { priceEnd: body.priceEnd })
-          .execute();
+        if (body.priceStart && body.priceEnd && body.priceStart > 0 && body.priceEnd > 0) {
+          await queryRunner.manager
+            .createQueryBuilder()
+            .delete()
+            .from(ItemPremiumRate)
+            .where('pwhs IN (:...warehouseCode)', { warehouseCode: listWarehouse })
+            .andWhere('pprono = :seq', { seq: body.seq })
+            .andWhere('priceStart = :priceStart', { priceStart: body.priceStart })
+            .andWhere('priceEnd = :priceEnd', { priceEnd: body.priceEnd })
+            .execute();
+        } else {
+          await queryRunner.manager
+            .createQueryBuilder()
+            .delete()
+            .from(ItemPremiumRate)
+            .where('pwhs IN (:...warehouseCode)', { warehouseCode: listWarehouse })
+            .andWhere('pprono = :seq', { seq: body.seq })
+            .execute();
+        }
       } else {
         await queryRunner.manager
           .createQueryBuilder()
@@ -293,14 +314,23 @@ export class ItemPremiumService {
           .where('piwhs IN (:...warehouseCode)', { warehouseCode: listWarehouse })
           .execute();
 
-        await queryRunner.manager
-          .createQueryBuilder()
-          .delete()
-          .from(ItemPremiumRate)
-          .where('warehouseCode IN (:...warehouseCode)', { warehouseCode: listWarehouse })
-          .andWhere('priceStart = :priceStart', { priceStart: body.priceStart })
-          .andWhere('priceEnd = :priceEnd', { priceEnd: body.priceEnd })
-          .execute();
+        if (body.priceStart && body.priceEnd && body.priceStart > 0 && body.priceEnd > 0) {
+          await queryRunner.manager
+            .createQueryBuilder()
+            .delete()
+            .from(ItemPremiumRate)
+            .where('warehouseCode IN (:...warehouseCode)', { warehouseCode: listWarehouse })
+            .andWhere('priceStart = :priceStart', { priceStart: body.priceStart })
+            .andWhere('priceEnd = :priceEnd', { priceEnd: body.priceEnd })
+            .execute();
+        } else {
+          await queryRunner.manager
+            .createQueryBuilder()
+            .delete()
+            .from(ItemPremiumRate)
+            .where('warehouseCode IN (:...warehouseCode)', { warehouseCode: listWarehouse })
+            .execute();
+        }
       }
 
       await queryRunner.commitTransaction();
@@ -403,7 +433,7 @@ export class ItemPremiumService {
           ? (await this.warehouseservice.getAllWarehousesActive()).map((w) => w.wmwhs)
           : data.branch;
 
-      const filterRange = await this.itemPremiumRateRepository.find({
+      const validPriceRanges = await this.itemPremiumRateRepository.find({
         where: {
           seq: data.seq,
           warehouseCode: In(selectedWarehouses),
@@ -411,25 +441,48 @@ export class ItemPremiumService {
           priceEnd: data.priceEnd,
         },
       });
-      const values = filterRange.flatMap((warehouse) =>
-        data.items.map((item) => ({
-          warehouseCode: warehouse.warehouseCode,
-          seq: data.seq,
-          barcode: item.barcode,
-          qty: item.qty,
-        }))
-      );
-      await this.itemPremiumRepository
-        .createQueryBuilder()
-        .insert()
-        .into('item_premium')
-        .values(values)
-        .orUpdate(['piqty'], ['piwhs', 'piprono', 'pibarcode'])
-        .execute();
+
+      const validWarehouseCodes = validPriceRanges.map((w) => w.warehouseCode);
+
+      const valuesToInsert = [];
+      const failedItems = [];
+
+      for (const warehouse of selectedWarehouses) {
+        for (const item of data.items) {
+          if (validWarehouseCodes.includes(warehouse)) {
+            valuesToInsert.push({
+              warehouseCode: warehouse,
+              seq: data.seq,
+              barcode: item.barcode,
+              qty: item.qty,
+            });
+          } else {
+            failedItems.push({
+              warehouseCode: warehouse,
+              seq: data.seq,
+              barcode: item.barcode,
+            });
+          }
+        }
+      }
+
+      if (valuesToInsert.length > 0) {
+        await this.itemPremiumRepository
+          .createQueryBuilder()
+          .insert()
+          .into('item_premium')
+          .values(valuesToInsert)
+          .orUpdate(['piqty'], ['piwhs', 'piprono', 'pibarcode'])
+          .execute();
+      }
 
       return {
         statusCode: 200,
-        message: 'Upsert item premium success',
+        message:
+          failedItems.length > 0
+            ? 'upsert some item premium failed'
+            : 'Upsert item premium finished',
+        items: failedItems,
       };
     } catch (error) {
       throw new BadRequestException(error.message || 'Upsert item premium failed');
