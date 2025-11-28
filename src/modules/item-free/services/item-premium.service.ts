@@ -433,7 +433,7 @@ export class ItemPremiumService {
           ? (await this.warehouseservice.getAllWarehousesActive()).map((w) => w.wmwhs)
           : data.branch;
 
-      const validPriceRanges = await this.itemPremiumRateRepository.find({
+      const filterRange = await this.itemPremiumRateRepository.find({
         where: {
           seq: data.seq,
           warehouseCode: In(selectedWarehouses),
@@ -442,50 +442,50 @@ export class ItemPremiumService {
         },
       });
 
-      const validWarehouseCodes = validPriceRanges.map((w) => w.warehouseCode);
+      const allValues = filterRange.flatMap((warehouse) =>
+        data.items.map((item) => ({
+          warehouseCode: warehouse.warehouseCode,
+          seq: data.seq,
+          barcode: item.barcode,
+          qty: item.qty,
+        }))
+      );
 
-      const valuesToInsert = [];
-      const failedItems = [];
+      const existed = await this.itemPremiumRepository.find({
+        where: allValues.map((v) => ({
+          warehouseCode: v.warehouseCode,
+          barcode: v.barcode,
+        })),
+      });
 
-      for (const warehouse of selectedWarehouses) {
-        for (const item of data.items) {
-          if (validWarehouseCodes.includes(warehouse)) {
-            valuesToInsert.push({
-              warehouseCode: warehouse,
-              seq: data.seq,
-              barcode: item.barcode,
-              qty: item.qty,
-            });
-          } else {
-            failedItems.push({
-              warehouseCode: warehouse,
-              seq: data.seq,
-              barcode: item.barcode,
-            });
-          }
-        }
-      }
+      const existedKeys = new Set(existed.map((e) => `${e.warehouseCode}|${e.barcode}`));
 
-      if (valuesToInsert.length > 0) {
+      const duplicateItems = allValues.filter((v) =>
+        existedKeys.has(`${v.warehouseCode}|${v.barcode}`)
+      );
+
+      const newItems = allValues.filter((v) => !existedKeys.has(`${v.warehouseCode}|${v.barcode}`));
+
+      if (newItems.length > 0) {
         await this.itemPremiumRepository
           .createQueryBuilder()
           .insert()
           .into('item_premium')
-          .values(valuesToInsert)
-          .orUpdate(['piqty'], ['piwhs', 'piprono', 'pibarcode'])
+          .values(newItems)
           .execute();
       }
 
       return {
         statusCode: 200,
-        message:
-          failedItems.length > 0
-            ? 'upsert some item premium failed'
-            : 'Upsert item premium finished',
-        items: failedItems,
+        message: 'Insert completed with duplicate check',
+        items: duplicateItems.map((d) => ({
+          warehouseCode: d.warehouseCode,
+          seq: data.seq,
+          barcode: d.barcode,
+        })),
       };
     } catch (error) {
-      throw new BadRequestException(error.message || 'Upsert item premium failed');
+      throw new BadRequestException(error.message || 'Create item premium failed');
     }
   }
 }
