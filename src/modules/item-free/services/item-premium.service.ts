@@ -7,6 +7,7 @@ import { CreatePremiumRateDto } from '../dto/create-premium-rate.dto';
 import { WarehousesService } from 'src/modules/warehouses/warehouses.service';
 import { ItemEntity } from 'src/modules/items/entities/item.entity';
 import { CreateItemPremiumDto } from '../dto/create-item-premium.dto';
+import { find } from 'rxjs';
 
 @Injectable()
 export class ItemPremiumService {
@@ -36,74 +37,70 @@ export class ItemPremiumService {
       throw new BadRequestException(error.message || 'Get item premium rate failed');
     }
   }
-  async createItemPremiumRate(data: CreatePremiumRateDto) {
-    try {
-      const listWarehouse =
-        data.warehouseCode[0]?.toLowerCase() === 'all'
-          ? (await this.warehouseservice.getAllWarehousesActive()).map((w) => w.wmwhs)
-          : data.warehouseCode;
+  async createItemPremiumRate(body: CreatePremiumRateDto) {
+    const { warehouseCode, seq, priceStart, priceEnd } = body;
 
-      const priceStart = Number(data.priceStart);
-      const priceEnd = Number(data.priceEnd);
+    const listWarehouse =
+      warehouseCode[0] === 'all'
+        ? (await this.warehouseservice.getAllWarehousesActive()).map((w) => w.wmwhs)
+        : warehouseCode;
 
-      const overlappedRows = await this.itemPremiumRateRepository
-        .createQueryBuilder('ipr')
-        .where('ipr.seq = :seq', { seq: data.seq })
-        .andWhere('ipr.warehouseCode IN (:...listWarehouse)', { listWarehouse })
-        .andWhere(
-          `
-        :priceStart <= ipr.priceEnd 
-        AND 
-        :priceEnd >= ipr.priceStart
-      `
-        )
-        .andWhere(
-          `
-        NOT (
-          ipr.warehouseCode IN (:...listWarehouse)
-          AND ipr.seq = :seq
-        )
-      `
-        )
-        .setParameters({ priceStart, priceEnd })
-        .getMany();
+    // 🔍 1) หา record เดิมตาม warehouse ทั้งหมด
+    const existingList = await this.itemPremiumRateRepository.find({
+      where: {
+        warehouseCode: In(listWarehouse),
+        seq,
+      },
+    });
 
-      const overlappedWarehouse = overlappedRows.map((r) => r.warehouseCode);
+    // 🧠 flag ว่ามีบาง warehouse เป็น update
+    const existingWarehouses = existingList.map((x) => x.warehouseCode);
 
-      const canCreateOrUpdate = listWarehouse.filter((w) => !overlappedWarehouse.includes(w));
+    // 🔍 2) เช็คว่าทับช่วงของ seq อื่นหรือไม่
+    const overlaps = await this.itemPremiumRateRepository
+      .createQueryBuilder('ipr')
+      .where('ipr.warehouseCode IN (:...listWarehouse)', { listWarehouse })
+      .andWhere(':start <= ipr.priceEnd AND :end >= ipr.priceStart', {
+        start: priceStart,
+        end: priceEnd,
+      })
+      .andWhere('ipr.seq != :seq', { seq }) // exclude seq เดิม
+      .getMany();
 
-      if (canCreateOrUpdate.length === 0) {
-        return {
-          message: 'cant create or update any warehouse due to overlapping ranges',
-          skippedWarehouses: overlappedWarehouse,
-          statusCode: 200,
-        };
-      }
+    if (overlaps.length > 0) {
+      throw new BadRequestException('Overlapping price ranges found');
+    }
 
-      const values = canCreateOrUpdate.map((warehouseCode) => ({
-        warehouseCode,
-        seq: data.seq,
+    // 🛠 3) UPDATE เฉพาะ warehouse ที่มีอยู่ก่อนแล้ว
+    for (const record of existingList) {
+      record.priceStart = priceStart;
+      record.priceEnd = priceEnd;
+      await this.itemPremiumRateRepository.save(record);
+
+      return {
+        statusCode: 200,
+        message: 'Upsert premium rate success',
+      };
+    }
+
+    // 🆕 4) CREATE เฉพาะ warehouse ที่ยังไม่มี record
+    const newWarehouses = listWarehouse.filter((w) => !existingWarehouses.includes(w));
+
+    if (newWarehouses.length > 0) {
+      const newRows = newWarehouses.map((w) => ({
+        warehouseCode: w,
+        seq,
         priceStart,
         priceEnd,
       }));
 
-      await this.itemPremiumRateRepository
-        .createQueryBuilder()
-        .insert()
-        .into('item_premium_rate')
-        .values(values)
-        .orUpdate(['pfamt', 'ptamt'], ['warehouseCode', 'seq'])
-        .execute();
-
-      return {
-        message: 'success',
-        // updatedWarehouses: canCreateOrUpdate,
-        // skippedWarehouses: overlappedWarehouse,
-        statusCode: 200,
-      };
-    } catch (error) {
-      throw new BadRequestException(error.message || 'Upsert item premium rate failed');
+      await this.itemPremiumRateRepository.save(this.itemPremiumRateRepository.create(newRows));
     }
+
+    return {
+      statusCode: 200,
+      message: 'Upsert premium rate success',
+    };
   }
 
   async getSequenceByWarehouseCode(warehouseCode: string) {
@@ -485,7 +482,8 @@ export class ItemPremiumService {
         warehouseCode: d.warehouseCode,
         warehouseName: warehouseData.find((wh) => wh.wmwhs === d.warehouseCode).wmdesc,
         itemName: itemData.find((it) => it.iprod === d.barcode).idesc,
-        seq: data.seq,
+        seq: existed.find((e) => e.warehouseCode === d.warehouseCode && e.barcode === d.barcode)
+          .seq,
         barcode: d.barcode,
       }));
       return {
