@@ -334,11 +334,15 @@ export class ItemPremiumService {
       }
       const where: any = {
         warehouseCode: In(listWarehouse),
-        priceStart: body.priceStart,
-        priceEnd: body.priceEnd,
+        // priceStart: body.priceStart,
+        // priceEnd: body.priceEnd,
       };
       if (body.seq && body.seq.toLowerCase() !== 'all') {
         where.seq = body.seq;
+      }
+      if (body.priceStart && body.priceStart > 0 && body.priceEnd && body.priceEnd > 0) {
+        where.priceStart = body.priceStart;
+        where.priceEnd = body.priceEnd;
       }
       const filterRange = await this.itemPremiumRateRepository.find({
         where,
