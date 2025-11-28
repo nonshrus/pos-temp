@@ -463,6 +463,13 @@ export class ItemPremiumService {
       const duplicateItems = allValues.filter((v) =>
         existedKeys.has(`${v.warehouseCode}|${v.barcode}`)
       );
+      const barcodeList = [...new Set(duplicateItems.map((item) => item.barcode))];
+      const warehouseList = [...new Set(duplicateItems.map((item) => item.warehouseCode))];
+      const warehouseData = await this.warehouseservice.getAllwarehouseCodeAndName(warehouseList);
+      const itemData = await this.itemRepository.find({
+        where: { iprod: In(barcodeList) },
+        select: ['iprod', 'idesc'],
+      });
 
       const newItems = allValues.filter((v) => !existedKeys.has(`${v.warehouseCode}|${v.barcode}`));
 
@@ -474,15 +481,17 @@ export class ItemPremiumService {
           .values(newItems)
           .execute();
       }
-
+      const result = duplicateItems.map((d) => ({
+        warehouseCode: d.warehouseCode,
+        warehouseName: warehouseData.find((wh) => wh.wmwhs === d.warehouseCode).wmdesc,
+        itemName: itemData.find((it) => it.iprod === d.barcode).idesc,
+        seq: data.seq,
+        barcode: d.barcode,
+      }));
       return {
         statusCode: 200,
         message: 'Insert completed with duplicate check',
-        items: duplicateItems.map((d) => ({
-          warehouseCode: d.warehouseCode,
-          seq: data.seq,
-          barcode: d.barcode,
-        })),
+        items: result,
       };
     } catch (error) {
       throw new BadRequestException(error.message || 'Create item premium failed');
