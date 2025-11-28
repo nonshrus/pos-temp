@@ -43,12 +43,38 @@ export class ItemPremiumService {
           ? (await this.warehouseservice.getAllWarehousesActive()).map((w) => w.wmwhs)
           : data.warehouseCode;
 
+      const overlappedRows = await this.itemPremiumRateRepository
+        .createQueryBuilder('ipr')
+        .where('ipr.seq = :seq', { seq: data.seq })
+        .andWhere('ipr.warehouseCode IN (:...listWarehouse)', { listWarehouse })
+        .andWhere(
+          `
+        (:priceStart <= ipr.priceEnd)
+        AND
+        (:priceEnd >= ipr.priceStart)
+        `,
+          {
+            priceStart: data.priceStart,
+            priceEnd: data.priceEnd,
+          }
+        )
+        .getMany();
+
+      const overlappedWarehouse = overlappedRows.map((r) => r.warehouseCode);
+
+      const canInsertWarehouse = listWarehouse.filter((w) => !overlappedWarehouse.includes(w));
+
+      if (canInsertWarehouse.length === 0) {
+        throw new BadRequestException('cannot insert any warehouse due to overlapping ranges');
+      }
+
+      // 🟩 3. Insert เฉพาะ warehouse ที่ไม่ทับ
       await this.itemPremiumRateRepository
         .createQueryBuilder()
         .insert()
         .into('item_premium_rate')
         .values(
-          listWarehouse.map((warehouseCode) => ({
+          canInsertWarehouse.map((warehouseCode) => ({
             warehouseCode,
             seq: data.seq,
             priceStart: data.priceStart,
@@ -58,7 +84,12 @@ export class ItemPremiumService {
         .orUpdate(['pfamt', 'ptamt'], ['warehouseCode', 'seq'])
         .execute();
 
-      return { message: 'Upsert item premium rate success', statusCode: 200 };
+      return {
+        message: `created ${canInsertWarehouse.length} warehouse`,
+        // createdWarehouses: canInsertWarehouse,
+        // skippedWarehouses: overlappedWarehouse,
+        statusCode: 200,
+      };
     } catch (error) {
       throw new BadRequestException(error.message || 'Upsert item premium rate failed');
     }
@@ -301,13 +332,16 @@ export class ItemPremiumService {
       } else {
         listWarehouse = body.warehouseCode;
       }
+      const where: any = {
+        warehouseCode: In(listWarehouse),
+        priceStart: body.priceStart,
+        priceEnd: body.priceEnd,
+      };
+      if (body.seq && body.seq.toLowerCase() !== 'all') {
+        where.seq = body.seq;
+      }
       const filterRange = await this.itemPremiumRateRepository.find({
-        where: {
-          seq: body.seq,
-          warehouseCode: In(listWarehouse),
-          priceStart: body.priceStart,
-          priceEnd: body.priceEnd,
-        },
+        where,
       });
       if (!filterRange || filterRange.length === 0) {
         throw new BadRequestException('No premium rate found for the given criteria');
