@@ -4220,4 +4220,19 @@ export class OrderSalesService {
       throw new Error('Failed to retrieve is check price: ' + error.message);
     }
   }
+  async updateSotypeBySono(orderNo: string, soType: string) {
+    try {
+      const findBillHeader = await this.blHeaderRepository.findOne({
+        where: { sono: orderNo, sostatus: Not('U'), blh_link: Not('U') },
+      });
+      if (!findBillHeader) {
+        throw new BadRequestException(`Order ${orderNo} not found or completed`);
+      }
+      findBillHeader.sotype = soType;
+      await this.blHeaderRepository.save(findBillHeader);
+      return { status: 200, message: 'Update soType completed' };
+    } catch (error) {
+      throw new Error('Failed to update status: ' + error.message);
+    }
+  }
 }

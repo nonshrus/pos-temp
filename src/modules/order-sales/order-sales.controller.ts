@@ -489,4 +489,9 @@ export class OrderSalesController {
       data: item,
     };
   }
+  @Patch('/:order_no/sotype/')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async updateOrderType(@Param('order_no') orderNo: string, @Body() data: { sotype: string }) {
+    return await this.orderSaleService.updateSotypeBySono(orderNo, data.sotype);
+  }
 }
