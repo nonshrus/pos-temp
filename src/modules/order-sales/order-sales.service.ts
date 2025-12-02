@@ -4179,10 +4179,59 @@ export class OrderSalesService {
   }
 
   async findIsCheckPrice(orderNo: string) {
+    const queryRunner = this.myposConnection.createQueryRunner();
     try {
-      const order = await this.summaryOrderV2(orderNo);
-      const branch = order.sotowhs;
-      const price = order.sonetamt;
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+      // const order = await this.summaryOrderV2(orderNo);
+      const [foundOrder, foundOrderItems] = await Promise.all([
+        queryRunner.manager.findOne(BlHeaderEntity, {
+          where: { sono: orderNo, blh_link: 'N' },
+        }),
+        queryRunner.manager.find(BlDetailEntity, {
+          where: { sono: orderNo },
+        }),
+      ]);
+      if (!foundOrder || !foundOrderItems || foundOrderItems.length < 1) {
+        throw new HttpException(`Order: ${orderNo} not correct`, HttpStatus.BAD_REQUEST);
+      }
+      const itemsOnlyActive = await this.getItemsOnlyActive(orderNo, queryRunner);
+      const itemsOnlyActiveToSumSoline = [...itemsOnlyActive];
+      const nextTotalAmount = itemsOnlyActiveToSumSoline.reduce(
+        (sum, d) => parseFloat(d.solineamt) + sum,
+        0.0
+      );
+      const nextTotalItemPrice = itemsOnlyActiveToSumSoline.reduce(
+        (sum, d) => parseFloat(d.sopricamt) + sum,
+        0.0
+      );
+      const nextTotalItemDiscout = itemsOnlyActiveToSumSoline.reduce(
+        (sum, d) => parseFloat(d.sodiscamt) + sum,
+        0.0
+      );
+
+      await this.updateSumItemsTotalPriceToOrder(
+        orderNo,
+        Number(NumberHelper.numberFormat2digit(nextTotalItemPrice)),
+        queryRunner
+      );
+      await this.updateSumItemsTotalDiscountToOrder(
+        orderNo,
+        Number(NumberHelper.numberFormat2digit(nextTotalItemDiscout)),
+        queryRunner
+      );
+      await this.updateSummaryAmountToOrder(
+        orderNo,
+        Number(NumberHelper.numberFormat2digit(nextTotalAmount)),
+        queryRunner
+      );
+      await this.updateTotalSummaryToOrder(orderNo, queryRunner);
+
+      const responseSummaryOrder = await this.getOrderAndItems(orderNo, queryRunner);
+
+      await queryRunner.commitTransaction();
+      const branch = responseSummaryOrder.sotowhs;
+      const price = responseSummaryOrder.sonetamt;
       const hasTypeF = await this.myposConnection.manager.findOne(BlDetailEntity, {
         where: { sono: orderNo, solinetype: 'F' },
       });
@@ -4194,7 +4243,6 @@ export class OrderSalesService {
         .where('ipr.pwhs = :branch', { branch: branch })
         .andWhere(':price BETWEEN ipr.pfamt AND ipr.ptamt', { price: Number(price) })
         .getOne();
-
       if (!result) {
         return { status: 200, isCheckPrice: false, items: [] };
       } else {
@@ -4204,7 +4252,6 @@ export class OrderSalesService {
           .where('ip.piwhs = :branch', { branch: branch })
           .andWhere('ip.piprono = :seq', { seq: result.seq })
           .getRawMany();
-
         const getNameItems = await Promise.all(
           items.map(async (item) => {
             const itemInfo = await this.itemsService.getItemByBarcode(item.barcode);
@@ -4217,6 +4264,7 @@ export class OrderSalesService {
         return { status: 200, isCheckPrice: true, items: getNameItems };
       }
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       throw new Error('Failed to retrieve is check price: ' + error.message);
     }
   }
