@@ -152,68 +152,116 @@ export class PromotionsService {
   }
 
   async getItemsBuffet(barcode: string, warehouse_code: string) {
-    const res = (await this.posConn.query(`
-      SELECT 
-        ibh.hwmwhs as warehouse,
-        ibd.bbarcode as barcode,
-        item.idesc as idesc,
-        ibd.bseqno as seq,
-        ibh.hproname AS pro_name,
-        ibh.hprounitpset as total_sets
-        FROM item_buff_detail as ibd
-        LEFT JOIN item_buff_header as ibh on ibh.hwmwhs = ibd.bwmwhs AND ibh.hseqno = ibd.bseqno
-        LEFT JOIN item_barcode as ib on ib.barcode = ibd.bbarcode AND ib.baractive = 'Y'
-        LEFT JOIN item on item.iprod = ib.parcode
-        WHERE ibd.bwmwhs = '${warehouse_code}'
-        AND (ibh.hwmwhs, ibh.hseqno) IN (
-              SELECT bwmwhs, bseqno
-              FROM item_buff_detail
-              WHERE bwmwhs = '${warehouse_code}' AND bbarcode = '${barcode}'
-            )
-      `)) as {
+    // 1. ใช้ Parameterized Query (PreparedStatement) เพื่อความปลอดภัยและประสิทธิภาพ
+    //    โดยใช้ '?' แทนค่าตัวแปร
+    const sql = `
+        SELECT 
+            ibh.hwmwhs as warehouse,
+            ibh.hseqno as seq,
+            ibh.hproname AS pro_name,
+            ibh.hprounitpset as total_sets,
+            
+            -- รวมรายการสินค้า (Items) ในรูปแบบ JSON String
+            GROUP_CONCAT(
+                JSON_OBJECT('barcode', ibd_main.bbarcode, 'name', item.idesc)
+                SEPARATOR '|' 
+            ) AS items_json,
+
+            -- รวมข้อมูลราคาแบบ Step ในรูปแบบ JSON String
+            -- ใช้ DISTINCT เพื่อป้องกันการซ้ำซ้อนเนื่องจากการ JOIN กับ ibd_main
+            GROUP_CONCAT(
+                DISTINCT JSON_OBJECT(
+                    'form_set', hs.hsfrqty, 
+                    'to_set', hs.hstoqty, 
+                    'price_set', hs.hsprice
+                )
+                ORDER BY hs.hsprice DESC 
+                SEPARATOR '|' 
+            ) AS step_price_json
+
+        FROM 
+            item_buff_header AS ibh
+
+        -- INNER JOIN กับ Subquery ที่ใช้ Index เพื่อกรองชุดโปรโมชั่น (hwmwhs, hseqno) ที่เกี่ยวข้องกับ barcode
+        INNER JOIN (
+            SELECT DISTINCT bwmwhs, bseqno 
+            FROM item_buff_detail 
+            WHERE bwmwhs = ? AND bbarcode = ?
+        ) AS filter_set
+            ON filter_set.bwmwhs = ibh.hwmwhs
+            AND filter_set.bseqno = ibh.hseqno
+
+        -- LEFT JOIN กับ item_buff_detail อีกครั้ง (ibd_main) เพื่อดึงรายการสินค้าทั้งหมดในชุดโปรโมชั่นนั้นๆ
+        LEFT JOIN 
+            item_buff_detail AS ibd_main
+            ON ibd_main.bwmwhs = ibh.hwmwhs
+            AND ibd_main.bseqno = ibh.hseqno
+        
+        -- LEFT JOIN กับ item_buff_header_step เพื่อดึงข้อมูลราคา step price
+        LEFT JOIN 
+            item_buff_header_step AS hs 
+            ON hs.hswmwhs = ibh.hwmwhs 
+            AND hs.hsseqno = ibh.hseqno 
+        
+        -- LEFT JOIN เพื่อดึงชื่อสินค้าของรายการสินค้าทั้งหมด
+        LEFT JOIN 
+            item_barcode as ib on ib.barcode = ibd_main.bbarcode AND ib.baractive = 'Y'
+        LEFT JOIN 
+            item on item.iprod = ib.parcode
+
+        WHERE 
+            ibh.hwmwhs = ?
+        
+        -- Grouping ตาม Header เพื่อรวมรายการสินค้าและราคา Step ของโปรโมชั่นเดียวกัน
+        GROUP BY 
+            ibh.hwmwhs, ibh.hseqno, ibh.hproname, ibh.hprounitpset
+    `;
+
+    // 2. ส่งค่าตัวแปรในรูปแบบ Array ตามลำดับของ '?' ใน Query
+    const params = [warehouse_code, barcode, warehouse_code];
+
+    const res = (await this.posConn.query(sql, params)) as {
       warehouse: string;
-      barcode: string;
-      idesc: string;
       seq: string;
       pro_name: string;
       total_sets: string;
+      items_json: string;
+      step_price_json: string;
     }[];
 
-    const grouped: Record<
-      string,
-      {
-        warehouse: string;
-        seq: string;
-        pro_name: string;
-        total_sets: string;
-        step_price: Array<{ form_set: number; to_set: number; price_set: string }>;
-        items: Array<{ barcode: string; name: string }>;
-      }
-    > = {};
+    // 3. ประมวลผลผลลัพธ์: แยก string JSON กลับมาเป็น Array และจัดรูปแบบ
+    const resultArray = res.map((curr) => {
+      // แยก items_json กลับมาเป็น Array
+      const items = curr.items_json
+        ? curr.items_json.split('|').map((itemStr) => {
+            try {
+              return JSON.parse(itemStr);
+            } catch {
+              return { barcode: '', name: 'Error' }; // Handle malformed JSON if necessary
+            }
+          })
+        : [];
 
-    for (const curr of res) {
-      const key = `${curr.warehouse}-${curr.seq}`;
-      if (!grouped[key]) {
-        const stepPrice = await this.posConn.query(
-          `SELECT hsfrqty AS form_set, hstoqty AS to_set, hsprice AS price_set 
-            FROM item_buff_header_step 
-            WHERE hswmwhs = ? AND hsseqno = ? 
-            ORDER BY hsprice DESC`,
-          [curr.warehouse, curr.seq]
-        );
-        grouped[key] = {
-          warehouse: curr.warehouse || '',
-          seq: curr.seq || '',
-          pro_name: curr.pro_name || '',
-          total_sets: curr.total_sets || '0.00',
-          step_price: stepPrice,
-          items: [],
-        };
-      }
-      grouped[key].items.push({ barcode: curr.barcode, name: curr.idesc });
-    }
+      // แยก step_price_json กลับมาเป็น Array
+      const stepPrice = curr.step_price_json
+        ? curr.step_price_json.split('|').map((priceStr) => {
+            try {
+              return JSON.parse(priceStr);
+            } catch {
+              return { form_set: 0, to_set: 0, price_set: '0.00' };
+            }
+          })
+        : [];
 
-    const resultArray = Object.values(grouped);
+      return {
+        warehouse: curr.warehouse || '',
+        seq: curr.seq || '',
+        pro_name: curr.pro_name || '',
+        total_sets: curr.total_sets || '0.00',
+        step_price: stepPrice as Array<{ form_set: number; to_set: number; price_set: string }>,
+        items: items as Array<{ barcode: string; name: string }>,
+      };
+    });
 
     return resultArray;
   }

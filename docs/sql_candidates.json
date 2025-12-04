@@ -1,0 +1,235 @@
+{
+  "generatedAt": "2025-12-02T10:12:08.957Z",
+  "count": 65,
+  "top": [
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\promotions\\promotions.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\promotions\\promotions.service.ts",
+      "line": 155,
+      "sql": "\r\n      SELECT \r\n        ibh.hwmwhs as warehouse,\r\n        ibd.bbarcode as barcode,\r\n        item.idesc as idesc,\r\n        ibd.bseqno as seq,\r\n        ibh.hproname AS pro_name,\r\n        ibh.hprounitpset as total_sets\r\n        FROM item_buff_detail as ibd\r\n        LEFT JOIN item_buff_header as ibh on ibh.hwmwhs = ibd.bwmwhs AND ibh.hseqno = ibd.bseqno\r\n        LEFT JOIN item_barcode as ib on ib.barcode = ibd.bbarcode AND ib.baractive = 'Y'\r\n        LEFT JOIN item on item.iprod = ib.parcode\r\n        WHERE ibd.bwmwhs = '${warehouse_code}'\r\n        AND (ibh.hwmwhs, ibh.hseqno) IN (\r\n              SELECT bwmwhs, bseqno\r\n              FROM item_buff_detail\r\n              WHERE bwmwhs = '${warehouse_code}' AND bbarcode = '${barcode}'\r\n            )\r\n      ",
+      "len": 759,
+      "score": 13,
+      "reasons": [
+        "joins:3",
+        "subqueries:1",
+        "in:1"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\cashiers\\cashiers.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\cashiers\\cashiers.service.ts",
+      "line": 886,
+      "sql": "\r\n      SELECT\r\n    ibl_parcode AS product_barcode,\r\n    ibl_whsno AS location_code,\r\n    SUM((ibl_qty_beg_bal + ibl_qty_rec) - ibl_qty_iss) AS onhand,\r\n    item_cost.cost_tj as cost \r\nFROM\r\n    MYWMS2023_CENTER.ibl\r\n    LEFT JOIN warehouse on warehouse.wmwhs = ibl.ibl_whsno\r\n    LEFT JOIN item_cost on ibl.ibl_parcode = item_cost.barcode\r\nWHERE\r\n    warehouse.wmactive = 'Y'\r\n    AND warehouse.wmgroup in ('B', 'D')\r\n    AND ibl_whsno = ${warehouseCode}\r\n    AND ibl_locno = 'stock'\r\n    AND ibl_parcode IS NOT NULL\r\n    AND ibl_parcode != 'null'\r\n    AND ((ibl_qty_beg_bal + ibl_qty_rec) - ibl_qty_iss) > 0\r\ngroup by\r\n    ibl_parcode\r\n      ",
+      "len": 644,
+      "score": 9,
+      "reasons": [
+        "joins:2",
+        "in:1",
+        "group_by"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\order-sales\\order-sales.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\order-sales\\order-sales.service.ts",
+      "line": 1576,
+      "sql": "\r\n        SELECT\r\n          bh.hwmwhs AS warehouse,\r\n          bh.hseqno AS seq,\r\n          bh.hproname AS pro_name,\r\n          bh.hprounitpset AS total_sets,\r\n          bd.bbarcode AS barcode,\r\n          bd.bpunit3 AS price_unit_3\r\n        FROM item_buff_header AS bh\r\n        JOIN item_buff_detail AS bd \r\n          ON bd.bwmwhs = bh.hwmwhs AND bd.bseqno = bh.hseqno\r\n        WHERE bh.hwmwhs = '${warehouse}'\r\n          AND (bh.hwmwhs, bh.hseqno) IN (\r\n            SELECT bwmwhs, bseqno\r\n            FROM item_buff_detail\r\n            WHERE bwmwhs = '${warehouse}' AND bbarcode = '${item.iprod}'\r\n          )\r\n        ",
+      "len": 620,
+      "score": 9,
+      "reasons": [
+        "joins:1",
+        "subqueries:1",
+        "in:1"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "line": 187,
+      "sql": "\r\n            SELECT wmwhs AS code, wmdesc AS name\r\n            FROM warehouse\r\n            WHERE wmwhs NOT IN (${codes || \"''\"})\r\n              AND wmwhs < 500\r\n              AND wmactive = 'Y'\r\n              AND wmwhs NOT IN ('WBT','WHC','WPT')\r\n          ",
+      "len": 258,
+      "score": 4,
+      "reasons": [
+        "in:2"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\order-sales\\services\\orders.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\order-sales\\services\\orders.service.ts",
+      "line": 262,
+      "sql": "\r\n          SELECT\r\n            ibh.hwmwhs AS warehouse,\r\n            ibh.hseqno AS seq,\r\n            ibh.hproname AS pro_name,\r\n            ibh.hprounitpset AS total_sets\r\n          FROM item_buff_detail as ibd\r\n          JOIN item_buff_header as ibh on ibh.hseqno = ibd.bseqno\r\n          WHERE ibd.bwmwhs = ? AND ibd.bbarcode = ?\r\n        ",
+      "len": 341,
+      "score": 3,
+      "reasons": [
+        "joins:1"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\order-sales\\order-sales.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\order-sales\\order-sales.service.ts",
+      "line": 2129,
+      "sql": "SELECT * FROM bl_detail WHERE sono = ? FOR UPDATE",
+      "len": 49,
+      "score": 3,
+      "reasons": [
+        "select_*",
+        "for_update"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\order-sales\\order-sales.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\order-sales\\order-sales.service.ts",
+      "line": 3456,
+      "sql": "SELECT * FROM bl_header WHERE sono = ? FOR UPDATE",
+      "len": 49,
+      "score": 3,
+      "reasons": [
+        "select_*",
+        "for_update"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\order-sales\\services\\orders.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\order-sales\\services\\orders.service.ts",
+      "line": 128,
+      "sql": "SELECT * FROM bl_detail WHERE sono = ? FOR UPDATE",
+      "len": 49,
+      "score": 3,
+      "reasons": [
+        "select_*",
+        "for_update"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\order-sales\\order-sales.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\order-sales\\order-sales.service.ts",
+      "line": 1657,
+      "sql": "\r\n          SELECT *\r\n          FROM item_buff_header_step\r\n          WHERE hswmwhs = ?\r\n            AND hsseqno = ?\r\n            AND ? BETWEEN hsfrqty AND hstoqty\r\n          ORDER BY hsstepno ASC\r\n          ",
+      "len": 208,
+      "score": 2,
+      "reasons": [
+        "order_by",
+        "select_*"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "line": 201,
+      "sql": "\r\n            SELECT wmwhs AS code, wmdesc AS name\r\n            FROM warehouse\r\n            WHERE wmwhs < 500\r\n              AND wmactive = 'Y'\r\n              AND wmwhs NOT IN ('WBT','WHC','WPT')\r\n          ",
+      "len": 207,
+      "score": 2,
+      "reasons": [
+        "in:1"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "line": 361,
+      "sql": "\r\n        SELECT iprod as barcode,idesc as name\r\n        FROM item\r\n        LEFT JOIN item_barcode as itb on item.iprod = itb.parcode\r\n        WHERE itb.barcode = ?\r\n      ",
+      "len": 172,
+      "score": 2,
+      "reasons": [
+        "joins:1"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "line": 18,
+      "sql": "\r\n        SELECT wmwhs\r\n        FROM warehouse\r\n        WHERE wmwhs < 500 \r\n          AND wmactive = 'Y' \r\n          AND wmwhs NOT IN ('WBT','WHC','WPT')\r\n      ",
+      "len": 161,
+      "score": 2,
+      "reasons": [
+        "in:1"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "line": 74,
+      "sql": "\r\n        SELECT wmwhs\r\n        FROM warehouse\r\n        WHERE wmwhs < 500 \r\n          AND wmactive = 'Y' \r\n          AND wmwhs NOT IN ('WBT','WHC','WPT')\r\n      ",
+      "len": 161,
+      "score": 2,
+      "reasons": [
+        "in:1"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "line": 143,
+      "sql": "\r\n        SELECT wmwhs\r\n        FROM warehouse\r\n        WHERE wmwhs < 500 \r\n          AND wmactive = 'Y' \r\n          AND wmwhs NOT IN ('WBT','WHC','WPT')\r\n      ",
+      "len": 161,
+      "score": 2,
+      "reasons": [
+        "in:1"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\burnpoint\\burnpoint.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\burnpoint\\burnpoint.service.ts",
+      "line": 126,
+      "sql": "\r\n      SELECT\r\n        iprod as barcode,\r\n        iacst as cost\r\n      from\r\n        item\r\n      where\r\n        iprod IN (${barcodes})\r\n      ",
+      "len": 143,
+      "score": 2,
+      "reasons": [
+        "in:1"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "line": 222,
+      "sql": "\r\n        SELECT wmwhs AS code, wmdesc AS name\r\n        FROM warehouse\r\n        WHERE wmwhs IN (?) AND wmactive = 'Y'\r\n      ",
+      "len": 125,
+      "score": 2,
+      "reasons": [
+        "in:1"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "line": 274,
+      "sql": "\r\n        SELECT wmwhs AS code, wmdesc AS name\r\n        FROM warehouse\r\n        WHERE wmwhs IN (?)\r\n        ",
+      "len": 108,
+      "score": 2,
+      "reasons": [
+        "in:1"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\item-free\\services\\item-free.service.ts",
+      "line": 328,
+      "sql": "\r\n        SELECT wmwhs AS code, wmdesc AS name\r\n        FROM warehouse\r\n        WHERE wmwhs IN (?)\r\n        ",
+      "len": 108,
+      "score": 2,
+      "reasons": [
+        "in:1"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\login-mobile\\login-mobile.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\login-mobile\\login-mobile.service.ts",
+      "line": 68,
+      "sql": "SELECT * FROM ln_mb WHERE uname = ? AND last_login = ? AND uwhs = ? ORDER BY pos_no ASC",
+      "len": 87,
+      "score": 2,
+      "reasons": [
+        "order_by",
+        "select_*"
+      ]
+    },
+    {
+      "file": "D:\\work\\new_tj\\service\\pos\\src\\modules\\order-sales\\order-sales.service.ts",
+      "path": "D:\\work\\new_tj\\service\\pos\\src\\modules\\order-sales\\order-sales.service.ts",
+      "line": 1930,
+      "sql": "\r\n    INSERT INTO bill_buffet (\r\n      warehouse, no, seq,\r\n      total_sets, set_price, count,\r\n      price, discount, state, created_at\r\n    )\r\n    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())\r\n    ON DUPLICATE KEY UPDATE\r\n      total_sets = VALUES(total_sets),\r\n      set_price = VALUES(set_price),\r\n      count = VALUES(count),\r\n      price = VALUES(price),\r\n      discount = VALUES(discount),\r\n      state = VALUES(state)\r\n    ",
+      "len": 429,
+      "score": 1,
+      "reasons": []
+    }
+  ]
+}

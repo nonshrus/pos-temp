@@ -19,32 +19,52 @@ export class ExchangeLogService {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
-      const [year, month, day] = createExchangeLogDto.date.split('-');
-      const exchangeLog = await queryRunner.manager
-        .createQueryBuilder()
-        .insert()
-        .into('exchange_log')
-        .values({
-          warehouse: createExchangeLogDto.warehouse,
-          year: year,
-          month: month,
-          day: day,
-          cashier_no: createExchangeLogDto.cashier_no,
-          amount: createExchangeLogDto.amount,
-          user_id: createExchangeLogDto.user_id,
-          pick_by: createExchangeLogDto.pick_by,
-          pick_at: new Date(),
-          type: createExchangeLogDto.type,
-        })
-        .execute();
-      await queryRunner.commitTransaction();
-      if (exchangeLog) {
-        return {
-          status: 200,
-          message: 'Exchange log created successfully',
-        };
+      try {
+        const [year, month, day] = createExchangeLogDto.date.split('-');
+        const exchangeLog = await queryRunner.manager
+          .createQueryBuilder()
+          .insert()
+          .into('exchange_log')
+          .values({
+            warehouse: createExchangeLogDto.warehouse,
+            year: year,
+            month: month,
+            day: day,
+            cashier_no: createExchangeLogDto.cashier_no,
+            amount: createExchangeLogDto.amount,
+            user_id: createExchangeLogDto.user_id,
+            pick_by: createExchangeLogDto.pick_by,
+            pick_at: new Date(),
+            type: createExchangeLogDto.type,
+          })
+          .execute();
+
+        await queryRunner.commitTransaction();
+        if (exchangeLog) {
+          return {
+            status: 200,
+            message: 'Exchange log created successfully',
+          };
+        }
+        return exchangeLog;
+      } catch (error) {
+        // ensure rollback when anything goes wrong
+        try {
+          await queryRunner.rollbackTransaction();
+        } catch (rollbackErr) {
+          // log rollback error if needed but continue to rethrow original error
+          this.logger.error('Failed to rollback transaction', rollbackErr?.message || rollbackErr);
+        }
+        // rethrow original for outer handler to inspect/format
+        throw error;
+      } finally {
+        // always release the query runner to avoid connection leaks
+        try {
+          await queryRunner.release();
+        } catch (releaseErr) {
+          this.logger.error('Failed to release query runner', releaseErr?.message || releaseErr);
+        }
       }
-      return exchangeLog;
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
