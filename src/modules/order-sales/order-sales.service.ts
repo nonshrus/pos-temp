@@ -4266,6 +4266,8 @@ export class OrderSalesService {
     } catch (error) {
       await queryRunner.rollbackTransaction();
       throw new Error('Failed to retrieve is check price: ' + error.message);
+    } finally {
+      await queryRunner.release();
     }
   }
   async updateSotypeBySono(orderNo: string, soType: string) {
